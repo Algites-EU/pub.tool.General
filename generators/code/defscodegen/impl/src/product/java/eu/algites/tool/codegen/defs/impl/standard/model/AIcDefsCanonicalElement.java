@@ -105,12 +105,4 @@ public final class AIcDefsCanonicalElement extends AIcgdElement_1 implements AIi
     /** @return true if this field admits the explicit EMPTY_VALUE state */
     public boolean isEmptyAllowed(){return Boolean.TRUE.equals(getIsEmptyAllowed());}
     /** @return canonical kind */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.ELEMENT;}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalElement other && Objects.equals(elementKind(), other.elementKind()) && Objects.equals(name(), other.name()) && Objects.equals(structure(), other.structure()) && Objects.equals(keyDefinitions(), other.keyDefinitions()) && Objects.equals(sourceBindings(), other.sourceBindings()) && Objects.equals(minItemCount(), other.minItemCount()) && Objects.equals(maxItemCount(), other.maxItemCount()) && Objects.equals(description(), other.description()) && Objects.equals(xmlWire(), other.xmlWire()) && Objects.equals(defaultKind(), other.defaultKind()) && Objects.equals(defaultValue(), other.defaultValue()) && isEmptyAllowed()==other.isEmptyAllowed();
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(elementKind(), name(), structure(), keyDefinitions(), sourceBindings(), minItemCount(), maxItemCount(), description(), xmlWire(), defaultKind(), defaultValue(), isEmptyAllowed()); }
 }

@@ -26,7 +26,7 @@ import yaml
 
 PARTS = ("intf", "impl", "cli")
 GENERATORS = ("defscodegen", "sdocodegen")
-SOURCE_DIRS = ("src/product/python", "src/product/python.gen", "src/product/config", "src/product/resources")
+SOURCE_DIRS = ("src/product/python", "src/product/python.gen", "src/product/config")
 BOOTSTRAP_NAME = "pub.tool.General_generators.code"
 EXPECTED_CLI_OPTIONS = {
     "defscodegen": ("--repository-root", "--schema-input-dir", "--technology-dointf-output-dir", "--naming-conventions-file"),

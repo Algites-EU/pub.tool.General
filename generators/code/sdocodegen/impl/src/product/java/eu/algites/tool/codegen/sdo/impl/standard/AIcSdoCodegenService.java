@@ -50,6 +50,34 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         }
     }
 
+    private final String implementationBaseClass;
+    private final String readOnlyProxyBaseClass;
+
+    /** Creates a generator using the built-in writable and read-only SDO bases. */
+    public AIcSdoCodegenService() {
+        this("eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject",
+                "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy");
+    }
+
+    /**
+     * Creates a generator with alternative SDO base classes.
+     * Custom bases must extend the corresponding built-in runtime and preserve
+     * its generic and constructor contracts. The generated Java compilation
+     * enforces those inheritance requirements.
+     * @param aImplementationBase fully qualified writable base type
+     * @param aReadOnlyProxyBase fully qualified read-only proxy base type
+     */
+    public AIcSdoCodegenService(String aImplementationBase, String aReadOnlyProxyBase) {
+        implementationBaseClass = requireJavaTypeName(aImplementationBase);
+        readOnlyProxyBaseClass = requireJavaTypeName(aReadOnlyProxyBase);
+    }
+
+    private static String requireJavaTypeName(String name) {
+        if (name == null || !name.matches("[a-zA-Z_$][a-zA-Z0-9_$]*(\\.[a-zA-Z_$][a-zA-Z0-9_$]*)+"))
+            throw new IllegalArgumentException("Expected fully qualified Java SDO base class: " + name);
+        return name;
+    }
+
     /** {@inheritDoc} */
     @Override
     public AIcdSdoGenerationResult generate(Class<?> aReadContract, String aImplementationMarker) {
@@ -316,7 +344,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         }
         String locMutableParents = locParentDeclarations.stream()
                 .reduce("", (aLeft, aRight) -> aLeft + ", " + aRight);
-        String locConcreteParent = implementationBase(aReadContract);
+        String locProxyProfile = aConcreteNames.generatedMethodProfile();
+        if (locProxyProfile == null || aConcreteNames.generatedMethodReference("read_only_proxy_class") == null)
+            throw new AIxCodegenValidationException("Missing read_only_proxy_class SDO naming role",
+                    "Configure the nested read-only proxy naming composition in the selected SDO profile.");
+        String locProxyName = aConcreteNames.format(locProxyProfile, "read_only_proxy_class",
+                Map.of("identifier", locConcrete), "upper_camel_case_1");
+        if (!javax.lang.model.SourceVersion.isIdentifier(locProxyName)
+                || javax.lang.model.SourceVersion.isKeyword(locProxyName))
+            throw new AIxCodegenValidationException("Invalid read-only proxy identifier: " + locProxyName,
+                    "Choose a legal nested-class name using read_only_proxy_class in the naming profile.");
+        String locConcreteParent = implementationBaseClass;
         String locConcreteArguments = locTypeVariables.isEmpty() ? "" : "<" + String.join(", ",
                 locTypeVariables.keySet().stream().map(aName -> {
                     return genericSetterElementBound(locAll.get(aName).method(),
@@ -340,8 +378,15 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 + "@eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding("
                 + "readContracts = {" + aReadContract.getCanonicalName() + ".class})\n"
                 + "public class " + locConcrete + " extends " + locConcreteParent
+                + "<" + locConcrete + "." + locProxyName + ">"
                 + " implements " + locMutablePackage + "." + locMutable + locConcreteArguments
                 + " {\n"
+                + "    /** One stable read-only proxy belonging to this mutable SDO. */\n"
+                + "    private final " + locProxyName + " readOnlyProxy = new " + locProxyName + "(this);\n"
+                + "    /** Return this instance's live read-only projection, preserving identity across cycles.\n"
+                + "     * @return the same non-null proxy on every invocation\n"
+                + "     */\n"
+                + "    @Override public final " + locProxyName + " getReadOnlyProxy() { return readOnlyProxy; }\n"
                 + "    /** Create an object whose raw fields are initially absent. */\n"
                 + "    public " + locConcrete + "() { super(); }\n"
                 + "    /** Reconstruct an identity-preserving typed SmartDataObject graph. */\n"
@@ -602,6 +647,85 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                         .append("() { return isEmpty_Field(").append(locLiteral).append("); }\n");
         }
         locInterface.append("}\n");
+        /* The static nested class shares its mutable implementation's source file;
+         * unlike a separate generated top-level type it is always addressable as
+         * Concrete.ROP (or the name from the selected naming convention).
+         * Each getter obtains raw/effective data without exporting a writable
+         * reference; container values are projected via SDO read-only wrappers.
+         */
+        locImplementation.append("    /** Live, non-writable projection of ")
+                .append(aReadContract.getSimpleName()).append(". Nested SDO values are returned as their own")
+                .append(" stable read-only proxies. */\n")
+                .append("    public static final class ").append(locProxyName)
+                .append(" extends ").append(readOnlyProxyBaseClass).append("<")
+                .append(locConcrete).append("> implements ").append(aReadContract.getCanonicalName())
+                .append(" {\n")
+                .append("        /** Hold only the owning SDO reference; never inspect incomplete constructor state.\n")
+                .append("         * @param aOwner non-null mutable SDO owning this proxy\n")
+                .append("         */\n")
+                .append("        private ").append(locProxyName).append('(').append(locConcrete)
+                .append(" aOwner) { super(aOwner); }\n");
+        for (var locReadEntry : locOwn.entrySet()) {
+            Method locReadMethod = locReadEntry.getValue().method();
+            String locReadName = semanticFieldId(locReadMethod, aInputNames);
+            String locReadType = locReadMethod.getGenericReturnType().getTypeName().replace('$', '.');
+            boolean locReadList = java.util.Collection.class.isAssignableFrom(locReadMethod.getReturnType());
+            boolean locReadMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
+                    .isAssignableFrom(locReadMethod.getReturnType());
+            locImplementation.append("        /** Read ").append(locReadName)
+                    .append(" without exposing mutable SDOs or materializing unset fields.\n")
+                    .append("         * @return read-only view of the schema field\n")
+                    .append("         */\n")
+                    .append("        @Override @SuppressWarnings(\"unchecked\") public ")
+                    .append(locReadType).append(' ').append(locReadMethod.getName())
+                    .append("() { return (").append(locReadType).append(") ")
+                    .append(locReadList ? "getReadOnlyCollectionField(" : "getReadOnlyEffectiveField(")
+                    .append('"').append(escape(locReadName)).append('"');
+            if (locReadList) locImplementation.append(", ").append(locReadMapped);
+            locImplementation.append("); }\n");
+        }
+        if (locSyntheticKeyGetter != null) {
+            locImplementation.append("        /** Return the non-modifiable synthetic map-entry key.\n")
+                    .append("         * @return original property identifier\n")
+                    .append("         */\n")
+                    .append("        @Override public ")
+                    .append(locSyntheticKeyGetter.getGenericReturnType().getTypeName().replace('$', '.'))
+                    .append(' ').append(locSyntheticKeyGetter.getName())
+                    .append("() { return getProxiedObject().")
+                    .append(locSyntheticKeyGetter.getName()).append("(); }\n");
+        }
+        if (locSyntheticValueGetter != null) {
+            String locReadType = locSyntheticValueGetter.getGenericReturnType().getTypeName().replace('$', '.');
+            locImplementation.append("        /** Return the read-only synthetic map-entry value.\n")
+                    .append("         * @return value projected to a read-only SDO if applicable\n")
+                    .append("         */\n")
+                    .append("        @Override @SuppressWarnings(\"unchecked\") public ")
+                    .append(locReadType).append(' ').append(locSyntheticValueGetter.getName())
+                    .append("() { return (").append(locReadType)
+                    .append(") eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject.readOnlyValue(")
+                    .append("getProxiedObject().").append(locSyntheticValueGetter.getName()).append("()); }\n");
+        }
+        locImplementation.append("    }\n");
+        if (locSyntheticKeyGetter != null || locSyntheticValueGetter != null) {
+            locImplementation.append("    /** Preserve generated synthetic map-entry state in clones.\n")
+                    .append("     * @param aClone target of identical concrete runtime class\n")
+                    .append("     * @param aContext shared deep-clone context or null for shallow\n")
+                    .append("     */\n")
+                    .append("    @Override @SuppressWarnings(\"unchecked\") protected void copyAdditionalCloneStateTo(\n")
+                    .append("            eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject aClone,\n")
+                    .append("            eu.algites.lib.common.object.cloning.AIiDeepCloneContext aContext) {\n")
+                    .append("        super.copyAdditionalCloneStateTo(aClone, aContext);\n")
+                    .append("        ").append(locConcrete).append(" target = (").append(locConcrete)
+                    .append(") aClone;\n");
+            if (locSyntheticKeyGetter != null)
+                locImplementation.append("        target.parentPropertyKey = this.parentPropertyKey;\n");
+            if (locSyntheticValueGetter != null)
+                locImplementation.append("        target.parentPropertyValue = (")
+                        .append(locSyntheticValueGetter.getGenericReturnType().getTypeName().replace('$', '.'))
+                        .append(") (aContext == null ? this.parentPropertyValue : ")
+                        .append("deepCloneValue(this.parentPropertyValue, aContext));\n");
+            locImplementation.append("    }\n");
+        }
         locImplementation.append("}\n");
         String locMutablePath = locMutablePackage.replace('.', '/') + "/";
         String locConcretePath = locConcretePackage.replace('.', '/') + "/";
@@ -748,11 +872,6 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     /** Return the single format-neutral marker for every mutable SDO contract. */
     private static String mutableBase(Class<?> aRead) {
         return "eu.algites.lib.data.smartdataobject.AIiSmartDataObject";
-    }
-
-    /** Return the independent shared SDO runtime, never a format-specific base. */
-    private static String implementationBase(Class<?> aRead) {
-        return "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject";
     }
 
     /**

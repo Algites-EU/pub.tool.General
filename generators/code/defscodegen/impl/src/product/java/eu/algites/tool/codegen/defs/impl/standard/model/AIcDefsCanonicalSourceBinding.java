@@ -21,12 +21,4 @@ public final class AIcDefsCanonicalSourceBinding extends AIcgdSourceBinding_1 {
     /** @return original source resource */ public String sourceResource(){return getSourceResource();}
     /** @return original source path */ public String sourcePointer(){return getSourcePointer();}
     /** @return source construct */ public String representationKind(){return getRepresentationKind();}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalSourceBinding other && Objects.equals(sourceResource(), other.sourceResource()) && Objects.equals(sourcePointer(), other.sourcePointer()) && Objects.equals(representationKind(), other.representationKind());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(sourceResource(), sourcePointer(), representationKind()); }
 }

@@ -88,3 +88,13 @@ def test_duplicate_type_identity_rejected():
     scalar = AIcgdType_1('id', 'Root', Origin.DECLARED, structure=AIcgdScalar_1(ScalarKind.STRING))
     with pytest.raises(ValueError, match='Duplicate canonical TYPE identity'):
         AIcDefsCodegenCanonicalContractPayload.emit([scalar, scalar])
+
+
+def test_empty_element_list_is_explicit_and_schema_valid_like_java():
+    """Absent lazy SDO list must serialize as required empty children array."""
+    root = AIcgdType_1('empty-id', 'Empty', Origin.DECLARED,
+                       structure=AIcgdElementList_1(Composition.SEQUENCE, ()))
+    payload = AIcDefsCodegenCanonicalContractPayload.emit((root,))
+    structure = payload['types'][0]['content']['structure']['ElementList']
+    assert structure['children'] == []
+    Draft202012Validator(json.loads(SCHEMA_FILE.read_text())).validate(payload)

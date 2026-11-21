@@ -1,153 +1,206 @@
-# Defs Codegen — referenční příručka (1.1-SNAPSHOT)
+# Defs Codegen — Reference Manual (1.1-SNAPSHOT)
 
-> **Platnost a zdroje pravdy.** Tento dokument konsoliduje funkční specifikace a
-> ověřená omezení implementací Java/Python; původní přechodové poznámky a lokální
-> Přechodné stavové dokumenty nejsou autoritativními příručkami. Bootstrap byl přepojen na kanonické Python Defs CLI a aktuální SDO CLI,
-> ale úplné generování stále blokují nepodporované konstrukce schémat.
-> `defs.old` zůstává zachován jen pro historické scénáře. Zde popsaná zamýšlená sémantika není
-> automaticky důkazem podpory každého vstupu v novém backendu.
->
-> **Aktualizace při změně funkcionality:** upravit tento soubor a úvodní
-> `README.md`; nevytvářet další migrační/statusové `.md` dokumenty.
+> **Scope.** This reference specifies the Java/Python Defs Codegen contract and
+> known implementation boundaries. It does not equate a planned feature or
+> coverage by a former backend with support in the current canonical backend.
+> Source schemas, annotations, public CLIs and active code define the API.
 
-## Obsah
+## Contents
 
-1. [Účel, hranice a aktuální stav](#účel-hranice-a-aktuální-stav)
-2. [Kanonický model a realizace](#kanonický-model-a-realizace)
-3. [CLI a názvosloví](#cli-a-názvosloví)
-4. [Vstupní formáty a emise rozhraní](#vstupní-formáty-a-emise-rozhraní)
-5. [Kolekce, klíče, volby a XML](#kolekce-klíče-volby-a-xml)
-6. [Dialekty a vlastní slovník](#dialekty-a-vlastní-slovník)
-7. [Java/Python parita a testování](#javapython-parita-a-testování)
-8. [Omezení a publikační pravidla](#omezení-a-publikační-pravidla)
+1. [Purpose and artifact boundaries](#purpose-artifact-boundaries-and-implementation-coverage)
+2. [Canonical definition model](#canonical-definition-model)
+3. [CLI and naming conventions](#cli-and-naming-conventions)
+4. [Source formats and generated contracts](#source-formats-and-read-only-contracts)
+5. [Collections, identity and XML choices](#collections-identity-constraints-choice-and-xml)
+6. [Schema dialects and vocabularies](#schema-dialects-and-vocabulary)
+7. [Java/Python parity and testing](#javapython-parity-and-tests)
+8. [Bootstrap, publication and diagnostics](#constraints-and-publication)
 
-## Účel, hranice a aktuální stav
+## Purpose, artifact boundaries and implementation coverage
 
-Defs Codegen zpracovává definice **XMLDEFS / JSONDEFS / YAMLDEFS** a vytváří
-**pouze read-only** anotovaná DataObject rozhraní (`AIig*`, případně výčtové
-`AIng*`) pro Javu a Python. Není to generátor implementací. Zapisovatelná
-`AIigd*` a implementace `AIcgd*` vytváří nezávislý **SDO Codegen** ze vzniklých
-rozhraní, případně ze stejně anotovaných ručně napsaných kontraktů. SDO nesmí
-přijímat schémata ani znát interní kanonický model Defs.
+Defs Codegen transforms **XMLDEFS, JSONDEFS and YAMLDEFS** into annotated,
+**read-only** Java/Python DataObject interfaces (`AIig*`) and enum values
+(`AIng*`). It does not create writable implementations. The independent
+**SDO Codegen** consumes those interfaces or equivalent annotated handwritten
+contracts to produce writable `AIigd*` interfaces and `AIcgd*` classes.
+SDO Codegen does not read source schemas or the Defs canonical model.
 
-**Tři různé rozsahy, které nelze zaměňovat:**
+**Implementation boundaries (not interchangeable):**
 
-| Vrstva | Aktuální skutečnost | Ověření / mezera |
+| Component | Contract and purpose | Verification boundary |
 | --- | --- | --- |
-| `defs.old` | Historická Java/Python implementace s širší podporou XSD | Zachována pouze jako historický zdroj; její testy byly odstraněny |
-| Nový Python kanonický backend | Sedm kindů, merger/linker/normalizátor/emitter nad *generovanými* SDO objekty | Ověřeny cílené JSON/YAML/XML → Defs → samostatný SDO průchody; konstrukční adaptér zatím existuje |
-| Nový Java kanonický backend | Frontend, merger, linker, emitter a read-only DataObject výstup | Interně stále používá ruční `AIcdDefsCodegen*` recordy; celý build a SDO průchod neověřeny |
-| Produkční builder | Univerzální bootstrap `devops/bootstrap` | Bootstrap volá standardní veřejné Defs CLI; úplné end-to-end ověření není uzavřené |
+| Archived `defs.old` | Former Java/Python implementation and legacy XSD behavior | Not an active Defs backend or a supported runtime fallback |
+| Canonical Python backend | Seven-kind model, parsing, merging, linking, normalization and emitters | Targeted XML/JSON/YAML-to-Defs/SDO tests; not a complete schema coverage claim |
+| Canonical Java backend | Native frontend, merger/linker and read-only contract emitter | Requires an end-to-end build with current generated dependencies |
+| Universal bootstrap | `devops/bootstrap` invokes the public native Defs and SDO CLIs | Full Modustro/Gradle validation is a separate integration requirement |
 
-**Budoucí (dosud neimplementované) uspořádání artefaktů:**
-`model.schema → model.do → model.sdo` jako produktové API závislosti,
-`intf → model.do`, `impl → model.sdo`; vyžaduje obecnou fázi generování v
-builderu 1.1. V tomto snapshotu se soubory nepřesouvají; bootstrap mění pouze volání generátorů a skládání manifestů.
+A possible alternative dependency layout is `model.schema → model.do → model.sdo`,
+with product API dependencies from `intf` to `model.do` and `impl` to
+`model.sdo`. This structure is **not** the currently published layout and
+requires a corresponding standard builder source-generation phase.
 
-## Kanonický model a realizace
+## Canonical definition model
 
-Schémata modelu jsou autoritativní. Sedm strukturálních kindů je `TYPE`,
-`ELEMENTLIST`, `ELEMENT`, `LIST`, `MAP`, `SCALAR`, `ENUM`; `REFERENCE` a
-`UNDEFINED` jsou pouze dočasné stavy. Vstupní vazby `sourceBindings` musí
-uchovat všechny vazby ke konkrétním zdrojovým formátům, identitám a pointerům.
-Generator nepřevádí neznámou sémantiku na `ANY` bez explicitního odmítnutí.
+Schemas are the authoritative source of the canonical model. Its seven
+structural kinds are `TYPE`, `ELEMENTLIST`, `ELEMENT`, `LIST`, `MAP`,
+`SCALAR` and `ENUM`. `REFERENCE` and `UNDEFINED` denote intermediate states,
+not public field types. `sourceBindings` must preserve source format,
+identity and pointer provenance for every representation. Unknown structural
+semantics must not be silently collapsed to `ANY`.
 
-**Typová bezpečnost veřejných getterů:** žádný současný Java/Python emitter
-nesmí použít `Object`/`Any` jako náhradní typ nevyřešeného pole, ani v
-`List`, `Map` či `AIiMultiMappedList`. Kanonické `ScalarKind.ANY` může být
-přechodným stavem při čtení vstupu, ale při emisi veřejného DataObject
-getteru vyvolá diagnostiku s identitou pole a požadavkem na konkrétní typ.
-Totéž platí pro společný kontrakt: slučování XML/JSON/YAML nesmí při
-nekompatibilních signaturách getter zahodit. Zastaví se s diagnostikou
-konkrétního pole a návratových typů. `Object`/`Any` používané čistě jako
-interní typ dynamického parseru nebo runtime cache není tímto zákazem
-dotčené.
+**Public getter type safety.** Java and Python emitters must not substitute
+`Object` or `Any` for an unresolved getter type, including elements of
+`List`, `Map` or `AIiMultiMappedList`. Internal parser values may temporarily
+use `ScalarKind.ANY`, but public emission must diagnose the exact field and
+require a concrete type. Merging inconsistent XML/JSON/YAML signatures must
+report the conflicting getter identity and types; it must not silently drop
+a getter. Dynamic internal parser or cache state is outside this restriction.
 
-Původní strukturální rozdíl naming conventions byl opraven ve vstupních
-schématech: XSD `IdentifierConventions/IdentifierConvention` a odpovídající
-JSONDEFS/YAMLDEFS mají nyní shodný model seznamu objektů s povinným
-`name`; stejné pravidlo platí pro `VersionConvention`, `NameFragment`,
-`NameComposition`, `NameConvention` a seznam `Rule` s klíčem `kind`.
-YAML katalogy používají explicitní seznamy a Java/Python čtečky si teprve
-interně vytvářejí indexované mapy. Neřešíme tedy rozdílnou strukturu
-netypovaným getterem ani odstraněním getteru ze společného kontraktu.
+**Consistent naming-schema structure.** XSD
+`IdentifierConventions/IdentifierConvention` and the corresponding
+JSONDEFS/YAMLDEFS definitions are lists of objects with a required `name`.
+The same structure applies to `VersionConvention`, `NameFragment`,
+`NameComposition`, `NameConvention` and `Rule` (key `kind`). YAML catalogs
+use explicit ordered lists; Java/Python readers build keyed indexes in
+memory. An untyped getter or omitted shared getter is not a valid
+substitute for structural agreement between dialects.
 
-**Kovariance všech Java kolekčních getterů:** aktivní Defs emitters (Java i
-Python backend) generují `java.util.List<? extends T>` a
-`AIiMultiMappedList<? extends T>` bez ohledu na původní dialekt XMLDEFS,
-JSONDEFS/YAMLDEFS, konkrétní nebo společnou projekci a vnoření seznamu.
-U víceúrovňových seznamů se kovariance uplatňuje na každé úrovni.
-Výjimka se týká pouze typových argumentů v deklaraci `extends` u samotného
-pojmenovaného kolekčního *rozhraní*, kde Java nepřipouští wildcard jako
-přímý supertyp; toto není getter. Parametry zapisovacích metod se tím nemění.
-Samostatné `additionalProperties: true` bez hodnotového schématu neposkytuje
-konkrétní hodnotový typ, proto na veřejném DataObject rozhraní stále nesmí
-vzniknout `Map<String,Object>` jako zástupný typ.
+**Java collection covariance.** Both native Defs backends emit
+`java.util.List<? extends T>` and `AIiMultiMappedList<? extends T>` for
+read-only getters, regardless of source format, direct/shared projection,
+or nesting. Nested lists apply covariance at every level. Only a named
+collection interface's `extends` clause uses a direct type argument:
+Java cannot declare a wildcard as a direct superinterface type argument.
+This rule does not change setter parameter signatures. Untyped
+`additionalProperties: true` must never create a public
+`Map<String,Object>` getter.
 
-**Otevřené bázové schéma pro odvozené profily:** Jestliže rodičovský
-JSONDEFS/YAMLDEFS dokument přes `allOf` poskytuje jen pojmenovaná
-sémantická pole, neuvádějte na jeho kořeni `additionalProperties: true`.
-V JSON Schema je povolení neznámých vlastností výchozím stavem také při
-vynechání tohoto klíče; nezakládá však tím žádné další typované pole.
-Výslovné `additionalProperties: true` nebo `{}` Codegen ignoruje pro
-účely typovaných getterů a vypíše warning s cestou, JSON pointerem, rizikem
-ztráty neznámých hodnot a ukázkou typované deklarace. Nevytváří se
-`Map<String,Object>` ani jiný getter s hodnotou typu `Object`/`Any`. Nezaměňovat s
-`additionalProperties: false`, které mění validaci a může zabránit
-rozšíření rodičovského schématu. Pokud se mají neznámé vlastnosti i
-uchovávat a serializovat, potřebují explicitně typovanou definici.
+**Open base schemas.** For JSONDEFS/YAMLDEFS base definitions used by
+`allOf` specialization, omit the root `additionalProperties` member when
+no typed dynamic map is intended. In JSON Schema, unknown properties remain
+permitted by default, but this does not create a typed field. Explicit
+`additionalProperties: true` or `{}` produces a source-located warning
+explaining potential value loss and showing how to supply a typed value
+schema; it does not create a getter with `Object`/`Any`. By contrast,
+`additionalProperties: false` changes validation and may prevent extension.
+Preserving unknown members requires an explicit typed declaration.
 
 
-Generované kanonické read-only typy jsou v
-`intf/src/product/{java,python}.gen`; Python generované interní SDO objekty
-jsou v `impl/src/product/python.gen`. Do žádného `.gen` zdroje se ručně
-nezasahuje. Třídy `AIig*` jsou zdrojové **read-only kontrakty**, zatímco
-`AIigd*` v `model.impl.intf` jsou **samostatná zapisovatelná SDO rozhraní**,
-která `AIig*` dědí; `AIcgd*` jsou jejich SDO implementace. Generování
-`AIigd*` není druhým průchodem Defs nad stejným schématem. Umístění
-`model.impl.intf` je stávající volba `--sdointf-subpackage` v bootstrapu,
-nikoli identita kanonického typu. Jeho případná změna musí být provedena
-současně v Java/Python SDO výstupech, resolverech a testech; nelze ji
-simulovat ručním přesunem `.gen` souborů. Python bootstrap nyní znovu
-nepředává již vygenerovaná zapisovatelná rozhraní SDO generátoru jako
-read-only vstupy, ani pokud se změní pojmenovací prefix. Pro Java CLI
-totéž zajišťuje kontrola dědičnosti `AIiSmartDataObject`.
+Generated canonical read-only declarations belong in
+`intf/src/product/{java,python}.gen`; internal Python canonical SDO output
+belongs in `impl/src/product/python.gen`. These are generator-owned source
+trees. `AIig*` is read-only; `AIigd*` in `model.impl.intf` is a separate
+writable interface inheriting the read-only contract; `AIcgd*` is the
+concrete implementation. Defs does not perform a second writable generation
+pass. `model.impl.intf` is selected by the existing
+`--sdointf-subpackage` bootstrap setting, not encoded in canonical identity.
+Changing it requires coordinated Java/Python resolver, generator and test
+updates, never hand relocation of generated files. The Python SDO input
+scanner excludes previously generated mutable SDO contracts even under
+custom naming profiles; Java checks `AIiSmartDataObject` inheritance.
 
-Handwritten canonical-model implementace v balíku
-`eu.algites.tool.codegen.defs.impl.standard.model` používají prefix
-`AIcDefsCanonical*` a rozhraní `AIiDefsCanonicalStructure`.
-Pro zachování Git historie přejmenování je k dispozici
-`devops/migrations/rename-defs-canonical-classes.sh` (`git mv`), který
-je vhodné spustit **před** rozbalením přejmenovaného checkpointu. Python již nepoužívá vlastní `canonical_model.py`, Java nadále
-používá staré ruční recordy jako přechodný interní model. Nejde o finální stav.
+In `eu.algites.tool.codegen.defs.impl.standard.model`, hand-maintained
+canonical-model adapter types carry the `AIcDefsCanonical*` prefix and
+implement `AIiDefsCanonicalStructure`. Python resolves the generated model
+rather than importing an independent `canonical_model.py` replacement.
+Any remaining transitional Java canonical adapters must maintain the same
+canonical contract. Git rename tooling belongs to the migration procedure,
+not to schema or emitted-API semantics.
 
-Příklady regenerace / kontroly (se zavedenými zdrojovými závislostmi):
+**Example source-mode validation and fixture verification:**
 
 ```sh
-# Produkční cesta používá pouze současné veřejné Defs CLI:
 MODUSTRO_BOOTSTRAP_DEPENDENCY_MODE=source bash devops/bootstrap/bootstrap.sh \
   --root generators/code/defscodegen/intf --prepare-only
 python generators/code/defscodegen/impl/src/develop/python/regenerate_sdo_canonical_fixtures.py --production --check
 ```
 
-**Aktivní bootstrap a kompatibilita:** `generate-canonical-contracts.py`
-používá aktuální veřejné Defs CLI. `generators/code/bootstrap-selfhosted.sh`
-a historické `generators/code/regenerate_sources.py generate` jsou pouze
-kompatibilní vstupní body přesměrované na společný bootstrap a jeho nová CLI;
-nesmějí importovat ani spouštět `defs.old`. Historické implementace zůstávají
-pouze pro izolované legacy testy. Oddělené `.extgen` se musí regenerovat
-koordinovaně s nezávislým SDO Codegenem.
+`generate-canonical-contracts.py` uses the public Defs CLI.
+`generators/code/bootstrap-selfhosted.sh` and the compatibility command
+`generators/code/regenerate_sources.py generate` delegate to the universal
+bootstrap; they must not execute the archived `defs.old` implementation.
+Compiler-only `*.extgen` snapshots are refreshed in coordination with the
+independent SDO generator.
 
-Vstupní schémata a nová rozhraní musejí být oddělena od interních objektových
-instancí; první fáze nevytváří writable třídy ani nespouští SDO uvnitř Defs.
+Source schema declarations and generated read-only interfaces must remain
+separate from the internal canonical SDO instance graph. Defs generation
+never creates writable public classes or invokes SDO Codegen internally.
 
-## CLI a názvosloví
+### Public DataObject API
 
-Parametry jsou kvalifikované podle technologie a sémantické role, vrstvené
-settings soubory se **slučují** podle úplného kvalifikovaného klíče. Nové
-oddělené profily Common/Defs (pro Javu nebo Python) jsou výchozí konfigurací;
-smíšený `--generated-dataobject-method-naming-convention` je pouze přechodná
-kompatibilita starších volajících. Pro běžný Defs Java profil:
+The supported canonical definitions and frontend/backend/service contracts use the `eu.algites.tool.codegen.defs` package namespace. The archived `.old` package is not part of the public canonical API.
+
+Canonical-definition descriptions and property documentation are first-class normalized data and are preserved for generation backends. Definition version is carried independently from logical-name tokens.
+
+
+#### Enum-value documentation
+
+The canonical enum model preserves each wire value together with its optional human-readable description. JSON/YAML definitions may provide per-value descriptions through `oneOf` branches containing `const` plus `description`; XSD definitions use `xs:enumeration/xs:annotation/xs:documentation`. Java enum constants and Python enum class documentation are generated from the normalized per-value descriptions.
+
+See [generated source conventions](DEFS-CODEGEN-REFERENCE.md) for per-object contracts, concrete implementations, package ownership, and clean-checkout CI generation.
+
+For source-to-contract and contract-to-SDO behavior see
+[Code Generators Reference Guide](../CODEGEN-REFERENCE.md).
+
+#### Canonical interfaces and schema-generated contracts
+
+The active `eu.algites.tool.codegen.defs` package contains the seven-kind
+immutable canonical structure interfaces/records in Java and equivalent Python
+value types. Schema-generated `AIig*` contract interfaces and sealed-choice
+variants are written solely under `src/product/java.gen` and
+`src/product/python.gen` by the Defs generator, **never by manual edits**.
+The authoritative source is
+`src/product/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json`;
+corresponding XMLDEFS and YAMLDEFS representations are kept alongside it.
+
+For production source-checkout regeneration, use the public Defs CLI via
+`bash devops/bootstrap/bootstrap.sh --root generators/code/defscodegen/intf
+--prepare-only` from `pub.tool.General`, with the sibling `pub.lib.General`
+available. Use only the supported native Defs CLI to regenerate read-only contracts.
+The `generate-canonical-contracts.py` helper imports the unsupported
+`defs.old` backend; it is not a supported way to refresh committed
+contracts and must not be used for parity or reproducibility checks.
+Use the native Defs CLI `--check` instead.
+
+**Bootstrap ABI seeds (not generated public API):**
+older, generated temporary `.extgen` ABI seeds can still contain separate JSON
+technology-specific shadow contracts. They must not be published or selected over
+current unified `src/product/{java,python}.gen` DataObject contracts. The
+new Defs emitter coalesces compatible declarations into one `AIig…` contract
+per logical TYPE and attaches independent JSONDEFS, YAMLDEFS and XMLDEFS
+metadata. The corresponding Java/Python external-contract indexers resolve
+all three identities to that one interface; the legacy `old` implementation
+remains separate and unchanged.
+
+The disposable generation ownership manifest lives at
+`build/run/canonical-contracts/generated-canonical-contracts.json`, not in a
+source artifact. Each invocation stages its inputs and intermediate files in an
+isolated `build/run/canonical-contracts/stage-*` directory, removed on exit.
+The manifest is not committed or shipped: on a clean checkout `--check`
+compares regenerated contract bytes directly against the generated sources.
+Stale-file removal uses previous ownership state only when available; it must
+never delete unrelated generated contracts based on name matching.
+The source-generation manifest must select a distinct
+`technology_enum_output_naming_conventions` entry for each target language;
+using the DataObject interface convention for an enum is incorrect. The
+canonical Python model loader resolves generated enum/contract/SDO classes by
+their **canonical schema identity**, as recorded in generated source metadata,
+not by reconstructing package, module or class names from Algites prefixes.
+The emitted names therefore remain governed by the selected naming catalog.
+The preceding model bootstrap still requires generating read-only canonical
+contracts and their independent SDO implementation **before** the native Defs
+CLI is imported; merely clearing the `*.gen` roots and importing the CLI cannot
+initialize its own model. The ordering of that clean-bootstrap stage remains
+an integration issue, not a reason to maintain a second handwritten model.
+`defs.old` interfaces are excluded from the public canonical compiler contract.
+
+## CLI and naming conventions
+
+CLI options are qualified by target technology and semantic role. Layered
+settings merge on the **full qualified key**. Independent Common and Defs
+naming profiles are the normal configuration; any old mixed
+`--generated-dataobject-method-naming-convention` option is a compatibility
+alias for existing callers. For an Algites Java configuration:
 
 ```text
 --naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml
@@ -156,14 +209,14 @@ kompatibilita starších volajících. Pro běžný Defs Java profil:
 --defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1
 ```
 
-Pro Python platí analogické `:python` a `algites-python-*`. Defs nesmí číst
-`codegen_sdo` profil. `CommonNamingConvention` uvnitř Defs profilu se musí
-shodovat s výběrem společného profilu. Další vstupy/výstupy a interní pracovní adresáře popisují následující kapitoly.
+Python uses the analogous `:python` selectors and `algites-python-*`
+profiles. Defs must not load the `codegen_sdo` profile. The
+`CommonNamingConvention` referenced by a Defs profile must agree with the
+separately selected Common profile.
 
+### Qualified batch CLI, layered settings and catalogs
 
-## Kvalifikované dávkové CLI, vrstvení settings a katalogů
-
-**Rozsah:** veřejné kvalifikované parametry používané kanonickým Defs CLI i bootstrapem. Implementace v `.old` slouží pouze jako historická kompatibilní reference.
+**Scope:** the public qualified parameters shared by canonical Defs CLI and bootstrap. Archived implementations do not define this contract.
 
 The Java and Python native CLIs accept the same **kebab-case** batch options.
 Both native CLIs always resolve layered settings: a packaged language-specific
@@ -172,30 +225,20 @@ Both native CLIs always resolve layered settings: a packaged language-specific
 then `--settings-file=PATH`, then explicit CLI arguments. Complete qualified setting keys are overlaid as a
 stable ordered map. An empty assignment removes the inherited entry.
 
-### Input and output mapping
+#### Input and output mapping
 
-```sh
-python -m eu.algites.tool.codegen.defs.old.impl.cli.aic_defs_codegen_cli \
-  --repository-root=. \
-  --schema-input-dir:jsondefs=src/product/jsondefs \
-  --input-schema-naming-convention:jsondefs=my-schema-naming \
-  --technology-dointf-output-dir:python=src/product/python.gen \
-  --output-interface-technology-naming-convention:python:jsondefs:defsintf=my-contract-naming \
-  --output-enum-technology-naming-convention:python=my-enum-naming \
-  --naming-conventions-file:standard=config/standard.yml \
-  --naming-conventions-file:project=config/project.yml
-```
+The current Defs CLI uses `--defs-input-artifacts:TECH`,
+`--defs-input-paths:TECH`, `--defs-dependency-artifacts:TECH` and
+`--defs-dependency-paths:TECH`, where `TECH` is `java` or `python`.
+The input selectors determine generated contracts; dependency selectors
+only resolve references. Repeated selectors merge semicolon-separated
+entries. For an executable example, see
+[Canonical compiler and public CLI](#canonical-compiler-and-public-cli).
 
-`--schema-input-dir:KIND=PATH` accepts `xmldefs`, `yamldefs` and `jsondefs`
-input roots. A configured input directory which does not exist is reported
-informationally and skipped; the other existing roots are still processed.
-If all roots are absent, generation is a non-destructive no-op.
-`--input-schema-naming-convention:KIND=ID` chooses the profile for an input
-schema kind. `--output-interface-technology-naming-convention:TECH:ROLE:defsintf=ID`
-chooses a generated getter-interface profile for each target technology
-(`java`, `python`) and semantic role (`common`, `xmldefs_type`,
-`xmldefs_element`, `xmldefs_namespace`, `yamldefs`, `jsondefs`). `--output-enum-technology-naming-convention:TECH=ID`
-configures enums independently.
+`--input-schema-naming-convention:KIND=ID` selects the explicitly supplied
+schema naming profile. The output-interface and enum naming profiles are
+selected separately for each target technology and semantic role; the
+unqualified legacy `--schema-input-dir` input parameter is not supported.
 
 `--naming-conventions-file:ENTRY_ID=LOCATION` adds one identifiable entry to the
 combined catalog. `ENTRY_ID` is a stable configuration-entry key; settings
@@ -208,7 +251,7 @@ Conflicting definitions of one ID are rejected; identical repeated definitions
 can be merged. No generator requires a particular syntax for user-defined IDs;
 Algites chooses `_1` in its supplied catalog as a library-versioning policy.
 
-### Separate Common and Defs codegen conventions
+#### Separate Common and Defs codegen conventions
 
 Defs Codegen selects **two independent naming profiles** in addition to its
 source-schema and output-interface naming profiles. For example, the Algites
@@ -254,7 +297,21 @@ remain owned by the generator; their directory trees must not be manually
 patched. Generated-file ownership state protects unrelated files during
 regeneration and `--clean-only`. `--check` compares without writing.
 
-### Layered settings
+#### Schema-field constant naming
+
+Defs Codegen constructs a schema-field constant's semantic designation from
+`schema`, `field`, and `name` through the selected `constant_name` convention,
+then joins that designation and the rendered source-field identifier with an
+**empty separator component**. The built-in Algites uppercase snake-case
+profile therefore emits a constant such as
+`SCHEMA_FIELD_NAME__OPTIONAL_TEXT` (including its double underscore). The
+generic `constant-name_1` composition itself has no hard-coded
+`SCHEMA_FIELD_NAME__` prefix: a custom naming convention can instead produce,
+for example, `SchemaFieldName__OptionalText`. Java and Python emitters use the
+same semantic composition and never force an uppercase spelling contrary to
+the selected formatter.
+
+#### Layered settings
 
 The four precedence levels are: packaged `defscodegen-java-default.settings`
 (or Python), one explicitly selected `defscodegen-java.settings` (or Python)
@@ -283,7 +340,7 @@ Positional legacy CLI invocations are not accepted. Programmatic calls use
 the service API and require explicit naming information; only the configured setter-inheritance
 policy has its documented generic-parameter default.
 
-### Portable classpath catalog locations
+#### Portable classpath catalog locations
 
 `--naming-conventions-file:ENTRY_ID=classpath:NAME.yml` selects a naming
 catalog from **every** matching Java classloader resource or Python source.
@@ -301,7 +358,7 @@ Classpath references accept only a simple YAML filename, not path traversal.
 The previous `resource:NAME.yml` spelling remains a compatibility alias.
 
 
-### External schema resources
+#### External schema resources
 
 Use `--defs-input-artifacts:java=group:artifact:version;...` or
 `--defs-input-artifacts:python=distribution>=version;...` to select packaged
@@ -310,14 +367,13 @@ XMLDEFS, YAMLDEFS, and JSONDEFS **generation inputs**. Use their
 [CODEGEN-ARTIFACT-INPUTS.md](../CODEGEN-ARTIFACT-INPUTS.md) for Modustro
 selectors, PEP 508 constraints and source bootstrap requirements.
 
+### Canonical compiler and public CLI
 
-## Kanonický kompilátor a jednotné veřejné CLI
+**Scope:** the canonical backend and its public qualified CLI. Complete coverage of archived implementation inputs is not implied.
 
-**Rozsah:** kanonický backend s veřejným kvalifikovaným CLI. Úplná parita staršího backendu zatím není ověřená.
+The canonical compiler supplies the Python bootstrap entry point and supports a documented subset of Defs contracts. It uses the independent Java and Python canonical schema frontends, model merger, reference linker and generated-schema validation, followed by a native source emitter. It does **not** call the `defs.old` backend. Bootstrap invokes the same qualified CLI as a direct user invocation; it does not construct public configuration manifests. This does not imply full schema compatibility or successful production bootstrap.
 
-The canonical compiler now supplies the Python bootstrap entry point, but still supports only a subset of Defs contracts. It uses the independent Java and Python canonical schema frontends, model merger, reference linker and generated-schema validation, followed by a native source emitter. It does **not** call the `defs.old` backend. Bootstrap invokes the same qualified CLI as a direct user invocation; it does not construct public configuration manifests. This does not imply full schema compatibility or successful production bootstrap.
-
-### What it currently emits
+#### What it currently emits
 
 - Java interfaces and Python typed abstract interfaces for supported object declarations, preserving source member names through explicitly selected getter/setter naming rules.
 - Named reference properties (including recursive references), schema inheritance, unconstrained arrays and supported maps.
@@ -328,7 +384,7 @@ The canonical compiler now supplies the Python bootstrap entry point, but still 
 
 **Unsupported structural inputs are rejected rather than approximated.** Unsupported validation-only JSON Schema conditions are reported with source-path warnings and deferred to marshalling validation; source schemas remain intact. In particular, nested/repeated choice groups, bounded arrays whose constraints cannot be preserved by these contracts, decimal-number enums, **XSD `xs:keyref`, global-element keys, namespace-qualified/descendant/predicate XPath selectors, keys selecting non-direct or multiple collections**, certain JSON Schema validations, and unrestricted SDO accessor/lifecycle generation are not yet implemented end to end. Generated output should not be treated as a drop-in replacement for the previous code generator.
 
-### Independent SDO Codegen
+#### Independent SDO Codegen
 
 This Defs CLI generates only DataObject interfaces. It does not generate mutable
 SDO sources and it never consumes SDO naming conventions. Writable interfaces
@@ -337,7 +393,7 @@ DataObject interfaces, whether they were generated by Defs or written by hand.
 The SDO CLI accepts interface sources/artifacts, not Defs input schemas or the
 Defs canonical model. The canonical Defs CLI uses public qualified parameters; `.old` is only historical compatibility code.
 
-### Vstupy, závislosti a spuštění (1.1-SNAPSHOT)
+#### Inputs, dependencies and execution
 
 All four source selectors are **qualified by target technology**. No CLI caller,
 including bootstrap, creates or supplies an external manifest. Artifact
@@ -397,7 +453,7 @@ is **not a public CLI parameter**. The native compiler may create private
 short-lived JSON batches under its run-specific `tmp/` workspace; their
 structure is not a configuration contract and bootstrap must not create them.
 
-### Isolation, publication, cleanup and parallel builds
+#### Isolation, publication, cleanup and parallel builds
 
 For each invocation, Defs allocates the unique path
 `<repository>/build/<artifact-relative-path>/defscodegen/<UUID>/` containing
@@ -507,7 +563,7 @@ constraints remain unsupported and are reported, not discarded. Key IDs and
 field names continue to come from `x-algites-defscodegen-key`.
 
 
-### Remote reference resolution and inheritance
+#### Remote reference resolution and inheritance
 
 The current canonical Defs Codegen has **independent Python and Java HTTPS
 schema resolvers** (`SchemaReferenceResolver` and
@@ -594,18 +650,35 @@ own CLIs independently, with no coupled Defs→SDO pipeline. Passing targeted
 resolver tests does not prove the complete installed bootstrap; full Java
 and Python integration remains an explicit verification gate.
 
-### Verification and migration criteria
+#### Production readiness and compatibility checks
 
-Before claiming a working production bootstrap, the canonical backend must implement and test the complete Defs/SDO contract surface (including full multi-mapped identity constraints, mixed choice structures, inheritance and source metadata), run the Gradle/TestNG module test suites and complete Java/Python bootstrap with generated public API compatibility checks. The supported indexed LIST subset has been checked against the actual Java `AIiMultiMappedList` and annotation source contracts and the Python SDO key-metadata tuple format. **The supported XML subset now includes concrete Java/Python mutable SDO emission and verified XML round-trips**, but full schema support, every inherited and restricted SDO lifecycle case, and exact public API parity are still open. The current canonical compiler **does not satisfy all migration criteria**; the bootstrap switch is not yet a successful full build.
+Before claiming a working production bootstrap, the canonical backend must implement and test the complete Defs/SDO contract surface (including full multi-mapped identity constraints, mixed choice structures, inheritance and source metadata), run the Gradle/TestNG module test suites and complete Java/Python bootstrap with generated public API compatibility checks. The supported indexed LIST subset has been checked against the actual Java `AIiMultiMappedList` and annotation source contracts and the Python SDO key-metadata tuple format. **The supported XML subset now includes concrete Java/Python mutable SDO emission and verified XML round-trips**, but full schema support, every inherited and restricted SDO lifecycle case, and exact public API parity are still open. Complete source-mode bootstrap and generated ABI compatibility have not yet been established.
 
-
-
-## Vstupní formáty a emise rozhraní
+## Source formats and read-only contracts
 
 
-## Generování kontraktů, rekurze, dědičnost, XML elementy a metadatové vazby
 
-**Rozsah:** většinou produkční generátor (`defs.old`), nikoli garance úplné podpory nového kanonického emitoru.
+### Contract generation, recursion, inheritance, XML elements and metadata bindings
+
+#### Schema declaration order on generated getter annotations
+
+The canonical XMLDEFS, JSONDEFS and YAMLDEFS frontends retain source
+**declaration order** (`xs:sequence` for XSD and property insertion order for
+JSON/YAML). Both native emitters (Java and Python) generate schema-neutral
+`AIaDataObjectField.order` on every generated DataObject getter, numbered
+`0, 1, 2, ...`, for **both Java and Python** output targets. `order` is
+metadata on the getter, not on a corresponding Java field; getter names must
+not be alphabetically sorted. No additional annotation or property is needed.
+
+Regression fixtures intentionally use `zeta`, `alpha`, `mu` to detect unwanted
+alphabetical reordering. Three source formats and both target languages are
+covered; mismatched cross-format order for a shared canonical identity must
+fail rather than be arbitrarily selected. Java tests use `@Test` (TestNG) and
+run through Gradle's standard test lifecycle; no test-specific `main()` method
+is permitted. Full build verification must exercise the generated contracts and TestNG tests through Gradle.
+
+
+**Scope:** these rules describe the required typed output; a description of a schema construct does not alone assert support in every native frontend.
 
 `defscodegen` is the **first stage** of the SmartDataObject generation pipeline.
 It supports standalone canonical `yamldefs`, `jsondefs`, and `xmldefs` inputs and emits
@@ -715,7 +788,7 @@ before any output cleanup. Same-format schema duplicates from distinct roots
 may merge when both their canonical identities and their structures match.
 See [Code Generators Reference Guide](../CODEGEN-REFERENCE.md).
 
-### Structured generated type identities
+#### Structured generated type identities
 
 `AIcdGeneratedSource` exposes `generated_types` and `primary_type` for the
 importable declarations it owns. Every generated type identity reports:
@@ -733,7 +806,7 @@ The canonical data pipeline is `Defs Codegen (AIig)` followed by `SDO Codegen
 (AIigd / AIcgd)`. Consumers must not select the legacy paired DTO generator
 as a substitute for the standard two-stage pipeline.
 
-### Canonical representation conflict diagnostics
+#### Canonical representation conflict diagnostics
 
 The repository/batch generators use strict multi-representation validation before
 writing output. `AIcCanonicalDefinitionMerger.AIcMergeStrict(definitions,
@@ -756,9 +829,9 @@ canonical enum values; format-specific XSD declarations that have no canonical
 counterpart are outside this check. Line positions are best effort for nested
 or reused schema fragments.
 
-### Recursive types, closed choices and XML nominal contracts
+#### Recursive types, closed choices and XML nominal contracts
 
-See [rekurzivní kontrakty a XML](#generování-kontraktů-rekurze-dědičnost-xml-elementy-a-metadatové-vazby) for the staged recursive canonical model, the generated closed choice compilation units, the XML `_xe` element interfaces, migration constraints, and current XSD limitations.
+See [contract generation and XML](#contract-generation-recursion-inheritance-xml-elements-and-metadata-bindings) for recursive canonical generation and XML nominal contracts.
 
 #### Recursive property contracts
 
@@ -778,12 +851,9 @@ carry XML schema or field annotations rather than a separate XML DataObject
 superinterface. This holds regardless of which source schema is selected
 for the common canonical type.
 
-This support applies to the **repository batch** which writes all discovered
-compilation units. The single-unit `generate()` preview may contain references
-to sibling contracts not created by that individual call. See
-[rekurzivní kontrakty a XML](#generování-kontraktů-rekurze-dědičnost-xml-elementy-a-metadatové-vazby)
-for XML limitations, `oneOf`/`anyOf` runtime semantics, and remaining deep
-runtime validation work.
+These rules apply to the **repository batch** emitting all discovered
+compilation units. A single-unit `generate()` preview cannot be used to claim
+that all cross-unit dependencies or XML substitution groups have been emitted.
 
 #### XML member representation
 
@@ -879,7 +949,7 @@ For coverage see `test_xsd_facet_narrowing.py` and
 `AItcXmlFacetNarrowingTest.java`. Full XSD restriction validation and
 complex content particle derivation remain out of scope.
 
-### Repeated XML Schema choices (contract-generation stage)
+#### Repeated XML Schema choices (contract-generation stage)
 
 A repeated `xs:choice` inside a named `xs:complexType` is represented as a
 collection of closed alternatives, not as several unrelated optional fields.
@@ -905,9 +975,9 @@ properties, not a sealed alternative. In XSD 1.0 it cannot assert that at
 least one of several individually optional elements appears; that check
 belongs to the appropriate application validation layer.
 
-### Canonical seven-kind pipeline (1.1-SNAPSHOT migration)
+#### Canonical seven-kind pipeline
 
-The new `eu.algites.tool.codegen.defs.impl.standard` package is deliberately
+The `eu.algites.tool.codegen.defs.impl.standard` package is deliberately
 separate from the historical generator under `.old`. Both Java and Python have
 independent source frontends, a canonical merger, a symbolic reference linker,
 a schema-contract projection, and a final normalizer. Their sequence is:
@@ -938,104 +1008,196 @@ not yet enforced by the canonical structure model; do not use it as a general
 JSON Schema or XSD validator. Inputs with unsupported semantics must not be
 silently coerced to `ANY`.
 
-**Migration status (2026-11-04):** The Python seven-kind pipeline
-(frontends, merger, linker, canonical validation, normalizer and emitter) now
-uses the schema-generated SDO object graph; the handwritten Python
-`canonical_model.py` has been removed. The new Java pipeline still depends on
-handwritten `AIcdDefsCodegen*` records and must be migrated before removing
-them. Both new read-only emitters now attach DataObject and per-field metadata,
-so the independently implemented SDO can consume their output. Native JSON,
-YAML and XML Defs → SDO smoke/integration tests pass for Python, but advanced
-cases remain deliberately fail-closed and a full Java build has not been
-verified. Production bootstrap still uses the `.old` generators.
-See [stav implementace](#účel-hranice-a-aktuální-stav)
-for the verified status and the remaining Java work.
+The canonical pipeline comprises format frontends, merger, linker,
+canonical validation, normalization and output emitters. Schema constructs
+with unsupported semantics must produce explicit diagnostics rather than an
+apparently successful but incomplete contract. A full installed-dependency
+build is required to validate Java/Python equivalence and ABI consumption.
 
+### Field defaults, fixed values, explicit empty and XML wildcards
 
-## Veřejná DataObject API rozhraní
+Canonical `Element` carries `default_kind`, `default_value` and
+`is_empty_allowed`. `default_kind` models source declaration semantics,
+while the separate DataObject getter annotation
+`AIaDataObjectFieldDefault` and its factory express runtime evaluation.
+XML attributes with `default` apply when a field is absent; XML element
+defaults apply to the explicit empty state; `fixed` is a typed assignment
+constraint and is not inserted into an absent field. `null` remains distinct
+from an unset field and from the internal EMPTY sentinel.
 
-Normalized canonical-definition model and frontend/backend/service contracts. Package namespace: `eu.algites.tool.codegen.defs.old`; `intf` is not part of the package name.
+```xml
+<xs:attribute name="code" type="xs:string" default="A"/>
+<xs:element name="label" type="xs:string" default="Anonymous"/>
+<xs:element name="state" type="xs:string" fixed="READY"/>
+```
 
-Canonical-definition descriptions and property documentation are first-class normalized data and are preserved for generation backends. Definition version is carried independently from logical-name tokens.
+The corresponding runtime policies are
+`IF_FIELD_VALUE_NOT_PRESENT` for an attribute such as `code`,
+`IF_FIELD_VALUE_EMPTY` for an element such as `label`, and
+`CONSTRAINT_DEFAULT` for `fixed`. Java/Python emit these policies into the
+same getter-based metadata model; both raw state and effective evaluation
+must honor the distinction.
 
+`xs:any` and `xs:anyAttribute` are not converted into arbitrary typed
+getters. Optional wildcard declarations cause source-located warnings with
+a recommendation for an explicit typed XML declaration. A required
+`xs:any` that cannot be represented without losing information is an
+error. An unsupported wildcard cannot be reported as a fully supported
+schema projection.
 
-### Enum-value documentation
+Verification should use fresh generated read-only contracts in both
+languages, followed by SDO generation and type-safe round trips. Compiler
+ABI snapshot checks alone do not prove that the final published schema
+contracts or runtime classes are consistent.
 
-The canonical enum model preserves each wire value together with its optional human-readable description. JSON/YAML definitions may provide per-value descriptions through `oneOf` branches containing `const` plus `description`; XSD definitions use `xs:enumeration/xs:annotation/xs:documentation`. Java enum constants and Python enum class documentation are generated from the normalized per-value descriptions.
+### Format schema annotations and shared DataObject metadata
 
-See [generated source conventions](DEFS-CODEGEN-REFERENCE.md) for per-object contracts, concrete implementations, package ownership, and clean-checkout CI generation.
+Format schema identities are independent. The current interfaces use
+`AIaDataObjectJsonSchema`, `AIaDataObjectYamlSchema`,
+`AIaDataObjectXmlSchema` and `AIaDataObjectFieldXmlSchema` with supported
+compatibility aliases where required. Java/Python generated declarations
+must put schema-neutral properties in `AIaDataObject` and
+`AIaDataObjectField`; source-format annotations carry identity/QName
+metadata and may not replace the common field contract.
 
-For source-to-contract and contract-to-SDO behavior see
-[Code Generators Reference Guide](../CODEGEN-REFERENCE.md).
+Only the common `AIig*` contract owns `AIaDataObject` and
+`AIaDataObjectField` structural constraints. XML QNames and element/attribute
+roles reside in XML-specific getter metadata, while independent JSON/YAML
+schema IDs and URLs reside in their format declarations. Do not copy one
+format's identity into a different format's annotation.
 
-### New canonical interfaces and schema-generated contracts
+```java
+@AIaDataObject(description = "Example")
+@AIaDataObjectXmlSchema(definitionKind = AInXmlObjectDefinitionKind.TYPE,
+    namespace = "urn:example", namespaceLocalName = "Example")
+interface AIigExample_1 extends AIiDataObject {
+    @AIaDataObjectField(dataFieldName = "Code")
+    @AIaDataObjectFieldXmlSchema(namespaceLocalName = "code",
+        valueKind = AInXmlValueKind.ATTRIBUTE)
+    String getCode();
+}
+```
 
-The active `eu.algites.tool.codegen.defs` package contains the seven-kind
-immutable canonical structure interfaces/records in Java and equivalent Python
-value types. Schema-generated `AIig*` contract interfaces and sealed-choice
-variants are written solely under `src/product/java.gen` and
-`src/product/python.gen` by the Defs generator, **never by manual edits**.
-The authoritative source is
-`src/product/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json`;
-corresponding XMLDEFS and YAMLDEFS representations are kept alongside it.
+When XML, JSON and YAML definitions have incompatible field sets or
+signatures, the canonical merger must diagnose the exact conflict and
+source representations rather than publish a partial shared getter set.
+Untyped generic substitutions and implicit last-writer-wins projection
+are not acceptable compatibility strategies.
 
-For production source-checkout regeneration, use the public Defs CLI via
-`bash devops/bootstrap/bootstrap.sh --root generators/code/defscodegen/intf
---prepare-only` from `pub.tool.General`, with the sibling `pub.lib.General`
-available. The historical helper `generate-canonical-contracts.py` still
-imports `defs.old` and **must not be used to refresh the committed read-only
-contracts** before its migration. It can reintroduce general
-`AIaDataObjectField` annotations onto JSON-specific interfaces even though
-the current emitter correctly places them on neutral interfaces only.
-Use the native Defs CLI `--check` for reproducibility checks rather than
-treating the legacy helper as a parity oracle.
-
-**Historical canonical bootstrap seed (not the new Defs output contract):**
-older, generated temporary `.extgen` ABI seeds can still contain separate JSON
-technology-specific shadow contracts. They must not be published or selected over
-current unified `src/product/{java,python}.gen` DataObject contracts. The
-new Defs emitter coalesces compatible declarations into one `AIig…` contract
-per logical TYPE and attaches independent JSONDEFS, YAMLDEFS and XMLDEFS
-metadata. The corresponding Java/Python external-contract indexers resolve
-all three identities to that one interface; the legacy `old` implementation
-remains separate and unchanged.
-
-The disposable generation ownership manifest lives at
-`build/run/canonical-contracts/generated-canonical-contracts.json`, not in a
-source artifact. Each invocation stages its inputs and intermediate files in an
-isolated `build/run/canonical-contracts/stage-*` directory, removed on exit.
-The manifest is not committed or shipped: on a clean checkout `--check`
-compares regenerated contract bytes directly against the generated sources.
-Stale-file removal uses previous ownership state only when available; it must
-never delete unrelated generated contracts based on name matching.
-The source-generation manifest must select a distinct
-`technology_enum_output_naming_conventions` entry for each target language;
-using the DataObject interface convention for an enum is incorrect. The
-canonical Python model loader resolves generated enum/contract/SDO classes by
-their **canonical schema identity**, as recorded in generated source metadata,
-not by reconstructing package, module or class names from Algites prefixes.
-The emitted names therefore remain governed by the selected naming catalog.
-The preceding model bootstrap still requires generating read-only canonical
-contracts and their independent SDO implementation **before** the native Defs
-CLI is imported; merely clearing the `*.gen` roots and importing the CLI cannot
-initialize its own model. The ordering of that clean-bootstrap stage remains
-an integration issue, not a reason to maintain a second handwritten model.
-The previous `.old` interfaces remain a temporary bootstrap compatibility
-layer, not the API for the new canonical compiler.
+Java/Python parity includes the three source representations of
+`CommonNamingConventions`, the independent schema annotations and
+identity/version handling, generated getter names and structural
+compatibility of their emitted read-only contracts.
 
 
 
-## Kolekce, klíče, volby a XML
+#### Parity regression coverage
+
+Tests should include mixed schema roots, inherited getters, anonymous
+and named enums, XML/XPath key selectors, JSON/YAML additional properties,
+choice alternatives, versioned naming catalogs and actual generated
+Java/Python type signatures. Historical file/method counts are not
+normative test requirements; build execution must discover and run the
+current test tree.
+
+### Schema annotation package locations
+
+**Public annotation location by language:**
+
+| Anotace | Java package | Python modul |
+|---|---|---|
+| `AIaDataObjectJsonSchema` | `eu.algites.lib.data.dataobject.jsonschema` | `eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema` |
+| `AIaDataObjectXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema` |
+| `AIaDataObjectFieldXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema` |
+
+Current schema annotations live in the dedicated Java `dataobject`
+format packages and corresponding Python `jsondefs`, `yamldefs`, and
+`xmldefs` modules. Deprecated aliases may retain the former public
+signatures for compatibility. Common `AIaDataObject` and
+`AIaDataObjectField` remain schema-neutral and belong on shared `AIig*`
+contracts. Defs/SDO emitters must agree on imports in both languages.
 
 
-## Datové role a aktuálně realizovaná projekce klíčů
+#### External contract discovery using format schema annotations
 
-**Pozor:** část starých omezení je dnes zpřesněna v následující specifikaci; považujte konkrétní testy a aktuální zdrojový kód za rozhodující. Tato kapitola popisuje zejména strukturu a omezení historického backendu.
+An external Defs contract is identified by each independent
+format-specific schema annotation on the same DataObject interface.
+No single generic `AIaDataObject.schemaId` is used to infer an XML QName
+or to merge unrelated JSON/YAML schema identities. The index resolves
+exact format identities to published read-only contracts.
 
-**Author:** linhart1  
-**Status:** partial integration, 2026-10-30; **not approved for publication**
+External JSONDEFS and YAMLDEFS entries use their independent schema
+URLs and versions; XML uses the QName `{namespace}localName` together
+with TYPE/ELEMENT kind. Colliding local names or mismatched types are
+errors, not accidental matches across formats.
 
-### Canonical roles
+Bootstrap passes `--schema-locations-property-file` with a UTF-8
+mapping of known published schema URLs to local source locations. This
+provides deterministic offline resolution for external references and
+must not redefine their logical identity. Source and dependency paths
+remain separate CLI inputs.
+
+XML field bindings continue to use `AIaDataObjectFieldXmlSchema` in
+the dedicated Java XML schema package (with compatibility aliases as
+provided). Unannotated XML fields may use the runtime's default element
+mapping, but source-schema identity must not be guessed from a generic
+field name.
+
+Regression tests verify external contracts indexed from the migrated
+format annotations, including resolution without a generic shared
+schema ID and qualified XML TYPE/ELEMENT lookup. Both Java and Python
+read-only declarations must resolve the same external dependencies.
+
+### Untyped JSON/YAML additional properties and XML wildcards
+
+Explicit `additionalProperties: true`, `{}`, or otherwise unrestricted
+JSON/YAML additional values are **ignored for typed getter generation**, with a
+warning containing source file, JSON pointer, possible roundtrip loss, and a
+typed example (`"additionalProperties":{"type":"string"}` or a `$ref`).
+A missing `additionalProperties` also produces no untyped getter but does not
+warn by default; JSON Schema still permits unknown properties. With a concrete
+additional-properties value schema, a typed collection remains supported.
+No public `Object`/`Any` getters or `Map<String,Object>` getters are allowed.
+
+`x-algites-defscodegen-key` supports typed JSON/YAML object maps (virtual
+property-name key) and typed homogeneous arrays (`items` object with a required
+scalar/enum `field-name` or a named object reference). Both become indexed
+canonical LISTs; array keys refer to actual item fields and object-map keys
+are synthesized. Neither representation becomes an untyped map.
+
+For XML, optional `xs:any` and `xs:anyAttribute` wildcards are likewise ignored
+with warnings citing the source and the XML declaration plus hints to declare
+explicit named, typed `xs:element` or `xs:attribute`. Their data may be lost in
+a DataObject roundtrip. Required `xs:any` remains a hard error with a hint,
+since silently dropping a required field would violate the schema.
+
+### External contracts in source and staged Python distributions
+
+For imported schema identities, Defs resolves read-only external contracts from
+explicit source checkouts and explicitly selected published dependency roots.
+For an entire source checkout, the contract indexer inspects current
+`src/product/java.gen` and `src/product/python.gen` sources, not old Gradle or
+setuptools staging trees. In particular, files in
+`build/run/bootstrap/<run-id>/.../build/lib`, `build/classes`, `*.extgen`,
+Python caches and other disposable build directories **never** become
+implicit contract candidates. This also holds if a particular schema has no
+current read-only contract: a previous bootstrap run is not a fallback.
+
+An independently supplied, unpacked wheel/JAR or compiled dependency root
+remains supported, even without a source checkout. When live source and an
+explicit compiled ABI representation are both supplied, the current source is
+authoritative for that schema identity. Two unrelated **current source**
+contracts with the same format-specific identity remain an error; the
+resolver must not suppress genuine ambiguity or prefer a contract by its
+name. This rule belongs to Defs Codegen and applies outside bootstrap.
+
+## Collections, identity constraints, choice and XML
+
+
+
+### Canonical data roles and supported key projections
+
+#### Canonical roles
 
 The addressing role of a field is independent of its data type and schema source:
 
@@ -1048,7 +1210,7 @@ The addressing role of a field is independent of its data type and schema source
 
 Do not restrict schema expressiveness to the common subset. Merge only genuinely overlapping common definitions and reject incompatible types before source generation. Preserve format-specific contract extensions without widening to `Object`.
 
-### Multi-mapped list API
+#### Multi-mapped list API
 
 Java collection getter declarations must expose `eu.algites.lib.common.list.AIiMultiMappedList<? extends V>`, **not** `AIcMultiMappedList<V>`. Direct `extends AIiMultiMappedList<V>` on a named collection interface remains invariant as required by Java's supertype syntax. The library implements `AIiMultiMappedList<V> extends java.util.List<V>`, and its key definitions provide `Map<K,List<V>>` live views over the one underlying ordered list. The map's grouped lists are immutable snapshots. Removing a key removes the entire group across all views. Inserting/replacing through maps is forbidden. The collection tracks sublists weakly and synchronizes removals; direct mutation of key-bearing fields while stored is a caller contract violation.
 
@@ -1065,13 +1227,13 @@ The declared supertype of a named collection interface is not itself a getter
 and cannot use a wildcard. Writable SDO members retain their independent
 setter and generic type policy.
 
-### JSON/YAML dynamic keys
+#### JSON/YAML dynamic keys
 
 `additionalProperties` with a schema defines typed values and one *virtual* key definition whose key is the containing property name. JSON/YAML item interfaces have the configurable synthetic getter `multi_mapped_list_key_synthetic_getter: _getKey`, selected from the Java/Python generated-method naming profile. This method is **not serialized inside the value**; it represents the parent object's property name and must be initialized by the runtime factory. XML value interfaces do not acquire this getter because their keys come from declared XML fields.
 
 Unlike `additionalProperties`, `patternProperties` may have distinct overlapping patterns. The current frontend fails explicitly instead of discarding their constraints. This requires a later rule/merge design.
 
-### XML keys
+#### XML keys
 
 Example:
 
@@ -1098,23 +1260,23 @@ Example:
 
 The ordered compound key `(region,code)` is one unique key definition. Multiple `xs:key` declarations produce multiple unique indexes; **none may be silently ignored**. The key attributes remain regular declared fields of the XML value object. `xs:selector` and `xs:field` are XPath expressions whose prefixes have namespace semantics: a `tns:` prefix must refer to the actual target namespace, and unprefixed steps do **not** select qualified XML elements.
 
-The Python and native Java XML frontends now recognize **one direct repeated child** with one or more `xs:key` declarations. Both validate QName prefixes and allow typed nested `xs:field` paths through nonrepeating child elements, e.g. `tns:Identity/tns:Code`; the path is retained for a future null-safe extractor. **Parsing the path does not create or execute that extractor.** Descendant selectors spanning several nested lists, `xs:unique`, and exotic XPath are not yet indexed. `xs:keyref` is deliberately ignored during structural projection; it creates no index or relation and does not block generation. Referenced values must be checked by a full XSD validator. `xs:unique` remains explicitly unsupported in the keyed-collection projection. Full XSD validation remains necessary.
+The Python and native Java XML frontends recognize **one direct repeated child** with one or more `xs:key` declarations. Both validate QName prefixes and allow typed nested `xs:field` paths through nonrepeating child elements, e.g. `tns:Identity/tns:Code`; the path is retained for a future null-safe extractor. **Parsing the path does not create or execute that extractor.** Descendant selectors spanning several nested lists, `xs:unique`, and exotic XPath are not yet indexed. `xs:keyref` is deliberately ignored during structural projection; it creates no index or relation and does not block generation. Referenced values must be checked by a full XSD validator. `xs:unique` remains explicitly unsupported in the keyed-collection projection. Full XSD validation remains necessary.
 
-### `xs:choice` and ordered wrappers
+#### `xs:choice` and ordered wrappers
 
-A nested XSD `xs:choice` models structural alternatives, corresponding to explicit JSON/YAML `x-algites-defscodegen-choice: true` (not JSON Schema `oneOf`). Named XML choice types are now emitted independently and share common nominal branch interfaces with matching JSON/YAML `$defs`; exact format-specific XPath and XML element QNames must be preserved. The `NameFragments.Segments` wrapper with one repeated typed `Segment` is recognized as an array, not as an unrelated object. A targeted 208-source generated-output check passed for the naming schema family.
+A nested XSD `xs:choice` models structural alternatives, corresponding to explicit JSON/YAML `x-algites-defscodegen-choice: true` (not JSON Schema `oneOf`). Named XML choice types are now emitted independently and share common nominal branch interfaces with matching JSON/YAML `$defs`; exact format-specific XPath and XML element QNames must be preserved. The `NameFragments.Segments` wrapper with one repeated typed `Segment` is recognized as an array, not as an unrelated object. The naming schema family is covered by generated-output regression fixtures.
 
-### Explicit remaining limitations — important
+#### Explicit remaining limitations — important
 
-1. **Java/Python XML frontend parity is partial**: Java now projects direct and composite `xs:key`, including type-checked nested field paths and namespace checks (targeted Java tests passed). It still lacks full Python parity for nested choice and some wrapper shapes.
+1. **Java/Python XML frontend parity is partial**: Java projects direct and composite `xs:key`, including type-checked nested field paths and namespace checks (targeted Java tests passed). It still lacks full Python parity for nested choice and some wrapper shapes.
 2. **No runtime JSON/YAML/XML serializer or SmartDataObject factory integration has been completed.** The virtual `_getKey()` is an interface contract, not yet proof that deserialization populates it, or that XML/JSON/YAML round trips work.
 3. **Java `POSITION_TYPED_VALUE` emission remains unimplemented**: canonical `prefixItems` types are now preserved and Python tuple typing is emitted in supported cases, but Java generation rejects unsupported positional combinations rather than widening them to `Object`.
 4. **`patternProperties` validation and descendant-scope XSD `xs:key` selectors** are not supported; unsupported cases are explicitly rejected rather than silently degraded.
 5. **Complete Gradle bootstrap, Java TestNG suite and schema-to-runtime round trips are not verified.** Do not publish rebuilt artifacts based solely on the targeted tests below.
 
-### Targeted verification
+#### Regression coverage
 
-- Naming family direct Python-batch Defs Codegen: 208 generated Java/Python entries; previously failing `IdentifierConventions` now passes at generation.
+- Generated contracts for the naming schema family, including `IdentifierConventions`, are covered by the batch Defs Codegen regression suite.
 - Fifteen targeted tests in `test_multi_mapped_field_contracts.py` covering JSON typed maps, positional slots, XML compound keys, XML QName checks, `patternProperties` diagnostics, and generated interface types.
 - Forty-one targeted Python regressions passed in the working environment (collection library and XML frontend regression files).
 - Java canonical model source types compiled with JDK 21 `javac --release 17`.
@@ -1122,16 +1284,14 @@ A nested XSD `xs:choice` models structural alternatives, corresponding to explic
 
 Do not manually edit or publish files beneath `java.gen` or `python.gen`. These are generated verification outputs, not patch inputs.
 
-### Extended mapping and validation specification (2026-10-30)
+#### Extended mapping and validation specification
 
-The detailed schema illustrations, XML `xs:key` extraction and nullable paths,
-synthetic `_getKey()` / `_getValue()`, and the standards-preserving rewrite for
-pattern-constrained maps are described in
-[sémantika map a XML klíčů](#podrobná-sémantika-keyvalue-položek-patternproperties-a-xml-xpath).
-Distinguish tested source-contract changes from unimplemented DO/SDO runtime
-validation and nested-collection index synchronization.
+The examples below distinguish source identity constraints, typed keys,
+XML `xs:key` selectors, nullable field paths, and synthetic map entries.
+An example does not establish support for arbitrary aggregate XPath selectors
+or full XML Schema validation.
 
-### Verification update: native Java XML key projection
+#### Native Java XML key projection
 
 The Java `AIcXmlDefsFrontend` now projects each direct `xs:key` into
 `AIcdDataType.keyDefinitions()` and preserves its full ordered field path.
@@ -1158,14 +1318,14 @@ validation error for `xs:key`. `xs:keyref` is intentionally ignored by structura
 full validating XSD parser remains responsible for referential integrity.
 `xs:unique` is still explicitly unsupported by the keyed-collection reader.
 
+### Key/value semantics, `patternProperties` and XML XPath
 
-## Podrobná sémantika key/value položek, `patternProperties` a XML XPath
+**Specification and implementation boundary:** examples identify intended
+behavior and explicitly unsupported cases. In particular, complex aggregate
+XPath selectors must never be treated as supported live indexes merely
+because their schema declarations can be parsed.
 
-**Specifikace, nikoli tvrzení o plné implementaci:** následující příklady výslovně rozlišují cílové chování a nepodporované případy. Zejména agregované klíče přes několik kolekcí a XML→MAP se nyní nezavádějí.
-
-**Status:** design specification with explicit implementation status below.  
-**Author:** linhart1  
-**Aktuální implementační vstupy:** `pub.lib.General(20261106-171400).tgz` a `pub.tool.General(20261106-171400).tgz`.
+**Scope:** identity and collection key contracts; examples distinguish active behavior from unsupported selector forms.
 
 This document defines the **intended contract**, including behaviors not yet
 fully implemented. A partial parser must never imply that serialization,
@@ -1173,7 +1333,7 @@ validation, Java/Python generator parity, or SDO support has been verified.
 The four independent field roles remain `NAMED_VALUE`, `KEYED_VALUES`,
 `POSITION_TYPED_VALUE`, and `SEQUENTIAL_VALUES`.
 
-### 1. JSON/YAML dynamically named members
+#### 1. JSON/YAML dynamically named members
 
 A JSON object's member name is a **key**, not part of its member value:
 
@@ -1258,7 +1418,7 @@ is *one array* of two objects. A virtual `_getValue()` exposes that array.
 `Description` remains a normal named field. Do not flatten an array-valued
 entry into multiple separately keyed entries.
 
-### 2. `patternProperties` is a constraint, not a structural field declaration
+#### 2. `patternProperties` is a constraint, not a structural field declaration
 
 JSON Schema requires **all** matched patterns to hold; the first match does
 not win. A `properties` rule and a `patternProperties` rule can both apply.
@@ -1333,7 +1493,7 @@ An overlapping pattern example:
 `S_name` must satisfy **all three** applicable constraints. There must be no
 implicit precedence or disjointness assumption.
 
-### 3. XML keyed collections
+#### 3. XML keyed collections
 
 ```xml
 <IdentifierConventions>
@@ -1502,7 +1662,7 @@ The corresponding `Person` element has an abstract base `PersonType`, and
 distinct `Employee` and `Contractor` element names, and XSD polymorphic
 serialization/runtime support must be verified separately.
 
-### 4. Collection API and mutation contract
+#### 4. Collection API and mutation contract
 
 ```java
 AIiMultiMappedList<Employee> employees = ...;
@@ -1528,7 +1688,7 @@ byCity.remove("Prague");
 - Null keys or duplicate values for a **unique** key definition are rejected
   before the affected list mutation becomes visible.
 
-### 5. Feature verification gates
+#### 5. Feature verification gates
 
 | Area | Intended behavior | Current verified level |
 |---|---|---|
@@ -1550,7 +1710,7 @@ must start with lowercase letters (or underscores where conventions explicitly
 require them) and follow each language's selected naming conventions.
 Do not manually modify `java.gen` or `python.gen`.
 
-### Native Java parser parity and unresolved aggregate-key design
+#### Native Java parser parity and unresolved aggregate-key design
 
 The native Java reader now recognizes the same direct keyed shape as Python:
 
@@ -1597,39 +1757,37 @@ in every nested employee collection and mapping removals to the correct
 original parent. A parser that merely records the name cannot claim to have
 implemented the corresponding live `AIiMultiMappedList`. Such selectors are currently rejected and not silently flattened.
 
+### Explicit choices and contract compatibility
 
+`x-algites-defscodegen-choice: true` describes a **type-significant,
+explicit exclusive choice**. Ordinary JSON Schema `oneOf` is a validation
+combinator and does not automatically create a generated union. Every
+alternative is an independent named payload property in `properties`; an
+inline payload and the selected wrapper must not collide in identity.
+Readers and emitters must agree on branch identity regardless of ordering,
+and preserve named enum/choice boundaries and shared XML/JSON/YAML types.
 
-## Explicitní choice: význam kontraktů a stav integrace
+Current YAML naming-profile data use tagged alternatives
+`NameFragmentsSegmentValue` and `NameFragmentsSegmentReference`. Java and
+Python catalog readers also accept the older untagged form where retained
+for compatibility. The XML representation uses named alternative elements.
+An untagged credential shape such as `{Source: direct_value, Value: abc}`
+is not equivalent to a tagged shape
+`{DirectValue: {Source: direct_value, Value: abc}}`; real data migration
+requires separate assessment and must never log secrets.
 
-Marker `x-algites-defscodegen-choice: true` definuje **typově významnou,
-explicitně deklarovanou** exclusive choice; běžné JSON Schema `oneOf` je
-validační kombinátor, nikoli automatické generování typu. Každá alternativa
-je samostatná vlastnost pod `properties` a vzniká pojmenovaný payload kontrakt;
-inline payload a wrapper vybrané alternativy nesmějí mít kolidující identitu.
-Reader i emitter se musí shodovat na identitě alternativ nezávislé na jejich
-pořadí, na hranici enum/choice a na společných XML/JSON/YAML typech.
+Generating named choice branches alone does not establish complete
+compatibility with all security configuration schemas. Inherited XML keys,
+`xs:choice` and JSON/YAML `additionalProperties` can create incompatible
+`AIiMultiMappedList` type arguments. Unifying arbitrary XML content into a
+MAP projection is deliberately deferred. Never bypass a type conflict with
+`Object`/`Any` or by hand-editing generated sources.
 
-Aktuální profilové YAML prostředky používají tagované varianty
-`NameFragmentsSegmentValue` a `NameFragmentsSegmentReference`. Čtečky naming
-katalogů Java i Python zachovávají také dočasné čtení starých netagovaných
-zápisů; neměnit mapování bez ověření zpětné kompatibility. XML analog používá
-pojmenované elementy variant. Dřívější netagované instance credentials
-(`{Source: direct_value, Value: abc}`) nejsou totožné s novou reprezentací
-(`{DirectValue: {Source: direct_value, Value: abc}}`); migrace skutečných dat
-vyžaduje samostatné posouzení, nikdy nevkládat secrets do testovacích logů.
+### Element-scoped XSD keys on a shared TYPE
 
-Historicky prokázané generování pojmenovaných větví **nepotvrzuje** úplnou
-interoperabilitu s konfigurací `pub.lib.Security`: kombinace zděděných XML
-klíčů, `xs:choice` a JSON/YAML `additionalProperties` vytvářela konflikty
-`AIiMultiMappedList` getterů odlišného typového parametru. Univerzální
-XML→MAP sjednocení bylo následně **výslovně odloženo**; neobcházet problém
-vydáním `Object` namísto typované hodnoty nebo editací generovaných zdrojů.
-
-## Kontextové XSD klíče nad sdíleným TYPE (implementace 2026-11-08)
-
-`xs:key` ani `xs:unique` **nemění identitu datového typu**. Následující
-schéma deklaruje jediný `common:Entries`; oba elementy odkazují na stejný
-TYPE. Index `ByName` je definován jen pro instanci `Entries` uvnitř `Keyed`:
+`xs:key` and `xs:unique` **do not change a data type's identity**.
+In the following schema, both XML elements refer to `common:Entries`,
+but `ByName` is defined only for an occurrence beneath `Keyed`:
 
 ```xml
 <xs:element name="Keyed" type="common:Entries">
@@ -1641,79 +1799,67 @@ TYPE. Index `ByName` je definován jen pro instanci `Entries` uvnitř `Keyed`:
 <xs:element name="Unkeyed" type="common:Entries"/>
 ```
 
-- Kanonický model uchovává oba elementy jako `TYPE` reference na **stejnou**
-  definici a deklaraci klíče na příslušném `ELEMENT.key_definitions`.
-- Read-only Java getter `getKeyed()` nese
-  `@AIaDataObjectListKeyDefinition(name = CONST.KEY_ID__BY_NAME, selector = "Entry",
-  fields = {CONST.FIELD_NAME__NAME})`; Python ukládá tutéž vazbu do
-  `__scoped_key_definitions__['Keyed']`.
-- Getter `getEntryList()` ve sdíleném `Entries` vrací `AIiMultiMappedList<? extends Entry>`;
-  objekt `Unkeyed` má stejnou třídu, ale **prázdnou množinu indexů** a dovoluje
-  duplicitní hodnoty jména. Objekt `Keyed` vytvoří index `ByName` nad svou
-  vlastní instancí seznamu a odmítne duplicitní jména.
-- Stejné pravidlo platí pro lokálně deklarované i `xs:import` typy. SDO
-  Codegen nepřehodnocuje XSD; Java pouze přenáší také `selector`, Python
-  využívá metadata zděděná z read-only DataObject kontraktu.
-- Podporován je právě **jeden bezprostřední opakovaný child list** pro každou
-  deklaraci klíče. XPath s výběrem napříč několika seznamy a `xs:keyref`
-  vyžadují samostatnou implementaci. Pouhá lokální deklarace klíče nesmí
-  spouštět vytváření syntetické varianty původního typu.
+- The canonical model retains one shared `TYPE`, two element references,
+  and the scoped key declaration on `ELEMENT.key_definitions`.
+- The Java read-only `getKeyed()` contract carries
+  `@AIaDataObjectListKeyDefinition(name = CONST.KEY_ID__BY_NAME,
+  selector = "Entry", fields = {CONST.FIELD_NAME__NAME})`;
+  Python stores the same scope under `__scoped_key_definitions__['Keyed']`.
+- The shared `Entries.getEntryList()` returns
+  `AIiMultiMappedList<? extends Entry>`. For `Unkeyed`, the effective key
+  collection is empty and duplicate entry names are allowed. `Keyed`
+  activates `ByName` on its own list and rejects duplicate names.
+- The rule applies to local and `xs:import` types. SDO does not reinterpret
+  XSD; Java forwards `selector`, Python consumes read-only metadata.
+- Only one directly repeated child list per scoped key is supported.
+  Multi-list XPath selectors and `xs:keyref` are not live-index contracts.
+  A locally declared key must not cause a synthetic copy of the TYPE.
 
-**Aktuální explicitní choice kontrakt:** naming konvence nyní deklarují
-`NameFragmentsSegmentValueContent` jako pojmenovaný typ s `CHOICE` a
-`NameFragmentsSegmentValue.Content` jako skutečnou povinnou vlastnost ve
-všech třech dialektech. Alternativa `NameRegexp` je také pojmenovaný typ.
-Vnější XML `Content` je záměrnou změnou schématu, která byla odsouhlasena
-spolu s migrací YAML katalogů; nejde o neexistující obal zavedený emitorem.
-Opakované pojmenované položky `NameConvention`, `Rule`, `IdentifierConvention`
-atd. jsou deklarovány explicitními typy XSD a `$defs` s `$ref` v JSON/YAML;
-syntetické typy nejsou nutné. `xs:key` zůstává na výskytu XML elementu,
-zatímco JSON/YAML klíč seznamu se deklaruje na `array/items`; jejich
-výsledné kanonické indexy musí mít shodnou sémantiku.
+The explicit choice model defines `NameFragmentsSegmentValueContent` as
+a named `CHOICE` type and `NameFragmentsSegmentValue.Content` as a required
+property in all three formats. `NameRegexp` is also a named type. The outer
+XML `Content` element is part of the agreed schema, not an emitter invention.
+Repeated named entries such as `NameConvention`, `Rule`, and
+`IdentifierConvention` use named XSD types and explicit `$defs` references
+in JSON/YAML. XML `xs:key` remains scoped to the element occurrence;
+JSON/YAML key metadata is declared on `array/items` and must produce
+matching canonical index semantics.
 
-Generování naming ABI seed rozhraní bylo ověřeno přímým voláním standardního
-Defs CLI; úplný Gradle/source-dependency bootstrap celé dvojice repozitářů
-vyžaduje samostatné integrační ověření.
+Full Gradle/source-dependency bootstrap verification is separate from a direct successful native Defs CLI invocation.
 
-## Společná definice klíčů a getterů kolekcí
+### Shared key definitions and collection getter names
 
-**Autoritativní výstup Defs Codegenu je read-only DataObject API.** Pro
-opakované `LIST` pole definuje nyní oddělený společný naming role
-`list_getter` název getteru. Algites Java i Python používají kompozici
-`get` + `UpperCamelCase(název pole)` + `List`, například XML
-`<xs:element name="rule" maxOccurs="unbounded"/>` → `getRuleList()`.
-Tato kompozice není v generátoru zakódována; konfiguruje se zvlášť v
-Common profilu a je sdílená nezávislými Defs/SDO pipeline.
-SDO přebírá přesně stejnou deklaraci metody, metadata `fieldName="rule"`
-uchovávají skutečný zdrojový název. Nový SDO generátor nevytváří veřejný
-`setRuleList(...)`: mutable kolekce je připojena přes getter.
+Defs Codegen publishes read-only DataObject contracts. The Common naming
+role `list_getter` specifies repeated `LIST` getters for both languages;
+the Algites convention is `get` + `UpperCamelCase(field name)` + `List`.
+For example `<xs:element name="rule" maxOccurs="unbounded"/>` produces
+`getRuleList()`. This composition is configured in Common, not hardcoded
+in Defs or SDO. SDO inherits that method identity and provides its live
+writable collection getter without generating `setRuleList(...)`.
+The external `fieldName="rule"` remains independent of method naming.
 
-Defs musí emitovat `AIiMultiMappedList<? extends T>` pouze pro list s
-podporovanou definicí indexu. V XMLDEFS se index vyvozuje jen z
-`xs:key`/`xs:unique`, kde `xs:selector` vybírá bezprostřední položky **jednoho**
-konkrétního seznamu a `xs:field` je typovaně vyhodnotitelné nad touto položkou.
-Ostatní selectory mají vést k **WARNING s konkrétním zdrojem a cestou** a
-vygenerování obyčejného seznamu bez odpovídajícího indexu; nemají měnit
-syntaxi XSD ani znamenat, že byla splněna jeho úplná validační pravidla.
+Emit `AIiMultiMappedList<? extends T>` only when a supported index
+is available. For XMLDEFS, an `xs:key`/`xs:unique` selector must select
+immediate items from exactly one repeated list, and each `xs:field` must be
+type-resolvable on the selected item. Unsupported selectors must produce a
+source-located **WARNING** and an ordinary list without that index; neither
+this fallback nor schema parsing implies full XSD identity validation.
 
-Obecná Java anotace `@AIaDataObjectListKeyDefinition` a Python
-`__key_definitions__` jsou společná metadata pro indexy XMLDEFS a výhledově JSONDEFS/YAMLDEFS. Před sjednocením s JSONDEFS a
-YAMLDEFS je nutné navrhnout univerzální **DataObject** anotaci a odpovídající
-Python metadata; SDO nemá analyzovat zdrojová schémata. Defs musí generovat
-konstanty pro identifikátory indexů **i všechny odkazované názvy polí** v
-konfigurovaném vnořeném `CONST`, aby deklarace nemusela obsahovat ruční názvy
-modelových členů. JSON/YAML klíčované objektové položky musí být při případném
-převodu na MultiMappedList zachovány jako syntetický klíč (`_getKey()`) a
-syntetická hodnota (`_getValue()`), bez ztráty serializačního tvaru.
+Java `@AIaDataObjectListKeyDefinition` and Python
+`__key_definitions__` carry schema-neutral key metadata. Defs emits stable
+`CONST` identifiers for index definitions **and referenced field names**.
+For JSON/YAML keyed object maps, any list projection must preserve the
+synthetic `_getKey()` / `_getValue()` model without changing the serialized
+map shape. SDO consumes these metadata and does not parse source schemas.
 
-Zákaz veřejných setterů pro všechny kolekční `LIST`/`MAP` a interní lazy
-inicializace jsou specifikovány v
-[SDO Codegen Reference](../sdocodegen/SDO-CODEGEN-REFERENCE.md#kolekční-pole-schválený-cílový-kontrakt-dosud-neimplementováno).
-Nejde o současný stav emitorů. Stávající `AIiMultiMappedList` už výslovně
-vyžaduje neměnnost klíčových hodnot po vložení; sledování následných mutací
-klíčů se **nezavádí**.
+The independent SDO generator supplies live lazy collections and omits
+public setters for `LIST`/`MAP`, as specified in the
+[SDO Codegen reference](../sdocodegen/SDO-CODEGEN-REFERENCE.md).
+Existing `AIiMultiMappedList` contracts require key values to remain
+immutable after insertion; mutation tracking for previously inserted key
+fields is not part of this API.
 
-## Dialekty a vlastní slovník
+## Schema dialects and vocabulary
 
 ### Explicit JSON/YAML document-root name (`x-algites-defscodegen-root-type-name`)
 
@@ -1744,9 +1890,7 @@ emitting a duplicate root declaration. The keyword is defined by every
 version-specific Defs Codegen vocabulary; it does not belong to Algites
 Common Defs Identity Vocabulary.
 
-
-
-## Dialekty JSON Schema a jejich rozsah
+### JSON Schema dialects and their coverage
 
 This independent, data-only artifact publishes one semantic Algites Defs Codegen
 vocabulary specification (`vocabulary_1.md`) and **draft-specific** metadata for
@@ -1766,7 +1910,7 @@ All directories contain `vocabulary_1.jsonmetadef.schema.json` and
 Every dialect is versioned independently, while the **meaning** of the two
 custom keywords is specified once in `vocabulary_1.md`.
 
-### Legacy dialect design
+#### Draft-03 through Draft-07 dialect contracts
 
 Draft-03 through Draft-07 have **no `$vocabulary` mechanism**. Their combined
 Algites dialects are therefore draft-correct extended meta-schemas, not
@@ -1786,7 +1930,7 @@ not** mean the current Defs Codegen source readers support that entire draft.
 In particular, recursive URI identifiers, tuple array representations and
 Draft-03's `type`/`extends` features need separate, tested reader adapters.
 
-### Modern dialects
+#### Modern dialects
 
 The 2019-09 and 2020-12 dialects declare standard vocabularies and the optional
 Algites Defs Codegen vocabulary (`false` in `$vocabulary`). Their dialect
@@ -1794,7 +1938,7 @@ meta-schemas combine standard keyword metaschemas with the corresponding
 Algites vocabulary syntax metaschema via `allOf`. The standard JSON Schema
 `$schema` keyword is reused, not redefined.
 
-### Publication and integration
+#### Publication and integration
 
 The artifact is independent of the Java/Python generators and contains only
 schema resources and documentation. It is not intended as a business-object
@@ -1802,22 +1946,23 @@ input to Defs/SDO generation. The current bootstrap and Builder configuration
 still need explicit support for the `jsonmetadefs` source kind before the
 resources can be published to the schema site; no public deployment is implied.
 
+### Published Algites Defs vocabulary
 
-## Publikovaný Algites Defs vocabulary (sémantický text)
-
-**Důležité:** originální `vocabulary_1.md` je **verzovaný publikovaný schema resource** s vlastním veřejným URI; na rozdíl od pomocné dokumentace musí zůstat fyzicky na své původní cestě. Tato kapitola zpřístupňuje jeho sémantiku, ale nenahrazuje URI.
+The published `vocabulary_1.md` has a versioned public schema identity.
+It is a schema resource, not a disposable implementation note; changes to
+public meanings or vocabulary names require schema-version discipline.
 
 Vocabulary identifier: `https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/vocabulary_1.md`
 
 This version defines a static source-contract **generation vocabulary**, not a JSON instance-validation vocabulary. Implementations that do not support it may still validate input instances against the standard JSON Schema constraints. The vocabulary is optional in the advertised dialects (`false` in `$vocabulary`); an Algites Defs Codegen implementation requires support for it when generating the corresponding constructs.
 
-### `x-algites-defscodegen-extends`
+#### `x-algites-defscodegen-extends`
 
 The keyword applies only to a named object schema (not a scalar, array, anonymous validation branch or map entry). Its value is a non-empty ordered array of distinct URI references to **named object contracts**. The order is significant for deterministic API emission, not for JSON Schema instance evaluation. Each reference is resolved using the current schema's base URI and normal JSON Schema resource identification, including local fragment identifiers. The generated read-only contract directly inherits all referenced contracts; mutable contracts retain the corresponding compatible hierarchy. Concrete SDO implementations MUST inherit directly from the format-specific SmartDataObject base, not other generated concrete implementations.
 
 A missing or non-object parent, inheritance cycle, or incompatible inherited methods is an error. The presence or absence of `allOf` or other validation rules does not determine generated inheritance. When no direct validation reference to an explicitly declared parent is found, a tool MAY emit a warning recommending validation of that parent's schema; this is not a semantic equivalence check.
 
-### `x-algites-defscodegen-choice`
+#### `x-algites-defscodegen-choice`
 
 The keyword has the **sole permitted value `true`** and marks a JSON object schema
 as an **exclusive named-choice data type**. The alternatives are the direct
@@ -1895,26 +2040,25 @@ snapshot. `oneOf` remains an independent validation applicator and does not
 define generated choice interfaces. A repeated or composite choice is modeled
 explicitly as an array of choice elements, not as `maxProperties: 2`.
 
-**Backward-compatibility warning:** Existing choices whose alternatives were
+**Serialized choice representation:** Choices whose alternatives are
 whole objects now require a named wrapper property in serialized JSON/YAML.
-For example, a previous value `{"Source":"direct_value", "Value":"abc"}`
-becomes `{"DirectValue":{"Source":"direct_value","Value":"abc"}}`.
-Existing JSON/YAML instance documents must be migrated, and XML/JSON common
+For example, the source object `{"Source":"direct_value", "Value":"abc"}`
+uses the tagged representation `{"DirectValue":{"Source":"direct_value","Value":"abc"}}`.
+Applications consuming the older untagged instance representation must adapt; XML/JSON common
 contract compatibility requires an independent projection review. Neither the
 vocabulary update nor the marker itself implements that projection.
 
-### Compatibility and publication
+#### Compatibility and publication
 
 One semantic vocabulary URI is shared across dialect-specific vocabulary keyword meta-schemas for JSON Schema 2019-09 and 2020-12. For Draft-03, Draft-04, Draft-06, and Draft-07, the same semantics are expressed as proprietary annotations in extended, version-specific meta-schemas. These historical dialects lack `$vocabulary`; the corresponding `vocabulary_1.jsonmetadef.schema.json` resources validate keyword syntax, while `dialect_1.jsonmetadef.schema.json` preserves the published standard metaschema’s recursive validation rules and references the keyword definitions. Draft-05 shares the Draft-04 metaschema (no distinct dialect resource). The keyword meta-schemas describe JSON syntax only; the semantic requirements above must be implemented and tested by consuming tools. Older drafts without `$vocabulary` may use these `x-` keywords as proprietary annotations with separately documented support, but they MUST NOT be described as implementing the 2019-09/2020-12 `$vocabulary` mechanism.
 
 The versioned public identifiers are immutable after stable publication. In the 1.1-SNAPSHOT development sources the version-1 resource may change; before a stable release, publish a version-2 identifier rather than silently modifying a previously published immutable version. Schema-sidecar `GlobalPublicationPathId` values are deployment metadata only, not a substitute for `$id`. This artifact is data-only and must never be treated as a JSONDEFS/YAMLDEFS business-object definition by the Defs/SDO generator.
 
-
-## Integrace dialektů a publikace
+### Dialect integration and publication
 
 Both Defs frontends use explicit-only structural handling for the two Algites metadata keywords. Dialect resources include historical JSON Schema versions and offline validation tests, but the presence of these resources **does not prove** a complete Gradle bootstrap, a deployed public vocabulary, or full legacy-draft reader support.
 
-### Prerequisites for activating these resources
+##### Deployment prerequisites and external integrations
 
 1. Add generic `jsonmetadefs` SourceKind support to Modustro Builder **1.1 in `pub.pltf.Modustro`** (including its Gradle plugin and local bootstrap regression tests), rather than editing the existing Builder 1.0 scripts as a permanent substitute.
 2. Complete integration and regression testing of explicit `x-algites-defscodegen-extends` and `x-algites-defscodegen-choice` semantics in both Java and Python Defs frontends and canonical merger. Never infer fields, generated inheritance or choice types from the standard validation combinators. Preserve validation independently. Adding legacy metaschemas is not equivalent to implementing legacy input dialect readers.
@@ -1924,83 +2068,63 @@ Both Defs frontends use explicit-only structural handling for the two Algites me
 
 The current universal bootstrap does not deploy to Scaleway and does not yet recognize `jsonmetadefs` as a canonical definition kind. The stable `$id` values in the current sources are **proposed** public identifiers, not claims of deployment.
 
+## Java/Python parity and tests
 
 
-## Java/Python parita a testování
 
+### Native implementation equivalence and verification gates
 
-## Ekvivalence nativních implementací a testovací brány
-
-Tyto testy a ověřovací podmínky zahrnují historický generátor; přesná ekvivalence nového Java/Python kanonického backendu musí být potvrzena plným Java buildem.
+These verification conditions apply to the current canonical backends; results for an archived generator do not establish equivalence of the new implementations.
 
 The Java and Python Defs Codegen implementations must implement **the same
 canonical pipeline**. Their differences should be implementation-language
 syntax and unavoidable runtime concerns, never alternative rules for schema
 identity, source-name parsing, or emitted Java/Python declarations.
 
-### Runtime architecture
+#### Runtime architecture
 
-1. Read the explicitly selected input naming catalog and profile.
-2. Parse the schema filename using `file_name_stem` and `file_name_suffix`.
-   Do not guess the version from underscores or other delimiters.
-3. Validate globally named XSD types and named `$defs` entries with the same
-   `type_name` rule. Convert a declared type's *local* name with the naming
-   catalog. Keep source identity (XML QName or JSON URI + JSON Pointer) separate
-   from that local name.
-**Kořenový typ JSONDEFS/YAMLDEFS se nesmí pojmenovat podle `title`.**
-`title`/`description` jsou dokumentační metadata, zatímco `x-algites-schema-id`
-vyjadřuje logickou identitu a `$id` publikovanou URL. Nativní CLI má v manifestu
-`input_naming` pro každou zdrojovou technologii; hodnoty `catalog` a `profile`
-vybírají existující `SourceStructureNameConventions`. Přes
-`file_name_stem` + `file_name_suffix` se ověří **celé** jméno souboru,
-včetně explicitně deklarované verze. Z jeho zachyceného `identifier` se
-**konverzí podle pravidel katalogu** sestaví `type_name`; `version` se použije
-v konvenci výstupního Java/Python typu a souboru. Pokud schéma současně
-obsahuje `x-algites-schema-version`, musí odpovídat zachycené verzi.
-Chybějící/neodpovídající vstupní konvence je chyba s názvem vstupního souboru,
-nikoli důvod odhadovat název z `title` nebo rozdělovat název podle podtržítka.
+1. Read the explicitly selected source naming catalog and profile.
+2. Match the complete input filename using `file_name_stem` and
+   `file_name_suffix`, including the explicit version. Never guess from
+   underscores, a Javadoc comment, a generated type name or schema `title`.
+3. Derive each local `type_name` using the catalog rules; keep XML QName or
+   JSON URI/pointer identity separate from that name. Propagate the source
+   version into every named or synthetic canonical declaration, including
+   inline enums, object members, list entries and choice alternatives.
+   `x-algites-schema-version`, when present, must match the parsed version.
+   Different input files in one invocation may have different versions.
+4. Build the format-neutral canonical model and resolve references.
+5. Emit and compare complete Java/Python contract sets. The current
+   structural/lexical output requirements apply independently to each native
+   generator.
 
-Například obě schémata
-`common-naming-conventions_1.jsondef.schema.json` a
-`common-naming-conventions_1.yamldef.schema.json` se při vybraných
-Algites profilech převedou na lokální typ `CommonNamingConventions` a
-společně vygenerují jediné `AIigCommonNamingConventions_1` pro Javu
-a Python. JSONDEFS a YAMLDEFS metadata zůstávají nezávislá. `title` může
-nadále znít „Shared naming convention tools“ bez vlivu na názvy.
-Lokální jména explicitně deklarovaných `$defs` a XSD typů zůstávají
-samostatnými vstupy do `type_name`; nepřejmenovávají se podle názvu souboru.
-Verze z vybraného vstupního souboru má přednost před obecnou výchozí verzí
-manifestu **pro všechny deklarace vzniklé ze souboru**, včetně vnořených
-syntetických typů a pojmenovaných XSD typů. Kanonický frontend musí zapsat
-`schema_version` přímo také na každý syntetický `TYPE` (`Origin.SYNTHETIC`),
-např. inline `enum`, objektovou vlastnost, položku seznamu nebo variantu
-strukturální definice. Pro každou takovou deklaraci je verze převzata z
-**jejího vlastního zdrojového dokumentu** identifikovaného `resource`;
-jediná generovací dávka smí obsahovat dokumenty různých verzí a verze
-se mezi nimi nesmějí přenášet. Konkrétně
-`common-naming-conventions_1.jsondef.schema.json` poskytuje syntetickému
-`NameFragmentsSegmentValueKind` verzi `1`, stejně jako odpovídající XSD;
-jejich společný enum pak může být korektně sloučen do
-`AIngNameFragmentsSegmentValueKind_1` v Javě i Pythonu.
+For example `common-naming-conventions_1.jsondef.schema.json` and
+`common-naming-conventions_1.yamldef.schema.json` map to the same local
+`CommonNamingConventions` type and one `AIigCommonNamingConventions_1` in
+Java/Python, while retaining independent JSON and YAML metadata. The
+schema's `title` may differ without affecting naming. Explicit `$defs` and
+named XSD types use their own local declarations rather than the source
+filename. The file version governs every declaration from its source,
+including `Origin.SYNTHETIC` types. A synthetic enum from a version 1
+source must merge with its corresponding XML enum at version 1, not silently
+default to another version.
 
-Verze se při výběru zdrojového souboru **neodhaduje z Javadoc ani z výsledného
-názvu typu**: prochází vstupním pojmenovacím profilem, kanonickým modelem a
-emitorem. Pokud explicitní `x-algites-schema-version` odporuje verzi
-vyčtené souborovou konvencí, vstupní CLI musí generování odmítnout se
-zdrojovou diagnostikou. Slučovač enumů nesmí tento rozpor maskovat
-ignorováním chybějící či rozdílné verze.
+Source versions are never recovered from Javadoc or final type names.
+The value must travel through the source naming profile, canonical model and
+emitter. A declared `x-algites-schema-version` differing from the filename
+convention is a source-located error. Enum merging cannot suppress missing
+or incompatible versions.
 
-Více souborů pro tutéž deklaraci
-s rozdílnými verzemi nebo explicitní metadatová verze odlišná od verze
-souboru představují chybu s diagnostikou zdrojů, nikoliv důvod použít
-implicitní `1`.
+Conflicting version declarations or distinct versions of the same
+canonical symbol are errors with source diagnostics, not a reason to assume
+an implicit version `1`.
 
-### Jediné společné read-only rozhraní a nezávislá metadata formátů
+#### One shared read-only interface with independent format metadata
 
-Nový Defs Codegen vytváří pro jeden logický `TYPE` právě jedno rozhraní
-`AIigXxx` odvozené z vybrané `common` naming konvence, a to v Javě i
-Pythonu. Nevytváří potomky `AIigXxx`, `AIigXxx`, `AIigXxx`.
-Výjimkou jsou pojmenované enumy: jedná se o samostatné hodnotové typy.
+For one logical `TYPE`, Defs Codegen emits **one** `AIigXxx` read-only
+interface according to the selected Common naming convention in both
+languages. Separate XML/JSON/YAML technology-specific descendants are not
+required. Named enums remain separate value types.
 
 ```java
 @AIaDataObject(description = "Example")
@@ -2013,56 +2137,52 @@ Výjimkou jsou pojmenované enumy: jedná se o samostatné hodnotové typy.
 public interface AIigExample_1 extends AIiDataObject { /* common getters */ }
 ```
 
-ID, verze ani URL se **nikdy neporovnávají mezi technologiemi**.
-Každá technologie má vlastní schématovou identitu. Po dobu migrace mohou
-být souběžně emitovány deprecated anotace pro kompatibilitu. Přechod
-YAMLDEFS na samostatnou novou anotaci ještě není dokončen; jeho návrh se
-nesmí odhadovat implicitním sdílením anotace JSONDEFS. Změna hodnot v jiné
-technologii není důvodem k chybě ani k přepsání metadat.
+Schema IDs, versions and URLs are **never compared across formats**.
+Each source format retains its independent schema identity. Where
+compatibility annotations coexist with current declarations, no changed
+identity in one format should overwrite another format's metadata.
 
-Společné gettery zachovávají odpovídající strukturální typy; formátově
-specifická XML QName metadata mohou ležet na těchto stejných getterech.
-Pro skutečně nekompatibilní definice polí různých technologií se vyžaduje
-samostatná diagnostika či explicitně dohodnuté pravidlo, nikoli náhodné
-přepsání posledním souborem. Existující `*.extgen` ABI seed není normativní
-vzor veřejného rozhraní a historické `old` generátory nejsou měněny.
+Common getters retain compatible structural types; their XML QName
+metadata may be attached to those same getters. Incompatible source-format
+field definitions require a documented diagnostic rather than whichever
+input happened to be processed last. Compiler-only `*.extgen` ABI seeds and
+archived backends do not define the public contract.
 
-### Slučování enumů z XMLDEFS, JSONDEFS a YAMLDEFS
+#### Shared enums from XMLDEFS, JSONDEFS and YAMLDEFS
 
-Při definici stejného externě referencovaného enumu ve více dialektech musí být shodný i **lokální název typu**: `xs:simpleType/@name` v XMLDEFS a `type_name` odvozený z názvu kořenového JSONDEFS/YAMLDEFS souboru podle explicitní vstupní naming konvence. Například `defscodegen-structure-kind_1` dává `DefscodegenStructureKind` (nikoli `DefsCodegenStructureKind`). Identické hodnoty enumu samy o sobě k typové kompatibilitě getterů nestačí. Stejné pravidlo platí pro `sdocodegen-structure-kind_1`.
+When independently declared enums are intended to denote one externally
+referenced type, their **local type names** must agree: XSD
+`xs:simpleType/@name` versus the JSON/YAML name derived from the explicit
+source naming profile. For example `defscodegen-structure-kind_1` maps to
+`DefscodegenStructureKind`, not `DefsCodegenStructureKind`. Identical enum
+values alone cannot make incompatible getter types interchangeable.
 
-Pojmenovaný enum je **jeden společný hodnotový typ** (například
-`AIngElementKind_1`), nikoli tři formátově specifické DataObject
-kontrakty. Při současném generování z více schémat může být stejný enum
-nalezen v XMLDEFS, JSONDEFS i YAMLDEFS; odlišný text dokumentace a
-zdrojové `schemaId` / URL / XML QName **neznamenají** odlišný enum.
+A named enum is **one shared value type** such as `AIngElementKind_1`.
+Its provenance may include XMLDEFS, JSONDEFS and YAMLDEFS source
+representations; different documentation text, schema IDs, schema URLs and
+XML QNames do not necessarily mean different enum types.
 
-Oba Defs CLI při kolizi stejné výstupní cesty porovnávají skutečný
-vygenerovaný kontrakt enumu, nikoli doslovně všechny Javadocy/docstringy.
-Povoleny jsou pouze rozdílné komentáře a původní schématová metadata
-`CANONICAL_SOURCE_ID` / `CANONICAL_SOURCE_RESOURCE`, která u sdíleného
-enumu označují reprezentaci, z níž byl vybrán jeho zdrojový zápis.
-**Hodnoty enumu, serializované kódy, metody, ostatní konstanty a verze
-musí být shodné.** Jinak jde o konflikt obsahující cestu výsledného
-souboru a dostupné zdrojové identity obou definic, nikoli o přepsání.
+When two sources map to the same enum output path, both native CLIs
+compare the **actual generated enum contract**, not byte-identical
+Javadocs/docstrings. Differences may be limited to comments and the
+`CANONICAL_SOURCE_ID`/`CANONICAL_SOURCE_RESOURCE` provenance of the chosen
+representation. Enum values, serialized codes, methods, constants and
+versions must match. Conflicts report the output path and source identities
+rather than overwriting one definition.
 
-Výběr primární zdrojové reprezentace je deterministický a nezávislý na
-pořadí parametrů či souborů. Ostatní shodné zdrojové identity se zapisují
-do dokumentace enumu jako `Equivalent enum schema` (výstupy nesoucí fyzickou
-cestu schématu) nebo `Equivalent schema identity` (kanonický emitor
-poskytující pouze identifikátor a verzi, např. XML QName). Resolver nesmí
-vymýšlet fyzickou cestu, kterou zdrojový kontrakt neposkytuje. Python kanonický emitor nově zapisuje `Canonical identity` a verzi také
-do dokumentace enumu, stejně jako Java emitor. U byte-identických
-výstupů se nevytváří duplicitní deklarace ani nevymýšlí chybějící
-provenience. Výstupní enum se publikuje právě jednou. Stejná pravidla platí pro Java i Python
-implementaci Defs Codegenu a pro oba cílové jazyky.
+Primary representation selection is deterministic and independent of
+input order. Other equivalent sources are recorded as `Equivalent enum
+schema` when a physical schema path is known, or `Equivalent schema
+identity` when only a canonical identifier and version are available.
+Do not invent missing resource paths. Java/Python canonical emitters preserve
+`Canonical identity` and version in enum documentation. Emit an identical
+enum once; do not create duplicate declarations or synthetic provenance.
 
-Externí XML rodiče se vyhledávají podle `@AIaDataObjectXmlSchema` a
-`__xml_schema__` (`definitionKind=TYPE`, `namespace`,
-`namespaceLocalName`), **nikoliv** podle `schemaId` v obecné
-`AIaDataObject`; JSON/YAML mají vlastní formátové metadatové anotace.
-Tím je zaručena nezávislost Defs Codegenu na SDO Codegenu a přitom
-kompatibilita jejich read-only vstupního API.
+External XML parents are matched through the independent
+`@AIaDataObjectXmlSchema` / `__xml_schema__` identity (`definitionKind=TYPE`,
+`namespace`, `namespaceLocalName`), not through generic `AIaDataObject`
+`schemaId`. JSON/YAML use their own schema annotations. This maintains
+independence between Defs and SDO Codegen.
 
 4. Build the canonical, format-neutral definition and resolve references.
 5. Generate the requested Java **and** Python sources via each native generator;
@@ -2073,14 +2193,12 @@ stage 3 with the same validation and round-trip checks. The JVM schema reader
 and repository binding generator both use the Java helper for named `$defs`;
 the XML frontend uses it for global XSD types.
 
-### Mandatory parity tests
+#### Mandatory parity tests
 
-`AItcGeneratorImplementationParityTest.java` is a TestNG test under the usual
-`src/develop/java` source set. It launches the artifact-local Python
-dřívější (odstraněná) sada parity testů and feeds it the JVM test classpath
-and JVM-generated fixtures. Consequently **the normal Gradle Java test task**
-executes both native implementations and fails if they disagree. No separate
-parity script or bootstrap action is needed.
+`AItcGeneratorImplementationParityTest.java` is a TestNG class under
+`src/develop/java`. It invokes the corresponding Python native generator
+with the JVM test classpath and compares emitted Java/Python contracts.
+It must not depend on removed legacy `defs.old` imports.
 
 - Each native generator independently runs the *same* declarative repository
   manifest with both `java` and `python` outputs enabled.
@@ -2122,26 +2240,20 @@ normal Java and Python verification tasks. JVM parity tests require the resolved
 `MODUSTRO_PYTHON_TEST_PATH` values supplied by the Gradle test configuration.
 Missing inputs fail the test rather than silently disabling parity.
 
-### Aktuální automatické kontroly parity
+#### Automated parity checks
 
-- `impl/src/develop/python/test_java_python_contract_equivalence.py` kontroluje
-  skutečně emitované Java/Python gettery, DataObject metadata a zachování
-  hodnot řetězcových, logických a celočíselných enumů. Testy probíhají nad
-  stejným kanonickým vstupem, nikoli jen porovnáním textů generátorů.
-- `dialect/src/develop/python/test_method_naming_role_consistency.py` kontroluje
-  role `Common`, `Defs` a `SDO` u profilů Algites, Standard Prefix a
-  Standard Postfix v obou jazycích, včetně vazby na společný profil.
-- Java `AIcCommonContractProjection.canonicalIdentity` a Python
-  `_common_identity` zachovávají stejné bezpečné přepisy přesných, verzovaných
-  XML publikovaných URI a Algites URN; nesouvisející identity nesmějí splynout.
-- Starší test `test_format_contract_covariance.py` stále odhaluje rozdíl
-  mezi očekávanou nominální root `$ref` aliasací a skutečným výstupem.
-  Neodstraňovat tento test ani jeho očekávání bez rozhodnutí o sémantice.
-- Plná shoda nativních Java/Python kompilátorů vyžaduje spuštění
-  TestNG/Gradle parity brány. Samotné úspěšné Python testy nejsou jejím
-  ekvivalentem.
+- `test_java_python_contract_equivalence.py` compares emitted Java/Python
+  getters, type signatures, DataObject annotations and independent format
+  identities for representative schemas.
+- `test_schema_parity.py` uses the canonical frontend, not `defs.old`, and
+  verifies XML/JSON/YAML merge and source order.
+- Canonical emitter and identity tests cover provenance, errors, and
+  deterministic naming.
+- Java parity cases are TestNG tests invoked by the Gradle `test` lifecycle;
+  Python uses pytest. Passing targeted tests does not replace a complete
+  installed-dependency bootstrap.
 
-### Still requiring a full installed-dependency run
+#### Still requiring a full installed-dependency run
 
 Parity of the complete repository generator cannot be certified until the
 Gradle TestNG integration executes with all JVM dependencies. In particular,
@@ -2149,8 +2261,7 @@ compare keyed common interfaces, specialized XML projections, synthetic
 namespace contracts, and generated import resolution. Keep deviations visible
 in the comparison; do not make the normalizers semantically permissive.
 
-
-## Ekvivalence skalárních typů a tří formátů
+### Scalar type and three-format equivalence
 
 Test-only cross-format fixtures reside in `impl/src/develop/examples/`
 under the `xmldefs`, `jsondefs`, and `yamldefs` subdirectories.
@@ -2183,7 +2294,7 @@ large integers, decimal precision, numeric boundaries, string lengths/patterns,
 inline enums, binary content, calendars and missing-versus-null values. The Java
 suite also checks fixture XSD validity with the platform SchemaFactory.
 
-### Exact representations
+#### Exact representations
 
 | Schema family | Java output | Python output |
 | --- | --- | --- |
@@ -2210,7 +2321,7 @@ previously used Long/Double. Existing handwritten Intf property constructors
 remain available; new constraint components extend the canonical model API.
 Scalar roots generate a typed `value` component instead of an empty record.
 
-### Scope
+#### Scope
 
 This is type-preserving generation with basic scalar validation, not a complete
 XSD/JSON Schema document validator. The canonical model does not retain inline
@@ -2227,113 +2338,136 @@ No new runtime dependency on pub.lib.General is introduced. The Python scalar
 support is embedded into generated modules; Java uses the JDK's math and XML
 APIs. The runtime resource and its Python source copy must remain byte-identical.
 
+### Verification gates for neutral contracts and language parity
 
-## Omezení a publikační pravidla
+`devops/bootstrap-tests/test_contract_architecture_audit.py` enforces
+common DataObject contracts, format annotations, read-only/writable role
+separation, and absence of obsolete technology-specific projections.
+The audit complements codegen and runtime integration tests.
 
-**Potvrzené limity nového kanonického backendu:** obecné `patternProperties`,
-libovolné `anyOf`/nepodporované unie, netypované dodatečné JSON vlastnosti
-(ignorují se s warningem), XML→MAP,
-externí XSD import v samostatném novém frontend režimu, pokročilé XPath
-identity constraints, některé skupinové/násobné `xs:choice`, přesné desetinné
-enumy a vybrané kardinality kolekcí. Vstupy se mají odmítnout s diagnostikou;
-neomezovat tiše deklarovanou sémantiku. Historický `defs.old` může mít širší
-ověřené funkce, které nelze automaticky přičítat novému backendu.
+The automated audit checks:
 
-**Nedokončené body:** převod interního Java kanonického grafu z 11 ručně
-spravovaných recordů na generované SDO, odstranění Python konstrukčních adaptérů,
-plné Java/Python funkční paritní testy, úplné Defs→SDO end-to-end a přepnutí
-produkčního bootstrapu. Dokud to neprojde, ponechat `.old`.
+- Common `@AIaDataObjectField` declarations belong to neutral `AIig*` contracts.
+- One read-only interface represents one canonical logical type across formats.
+- JSON/YAML schema IDs and XML QNames remain independent.
+- SDO-generated writable interfaces and concrete implementations inherit the
+  correct read-only roles and do not reimplement source schema parsing.
+- Generated public getters remain typed, and no obsolete format-specific
+  DataObject superinterface appears.
 
-**Regresní sada:** `impl/src/develop/{java,python}` (frontend, merger/linker,
-kontrakty, XML key, union/choice, scalars), `dialect/src/develop/python`
-(meta-schema/vocabulary) a `cli/src/develop/java` (vrstvení parametrů).
-Testy jsou tříděny podle ověřovaného business pravidla; historická revizní
-čísla nejsou součástí nových názvů testových souborů. Specifická pravidla
-pojmenování, vstupních artefaktů a dalších generátorů jsou navíc ve společné
-`../CODEGEN-REFERENCE.md` a `../CODEGEN-ARTIFACT-INPUTS.md`.
+**Execution:** run the architecture tests from the `pub.tool.General` root with the sibling `pub.lib.General` checkout available.
 
-**Údržba:** při každé změně vstupního schématu, vydávaného API, CLI,
-podporované funkce nebo diagnostiky aktualizovat příslušnou kapitolu tohoto
-`DEFS-CODEGEN-REFERENCE.md` a krátký `README.md`. Nevytvářet poznámkové
-`*-STATUS.md`, `*-MIGRATION.md` ani další paralelní manuály.
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q \
+    devops/bootstrap-tests/test_contract_architecture_audit.py
+```
 
-### Jednotné spouštění z univerzálního bootstrapu (2026-11-04)
+A failing verification test is a real finding, not an invitation to
+skip or relax it. Resolve a regression in the generator, schema contract,
+artifact dependencies or test fixtures as appropriate. Do not edit
+`*.gen` source trees manually to turn the test green.
 
-Univerzální `devops/bootstrap/generate_sources.py` sestavuje **kvalifikované CLI argumenty**
-a volá veřejnou vstupní metodu `AIcDefsCodegenCli.main(args)`. Nevolá přímo
-interní `AIcSchemaContractBindingsGenerator.generate_manifest()`. Python SDO se
-volá stejným způsobem přes své `main(args)`; Java SDO se spouští přes své
-Java CLI až po kompilaci read-only rozhraní (Gradle `bootstrapSdoJava`).
-V obou případech zůstávají Defs a SDO zcela nezávislé a nastavují se pro ně
-samostatné `codegen_common` + `codegen_defs` / `codegen_sdo` profily.
+The three-format integration suite under
+`generators/code/defscodegen/impl/src/develop` validates one shared
+read-only Java/Python contract from XMLDEFS, JSONDEFS and YAMLDEFS and
+its consumption by the independent SDO generator. Execution in a fully
+installed dependency environment remains a separate gate.
 
-Přepínač je společný pro obě CLI a všechny cílové technologie:
+For a fully isolated source bootstrap of both repositories, use
+`devops/bootstrap-tests/verify_full_source_bootstrap.py` and inspect the
+published source and test outputs. A single-stage fixture or classpath-only
+smoke test cannot establish complete source bootstrap compatibility.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 \
+    devops/bootstrap-tests/verify_full_bootstrap.py \
+    --output build/run/bootstrap/full-verification \
+    --timeout-seconds 900 --dependency-mode source
+```
+
+The source-bootstrap verifier prepares isolated copies of both
+repositories, runs the selected generation and build phases, compares
+resulting artifacts, and validates that generated files are reproducible.
+Missing external build dependencies must be reported explicitly rather
+than hidden by broad test exclusions.
+
+## Constraints and publication
+
+**Canonical-backend limits:** arbitrary `patternProperties`, unrestricted
+`anyOf`/unsupported unions, untyped dynamic JSON/YAML properties, complex
+XML `xs:choice` particles, unsupported XPath selectors, and certain indexed
+MAP combinations must fail or produce the defined source-located warning.
+The generator must not substitute generic `Object`/`Any` for unresolved
+typed public output. Complete schema-validation coverage is not implied.
+
+A complete source-dependency build must verify transitional canonical
+Java model implementation compatibility, generated model ABI, independent
+Java/Python execution, and real consumer compilation. Internal adapter
+replacements are not license to edit generated `*.gen`/`*.extgen` by hand.
+
+Regression tests cover the canonical frontend, merger/linker, generated
+contract types, XML scoped keys and choice handling, JSON/YAML extensions,
+output lifecycle and deterministic diagnostics. Run Java tests with TestNG
+through Gradle and Python tests with pytest; then perform end-to-end
+bootstrap/source-dependency validation.
+
+Maintain this reference whenever source schema syntax, emitted public API,
+CLI configuration, supported features or diagnostics change. Keep temporary
+implementation logs outside the normative reference.
+
+### Universal bootstrap invocation
+
+`devops/bootstrap/generate_sources.py` assembles qualified CLI arguments
+and invokes the public canonical Defs and independent SDO entry points.
+Both languages use the same option contracts; source generation happens
+through the configured bootstrap phases, not by importing an archived
+implementation. Output ownership remains generator-specific.
+
+The following validation switch applies to both Codegen CLIs and both target languages:
 
 ```sh
 bash devops/bootstrap/bootstrap.sh --prepare-only \
   --codegen-validate-one-input-at-a-time-only=false
 ```
 
-Výchozí hodnota je **`false`**: CLI projde všechny vstupní soubory v rozsahu
-jednoho volání a shromáždí chyby z nezávislých validačních kontrol. Hodnota
-**`true`** znamená optimalizované ukončení až **po dokončení kontrol prvního
-chybného vstupního souboru**, takže jeho jednotlivé diagnostiky se nevypustí.
-V obou režimech se vypisují konkrétní zdrojové soubory a umístění problémů.
-Kontroly závislé na neúspěšně parsované části dokumentu nelze smysluplně
-provést, dokud se tato chyba neodstraní. Při chybách se tato dávka nezapíše do
-generovaných výstupů. Politika je předávána prostředím
-`MODUSTRO_CODEGEN_VALIDATE_ONE_INPUT_AT_A_TIME_ONLY` i explicitním CLI
-argumentem; jiné hodnoty než `true`/`false` jsou odmítnuty.
+The default is **`false`**. Within one invocation the CLI walks all
+selected source inputs and accumulates independent validation failures;
+when `true`, it stops at the first source error. Structural failures that
+prevent trustworthy further parsing may still terminate immediately.
+Error collection does not permit partial publication of invalid outputs.
 
 
-V souhrnném výpisu má každá chyba označení **`[x/n] (a/b)`**:
-`x/n` udává pořadí a počet chyb v celé dávce a `a/b` pořadí a počet
-chyb v témže zdrojovém souboru (`Source`). Například `[3/5] (2/3)`
-označuje třetí z pěti celkových chyb, ale druhou ze tří chyb konkrétního
-souboru. Chyba ze souboru, v němž je jediná, má `(1/1)`. Pořadí chyb
-se nemění ani tehdy, když jsou chyby různých souborů proložené; každému
-záznamu zůstává `Source`, `Location` a `Hint`. Pokud zdroj souboru není
-znám, nezaměňují se takové chyby za chyby téhož souboru. Jediná chyba
-hlášená samostatně nadále používá dosavadní `VALIDATION ERROR` formát.
+Batch diagnostics use **`[x/n] (a/b)`**: `x/n` is the position in the
+full batch, `a/b` is the position among messages for the same source.
+Diagnostics identify source paths, schema pointers and severity whenever
+available. Independently invoked artifacts form separate batches; a
+bootstrap spanning multiple artifacts is not one atomic validation run.
 
-**Nedokončené sjednocení projekcí (zachyceno regresním testem):**
-`canonical_defs_codegen_cli.py::_merge_common_contract()` zatím používá
-průnik kompatibilních getterů. Pokud XSD deklaruje objektové pole a
-JSON/YAML ekvivalent jako `AIiMultiMappedList`, může neutrální getter
-zmizet, přestože technologická rozhraní jej zachovají. To neodpovídá
-odsouhlasené architektuře. Je nutno nejprve sladit samotná schémata a
-pak generovat všechny sémantické gettery v neutrálním kontraktu;
-`Object`/`Any` ani tiché vynechání nejsou přípustná náhrada. Test
-`test_technology_projection_never_introduces_unowned_semantic_getters`
-prozatím reprodukuje tento problém v Javě i Pythonu.
+**Format projection constraint.** The canonical CLI must not silently
+choose a format-specific declaration when incompatible XML/JSON/YAML
+signatures map to one getter. An explicit semantic error must identify the
+field and the source representations. Shared read-only contracts require
+consistent structural types and independently preserved format metadata.
 
-**Bootstrap:** `devops/bootstrap/generate_sources.py` používá nový kanonický
-Defs Codegen a sestavuje dávku manifestů bez volání `defs.old`. Výpis není
-jednou atomickou validační transakcí přes všechna samostatná spuštění
-`--root`. Samostatný pomocný skript `generate-canonical-contracts.py` nadále
-obsahuje historickou implementaci, která nesmí být zaměňována za hlavní
-bootstrap. Jeho odstranění/migrace a regenerace již vytvořených bootstrapových
-SDO tříd jsou samostatné nedokončené kroky.
+The universal bootstrap selects the canonical Defs CLI and propagates
+source roots, dependency artifacts, naming catalogs and output options.
+Compiler ABI seeding is a bootstrap concern, not an alternative public
+source-code generation API. No generator must import `defs.old`.
 
-Při chybě vstupního schématu nový kanonický frontend předává výjimku s názvem
-zdrojového souboru a s původní podrobností parseru (například JSON Pointer
-`#/properties/name` či XML pozice). Konflikt při slučování zdrojových
-reprezentací vypisuje kanonickou cestu i původní dokumenty a jejich source
-pointers. Tato ochrana nenahrazuje širší požadavek na soubor a místo u všech
-warningů a pozdějších chyb linkeru či emiteru.
+Schema errors from the canonical frontend include the source filename
+and available path/pointer context. The CLI must fail without claiming to
+have produced a usable partial contract. Diagnostics should distinguish
+unsupported syntax, incompatible merged types and missing dependencies.
 
-### Diagnostický kolektor podle závažnosti
+### Severity-aware diagnostic collection
 
-Defs Codegen sdílí se SDO Codegenem Java/Python typované severity `DEBUG`,
-`INFO`, `WARNING`, `ERROR`. Výpis je řazen od nejnižší severity po nejvyšší;
-každá sekce má nezávislé `[x/n]` a `(a/b)` podle souboru. Debug výpis vyžaduje
-`ALGITES_CODEGEN_DEBUG=true`; `WARNING` neukončuje generování, `ERROR` ano.
-Zachovávají se `Source`, `Location` a případný `Hint`. Nefatální zprávy se
-vypíšou na úspěšné cestě, při selhání je výjimka předá diagnostice CLI, která
-vytiskne severity včetně warningů a **errory jako poslední**. Konkrétní
-warningy pro nepodporované XML selectory budou přidány při implementaci jejich
-selektivního ignorování. Podrobné chování a API je popsáno v
-`SDO-CODEGEN-REFERENCE.md`.
+Defs and SDO Codegen use a shared Java/Python diagnostic taxonomy:
+`DEBUG`, `INFO`, `WARNING`, `ERROR`. Diagnostics preserve their source
+file, pointer/position and original message, are grouped deterministically
+by severity, and include batch/source counters `[x/n] (a/b)`. The
+`--stop-on-first-error` behavior must not discard independent warnings
+collected before the error. Structured diagnostics are part of CLI behavior,
+not free-form bootstrap log scraping.
 
 
 ### Named map indexes across XMLDEFS, JSONDEFS and YAMLDEFS (1.1-SNAPSHOT)
@@ -2420,15 +2554,14 @@ mix `properties` with `additionalProperties`: those need an additional,
 semantics-preserving projection before they can be emitted by the new backend.
 XML `xs:simpleContent` and attributes are still subject to the previously
 documented limitations; an identical full XML/JSON public contract has not
-been demonstrated. The *legacy* bootstrap backend is unchanged by this update.
-Neither Defs nor SDO should be combined into a single pipeline to implement
+been demonstrated. Neither Defs nor SDO should be combined into a single pipeline to implement
  the remaining behavior.
 
 **Object-level `oneOf` with independent fields is not an emitted field CHOICE.**
 For example, `{"type":"object","properties":{"a":{"type":"string"},
 "b":{"type":"string"}},"oneOf":[{"required":["a"]},
 {"required":["b"]}]}` requires exactly one of `a` and `b` while still
-retaining both property declarations. The Java and Python canonical frontends now preserve the declared object
+retaining both property declarations. The Java and Python canonical frontends preserve the declared object
 fields and issue a precise warning that the `oneOf` exclusivity constraint is
 not yet enforced by generated DataObjects. That constraint remains present in
 the original schema for validation during marshalling. Neither a sealed
@@ -2437,7 +2570,7 @@ branches of `oneOf` directly; its former `not` clauses were logically
 redundant, because `oneOf` already enforces exclusive-or.
 
 
-### XML naming `Rule` shape (2026-11-05)
+### XML naming `Rule` shape
 
 Naming-map entries in the maintained XSD schemas now use an explicit child
 `Value` together with the required XML attribute `kind`, instead of
@@ -2453,48 +2586,7 @@ these naming XSDs, but does **not** resolve external XSD imports or
 Those still need offline, explicit cross-artifact schema dependency resolution
 without generating duplicate parent contracts.
 
-
-## Metadatové defaulty, fixed, empty a XML wildcardy (1.1-SNAPSHOT)
-
-Kanonický `Element` má `default_kind`, `default_value` a `is_empty_allowed`.
-`default_kind` je prázdný pro nepřítomný default, jinak jedna ze čtyř
-konstant `AInDataObjectFieldDefaultKind`. Přítomná hodnota může být sama `""`.
-Emitery Java/Python zapisují `order` a `isEmptyAllowed` do `AIaDataObjectField` a
-samostatnou `AIaDataObjectFieldDefault` pouze tam, kde je skutečně deklarovaný
-default. Nová anotace ukládá `kind`, `defaultValueFactory` (standardně
-`AIiFieldDefaultScalarValueFactory.class` bez explicitní kategorie) a
-`defaultArguments` (jednoprvkové pole lexikální hodnoty; i `""` je platná).
-Staré vnořené `defaultValue`/`defined` a `AIaFieldDefault` se již negenerují.
-Díky tomu
-SDO generátor přečte všechna metadata **z rozhraní** a nepotřebuje XSD ani
-kanonický model.
-
-```xml
-<xs:attribute name="code" type="xs:string" default="A"/>
-<xs:element name="label" type="xs:string" default="Anonymous"/>
-<xs:element name="state" type="xs:string" fixed="READY"/>
-```
-
-Výsledné politiky jsou `IF_FIELD_VALUE_NOT_PRESENT` (`code`),
-`IF_FIELD_VALUE_EMPTY` (`label`) a `CONSTRAINT_DEFAULT` (`state`).
-`fixed` je *omezení setteru*, nikoli implicitně vložená raw hodnota. XML
-serializace nezapisuje dosazený efektivní default. Pro nepodporované
-kombinace (např. `default` současně s `fixed` nebo default na
-opakovaném elementu) se generování ukončí diagnostikou, místo tiché ztráty.
-
-`xs:any` ani `xs:anyAttribute` se nestávají generovanými poli. Volitelný
-wildcard vytváří `WARNING` a původní XML deklarace je zachována v Javadoc/
-docstring vlastníka. Povinný wildcard generování zastaví s `ERROR`.
-U `xs:anyAttribute` rozhoduje kontext užití bez vlastního `minOccurs`;
-nelze jeho povinnost posuzovat jako u `xs:any`.
-
-**Ověřování:** samostatná regenerace read-only kanonických kontraktů v obou
-jazycích proběhla. Kompletní Java SDO generování, synchronizace persistentních
-`*.extgen` ze všech čtyř zdrojových sad a end-to-end Gradle bootstrap musí
-ještě proběhnout ve vývojovém prostředí se stažitelným Gradle 9.2.1. Do té
-doby nelze prohlásit deploy ani úplnou paritu za ověřené.
-
-## Temporary self-hosting bootstrap model (`*.extgen`)
+### Temporary self-hosting bootstrap model (`*.extgen`)
 
 The native Defs compiler depends on its schema-generated canonical model.
 The first self-hosted compiler load uses a **versioned source-generated seed**
@@ -2539,21 +2631,11 @@ produced SDO output and validates compatibility. Neither helper edits the
 The normal standalone CLIs and other repositories retain their own lifecycle
 policies; the tool-only bootstrap mode does not change them.
 
-**Historický P4 ABI seed regression (2026-11-10; ne normativní nová projekce):** a partial refresh of only the read-only Defs
-bootstrap model leaves SDO implementations tied to old neutral contracts.
-For example, the JSON selected alternative `AIigStructureSelectedScalar_1`
-requires `AIigStructureScalar_1`, but stale `AIigdStructureScalar_1`
-previously extended `AIigStructureScalar_1` instead. The Python canonical
-frontend then failed with `Expected AIigStructureScalar_1 choice value`.
-Regenerate **both** neutral and JSON SDO roles in Java and Python through the
-independent SDO CLIs before promoting a complete snapshot. The snapshot validation and
-`--check` reject an inconsistent SDO inheritance without a hash manifest;
-`devops/bootstrap-tests/test_extgen_bootstrap.py` reproduces the original
-Python choice construction and validates both language hierarchies. The
-verified P4 snapshot has 370 files total (185 per language). The Python
-bootstrap of `naming/convention/intf` generated 164 Defs and 42 SDO files;
-the full Gradle bootstrap still requires an environment with current Java
-library dependencies and Gradle available.
+**Compiler seed is not normative output.** A partial ABI seed can be
+useful for the first self-hosting compilation but may contain out-of-date
+read-only or writable declarations. Rebuild final Defs and SDO sources from
+the authoritative schemas before publication; never treat a compiler seed
+as proof of the public generated API.
 
 
 Canonical compiler-ABI snapshots are maintained by the standard independent
@@ -2582,19 +2664,17 @@ The naming convention for generated enums is read from the existing
 Defs `.settings` files. The corresponding file-stem composition is resolved
 from the selected source-code naming catalog (no hardcoded `AIng`/`AIig` prefix).
 
-### Ověření k 6. 11. 2026 (Java/Python parity)
+#### Language parity verification
 
-Připraveny jsou nové role `list_getter`, `raw_empty_setter`,
-`raw_empty_checker_method`, anotace defaultů a změny obou kanonických frontendů.
-Zdrojová syntaktická kontrola Java 21 prošla; to **není** důkaz úspěšné
-kompilace. Regenerace persistentních `*.extgen` zdrojů vyžaduje všechny
-čtyři sady (read-only a SDO pro Java/Python). Dokud tato fáze není provedena,
-kanonický model nemůže garantovat nové `default_kind`, `default_value` a
-`is_empty_allowed` v běhové podobě. Java Gradle 9.2.1 není v tomto offline
-prostředí dostupný. Žádný první deploy neproběhl; deprecated API zůstává.
+The naming roles `list_getter`, `raw_empty_setter`, and
+`raw_empty_checker_method`, plus the shared independent DataObject
+annotations and resolved field metadata, are available in both languages.
+Java/Python parity must be tested on emitted method signatures, field
+presence/default policies, live collection behavior, serialized names and
+errors, not merely a list of implemented class names.
 
 
-### Anonymous enumerations (XMLDEFS, JSONDEFS and YAMLDEFS)
+#### Anonymous enumerations (XMLDEFS, JSONDEFS and YAMLDEFS)
 
 The new Defs Codegen emits a distinct canonical ENUM and Java/Python enum
 when `xs:element` or `xs:attribute` has an inline restricted `xs:simpleType`
@@ -2609,7 +2689,7 @@ Anonymous object properties still use `synthetic_property_type`. Explicit
 named XSD simpleType and JSON/YAML `$defs` enumeration references preserve
 their declared type identity and never synthesize a duplicate enum type.
 
-### XML `CHOICE` discriminator metadata for nested groups
+#### XML `CHOICE` discriminator metadata for nested groups
 
 The new Defs Codegen emits immutable, closed `CHOICE` variants rather than
 representing an exclusive XML alternative as a bag of nullable properties.
@@ -2634,275 +2714,41 @@ type and maps the lexical wire value through the member's contractual
 enums), matching the XML serializer. These runtime hints do **not** replace
 XSD validation and do not create additional serializable elements or types.
 
-### Artefaktové závislosti generovaných Java/Python kontraktů (P0)
+#### Direct artifact dependencies of generated contracts
 
-Generování read-only rozhraní ani kanonických SDO kontraktů **nepřidává závislosti
-za uživatele**. Každý cílový Modustro artefakt deklaruje své přímé knihovní
-závislosti v `modustro-artifact.yml`. Pokud veřejná signatura (včetně rodičů,
-typů getterů, generik nebo veřejných anotací) používá typ z jiného artefaktu,
-jeho závislost patří do `Dependencies` s `Usages: [product_api]`. Typy používané
-pouze uvnitř implementace patří do `product_implementation`. Externí odvozené
-typy se nesmí považovat za automaticky dostupné pouze proto, že jejich zdrojové
-schéma bylo nalezeno v závislostním resolveru.
+Read-only Defs contracts and canonical SDO contracts **do not create
+artifact dependencies automatically**. The owning artifact must declare
+every directly imported public API dependency in its descriptor. A
+transitive dependency of another artifact is not a substitute for a
+directly required `product_api` dependency.
 
-Příklady důležitých přímých závislostí:
+Examples of required direct dependencies:
 
-- `defscodegen.intf` používá `common.util`, `naming.convention.intf`
-  a `data.dataobject.intf` pro veřejnou vrstvu.
-- `defscodegen.impl` má ve vygenerovaných SDO kontraktech přímé reference
-  na `data.smartdataobject.intf` a `factory.cpdiscovery.intf`. Jejich přímé
-  API závislosti jsou potřebné i při samostatném sestavování artefaktu.
-- `sdocodegen.intf` vystavuje při generování pojmenovacích kontraktů
-  `AIiMultiMappedList` z `pub.lib.General_common.util` a rodičovská
-  `AIigCommonNamingConventions_1` z `pub.lib.General_naming.convention.intf`.
+- `defscodegen.intf` consumes `common.util`,
+  `naming.convention.intf`, and `data.dataobject.intf` APIs.
+- `sdocodegen.intf` consumes common DataObject and naming interfaces.
+- Generated classes importing `AIiMultiMappedList` require the corresponding
+  `common.util` dependency. The precise dependency declarations belong to
+  the artifacts publishing those generated contracts.
 
-Nativní bootstrap v `devops/bootstrap/prepare.py` překládá `product_api`
-na Gradle `api` (a závislost Python distribuce), `product_implementation`
-na Gradle `implementation`. Závislosti artefaktů sloužící k *načtení*
-zdrojů během generování (`--defs-dependency-*`) jsou jiné než knihovní
-závislosti nutné pro **kompilaci již vygenerovaného zdrojového kódu**;
-obě množiny musí být korektně deklarované.
+`devops/bootstrap/prepare.py` maps `product_api` dependencies to Gradle
+`api` (and the corresponding Python build/import dependency staging).
+Public signature dependencies must be available directly during source
+compilation. Missing artifacts are reported as missing dependencies, not
+silently supplied by unrelated transitive classpath state.
 
-Kontrolní test `devops/bootstrap/test_artifact_dependency_descriptors.py`
-ověřuje kritické přímé závislosti, výsledné Gradle konfigurace a (jsou-li
-přítomny oba repozitáře) všechny známé přímé Java odkazy mezi artefakty.
-Test záměrně kontroluje i `java.extgen` a `java.gen`, které se ručně neupravují.
+`devops/bootstrap/test_artifact_dependency_descriptors.py` checks key
+direct artifact dependencies and generated source import compatibility.
+The tests must run against the artifact descriptors, not a manually
+assembled classpath designed to hide missing declarations.
 
-U Pythonu platí totéž: importy v `python.gen` i v původních veřejných
-kontraktech určují přímé závislosti distribučního balíčku. Například veřejné
-legacy request kontrakty v `defscodegen.intf` ještě přímo používají
-`AIcNameConventionCatalog` z `naming.convention.impl`. Kanonické Defs CLI
-**nesmí** importovat SDO CLI; pro katalogy používá vlastní Defs pomocnou
-funkci se stejným chováním. Její aktuální umístění v `defs.old` je přechodový
-implementační detail, nikoli nové veřejné CLI či požadavek na SDO.
+Python generated imports have the same direct dependency rule as Java.
+A count of referenced types is not a count of dependency artifacts; imports
+must resolve to their actual owning published artifact and be declared
+directly. Generated `python.gen` and handwritten Python code are subject
+to the same packaging rules.
 
-## Anotace: přechodný dvojí formát a umístění v modelu (1.1-SNAPSHOT)
-
-**Dočasná veřejná kompatibilita:** nové `AIaDataObjectJsonSchema`,
-`AIaDataObjectXmlSchema`, `AIaDataObjectFieldXmlSchema` jsou zavedeny vedle
-existujících `AIaDataObjectJsonSchema`, `AIaDataObjectYamlSchema`, `AIaDataObjectXmlSchema`,
-`AIaDataObjectFieldXmlSchema` (staré anotace jsou `@Deprecated(forRemoval=false)`;
-Python obdoby mají `__deprecated__`). Staré atributy se nemažou a nevracejí
-se ani odstraněné `schemaId`, `schemaVersion`, `fingerprint` do obecného
-`AIaDataObject`. JSONDEFS používá novou `AIaDataObjectJsonSchema`,
-YAMLDEFS má zatím samostatné metadata `AIaDataObjectYamlSchema` (přechodný
-nedokončený bod migrace na nové schématové anotace). Metadata se nesmějí
-přepisovat mezi technologiemi.
-Nový Defs emitor přechodně zapisuje vedle nových metadat také odpovídající
-starou formátovou anotaci / Python metadata pro starší konzumenty.
-
-**Závazná projekce:** `AIaDataObject` a `AIaDataObjectField` včetně
-strukturálních omezení patří na jediné `AIigXxx` rozhraní a jeho gettery.
-Na témže rozhraní se nezávisle ukládají formátové schématové anotace;
-XML QName anotace může být přímo na příslušném getteru. Python runtime
-používá `__xml_schema__` a `__xml_schema_fields__`, s přechodnými deprecated
-poli emitovanými pouze pro kompatibilitu se staršími konzumenty.
-
-```java
-@AIaDataObject(description = "Example")
-@AIaDataObjectXmlSchema(definitionKind = AInXmlObjectDefinitionKind.TYPE,
-    namespace = "urn:example", namespaceLocalName = "Example")
-interface AIigExample_1 extends AIiDataObject {
-    @AIaDataObjectField(dataFieldName = "Code")
-    @AIaDataObjectFieldXmlSchema(namespaceLocalName = "code",
-        valueKind = AInXmlValueKind.ATTRIBUTE)
-    String getCode();
-}
-```
-
-**Otevřená integrační mezera, nevyřešená touto migrací:** společná projekce
-je zatím průnik kompatibilních členů všech vstupních formátů. Pole existující
-jen v jedné reprezentaci (`additionalProperties` u JSON/YAML oproti XML)
-proto nelze bez dalšího kontraktu opatřit obecnou `AIaDataObjectField`,
-pokud má být tato anotace *výhradně* na `AIig…` rozhraních. Takové pole
-může být bez deklarace pro SDO neviditelné. Nepřidávat proto automaticky
-generování takových polí do produkčního SDO, dokud nebude odsouhlasena
-bezpečná projekce formátově specifických společných polí; zejména se
-nesmí obcházet pravidlo umístění obecných anotací.
-
-**Kontrola Java/Python parity:** test tří reálných `CommonNamingConventions`
-zdrojů ověřuje Java kompilaci, dědičnost obou vrstev a umístění anotací.
-Úplná semantická parita historických testů stále není dosažena (viz níže).
-
-
-
-### Rozsah parity regresních scénářů — audit P0
-
-Statická inventura testů (9. 11. 2026) v `src/develop`: Java
-**55 souborů / 169 metod `@Test`**, Python **89 souborů / 465 funkcí
-`test_*`**. Počty nezohledňují parametrizaci a nejsou důkazem
-funkční ekvivalence; zároveň jasně ukazují, že historické testovací
-scénáře nejsou dosud všechny zrcadlené. Nová párová regresní sada metadat
-má 5 scénářů na jazyk. Dále je ověřeno umístění anotací na skutečných
-XML/JSON/YAML `CommonNamingConventions` včetně kompilace Java výstupů.
-Doplnění zbývajících stovek jazykově specifických testů je samostatná
-otevřená práce před označením parity za splněnou; nelze ji nahradit
-úspěšným během menší cílené sady.
-
-## Umístění nových schématových anotací
-
-**Umístění nových anotací (Java/Python):**
-
-| Anotace | Java package | Python modul |
-|---|---|---|
-| `AIaDataObjectJsonSchema` | `eu.algites.lib.data.dataobject.jsonschema` | `eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema` |
-| `AIaDataObjectXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema` |
-| `AIaDataObjectFieldXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema` |
-
-Původní formátové anotace (`AIaDataObjectJsonSchema`, `AIaDataObjectYamlSchema`,
-`AIaDataObjectXmlSchema`, `AIaDataObjectFieldXmlSchema`) zůstávají v dosavadních
-`jsondefs`, `yamldefs` a `xmldefs` packages jako deprecated; jejich veřejná
-signatura se nemění. Obecné `AIaDataObject` / `AIaDataObjectField` zůstávají
-v `eu.algites.lib.data.dataobject` a náleží výhradně společným `AIig…`
-kontraktům. Při generování se importy nových anotací vytvářejí pro nové
-packages; pro kompatibilitu se nadále emitují i původní anotace.
-
-
-### Vyhledávání externích kontraktů po přesunu anotací (P0)
-
-Externí Defs kontrakt se identifikuje **každou nezávislou formátovou**
-schématovou anotací na témže společném read-only `AIig...` rozhraní.
-Obecná `AIaDataObject` neidentifikuje žádné konkrétní schéma.
-Indexery čtou jednotlivé anotace ze zdrojových `.java`,
-Python modulů a binárních `.class` v závislostních artefaktech. Při dočasné
-kompatibilitě přijímají rovněž původní `AIaDataObjectJsonSchema`,
-`AIaDataObjectYamlSchema` a `AIaDataObjectXmlSchema`; původní anotace však není podmínkou
-pro indexování. Python pole `__json_schema__` / `__xml_schema__` se čtou
-vedle historických `__json_schema__`, `__yaml_schema__` a
-`__xml_schema__`.
-
-Index používá jednotlivé, navzájem nezávislé URL pro JSONDEFS a
-YAMLDEFS a XML QName `{namespace}localName` pro XMLDEFS TYPE. Jejich
-identifikátory a verze se nikdy vzájemně neporovnávají. Dočasná
-`*.extgen`/`build/lib` ABI kopie nesmí přebít novou `*.gen` definici.
-Když má jedna společná třída všechny tři anotace, resolver indexuje
-všechny tři identity na stejný typ. Při konfliktech dvou skutečně
-odlišných `*.gen` rozhraní zůstává chyba ambiguity.
-
-Při spuštění z bootstrapu se přes `--schema-locations-property-file`
-předává UTF-8 mapovací soubor ve formátu
-`https://host/path/example_1.jsondef.schema.json=/absolute/path/example_1.jsondef.schema.json`.
-Pravidlo platí analogicky pro `.yamldef.schema.json` a `.xsd`; při
-předání mapy není povolen náhradní síťový download. CLI bez tohoto
-parametru zachovává dosavadní samostatné HTTPS/cache vyhodnocování.
-
- Pole XML se nadále anotují
-`AIaDataObjectFieldXmlSchema` z package `dataobject.xmlschema` (s fallbackem
-na deprecated `AIaDataObjectFieldXmlSchema`). Není přípustné přidávat
-`AIaDataObject` na technologické rozhraní pouze kvůli indexování.
-
-Trvalé párové testy `test_migrated_schema_metadata_indexed_without_generic_annotation`
-a `testModernSchemaPackagesWithoutRepeatedGenericAnnotation` ověřují
-Java/Python zdrojové indexování; `test_new_annotation_class_reader_without_generic_marker`
-a `testModernCompiledSchemaPackagesWithoutGenericAnnotation` ověřují
-binární Java anotace. Testy pracují i bez historických schématových anotací.
-
-## Testovací brány pro neutrální kontrakty a jazykovou paritu
-
-Dohodnutá pravidla jsou kontrolována v
-`devops/bootstrap-tests/test_contract_architecture_audit.py` nad **opravdu
-publikovanými** `src/product/{java,python}.gen` a `*.extgen` obou sousedních
-repozitářů. Kontrola úmyslně nevyžaduje lokální `build/` manifest a nepovažuje
-jeho nepřítomnost za důvod k přeskočení testů.
-
-Testy jednotlivě kontrolují:
-
-- všechny `@AIaDataObjectField` a obecné anotace pouze na neutrálních `AIig…`;
-- jedno read-only `AIig…` rozhraní na logický TYPE a nezávislé
-  JSONDEFS/YAMLDEFS/XMLDEFS anotace na něm;
-- zachování `? extends` u `List` a `AIiMultiMappedList` na společném
-  rozhraní;
-- odpovídající Java/Python metody, sémantické anotace a struktury návratových
-  typů včetně typů položek kolekcí;
-- existenci neutrálního předka pro každou technologickou specializaci.
-
-Spuštění (z kořene `pub.tool.General` se sousedním `pub.lib.General`):
-
-```sh
-PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q \
-    devops/bootstrap-tests/test_contract_architecture_audit.py
-```
-
-**Červený výsledek je platný nález**, nikoli důvod test přeskočit nebo změnit
-jeho očekávání. Při dosavadní P9 migraci byly v již uložených `.gen` zdrojích
-zjištěny například obecné anotace na JSON/XML specializacích a některé
-ne-kovariantní seznamové gettery. Tyto nálezy vyžadují opravu emitování
-kontraktů a čisté přegenerování v **obou** jazycích; ruční úprava `.gen` či
-změkčení testů není řešení. Testy vykazují přesné cesty problematických zdrojů.
-
-Integrační test tříformátové neutrální projekce je v
-`generators/code/defscodegen/impl/src/develop/python/test_canonical_common_projection.py`.
-Samostatná sada `devops/bootstrap-tests/test_canonical_sdo_lifecycle_parity.py`
-ověřuje skutečný `set`/`get`/`isPresent`/`unset` v Pythonu a v Javě po
-zkompilování aktuálních SDO zdrojů; Java běh vyžaduje
-`ALGITES_PARITY_JAVA_CLASSPATH` s cestami k závislostním JAR souborům.
-Nepřítomný Java classpath znamená explicitní `SKIP`, nikoli úspěšně prokázanou
-funkční paritu.
-
-Pro **úplný** oddělený source bootstrap obou repozitářů existuje
-`devops/bootstrap-tests/verify_full_bootstrap.py`. Nejde o `--plan-only`:
-
-```sh
-PYTHONDONTWRITEBYTECODE=1 python3 \
-    devops/bootstrap-tests/verify_full_bootstrap.py \
-    --output build/run/bootstrap/full-verification \
-    --timeout-seconds 900 --dependency-mode source
-```
-
-Skript vytvoří vedle sebe izolované kopie obou repozitářů, spustí na každé
-`--prepare-only --cleanup-output-folder-before-generation=false`, zaznamená
-výstup a návratový kód a zapíše `summary.json`. Plánovací režim `--plan-only`
-lze použít zvlášť, ale jeho úspěch není důkazem kompilace a generování.
-Není-li dostupný Gradle 9.2.1 nebo externí závislosti, výsledkem plného testu
-je *failed* či *timeout* s konkrétní diagnostikou; takový běh se **nesmí**
-vykazovat jako úspěšný bootstrap.
-
-
-## Untyped JSON/YAML additional properties and XML wildcards
-
-Explicit `additionalProperties: true`, `{}`, or otherwise unrestricted
-JSON/YAML additional values are **ignored for typed getter generation**, with a
-warning containing source file, JSON pointer, possible roundtrip loss, and a
-typed example (`"additionalProperties":{"type":"string"}` or a `$ref`).
-A missing `additionalProperties` also produces no untyped getter but does not
-warn by default; JSON Schema still permits unknown properties. With a concrete
-additional-properties value schema, a typed collection remains supported.
-No public `Object`/`Any` getters or `Map<String,Object>` getters are allowed.
-
-`x-algites-defscodegen-key` supports typed JSON/YAML object maps (virtual
-property-name key) and typed homogeneous arrays (`items` object with a required
-scalar/enum `field-name` or a named object reference). Both become indexed
-canonical LISTs; array keys refer to actual item fields and object-map keys
-are synthesized. Neither representation becomes an untyped map.
-
-For XML, optional `xs:any` and `xs:anyAttribute` wildcards are likewise ignored
-with warnings citing the source and the XML declaration plus hints to declare
-explicit named, typed `xs:element` or `xs:attribute`. Their data may be lost in
-a DataObject roundtrip. Required `xs:any` remains a hard error with a hint,
-since silently dropping a required field would violate the schema.
-
-## External contracts in source and staged Python distributions
-
-For imported schema identities, Defs resolves read-only external contracts from
-explicit source checkouts and explicitly selected published dependency roots.
-For an entire source checkout, the contract indexer inspects current
-`src/product/java.gen` and `src/product/python.gen` sources, not old Gradle or
-setuptools staging trees. In particular, files in
-`build/run/bootstrap/<run-id>/.../build/lib`, `build/classes`, `*.extgen`,
-Python caches and other disposable build directories **never** become
-implicit contract candidates. This also holds if a particular schema has no
-current read-only contract: a previous bootstrap run is not a fallback.
-
-An independently supplied, unpacked wheel/JAR or compiled dependency root
-remains supported, even without a source checkout. When live source and an
-explicit compiled ABI representation are both supplied, the current source is
-authoritative for that schema identity. Two unrelated **current source**
-contracts with the same format-specific identity remain an error; the
-resolver must not suppress genuine ambiguity or prefer a contract by its
-name. This rule belongs to Defs Codegen and applies outside bootstrap.
-
-
-## Generation lifecycle diagnostics
+### Generation lifecycle diagnostics
 
 The native Defs Codegen CLIs (Java and Python) print a flushed `Defs Codegen
 START` line on entering generation and a matching `Defs Codegen END` line on

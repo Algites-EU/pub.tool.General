@@ -33,3 +33,25 @@ def test_sdo_java_cli_checks_shared_classpath_once_before_source_batch():
     before_batch = source.index("List<Path> locSourceRoots = new ArrayList<>()")
     assert "for (Path locDependency : locDependencies)" in source[:before_batch]
     assert "Missing Java SDO dependency classpath entry" in source[:before_batch]
+
+
+def test_source_sdo_profile_replaces_only_its_published_artifact():
+    """Source profile must win over the same artifact's stale transitive JAR."""
+    source = GRADLE_SCRIPT.read_text(encoding="utf-8")
+    filter_start = source.index("def existingDependencyFiles = binaryClasspath.files.findAll { it.exists() }")
+    classpath_start = source.index("def classpath = files(existingDependencyFiles).asPath", filter_start)
+    section = source[filter_start:classpath_start]
+    assert "if (sourceMode)" in section
+    assert "sourceProfileResource" in section
+    assert "dependency.isDirectory() && new File(dependency, sourceProfileResource).isFile()" in section
+    assert "if (!sourceProfileRoots.isEmpty())" in section
+    assert "publishedProfilePrefix = 'pub.tool.General_generators.code.profile.algites-'" in section
+    assert "dependency.name.startsWith(publishedProfilePrefix)" in section
+    assert "dependency.name.endsWith('.jar')" in section
+    assert "!staleProfileJars.contains(dependency)" in section
+    # Both the forked Java process and --sdo-dependency-paths must use the
+    # filtered list, otherwise Java's collector still discovers the stale JAR.
+    assert "existingDependencyFiles.collect { it.absolutePath }.join(';')" in source
+    assert "def classpath = files(existingDependencyFiles).asPath" in source
+    # Keep the existing guard against truly different naming standards.
+    assert "Incompatible naming standards on Java SDO classpath for " in source

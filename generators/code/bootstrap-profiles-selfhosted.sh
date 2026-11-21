@@ -76,7 +76,7 @@ subprojects {
 
     }
     java { withSourcesJar() }
-    sourceSets.main.resources.srcDirs = ['src/product/config', 'src/product/resources']
+    sourceSets.main.resources.srcDirs = ['src/product/config']
     dependencies {
         api 'eu.algites.lib.naming:pub.lib.General_naming.convention.' +
                 project.name + ':' + version

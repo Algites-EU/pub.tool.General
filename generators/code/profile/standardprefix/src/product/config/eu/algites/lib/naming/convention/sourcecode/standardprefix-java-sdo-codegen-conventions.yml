@@ -53,6 +53,12 @@ NameCompositions:
             Kind: identifier
             Content:
               Convention: upper_camel_case_1
+    - name: standardprefix-java-sdo-read-only-proxy-class_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: ReadOnlyProxy
 SdoCodegenNameConventions:
   NameConventions:
     NameConvention:
@@ -60,6 +66,8 @@ SdoCodegenNameConventions:
         CommonNamingConvention: standardprefix-java-codegen-common_1
         StructureNaming:
           Rule:
+            - kind: read_only_proxy_class
+              Value: standardprefix-java-sdo-read-only-proxy-class_1
             - kind: raw_getter
               Value: standardprefix-java-raw_getter_1
             - kind: raw_presence_checker_method

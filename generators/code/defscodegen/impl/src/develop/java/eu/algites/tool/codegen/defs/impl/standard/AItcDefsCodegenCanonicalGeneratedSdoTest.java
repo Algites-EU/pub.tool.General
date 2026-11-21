@@ -121,4 +121,23 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         Assert.assertEquals(pending.targetIdentity(), "");
     }
 
+    /**
+     * Ensures that an empty canonical group retains its required, explicitly
+     * present {@code children} array, matching the Python canonical payload.
+     */
+    @Test
+    public void AIcEmptyElementListAlwaysEmitsRequiredChildrenArray() {
+        var group = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of());
+        var type = new AIcDefsCanonicalType("urn:empty", "Empty",
+                AIngTypeOrigin_1.DECLARED, List.of(), List.of(), group,
+                AIngResolutionState_1.RESOLVED, Map.of());
+        var document = AIcDefsCodegenCanonicalContractPayload.emit(List.of(type));
+        var types = (List<?>) document.get("types");
+        var payload = (Map<?, ?>) types.get(0);
+        var content = (Map<?, ?>) payload.get("content");
+        var structure = (Map<?, ?>) content.get("structure");
+        var elementList = (Map<?, ?>) structure.get("ElementList");
+        Assert.assertEquals(elementList.get("children"), List.of());
+    }
+
 }

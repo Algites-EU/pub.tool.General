@@ -31,12 +31,4 @@ public final class AIcDefsCanonicalEnum extends AIcgdEnum_1 implements AIiDefsCa
     /** @return scalar base */ public AIngScalarKind_1 baseScalarType(){return getBaseScalarType();}
     /** @return canonical enum entries */ public List<AIcDefsCanonicalEnumValue> values(){return AIcDefsCanonicalBridge.values(getValuesList());}
     /** @return canonical variant */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.ENUM;}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalEnum other && Objects.equals(baseScalarType(), other.baseScalarType()) && Objects.equals(values(), other.values());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(baseScalarType(), values()); }
 }

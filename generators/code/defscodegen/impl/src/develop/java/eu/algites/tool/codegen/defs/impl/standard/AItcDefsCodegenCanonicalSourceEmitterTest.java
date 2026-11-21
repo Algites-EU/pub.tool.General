@@ -861,4 +861,65 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Assert.assertTrue(python.contains("AIiMultiMappedList[AIigIndex"));
         Assert.assertTrue(python.contains("def getEntries("));
     }
+    /**
+     * Verify that XML, JSON and YAML schema imports automatically put the
+     * existing zero-based field order on every generated DataObject getter.
+     * Names intentionally differ from alphabetical order; both Java and Python
+     * targets must retain the canonical source declaration sequence.
+     */
+    @Test
+    public void AIcNativeAllSchemaImportsRetainDeclaredGetterOrder() {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("zeta", Map.of("type", "string"));
+        properties.put("alpha", Map.of("type", "string"));
+        properties.put("mu", Map.of("type", "string"));
+        Map<String, Object> schema = new LinkedHashMap<>();
+        schema.put("$id", "urn:declaration-order");
+        schema.put("type", "object");
+        schema.put("properties", properties);
+        String xsd = """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                  <xs:complexType name="DeclarationOrder"><xs:sequence>
+                    <xs:element name="zeta" type="xs:string"/>
+                    <xs:element name="alpha" type="xs:string"/>
+                    <xs:element name="mu" type="xs:string"/>
+                  </xs:sequence></xs:complexType>
+                </xs:schema>
+                """;
+        for (var kind : List.of(AIngSourceInputKind_1.XMLDEFS,
+                AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            Object source = kind == AIngSourceInputKind_1.XMLDEFS ? xsd : schema;
+            var types = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { })
+                    .process(List.of(new AIcdDefsCodegenSourceDocument(kind,
+                            kind.name().toLowerCase(java.util.Locale.ROOT) + ".schema", source))).types();
+            Assert.assertEquals(types.size(), 1, kind.name());
+            var names = Map.of(types.get(0).identity(),
+                    new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                            "AIigDeclarationOrder", "AIigDeclarationOrder", "aiig_declaration_order"));
+            var output = new AIcDefsCodegenCanonicalSourceEmitter(profile(), names, "test.output")
+                    .render(types);
+            String javaText = output.stream().filter(item -> item.language().equals("java"))
+                    .findFirst().orElseThrow().sourceText();
+            String pythonText = output.stream().filter(item -> item.language().equals("python"))
+                    .findFirst().orElseThrow().sourceText();
+            String[] getters = {"Zeta", "Alpha", "Mu"};
+            int previousJava = -1;
+            int previousPython = -1;
+            for (int position = 0; position < getters.length; position++) {
+                int javaGetter = javaText.indexOf(" get" + getters[position] + "()");
+                int pythonGetter = pythonText.indexOf("def get" + getters[position] + "(");
+                Assert.assertTrue(javaGetter > previousJava, kind + " Java getter order");
+                Assert.assertTrue(pythonGetter > previousPython, kind + " Python getter order");
+                int javaAnnotation = javaText.lastIndexOf("@eu.algites.lib.data.dataobject.AIaDataObjectField(", javaGetter);
+                int pythonAnnotation = pythonText.lastIndexOf("@AIaDataObjectField(", pythonGetter);
+                Assert.assertTrue(javaAnnotation >= 0 && javaText.substring(javaAnnotation, javaGetter)
+                        .contains("order = " + position), kind + " Java order " + position);
+                Assert.assertTrue(pythonAnnotation >= 0 && pythonText.substring(pythonAnnotation, pythonGetter)
+                        .contains("order=" + position), kind + " Python order " + position);
+                previousJava = javaGetter;
+                previousPython = pythonGetter;
+            }
+        }
+    }
+
 }

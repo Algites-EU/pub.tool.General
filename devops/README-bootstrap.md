@@ -130,7 +130,14 @@ python3 -m pytest devops/bootstrap-tests -q
 The common bootstrap always runs Defs Codegen, followed by Python SDO Codegen.
 Java SDO runs in the common Gradle step `bootstrapSdoJava`, after an initial
 `classes` pass (Java SDO needs compiled DataObject contracts) and before the
-final Maven publication pass. Generated `AIigd` and `AIcgd` sources remain
+final Maven publication pass. In `source` dependency mode, a source-owned
+Algites SDO naming profile takes precedence over an older published copy of
+the **same** `pub.tool.General_generators.code.profile.algites` artifact.
+The Java SDO classpath excludes that published profile JAR only when the
+current source profile is available. This avoids merging obsolete and current
+versions of a single profile while retaining strict errors for conflicts
+between genuinely distinct naming catalogs. The rule applies to both the
+forked Java process and its explicit dependency path list. Generated `AIigd` and `AIcgd` sources remain
 inside the owning artifact's `src/product/java.gen` and
 `src/product/python.gen`, including handwritten DataObject inputs.
 

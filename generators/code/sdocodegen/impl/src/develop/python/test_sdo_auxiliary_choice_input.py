@@ -82,7 +82,7 @@ def test_auxiliary_choice_fields_keep_read_only_type_annotations():
     # SDO module is generated for either choice interface.
     value = configured_service().generate(AIigChoiceContainer_1)
     for text in (value.mutable_interface.source, value.implementation.source):
-        assert 'list[AIigAuxiliaryChoice_1]' in text
+        assert 'AIiBoundedList[AIigAuxiliaryChoice_1]' in text
         assert 'AIigAuxiliaryContent_1' in text
         assert 'AIigdAuxiliaryChoice_1' not in text
         assert 'AIigdAuxiliaryContent_1' not in text

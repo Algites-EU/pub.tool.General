@@ -198,7 +198,9 @@ def test_generated_python_xml_contract_drives_real_sdo_round_trip():
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
-    from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_format_binding_provider_registry import AIsSmartDataObjectFormatBindingProviderRegistry
+    from eu.algites.lib.factory.cpdiscovery.ais_category_provider_discovery import AIsCategoryProviderDiscovery
+    from eu.algites.lib.factory.cpdiscovery.impl.standard.aic_category_provider_registry import AIcCategoryProviderRegistry
+    from eu.algites.lib.data.smartdataobject.impl.format.xml.aic_xml_format_binding_provider_factory import AIcXmlFormatBindingProviderFactory
     from eu.algites.lib.data.smartdataobject.impl.format.xml.aic_xml_format_binding_provider import AIcXmlFormatBindingProvider
 
     _, output = _compiled()
@@ -223,21 +225,27 @@ def test_generated_python_xml_contract_drives_real_sdo_round_trip():
             members['set' + method] = lambda self, value, name=field: self.set_RawField(name, value)
     concrete = AIaSmartDataObjectImplementationBinding(readContracts=(contract,))(
         type('Doc', (AIcSmartDataObject, contract), members))
-    AIsSmartDataObjectFormatBindingProviderRegistry.registerProvider(AIcXmlFormatBindingProvider())
-    registry = AIcSmartDataObjectBindingRegistry.builder().register(concrete).build()
-    provider = AIcXmlFormatBindingProvider()
-    xml = ('<d:Doc xmlns:d="urn:doc" code="AB" d:flag="true">'
-           '<d:Name>Mia</d:Name><d:Line>A</d:Line><d:Line>B</d:Line>'
-           '<Unqualified>5</Unqualified></d:Doc>')
-    parsed = provider.createUnmarshaller().unmarshal(xml, contract, registry)
-    assert {key: parsed.get_RawField(key) for key in ('Name', 'Unqualified', 'Code', 'Flag')} == {
-        'Name': 'Mia', 'Unqualified': 5, 'Code': 'AB', 'Flag': True}
-    assert list(parsed.get_RawField('LineList')) == ['A', 'B']
-    encoded = provider.createMarshaller().marshal(parsed, registry)
-    restored = provider.createUnmarshaller().unmarshal(encoded, contract, registry)
-    assert {key: restored.get_RawField(key) for key in ('Name', 'Unqualified', 'Code', 'Flag')} == {
-        key: parsed.get_RawField(key) for key in ('Name', 'Unqualified', 'Code', 'Flag')}
-    assert list(restored.get_RawField('LineList')) == ['A', 'B']
-    assert 'code="AB"' in encoded
-    assert 'Unqualified>5</Unqualified>' in encoded
-    assert 'Line>A</' in encoded
+    previous_cp_registry = AIsCategoryProviderDiscovery._registry
+    catalog = AIcCategoryProviderRegistry()
+    catalog.register_factories('xml-binding-test', (AIcXmlFormatBindingProviderFactory(),))
+    AIsCategoryProviderDiscovery.set_registry(catalog)
+    try:
+        registry = AIcSmartDataObjectBindingRegistry.builder().register(concrete).build()
+        provider = AIcXmlFormatBindingProvider()
+        xml = ('<d:Doc xmlns:d="urn:doc" code="AB" d:flag="true">'
+               '<d:Name>Mia</d:Name><d:Line>A</d:Line><d:Line>B</d:Line>'
+               '<Unqualified>5</Unqualified></d:Doc>')
+        parsed = provider.createUnmarshaller().unmarshal(xml, contract, registry)
+        assert {key: parsed.get_RawField(key) for key in ('Name', 'Unqualified', 'Code', 'Flag')} == {
+            'Name': 'Mia', 'Unqualified': 5, 'Code': 'AB', 'Flag': True}
+        assert list(parsed.get_RawField('LineList')) == ['A', 'B']
+        encoded = provider.createMarshaller().marshal(parsed, registry)
+        restored = provider.createUnmarshaller().unmarshal(encoded, contract, registry)
+        assert {key: restored.get_RawField(key) for key in ('Name', 'Unqualified', 'Code', 'Flag')} == {
+            key: parsed.get_RawField(key) for key in ('Name', 'Unqualified', 'Code', 'Flag')}
+        assert list(restored.get_RawField('LineList')) == ['A', 'B']
+        assert 'code="AB"' in encoded
+        assert 'Unqualified>5</Unqualified>' in encoded
+        assert 'Line>A</' in encoded
+    finally:
+        AIsCategoryProviderDiscovery.set_registry(previous_cp_registry)

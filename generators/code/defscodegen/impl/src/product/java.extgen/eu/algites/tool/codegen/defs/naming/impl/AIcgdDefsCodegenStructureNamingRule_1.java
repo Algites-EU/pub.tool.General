@@ -6,7 +6,13 @@ package eu.algites.tool.codegen.defs.naming.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd", namespaceLocalName = "DefsCodegenStructureNamingRule")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.naming.AIigDefsCodegenStructureNamingRule_1.class})
-public class AIcgdDefsCodegenStructureNamingRule_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject implements eu.algites.tool.codegen.defs.naming.impl.intf.AIigdDefsCodegenStructureNamingRule_1 {
+public class AIcgdDefsCodegenStructureNamingRule_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdDefsCodegenStructureNamingRule_1.ROP> implements eu.algites.tool.codegen.defs.naming.impl.intf.AIigdDefsCodegenStructureNamingRule_1 {
+    /** One stable read-only proxy belonging to this mutable SDO. */
+    private final ROP readOnlyProxy = new ROP(this);
+    /** Return this instance's live read-only projection, preserving identity across cycles.
+     * @return the same non-null proxy on every invocation
+     */
+    @Override public final ROP getReadOnlyProxy() { return readOnlyProxy; }
     /** Create an object whose raw fields are initially absent. */
     public AIcgdDefsCodegenStructureNamingRule_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
@@ -23,4 +29,19 @@ public class AIcgdDefsCodegenStructureNamingRule_1 extends eu.algites.lib.data.s
     @Override public void _unset_Value() { unset_Field("Value"); }
     @Override public void _setEmpty_Value() { set_EmptyField("Value"); }
     @Override public boolean _isEmpty_Value() { return isEmpty_Field("Value"); }
+    /** Live, non-writable projection of AIigDefsCodegenStructureNamingRule_1. Nested SDO values are returned as their own stable read-only proxies. */
+    public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdDefsCodegenStructureNamingRule_1> implements eu.algites.tool.codegen.defs.naming.AIigDefsCodegenStructureNamingRule_1 {
+        /** Hold only the owning SDO reference; never inspect incomplete constructor state.
+         * @param aOwner non-null mutable SDO owning this proxy
+         */
+        private ROP(AIcgdDefsCodegenStructureNamingRule_1 aOwner) { super(aOwner); }
+        /** Read Kind without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 getKind() { return (eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1) getReadOnlyEffectiveField("Kind"); }
+        /** Read Value without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getValue() { return (java.lang.String) getReadOnlyEffectiveField("Value"); }
+    }
 }

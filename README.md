@@ -237,3 +237,14 @@ not provide this Python test environment.
 ## Defs/SDO 1.1 in progress
 
 See [recursive canonical types and XML element contracts](generators/code/defscodegen/DEFS-CODEGEN-REFERENCE.md) for the new model, `OpenChoice`/`ClosedChoice` code-generation behavior, schema naming roles, compatibility requirements, and current unsupported XSD features.
+
+## Current Codegen contract
+
+Defs/SDO Codegen generates Java/Python getter contracts with existing
+schema-neutral `AIaDataObjectField.order` from XML, JSON and YAML declaration
+order, preserving interface inheritance for schema-aware XML text rendering.
+See [Defs reference](generators/code/defscodegen/DEFS-CODEGEN-REFERENCE.md),
+[SDO reference](generators/code/sdocodegen/SDO-CODEGEN-REFERENCE.md) and
+[codegen test policy](generators/code/CODEGEN-REFERENCE.md).
+All Java test cases run as TestNG methods, not test `main()` executables.
+

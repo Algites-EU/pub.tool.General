@@ -20,12 +20,4 @@ public final class AIcDefsCanonicalXmlWireName extends AIcgdXmlWireName_1 {
     /** @return XML namespace URI */ public String namespaceUri(){return getNamespaceUri();}
     /** @return XML local name */ public String localName(){return getLocalName();}
     /** @return XML value kind */ public AIngXmlWireNameValueKind_1 valueKind(){return getValueKind();}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalXmlWireName other && Objects.equals(namespaceUri(), other.namespaceUri()) && Objects.equals(localName(), other.localName()) && Objects.equals(valueKind(), other.valueKind());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(namespaceUri(), localName(), valueKind()); }
 }

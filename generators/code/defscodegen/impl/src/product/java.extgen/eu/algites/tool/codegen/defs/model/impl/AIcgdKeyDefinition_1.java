@@ -6,7 +6,13 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/KeyDefinition", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "KeyDefinition")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigKeyDefinition_1.class})
-public class AIcgdKeyDefinition_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<java.lang.String> {
+public class AIcgdKeyDefinition_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdKeyDefinition_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<java.lang.String> {
+    /** One stable read-only proxy belonging to this mutable SDO. */
+    private final ROP readOnlyProxy = new ROP(this);
+    /** Return this instance's live read-only projection, preserving identity across cycles.
+     * @return the same non-null proxy on every invocation
+     */
+    @Override public final ROP getReadOnlyProxy() { return readOnlyProxy; }
     /** Create an object whose raw fields are initially absent. */
     public AIcgdKeyDefinition_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
@@ -41,4 +47,31 @@ public class AIcgdKeyDefinition_1 extends eu.algites.lib.data.smartdataobject.im
     @Override public void _unset_SourcePointer() { unset_Field("SourcePointer"); }
     @Override public void _setEmpty_SourcePointer() { set_EmptyField("SourcePointer"); }
     @Override public boolean _isEmpty_SourcePointer() { return isEmpty_Field("SourcePointer"); }
+    /** Live, non-writable projection of AIigKeyDefinition_1. Nested SDO values are returned as their own stable read-only proxies. */
+    public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdKeyDefinition_1> implements eu.algites.tool.codegen.defs.model.AIigKeyDefinition_1 {
+        /** Hold only the owning SDO reference; never inspect incomplete constructor state.
+         * @param aOwner non-null mutable SDO owning this proxy
+         */
+        private ROP(AIcgdKeyDefinition_1 aOwner) { super(aOwner); }
+        /** Read FieldsList without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String> getFieldsList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String>) getReadOnlyCollectionField("FieldsList", false); }
+        /** Read Identifier without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getIdentifier() { return (java.lang.String) getReadOnlyEffectiveField("Identifier"); }
+        /** Read Required without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getRequired() { return (java.lang.Boolean) getReadOnlyEffectiveField("Required"); }
+        /** Read Selector without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getSelector() { return (java.lang.String) getReadOnlyEffectiveField("Selector"); }
+        /** Read SourcePointer without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getSourcePointer() { return (java.lang.String) getReadOnlyEffectiveField("SourcePointer"); }
+    }
 }

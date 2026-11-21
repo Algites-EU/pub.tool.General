@@ -7,6 +7,7 @@ if TYPE_CHECKING:
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_type_1 import AIigdType_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
+from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_canonical_model_element_1 import AIigdCanonicalModelElement_1
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
@@ -29,3 +30,22 @@ class AIcgdCanonicalModelElement_1(AIcSmartDataObject, AIigdCanonicalModelElemen
 
     def _unset_TypesList(self):
         self.unset_Field('TypesList')
+
+    def __init__(self, aMapping=None):
+        """Initialize writable semantic fields and one stable read-only proxy."""
+        super().__init__(aMapping)
+        self._sdo_read_only_proxy = self.ROP(self)
+
+    def getReadOnlyProxy(self) -> "AIcgdCanonicalModelElement_1.ROP":
+        """Return this SDO instance’s unique live read-only proxy."""
+        return self._sdo_read_only_proxy
+
+    class ROP(AIcSmartDataObjectProxy, AIigCanonicalModelElement_1):
+        """Read-only schema interface projection with stable nested SDO identity."""
+        def __init__(self, aOwner):
+            """Retain the parent SDO; never examine an incomplete object."""
+            super().__init__(aOwner)
+
+        def getTypesList(self):
+            """Return a non-mutating read-only view of TypesList."""
+            return self._getReadOnlyCollectionField('TypesList', False)

@@ -24,8 +24,10 @@ class AItcConfiguredSdoGenerator:
             tool = common/'pub.tool.General/generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
             catalog = AIcNameConventionCatalog.load_many([
                 library/'algites-python-name-conventions.yml',
-                tool/'algites-python-codegen-method-conventions.yml',
-            ]).with_generated_method_profile('algites-python-codegen-standard_1')
+                tool/'algites-python-common-codegen-conventions.yml',
+                tool/'algites-python-sdo-codegen-conventions.yml',
+            ]).with_codegen_naming_profiles('algites-python-codegen-common_1',
+                                             'algites-python-sdocodegen-standard_1', 'sdo')
         else:
             catalog = configured[-1]
         # SDO consumes the common read-only contract regardless of the

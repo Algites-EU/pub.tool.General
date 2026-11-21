@@ -28,12 +28,4 @@ public final class AIcDefsCanonicalKeyDefinition extends AIcgdKeyDefinition_1 {
     /** @return source pointer */ public String sourcePointer(){return getSourcePointer();}
     /** @return fields */ public List<String> fields(){return AIcDefsCanonicalBridge.values(getFieldsList());}
     /** @return key required */ public boolean required(){return Boolean.TRUE.equals(getRequired());}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalKeyDefinition other && Objects.equals(identifier(), other.identifier()) && Objects.equals(selector(), other.selector()) && Objects.equals(sourcePointer(), other.sourcePointer()) && Objects.equals(fields(), other.fields()) && Objects.equals(required(), other.required());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(identifier(), selector(), sourcePointer(), fields(), required()); }
 }

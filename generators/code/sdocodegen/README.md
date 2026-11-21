@@ -1,25 +1,27 @@
 # SDO Codegen
 
-SDO Codegen je **samostatný** generátor zapisovatelných SmartDataObject
-rozhraní (`AIigd*`) a implementací (`AIcgd*`) pro Java/Python. Přijímá
-anotované read-only DataObject kontrakty, nikoli XMLDEFS, JSONDEFS,
-YAMLDEFS nebo interní model Defs Codegenu.
+SDO Codegen independently generates writable SmartDataObject interfaces
+(`AIigd*`) and implementations (`AIcgd*`) for Java and Python from annotated,
+read-only DataObject contracts. It does not read XMLDEFS, JSONDEFS,
+YAMLDEFS or the internal canonical model of Defs Codegen.
 
-**[Úplná referenční příručka](SDO-CODEGEN-REFERENCE.md)** popisuje CLI,
-katalogy Common/SDO, vrstvení settings, vstupní artefakty, typové API,
-dědičnost, mapy, XML, serializaci, omezení a testy obou jazyků.
+The [SDO Codegen Reference](SDO-CODEGEN-REFERENCE.md) documents the CLI,
+Common/SDO naming catalogs and layered settings, dependency inputs,
+typed Java/Python methods, inheritance, live collections, defaults, XML
+binding, serialization, validation boundaries, and test requirements.
 
-**Stav:** podporována nezávislá Java/Python CLI a Python Defs → SDO integrační
-průchody; plný Java Gradle a úplná aplikační parita ještě nebyly ověřeny.
-Bootstrap používá aktuální Java/Python CLI; historické `sdo.old` je uchováno pod `legacy-archive/`. Aktualizace funkčnosti patří do
-`SDO-CODEGEN-REFERENCE.md`, nikoli do nových statusových souborů.
+The production CLI is the current independent SDO CLI. Historical
+`legacy-archive/` sources are not part of its active source sets.
+The complete Java/Modustro integration build must still verify the
+cross-artifact generation and runtime contract.
 
-## Přegenerování výstupů
+## Output regeneration
 
-V Javě i Pythonu je `--cleanup-output-folder-before-generation=false`
-výchozí nastavení. Přepíší se jen aktuálně generované soubory a ostatní
-soubory ve sdílených `*.gen` zůstanou beze změny; manifest pod `build/`
-není pro tento režim vyžadován. Samostatné CLI s `true` odstraní jen
-zastaralé výstupy tohoto Codegenu evidované v manifestu. Univerzální
-bootstrap s `true` naproti tomu vyprázdní celé vybrané `java.gen`/`python.gen`
-před oběma generátory. Podrobnosti a omezení jsou v referenční příručce.
+The standalone Java/Python CLIs use
+`--cleanup-output-folder-before-generation=false` by default. Only current
+outputs are overwritten; other files in shared generated directories remain.
+The normal mode does not require an existing `build/` manifest. Standalone
+CLI cleanup set to `true` removes only recorded obsolete SDO outputs.
+Universal bootstrap cleanup set to `true` clears the **entire selected**
+`java.gen`/`python.gen` trees before running both Defs and SDO Codegen.
+See the reference guide for limitations and safe usage.

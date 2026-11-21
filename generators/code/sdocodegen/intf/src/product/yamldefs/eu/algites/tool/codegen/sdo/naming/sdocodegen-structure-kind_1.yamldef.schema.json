@@ -11,6 +11,7 @@
     "raw_presence_checker_method",
     "raw_unsetter",
     "raw_empty_setter",
-    "raw_empty_checker_method"
+    "raw_empty_checker_method",
+    "read_only_proxy_class"
   ]
 }

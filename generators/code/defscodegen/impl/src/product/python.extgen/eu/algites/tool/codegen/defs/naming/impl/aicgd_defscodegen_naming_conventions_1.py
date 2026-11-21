@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from eu.algites.tool.codegen.defs.naming.impl.intf.aiigd_defscodegen_naming_conventions_property_defs_codegen_name_conventions_1 import AIigdDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
+from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.naming.impl.intf.aiigd_defscodegen_naming_conventions_1 import AIigdDefscodegenNamingConventions_1
@@ -121,3 +122,42 @@ class AIcgdDefscodegenNamingConventions_1(AIcSmartDataObject, AIigdDefscodegenNa
 
     def _unset_DefsCodegenNameConventions(self):
         self.unset_Field('DefsCodegenNameConventions')
+
+    def __init__(self, aMapping=None):
+        """Initialize writable semantic fields and one stable read-only proxy."""
+        super().__init__(aMapping)
+        self._sdo_read_only_proxy = self.ROP(self)
+
+    def getReadOnlyProxy(self) -> "AIcgdDefscodegenNamingConventions_1.ROP":
+        """Return this SDO instance’s unique live read-only proxy."""
+        return self._sdo_read_only_proxy
+
+    class ROP(AIcSmartDataObjectProxy, AIigDefscodegenNamingConventions_1):
+        """Read-only schema interface projection with stable nested SDO identity."""
+        def __init__(self, aOwner):
+            """Retain the parent SDO; never examine an incomplete object."""
+            super().__init__(aOwner)
+
+        def getStandardConventionsFile(self):
+            """Return a non-mutating read-only view of StandardConventionsFile."""
+            return self._getReadOnlyEffectiveField('StandardConventionsFile')
+
+        def getIdentifierConventions(self):
+            """Return a non-mutating read-only view of IdentifierConventions."""
+            return self._getReadOnlyEffectiveField('IdentifierConventions')
+
+        def getVersionConventions(self):
+            """Return a non-mutating read-only view of VersionConventions."""
+            return self._getReadOnlyEffectiveField('VersionConventions')
+
+        def getNameFragments(self):
+            """Return a non-mutating read-only view of NameFragments."""
+            return self._getReadOnlyEffectiveField('NameFragments')
+
+        def getNameCompositions(self):
+            """Return a non-mutating read-only view of NameCompositions."""
+            return self._getReadOnlyEffectiveField('NameCompositions')
+
+        def getDefsCodegenNameConventions(self):
+            """Return a non-mutating read-only view of DefsCodegenNameConventions."""
+            return self._getReadOnlyEffectiveField('DefsCodegenNameConventions')

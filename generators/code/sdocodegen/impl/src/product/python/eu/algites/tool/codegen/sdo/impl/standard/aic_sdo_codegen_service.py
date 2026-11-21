@@ -125,6 +125,34 @@ def _is_sdo_input(contract: type) -> bool:
 class AIcSdoCodegenService(AIiSdoCodegenService):
     """Generate SDOs from annotated or handwritten read-only data-object contracts."""
 
+    def __init__(self, default_sdo_implementation_class: str | None = None,
+                 default_sdo_rop_implementation_class: str | None = None):
+        self._custom_sdo_base = self._resolve_base(default_sdo_implementation_class,
+            'eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object',
+            'AIcSmartDataObject')
+        self._custom_rop_base = self._resolve_base(default_sdo_rop_implementation_class,
+            'eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy',
+            'AIcSmartDataObjectProxy')
+
+    @staticmethod
+    def _resolve_base(value, default_module, default_name):
+        if not value:
+            return default_module, default_name
+        module, _, class_name = value.rpartition('.')
+        if not module or not class_name.isidentifier():
+            raise AIxCodegenValidationException('Expected qualified Python class: ' + repr(value),
+                'Use module.path.ClassName for a custom SDO runtime base.')
+        import importlib
+        from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+        from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
+        target = getattr(importlib.import_module(module), class_name)
+        parent = AIcSmartDataObject if default_name == 'AIcSmartDataObject' else AIcSmartDataObjectProxy
+        if not isinstance(target, type) or not issubclass(target, parent):
+            raise AIxCodegenValidationException(
+                f'Configured SDO base {value} must extend {parent.__module__}.{parent.__name__}',
+                'Select a subclass of the built-in SDO/ROP runtime base.')
+        return module, class_name
+
     def generate_from_sources(self, source_root: Path, contracts: dict[Path, str],
                               marker: str = 'd', naming=None, mutable_subpackage: str = '', concrete_subpackage: str = '',
                               enabled_roles: set[str] | None = None) -> dict[Path, AIcdSdoGenerationResult]:
@@ -321,11 +349,22 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         input_role = selected(read_contract, 0)
         mutable_role = selected(read_contract, 1)
         concrete_role = selected(read_contract, 2)
+        proxy_catalog = catalog() or naming[2]
+        proxy_profile = proxy_catalog.generated_method_profile
+        if not proxy_profile or proxy_catalog.generated_method_reference('read_only_proxy_class') is None:
+            raise AIxCodegenValidationException('Missing read_only_proxy_class SDO naming role',
+                'Configure a nested read-only proxy class composition in the selected SDO naming profile.')
+        proxy_name = proxy_catalog.format(proxy_profile, 'read_only_proxy_class',
+                                          {'identifier': concrete_name}, 'upper_camel_case_1')
+        if not proxy_name.isidentifier() or __import__('keyword').iskeyword(proxy_name):
+            raise AIxCodegenValidationException('Invalid read-only proxy class identifier: ' + repr(proxy_name),
+                'The read_only_proxy_class composition must produce a legal Python class name.')
+        proxy_methods = []
         # SDO implementations are independent of their original Defs technology.
         # Schema-specific annotations remain on the read-only getter contracts.
         technology = None
         mutable_technology = 'AIiSmartDataObject'
-        concrete_technology = 'AIcSmartDataObject'
+        concrete_technology = self._custom_sdo_base[1]
         # The selected YAML profiles also own names of generated method parameters.
         parameter_catalog, parameter_profile = accessor_profile(read_contract, 1)
         parameter_name = parameter_catalog.format(parameter_profile, 'method_parameter_name',
@@ -354,7 +393,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         concrete_lines = [f'"""Generated SmartDataObject implementation for {read_contract.__name__}."""',
             'from __future__ import annotations',
             f'from {mutable_package}.{stem_for(mutable_name, True)} import {mutable_name}',
-            'from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject',
+            f'from {self._custom_sdo_base[0]} import {self._custom_sdo_base[1]}',
             'from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding',
             f'from {read_contract.__module__} import {read_contract.__name__}']
         def policy_for(field, owner):
@@ -552,6 +591,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             mutable_lines.append('    }')
         concrete_lines.insert(2, 'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject')
         concrete_lines.insert(3, 'from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy')
+        concrete_lines.insert(4, f'from {self._custom_rop_base[0]} import {self._custom_rop_base[1]}')
         concrete_lines.extend(['', '',
                                f'@AIaSmartDataObjectImplementationBinding(readContracts=({read_contract.__name__},))',
                                f'class {concrete_name}({concrete_base}, {mutable_name}' + ('' if not type_variables else '[' + ', '.join(repr(names_for(generic_fields[key][0])[0]) for key in type_variables) + ']') + '):',
@@ -748,6 +788,12 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             else:
                 getter_body = f'        return self.get_EffectiveField({name!r})'
             concrete_lines.extend(['', f'    def {getter}(self)' + (f' -> {typed_value}' if typed_value != 'object' else '') + ':', getter_body])
+            proxy_reader = ('_getReadOnlyCollectionField' if is_collection
+                            else '_getReadOnlyEffectiveField')
+            proxy_call = f'self.{proxy_reader}({name!r}' + (f', {keyed_collection}' if is_collection else '') + ')'
+            proxy_methods.extend(['', f'        def {getter}(self):',
+                                  f'            """Return a non-mutating read-only view of {name}."""',
+                                  f'            return {proxy_call}'])
             if not is_collection:
                 concrete_lines.extend(['', f'    def {setter}(self, {parameter_name}'
                     + (f': {typed_value}' if typed_value != 'object' else '') + '):',
@@ -777,6 +823,42 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     f'    def {empty_checker}(self) -> bool: ...'])
                 concrete_lines.extend(['', f'    def {empty_checker}(self):',
                     f'        return self.isEmpty_Field({name!r})'])
+        # Every generated concrete instance owns its nested proxy; the constructor
+        # only stores a backlink and never reads unfinished SDO field state.
+        if synthetic_key_method is None:
+            concrete_lines.extend(['',
+                '    def __init__(self, aMapping=None):',
+                '        """Initialize writable semantic fields and one stable read-only proxy."""',
+                '        super().__init__(aMapping)',
+                f'        self._sdo_read_only_proxy = self.{proxy_name}(self)'])
+        else:
+            try:
+                constructor = concrete_lines.index('        super().__init__(aMapping)')
+            except ValueError as exc:
+                raise AIxCodegenValidationException('Synthetic SDO constructor lacks super initialization',
+                    'Ensure the proxy can be instantiated once after constructing writable base state.') from exc
+            concrete_lines.insert(constructor + 1,
+                f'        self._sdo_read_only_proxy = self.{proxy_name}(self)')
+        concrete_lines.extend(['',
+            f'    def getReadOnlyProxy(self) -> "{concrete_name}.{proxy_name}":',
+            '        """Return this SDO instance’s unique live read-only proxy."""',
+            '        return self._sdo_read_only_proxy',
+            '',
+            f'    class {proxy_name}({self._custom_rop_base[1]}, {read_contract.__name__}):',
+            '        """Read-only schema interface projection with stable nested SDO identity."""',
+            '        def __init__(self, aOwner):',
+            '            """Retain the parent SDO; never examine an incomplete object."""',
+            '            super().__init__(aOwner)'])
+        concrete_lines.extend(proxy_methods)
+        if synthetic_key_method is not None:
+            concrete_lines.extend(['', f'        def {synthetic_key_method}(self):',
+                '            """Read the containing JSON/YAML map property name."""',
+                f'            return self.getProxiedObject().{synthetic_key_method}()'])
+        if synthetic_value_method is not None:
+            concrete_lines.extend(['', f'        def {synthetic_value_method}(self):',
+                '            """Project the synthetic map-entry value to a protected view."""',
+                '            return self.getProxiedObject()._read_only_value(',
+                f'                self.getProxiedObject().{synthetic_value_method}())'])
         mutable_lines[4:4] = ['from typing import TYPE_CHECKING', '', 'if TYPE_CHECKING:',
             *['    ' + item for item in sorted(set(mutable_imports))]] if mutable_imports else []
         concrete_lines[2:2] = ['from typing import TYPE_CHECKING', '', 'if TYPE_CHECKING:',

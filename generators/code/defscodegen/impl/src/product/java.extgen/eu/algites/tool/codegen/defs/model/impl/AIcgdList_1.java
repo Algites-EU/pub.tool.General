@@ -6,7 +6,13 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/List", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "List")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigList_1.class})
-public class AIcgdList_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdList_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>, eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1> {
+public class AIcgdList_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdList_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdList_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>, eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1> {
+    /** One stable read-only proxy belonging to this mutable SDO. */
+    private final ROP readOnlyProxy = new ROP(this);
+    /** Return this instance's live read-only projection, preserving identity across cycles.
+     * @return the same non-null proxy on every invocation
+     */
+    @Override public final ROP getReadOnlyProxy() { return readOnlyProxy; }
     /** Create an object whose raw fields are initially absent. */
     public AIcgdList_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
@@ -47,4 +53,39 @@ public class AIcgdList_1 extends eu.algites.lib.data.smartdataobject.impl.common
     @Override public eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1 _getRaw_XmlWire() { return (eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1) get_RawField("XmlWire"); }
     @Override public boolean _isPresent_XmlWire() { return isPresent_Field("XmlWire"); }
     @Override public void _unset_XmlWire() { unset_Field("XmlWire"); }
+    /** Live, non-writable projection of AIigList_1. Nested SDO values are returned as their own stable read-only proxies. */
+    public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdList_1> implements eu.algites.tool.codegen.defs.model.AIigList_1 {
+        /** Hold only the owning SDO reference; never inspect incomplete constructor state.
+         * @param aOwner non-null mutable SDO owning this proxy
+         */
+        private ROP(AIcgdList_1 aOwner) { super(aOwner); }
+        /** Read Item without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIigStructure_1 getItem() { return (eu.algites.tool.codegen.defs.model.AIigStructure_1) getReadOnlyEffectiveField("Item"); }
+        /** Read KeyDefinitionsList without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.AIigKeyDefinition_1> getKeyDefinitionsList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.AIigKeyDefinition_1>) getReadOnlyCollectionField("KeyDefinitionsList", false); }
+        /** Read MaxItemCount without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Long getMaxItemCount() { return (java.lang.Long) getReadOnlyEffectiveField("MaxItemCount"); }
+        /** Read MinItemCount without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Long getMinItemCount() { return (java.lang.Long) getReadOnlyEffectiveField("MinItemCount"); }
+        /** Read Name without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getName() { return (java.lang.String) getReadOnlyEffectiveField("Name"); }
+        /** Read UniqueItems without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getUniqueItems() { return (java.lang.Boolean) getReadOnlyEffectiveField("UniqueItems"); }
+        /** Read XmlWire without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIigXmlWireName_1 getXmlWire() { return (eu.algites.tool.codegen.defs.model.AIigXmlWireName_1) getReadOnlyEffectiveField("XmlWire"); }
+    }
 }

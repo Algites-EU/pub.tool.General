@@ -6,7 +6,13 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/EnumValue", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "EnumValue")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigEnumValue_1.class})
-public class AIcgdEnumValue_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1 {
+public class AIcgdEnumValue_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdEnumValue_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1 {
+    /** One stable read-only proxy belonging to this mutable SDO. */
+    private final ROP readOnlyProxy = new ROP(this);
+    /** Return this instance's live read-only projection, preserving identity across cycles.
+     * @return the same non-null proxy on every invocation
+     */
+    @Override public final ROP getReadOnlyProxy() { return readOnlyProxy; }
     /** Create an object whose raw fields are initially absent. */
     public AIcgdEnumValue_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
@@ -25,4 +31,19 @@ public class AIcgdEnumValue_1 extends eu.algites.lib.data.smartdataobject.impl.c
     @Override public void _unset_WireValue() { unset_Field("WireValue"); }
     @Override public void _setEmpty_WireValue() { set_EmptyField("WireValue"); }
     @Override public boolean _isEmpty_WireValue() { return isEmpty_Field("WireValue"); }
+    /** Live, non-writable projection of AIigEnumValue_1. Nested SDO values are returned as their own stable read-only proxies. */
+    public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdEnumValue_1> implements eu.algites.tool.codegen.defs.model.AIigEnumValue_1 {
+        /** Hold only the owning SDO reference; never inspect incomplete constructor state.
+         * @param aOwner non-null mutable SDO owning this proxy
+         */
+        private ROP(AIcgdEnumValue_1 aOwner) { super(aOwner); }
+        /** Read DisplayName without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getDisplayName() { return (java.lang.String) getReadOnlyEffectiveField("DisplayName"); }
+        /** Read WireValue without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getWireValue() { return (java.lang.String) getReadOnlyEffectiveField("WireValue"); }
+    }
 }

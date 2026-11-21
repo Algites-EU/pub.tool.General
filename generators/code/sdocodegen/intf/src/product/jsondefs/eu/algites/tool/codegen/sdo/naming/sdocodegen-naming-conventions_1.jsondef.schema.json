@@ -207,6 +207,27 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "read_only_proxy_class"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "Value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Naming composition for the nested read-only proxy class, for example ROP or ReadOnlyProxy."
+              }
+            }
+          }
         }
       ]
     }

@@ -6,7 +6,13 @@ package eu.algites.tool.codegen.defs.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.input-profile", schemaVersion = 1, schemaUrl = "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/input-profile_1.yamldef.schema.json", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.ELEMENT, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd", namespaceLocalName = "InputProfile")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.AIigInputProfile_1.class})
-public class AIcgdInputProfile_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject implements eu.algites.tool.codegen.defs.impl.intf.AIigdInputProfile_1 {
+public class AIcgdInputProfile_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdInputProfile_1.ROP> implements eu.algites.tool.codegen.defs.impl.intf.AIigdInputProfile_1 {
+    /** One stable read-only proxy belonging to this mutable SDO. */
+    private final ROP readOnlyProxy = new ROP(this);
+    /** Return this instance's live read-only projection, preserving identity across cycles.
+     * @return the same non-null proxy on every invocation
+     */
+    @Override public final ROP getReadOnlyProxy() { return readOnlyProxy; }
     /** Create an object whose raw fields are initially absent. */
     public AIcgdInputProfile_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
@@ -33,4 +39,27 @@ public class AIcgdInputProfile_1 extends eu.algites.lib.data.smartdataobject.imp
     @Override public eu.algites.tool.codegen.defs.AIngSourceKindType_1 _getRaw_SourceKind() { return (eu.algites.tool.codegen.defs.AIngSourceKindType_1) get_RawField("SourceKind"); }
     @Override public boolean _isPresent_SourceKind() { return isPresent_Field("SourceKind"); }
     @Override public void _unset_SourceKind() { unset_Field("SourceKind"); }
+    /** Live, non-writable projection of AIigInputProfile_1. Nested SDO values are returned as their own stable read-only proxies. */
+    public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdInputProfile_1> implements eu.algites.tool.codegen.defs.AIigInputProfile_1 {
+        /** Hold only the owning SDO reference; never inspect incomplete constructor state.
+         * @param aOwner non-null mutable SDO owning this proxy
+         */
+        private ROP(AIcgdInputProfile_1 aOwner) { super(aOwner); }
+        /** Read NamingProfile without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getNamingProfile() { return (java.lang.String) getReadOnlyEffectiveField("NamingProfile"); }
+        /** Read RequireCanonicalIdentity without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getRequireCanonicalIdentity() { return (java.lang.Boolean) getReadOnlyEffectiveField("RequireCanonicalIdentity"); }
+        /** Read RequireDefinitionVersion without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getRequireDefinitionVersion() { return (java.lang.Boolean) getReadOnlyEffectiveField("RequireDefinitionVersion"); }
+        /** Read SourceKind without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.AIngSourceKindType_1 getSourceKind() { return (eu.algites.tool.codegen.defs.AIngSourceKindType_1) getReadOnlyEffectiveField("SourceKind"); }
+    }
 }

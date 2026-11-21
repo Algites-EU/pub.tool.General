@@ -17,12 +17,4 @@ public final class AIcDefsCanonicalEnumValue extends AIcgdEnumValue_1 {
     }
     /** @return exact wire representation */ public String wireValue(){return getWireValue();}
     /** @return human label */ public String displayName(){return getDisplayName();}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalEnumValue other && Objects.equals(wireValue(), other.wireValue()) && Objects.equals(displayName(), other.displayName());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(wireValue(), displayName()); }
 }

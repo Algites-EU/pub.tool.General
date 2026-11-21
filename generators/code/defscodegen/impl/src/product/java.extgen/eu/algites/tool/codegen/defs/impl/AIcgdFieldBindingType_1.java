@@ -6,7 +6,13 @@ package eu.algites.tool.codegen.defs.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "FieldBindingType")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.AIigFieldBindingType_1.class})
-public class AIcgdFieldBindingType_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject implements eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1 {
+public class AIcgdFieldBindingType_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdFieldBindingType_1.ROP> implements eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1 {
+    /** One stable read-only proxy belonging to this mutable SDO. */
+    private final ROP readOnlyProxy = new ROP(this);
+    /** Return this instance's live read-only projection, preserving identity across cycles.
+     * @return the same non-null proxy on every invocation
+     */
+    @Override public final ROP getReadOnlyProxy() { return readOnlyProxy; }
     /** Create an object whose raw fields are initially absent. */
     public AIcgdFieldBindingType_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
@@ -37,4 +43,27 @@ public class AIcgdFieldBindingType_1 extends eu.algites.lib.data.smartdataobject
     @Override public void _unset_Schema() { unset_Field("Schema"); }
     @Override public void _setEmpty_Schema() { set_EmptyField("Schema"); }
     @Override public boolean _isEmpty_Schema() { return isEmpty_Field("Schema"); }
+    /** Live, non-writable projection of AIigFieldBindingType_1. Nested SDO values are returned as their own stable read-only proxies. */
+    public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdFieldBindingType_1> implements eu.algites.tool.codegen.defs.AIigFieldBindingType_1 {
+        /** Hold only the owning SDO reference; never inspect incomplete constructor state.
+         * @param aOwner non-null mutable SDO owning this proxy
+         */
+        private ROP(AIcgdFieldBindingType_1 aOwner) { super(aOwner); }
+        /** Read CommonOneOfFields without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getCommonOneOfFields() { return (java.lang.Boolean) getReadOnlyEffectiveField("CommonOneOfFields"); }
+        /** Read Name without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getName() { return (java.lang.String) getReadOnlyEffectiveField("Name"); }
+        /** Read Pointer without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getPointer() { return (java.lang.String) getReadOnlyEffectiveField("Pointer"); }
+        /** Read Schema without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getSchema() { return (java.lang.String) getReadOnlyEffectiveField("Schema"); }
+    }
 }

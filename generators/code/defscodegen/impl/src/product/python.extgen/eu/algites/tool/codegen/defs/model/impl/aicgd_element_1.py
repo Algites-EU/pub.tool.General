@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_xml_wire_name_1 import AIigdXmlWireName_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
+from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_element_1 import AIigdElement_1
@@ -225,3 +226,66 @@ class AIcgdElement_1(AIcSmartDataObject, AIigdElement_1['AIigdXmlWireName_1', 'A
 
     def _unset_IsEmptyAllowed(self):
         self.unset_Field('IsEmptyAllowed')
+
+    def __init__(self, aMapping=None):
+        """Initialize writable semantic fields and one stable read-only proxy."""
+        super().__init__(aMapping)
+        self._sdo_read_only_proxy = self.ROP(self)
+
+    def getReadOnlyProxy(self) -> "AIcgdElement_1.ROP":
+        """Return this SDO instance’s unique live read-only proxy."""
+        return self._sdo_read_only_proxy
+
+    class ROP(AIcSmartDataObjectProxy, AIigElement_1):
+        """Read-only schema interface projection with stable nested SDO identity."""
+        def __init__(self, aOwner):
+            """Retain the parent SDO; never examine an incomplete object."""
+            super().__init__(aOwner)
+
+        def getElementKind(self):
+            """Return a non-mutating read-only view of ElementKind."""
+            return self._getReadOnlyEffectiveField('ElementKind')
+
+        def getName(self):
+            """Return a non-mutating read-only view of Name."""
+            return self._getReadOnlyEffectiveField('Name')
+
+        def getStructure(self):
+            """Return a non-mutating read-only view of Structure."""
+            return self._getReadOnlyEffectiveField('Structure')
+
+        def getDescription(self):
+            """Return a non-mutating read-only view of Description."""
+            return self._getReadOnlyEffectiveField('Description')
+
+        def getXmlWire(self):
+            """Return a non-mutating read-only view of XmlWire."""
+            return self._getReadOnlyEffectiveField('XmlWire')
+
+        def getKeyDefinitionsList(self):
+            """Return a non-mutating read-only view of KeyDefinitionsList."""
+            return self._getReadOnlyCollectionField('KeyDefinitionsList', False)
+
+        def getSourceBindings(self):
+            """Return a non-mutating read-only view of SourceBindings."""
+            return self._getReadOnlyEffectiveField('SourceBindings')
+
+        def getMinItemCount(self):
+            """Return a non-mutating read-only view of MinItemCount."""
+            return self._getReadOnlyEffectiveField('MinItemCount')
+
+        def getMaxItemCount(self):
+            """Return a non-mutating read-only view of MaxItemCount."""
+            return self._getReadOnlyEffectiveField('MaxItemCount')
+
+        def getDefaultKind(self):
+            """Return a non-mutating read-only view of DefaultKind."""
+            return self._getReadOnlyEffectiveField('DefaultKind')
+
+        def getDefaultValue(self):
+            """Return a non-mutating read-only view of DefaultValue."""
+            return self._getReadOnlyEffectiveField('DefaultValue')
+
+        def getIsEmptyAllowed(self):
+            """Return a non-mutating read-only view of IsEmptyAllowed."""
+            return self._getReadOnlyEffectiveField('IsEmptyAllowed')

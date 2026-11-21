@@ -6,7 +6,13 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Scalar", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Scalar")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigScalar_1.class})
-public class AIcgdScalar_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdScalar_1 {
+public class AIcgdScalar_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdScalar_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdScalar_1 {
+    /** One stable read-only proxy belonging to this mutable SDO. */
+    private final ROP readOnlyProxy = new ROP(this);
+    /** Return this instance's live read-only projection, preserving identity across cycles.
+     * @return the same non-null proxy on every invocation
+     */
+    @Override public final ROP getReadOnlyProxy() { return readOnlyProxy; }
     /** Create an object whose raw fields are initially absent. */
     public AIcgdScalar_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
@@ -71,4 +77,51 @@ public class AIcgdScalar_1 extends eu.algites.lib.data.smartdataobject.impl.comm
     @Override public eu.algites.tool.codegen.defs.model.AIngScalarKind_1 _getRaw_ScalarKind() { return (eu.algites.tool.codegen.defs.model.AIngScalarKind_1) get_RawField("ScalarKind"); }
     @Override public boolean _isPresent_ScalarKind() { return isPresent_Field("ScalarKind"); }
     @Override public void _unset_ScalarKind() { unset_Field("ScalarKind"); }
+    /** Live, non-writable projection of AIigScalar_1. Nested SDO values are returned as their own stable read-only proxies. */
+    public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdScalar_1> implements eu.algites.tool.codegen.defs.model.AIigScalar_1 {
+        /** Hold only the owning SDO reference; never inspect incomplete constructor state.
+         * @param aOwner non-null mutable SDO owning this proxy
+         */
+        private ROP(AIcgdScalar_1 aOwner) { super(aOwner); }
+        /** Read ExclusiveMaximum without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getExclusiveMaximum() { return (java.lang.Boolean) getReadOnlyEffectiveField("ExclusiveMaximum"); }
+        /** Read ExclusiveMinimum without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getExclusiveMinimum() { return (java.lang.Boolean) getReadOnlyEffectiveField("ExclusiveMinimum"); }
+        /** Read Format without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getFormat() { return (java.lang.String) getReadOnlyEffectiveField("Format"); }
+        /** Read MaxLength without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Long getMaxLength() { return (java.lang.Long) getReadOnlyEffectiveField("MaxLength"); }
+        /** Read Maximum without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getMaximum() { return (java.lang.String) getReadOnlyEffectiveField("Maximum"); }
+        /** Read MinLength without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Long getMinLength() { return (java.lang.Long) getReadOnlyEffectiveField("MinLength"); }
+        /** Read Minimum without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getMinimum() { return (java.lang.String) getReadOnlyEffectiveField("Minimum"); }
+        /** Read MultipleOf without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getMultipleOf() { return (java.lang.String) getReadOnlyEffectiveField("MultipleOf"); }
+        /** Read Pattern without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getPattern() { return (java.lang.String) getReadOnlyEffectiveField("Pattern"); }
+        /** Read ScalarKind without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIngScalarKind_1 getScalarKind() { return (eu.algites.tool.codegen.defs.model.AIngScalarKind_1) getReadOnlyEffectiveField("ScalarKind"); }
+    }
 }

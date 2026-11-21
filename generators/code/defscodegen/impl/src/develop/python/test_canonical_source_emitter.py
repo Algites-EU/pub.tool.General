@@ -674,3 +674,70 @@ def test_named_indexed_map_is_field_collection_not_data_object_supertype():
     assert 'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList' in python
     assert not any('extends eu.algites.lib.common.list.AIiMultiMappedList' in out.content
                    for out in outputs if out.language == 'java')
+
+
+@pytest.mark.parametrize('kind, resource, schema', [
+    (Kind.XMLDEFS, 'declaration-order.xsd', '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <xs:complexType name="DeclarationOrder"><xs:sequence>
+        <xs:element name="zeta" type="xs:string"/>
+        <xs:element name="alpha" type="xs:string"/>
+        <xs:element name="mu" type="xs:string"/>
+      </xs:sequence></xs:complexType>
+    </xs:schema>'''),
+    (Kind.JSONDEFS, 'declaration-order.jsondef.schema.json', json.loads('''{
+      "$id": "urn:order-json", "type": "object", "properties": {
+        "zeta": {"type": "string"}, "alpha": {"type": "string"},
+        "mu": {"type": "string"}
+      }
+    }''')),
+    (Kind.YAMLDEFS, 'declaration-order.yamldef.schema.yaml', yaml.safe_load('''
+      $id: urn:order-yaml
+      type: object
+      properties:
+        zeta: {type: string}
+        alpha: {type: string}
+        mu: {type: string}
+    ''')),
+])
+def test_all_schema_imports_generate_field_order_on_java_and_python_getters(kind, resource, schema):
+    """The existing shared field order follows source declarations, not alphabetic sorting.
+
+    These schemas intentionally declare non-alphabetical property names.  Assert
+    both the getter sequence and its numeric annotations, covering the complete
+    schema-to-canonical-to-emitted-source path in both output languages.
+    """
+    import re
+
+    types = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, resource, schema),)).types
+    assert len(types) == 1
+    names = {types[0].identity: AIcdDefsCodegenEmissionName(
+        'AIigDeclarationOrder', 'AIigDeclarationOrder', 'aiig_declaration_order')}
+    emitted = _emitter(types, names).render(types)
+    java = next(item.content for item in emitted if item.language == 'java')
+    python = next(item.content for item in emitted if item.language == 'python')
+
+    assert re.findall(r'@eu\.algites\.lib\.data\.dataobject\.AIaDataObjectField\('
+                      r'[^\n]*\border = (\d+)\b', java) == ['0', '1', '2']
+    assert re.findall(r'@AIaDataObjectField\([^\n]*\border=(\d+)\b', python) == ['0', '1', '2']
+    for output, pattern in ((java, r'\bget(Zeta|Alpha|Mu)\(\)'),
+                            (python, r'\bdef get(Zeta|Alpha|Mu)\(')):
+        assert re.findall(pattern, output) == ['Zeta', 'Alpha', 'Mu']
+
+
+def test_cross_format_import_rejects_incompatible_field_declaration_order():
+    """One shared DataObject field order must not silently favor incompatible sources.
+
+    XML/JSON/YAML share a single order annotation.  When two definitions of
+    the *same* canonical identity disagree about their field sequence, the
+    existing merger must reject the conflict instead of pretending one order
+    correctly represents both input formats.
+    """
+    first = {'$id': 'urn:merged-order', 'type': 'object', 'properties': {
+        'zeta': {'type': 'string'}, 'alpha': {'type': 'string'}}}
+    reversed_order = {'$id': 'urn:merged-order', 'type': 'object', 'properties': {
+        'alpha': {'type': 'string'}, 'zeta': {'type': 'string'}}}
+    with pytest.raises(ValueError, match='Conflicting canonical definitions'):
+        _pipeline().process((
+            AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'model.json', first),
+            AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'model.yaml', reversed_order),
+        ))

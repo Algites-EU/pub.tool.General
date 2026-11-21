@@ -87,6 +87,8 @@ public final class AIcSdoCodegenCli {
         String locGeneratedMethodsProfile = null;
         String locCommonCodegenProfile = null;
         String locSdoCodegenProfile = null;
+        String locDefaultSdoImpl = "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject";
+        String locDefaultSdoRop = "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy";
         Set<String> locCatalogKinds = new LinkedHashSet<>();
         boolean locCheck = false;
         boolean locClean = false;
@@ -111,8 +113,17 @@ public final class AIcSdoCodegenCli {
                             "dointf-naming-convention", "sdointf-naming-convention",
                             "sdoimpl-naming-convention", "sdo-dependency-artifacts",
                             "sdo-dependency-paths", "sdo-input-artifacts", "sdo-input-paths",
-                            "dointf-input-classes").contains(locBase)) continue;
+                            "dointf-input-classes", "default-sdo-implementation-class",
+                            "default-sdo-rop-implementation-class").contains(locBase)) continue;
             switch (locBase) {
+                case "default-sdo-implementation-class" -> {
+                    requireQualifiers(locQualified, "java");
+                    locDefaultSdoImpl = locValue;
+                }
+                case "default-sdo-rop-implementation-class" -> {
+                    requireQualifiers(locQualified, "java");
+                    locDefaultSdoRop = locValue;
+                }
                 case "setter-inheritance-policy" -> {
                     var locPolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.valueOf(locValue);
                     if (locPolicy == eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.DEFAULT)
@@ -237,7 +248,7 @@ public final class AIcSdoCodegenCli {
             AIcCodegenWorkspace.cleanupInactive(locRepository, locArtifact, "sdocodegen");
             return;
         }
-        var locService = new AIcSdoCodegenService();
+        var locService = new AIcSdoCodegenService(locDefaultSdoImpl, locDefaultSdoRop);
         Map<String, AIcdSdoGenerationResult> locResults = new LinkedHashMap<>();
         List<Path> locDependencies = new ArrayList<>();
         for (String locPart : locClassPathParts) locDependencies.add(root(locRepository, locPart));

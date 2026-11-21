@@ -7,6 +7,7 @@ if TYPE_CHECKING:
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_source_bindings_1 import AIigdSourceBindings_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
+from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_map_1 import AIigdMap_1
@@ -102,3 +103,38 @@ class AIcgdMap_1(AIcSmartDataObject, AIigdMap_1['AIigdSourceBindings_1']):
 
     def _unset_SourceBindings(self):
         self.unset_Field('SourceBindings')
+
+    def __init__(self, aMapping=None):
+        """Initialize writable semantic fields and one stable read-only proxy."""
+        super().__init__(aMapping)
+        self._sdo_read_only_proxy = self.ROP(self)
+
+    def getReadOnlyProxy(self) -> "AIcgdMap_1.ROP":
+        """Return this SDO instance’s unique live read-only proxy."""
+        return self._sdo_read_only_proxy
+
+    class ROP(AIcSmartDataObjectProxy, AIigMap_1):
+        """Read-only schema interface projection with stable nested SDO identity."""
+        def __init__(self, aOwner):
+            """Retain the parent SDO; never examine an incomplete object."""
+            super().__init__(aOwner)
+
+        def getName(self):
+            """Return a non-mutating read-only view of Name."""
+            return self._getReadOnlyEffectiveField('Name')
+
+        def getMapKind(self):
+            """Return a non-mutating read-only view of MapKind."""
+            return self._getReadOnlyEffectiveField('MapKind')
+
+        def getKeyType(self):
+            """Return a non-mutating read-only view of KeyType."""
+            return self._getReadOnlyEffectiveField('KeyType')
+
+        def getValueType(self):
+            """Return a non-mutating read-only view of ValueType."""
+            return self._getReadOnlyEffectiveField('ValueType')
+
+        def getSourceBindings(self):
+            """Return a non-mutating read-only view of SourceBindings."""
+            return self._getReadOnlyEffectiveField('SourceBindings')

@@ -41,12 +41,4 @@ public final class AIcDefsCanonicalElementList extends AIcgdElementList_1 implem
     /** @return minimum present properties, -1 if absent */ public int minProperties(){return getMinProperties()==null?-1:getMinProperties().intValue();}
     /** @return maximum present properties, -1 if absent */ public int maxProperties(){return getMaxProperties()==null?-1:getMaxProperties().intValue();}
     /** @return canonical variant */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.ELEMENTLIST;}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalElementList other && Objects.equals(composition(), other.composition()) && Objects.equals(children(), other.children()) && Objects.equals(minItemCount(), other.minItemCount()) && Objects.equals(maxItemCount(), other.maxItemCount()) && minProperties()==other.minProperties() && maxProperties()==other.maxProperties();
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(composition(), children(), minItemCount(), maxItemCount(), minProperties(), maxProperties()); }
 }

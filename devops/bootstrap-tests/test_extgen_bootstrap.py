@@ -51,6 +51,31 @@ def test_persistent_read_contract_roles_are_checked_not_just_hashes():
             promote._validate(tampered)
 
 
+def test_persistent_java_sdo_seed_rejects_raw_smart_data_object():
+    """A stale raw Java base must fail seed validation before javac runs."""
+    promote = _load('extgen_raw_sdo_guard', BOOTSTRAP / 'promote-canonical-extgen.py')
+    current = promote._existing()
+    promote._validate(current)
+    needle = (b'extends eu.algites.lib.data.smartdataobject.impl.common.'
+              b'AIcSmartDataObject<eu.algites.lib.data.smartdataobject.impl.common.'
+              b'AIcSmartDataObjectProxy<?>>')
+    affected = [name for name, body in current.items()
+                if '/java.extgen/' in name and '/impl/AIcgd' in name
+                and needle in body]
+    assert len(affected) == 29, affected
+    original = current[affected[0]]
+    tampered = dict(current)
+    tampered[affected[0]] = original.replace(
+        needle,
+        b'extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject',
+        1,
+    )
+    assert tampered[affected[0]] != original
+    import pytest
+    with pytest.raises(RuntimeError, match='Raw AIcSmartDataObject inheritance'):
+        promote._validate(tampered)
+
+
 def test_bootstrap_cleanup_never_removes_extgen(tmp_path):
     cleaner = _load('persistent_clean_generated', BOOTSTRAP / 'clean_generated.py')
     src = tmp_path / 'artifact/src/product'

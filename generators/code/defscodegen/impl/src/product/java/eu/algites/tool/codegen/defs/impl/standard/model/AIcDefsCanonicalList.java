@@ -48,12 +48,4 @@ public final class AIcDefsCanonicalList extends AIcgdList_1 implements AIiDefsCa
     /** @return true if values must be unique */ public boolean uniqueItems(){return Boolean.TRUE.equals(getUniqueItems());}
     /** @return wire name */ public AIcDefsCanonicalXmlWireName xmlWire(){return (AIcDefsCanonicalXmlWireName)getXmlWire();}
     /** @return kind */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.LIST;}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalList other && Objects.equals(name(), other.name()) && Objects.equals(item(), other.item()) && Objects.equals(minItemCount(), other.minItemCount()) && Objects.equals(maxItemCount(), other.maxItemCount()) && Objects.equals(keyDefinitions(), other.keyDefinitions()) && Objects.equals(xmlWire(), other.xmlWire()) && uniqueItems()==other.uniqueItems();
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(name(), item(), minItemCount(), maxItemCount(), keyDefinitions(), xmlWire(), uniqueItems()); }
 }

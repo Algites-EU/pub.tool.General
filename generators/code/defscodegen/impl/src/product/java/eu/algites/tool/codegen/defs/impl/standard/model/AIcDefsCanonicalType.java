@@ -51,12 +51,4 @@ public final class AIcDefsCanonicalType extends AIcgdType_1 implements AIiDefsCa
     /** @return schema version */ public String schemaVersion(){return getSchemaVersion()==null?"":getSchemaVersion();}
     /** @return description */ public String description(){return getDescription()==null?"":getDescription();}
     /** @return kind */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.TYPE;}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalType other && Objects.equals(identity(), other.identity()) && Objects.equals(name(), other.name()) && Objects.equals(origin(), other.origin()) && Objects.equals(pathSegments(), other.pathSegments()) && Objects.equals(inheritedFromTypes(), other.inheritedFromTypes()) && Objects.equals(structure(), other.structure()) && Objects.equals(resolutionState(), other.resolutionState()) && Objects.equals(sourceBindings(), other.sourceBindings()) && Objects.equals(targetIdentity(), other.targetIdentity()) && Objects.equals(schemaVersion(), other.schemaVersion()) && Objects.equals(description(), other.description());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(identity(), name(), origin(), pathSegments(), inheritedFromTypes(), structure(), resolutionState(), sourceBindings(), targetIdentity(), schemaVersion(), description()); }
 }

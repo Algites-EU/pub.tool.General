@@ -69,6 +69,8 @@ def _main(arguments: list[str]):
     mutable_roles: dict[str, str] = {}
     concrete_roles: dict[str, str] = {}
     naming_sources: list[str] = []
+    default_sdo_impl = None
+    default_sdo_rop = None
     dependency_paths: list[str] = []
     dependency_artifacts: list[str] = []
     input_classes: list[str] = []
@@ -97,7 +99,8 @@ def _main(arguments: list[str]):
                              'dointf-naming-convention', 'sdointf-naming-convention',
                              'sdoimpl-naming-convention',
                              'sdo-dependency-artifacts', 'sdo-dependency-paths',
-                             'sdo-input-artifacts', 'sdo-input-paths', 'dointf-input-classes'}):
+                             'sdo-input-artifacts', 'sdo-input-paths', 'dointf-input-classes',
+                             'default-sdo-implementation-class', 'default-sdo-rop-implementation-class'}):
             continue  # The Java SDO CLI consumes the corresponding Java keys.
         if name in {'repository-root', 'sdointf-subpackage', 'sdoclass-subpackage',
                     'setter-inheritance-policy', 'codegen-validate-one-input-at-a-time-only',
@@ -131,6 +134,10 @@ def _main(arguments: list[str]):
             mutable_roles['common'] = value
         elif name == 'sdoimpl-naming-convention' and qualifiers == ['python']:
             concrete_roles['common'] = value
+        elif name == 'default-sdo-implementation-class' and qualifiers == ['python']:
+            default_sdo_impl = value
+        elif name == 'default-sdo-rop-implementation-class' and qualifiers == ['python']:
+            default_sdo_rop = value
         elif name == 'sdo-dependency-artifacts' and qualifiers == ['python']:
             dependency_artifacts.extend(part.strip() for part in value.split(';') if part.strip())
         elif name == 'sdo-dependency-paths' and qualifiers == ['python']:
@@ -346,7 +353,7 @@ def _main(arguments: list[str]):
                     groups = [{relative: type_name} for relative, type_name in selected.items()]
                     for group in groups:
                         try:
-                            generated = AIcSdoCodegenService().generate_from_sources(
+                            generated = AIcSdoCodegenService(default_sdo_impl, default_sdo_rop).generate_from_sources(
                                 source_root, group, naming=(*profiles, catalog),
                                 mutable_subpackage=mutable_package,
                                 concrete_subpackage=concrete_package,

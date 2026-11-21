@@ -136,6 +136,7 @@ def test_gradle_and_verifier_use_identical_resource_roots(tmp_path: Path):
     module.stage_gradle(root, tmp_path / 'build', [{
         'path': 'example', 'artifactId': 'example', 'groupId': 'example',
         'java': True, 'dependencies': [], 'resourceDirs': resource_dirs,
+        'javaGeneratedCompletionPatterns': [],
     }], '1.1-SNAPSHOT')
     build = (tmp_path / 'build/gradle/build.gradle').read_text(encoding='utf-8')
     manifest = __import__('json').loads((tmp_path / 'build/gradle/modules.json').read_text())

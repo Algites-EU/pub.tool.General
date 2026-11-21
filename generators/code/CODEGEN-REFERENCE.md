@@ -45,6 +45,60 @@ logical name and version match exactly. A closed choice of string constants
 and an XML string project to a common string getter, while the source-specific
 choice constraints remain on the format-specific contract.
 
+### 1.1 Unified read-only DataObject contracts
+
+The active Defs Codegen emits one read-only `AIig…` contract for each
+canonical semantic definition, irrespective of the source XMLDEFS, JSONDEFS
+or YAMLDEFS technology. The same contract can carry independent schema and
+wire-format metadata for each applicable technology. No separate inheritance
+projection is created simply to distinguish wire formats.
+
+Nested objects, sequences, references, scalar constraints and closed choices
+are represented by the shared canonical model. An explicitly declared closed
+choice uses a sealed Java interface with selected records and the corresponding
+Python typed selection wrappers. These structural alternatives are not
+standalone mutable SDO contracts without shared DataObject metadata.
+
+XML QName, substitution and element-level wire metadata belong to the XML
+annotations of the owning shared DataObject. They must not cause additional
+technology-specific contract interfaces or a parallel writable hierarchy.
+
+See [Defs Codegen reference](defscodegen/DEFS-CODEGEN-REFERENCE.md) for
+validation and the supported recursive forms; see
+[SDO Codegen reference](sdocodegen/SDO-CODEGEN-REFERENCE.md) for writable
+contracts derived only from eligible annotated read-only DataObjects.
+
+The shared field annotation uses `dataFieldName`, `presence` (REQUIRED,
+ALLOWED, FORBIDDEN), and `allowsNull`. XML QName metadata belongs to
+`AIaDataObjectXmlSchema` and `AIaDataObjectFieldXmlSchema`, not the shared field annotation.
+Java SDO contracts provide the direct inherited getter contract for reflection. For `allOf`,
+compatible field presence/nullability restrictions on derived contracts are
+kept; incompatible relaxations fail.
+
+The XSD frontend supports named `complexContent` extension with real
+Java/Python inheritance for emitted base types, including bases in the same
+XSD and local include/import files. It emits all named types, not just the
+primary declaration. A conservative flat-sequence restriction subset permits
+narrowing particle occurrence bounds and removing optional elements while
+preserving order and type. The recursive canonical model records repeated
+element cardinalities as array `minItems`/`maxItems`. Same-schema named
+`xs:group`/`xs:attributeGroup` references and `xs:element ref` resolve with
+cycle guards where applicable. Direct mandatory `xs:choice` generates a closed
+typed choice, including global element references within the same schema.
+Unsupported nested/repeated compositors, optional multi-field groups,
+imported group/element references, wildcards, unrestricted restriction,
+`xsi:type` polymorphism and complete `block`/`final` enforcement remain
+outside the supported subset and must not be treated as silently equivalent
+to valid generated contracts. See
+[the technical limits and examples](defscodegen/DEFS-CODEGEN-REFERENCE.md).
+
+### Qualified artifact inputs
+
+See [CODEGEN-ARTIFACT-INPUTS.md](CODEGEN-ARTIFACT-INPUTS.md). Qualified
+parameter names are now parsed directly without the obsolete kind:value
+conversion. Artifact selector lists use semicolons, and fully specified lists
+replace earlier values under the same qualified key.
+
 ## 2. Defs Codegen — explicit semantic naming roles
 
 The Java CLI entry point is
@@ -193,6 +247,87 @@ CLI selects both matching profile IDs for its technology, and validates
 Java/Python `.settings` files use this layout. The older combined method
 profile is not selected by these stock settings.
 
+### Writable setter parameter inheritance
+
+`pub.lib.General/data/dataobject/intf` publishes
+`AInFieldSetterInheritancePolicy`, with values `DEFAULT`,
+`INHERIT_AS_GENERIC_PARAMETER`, and `INHERIT_AS_FIXED_PARAMETER`.
+Both the Java `@AIaDataObject` and `@AIaDataObjectField` annotations and their
+Python descriptor counterparts carry `setterInheritancePolicy` /
+`setter_inheritance_policy`. An explicit field value takes precedence over the
+contract value. `DEFAULT` defers to a generation-time setting; the emitted
+read-only contracts record the effective policy for consumption by another
+artifact. The built-in effective default is `INHERIT_AS_GENERIC_PARAMETER`.
+
+Native Defs and SDO Codegen now resolve one unified `.settings` hierarchy:
+
+1. Packaged `algites-{defs|sdo}codegen-{java|python}-default.settings`, with
+   `--setter-inheritance-policy=INHERIT_AS_GENERIC_PARAMETER`.
+2. **All** classpath/package resources named
+   `algites-{defs|sdo}codegen-{java|python}.settings`, combined by complete key.
+   Java enumerates all `ClassLoader.getResources` results; Python combines
+   `importlib.resources` with every matching `sys.path` directory. Earlier
+   classpath/sys.path entries have higher priority for duplicate keys; unique
+   entries from lower-priority sources are retained.
+3. An optional `--settings-file=PATH` for the concrete invocation.
+4. Explicit CLI options for the concrete invocation.
+
+The complete key before `=` determines override identity, including colon-
+separated qualifiers such as `--schema-input-dir:yamldefs` or
+`--naming-conventions-file:standard`. An empty value deletes the inherited
+entry. Repeatable options carry a stable entry ID. `classpath:NAME` locates a
+packaged naming catalog; a bare value denotes a filesystem path. The previous
+unqualified CLI syntax remains accepted for compatibility and is normalized
+before merging. A missing configured source directory is logged and skipped;
+when none of the configured source roots exist, no generated files are touched.
+
+The source annotation's explicit type/field policies take precedence over all
+CLI and `.settings` layers. The SDO CLI applies its policy default only to
+otherwise unspecified handwritten DataObject contracts; it never overwrites
+explicit policy metadata from Defs Codegen or a parent contract. Programmatic
+service calls without CLI settings retain a generic-inheritance fallback.
+`DEFAULT` is not a valid effective generator setting. No additional
+`.properties` policy configuration is used.
+
+Handwritten read contracts may declare the policy directly; this release does
+not define a new schema-language extension for per-property overrides in XSD,
+JSON Schema, or YAML Schema.
+
+For Java, **every active Defs Codegen emitter** publishes covariant read-only
+collection getters `List<? extends Value>` and
+`AIiMultiMappedList<? extends Value>`, also in technology-specific and nested
+arrays, not only in common projected contracts. Direct named collection
+interfaces themselves may extend `AIiMultiMappedList<Value>` because Java
+forbids wildcards in an interface supertype declaration; that is not a getter. The mutable `AIigd`
+interface introduces a type variable for each reference-valued field whose
+setter policy is `INHERIT_AS_GENERIC_PARAMETER`; its getter and setter share
+that variable, including `List<? extends TVariable>` for repeated values.
+The variable is bounded by the generated **technology-specific mutable**
+contract, selected through the naming catalog rather than inferred by
+concatenating marker strings. Descendant mutable contracts extend every
+corresponding parent mutable contract and propagate or narrow inherited type
+variables, including Java diamonds/multiple inheritance. A `FIXED` field does
+not introduce a variable: its inherited setter remains callable with the
+published parameter type, so an incompatible refined getter in a descendant
+is rejected before generation. No unchecked bridge setter is generated.
+
+A concrete `AIcgd` implementation fixes its writable generic arguments to
+its matching technology-specific mutable field contracts. Concrete-class
+inheritance is retained when the inherited field types are unchanged. When a
+narrowing would conflict with a concrete ancestor's already-specialized type
+arguments, the concrete class instead extends the technology-specific SDO
+base and implements all inherited fields directly. The *mutable-interface*
+inheritance still retains all parent edges. Python emits corresponding
+`typing.Generic`/`TypeVar`-based writable interfaces and concrete
+specializations; its runtime does not itself enforce static typing.
+
+The setter policy controls the signature and substitutability of a setter,
+not whether a Java method literally ceases to be inherited. Setter input
+validation remains the responsibility of the SDO runtime. When introducing
+new descendants in another artifact, consumers must compile against the
+published read contracts and mutable parent interfaces rather than
+reinterpreting local generator defaults for an already-published parent.
+
 ## 4. YAML naming configuration — reference
 
 All catalogs are **data files** interpreted by `pub.lib.General` naming
@@ -282,6 +417,34 @@ modifying either output or index; it cannot be combined with cleanup=true.
 Refer to the two generator-specific reference files for publication guarantees
 and the difference between clean-only and full bootstrap cleanup.
 
+### Portable classpath catalog locations
+
+`--naming-conventions-file:ENTRY_ID=classpath:NAME.yml` selects a naming
+catalog from **every** matching Java classloader resource or Python source.
+Python searches package resources through `importlib.resources` and also scans
+all direct `sys.path` directories. Catalogs are **combined**, not replaced:
+each distinct file contributes its naming definitions. Identical shared
+identifiers are deduplicated; conflicting definitions of the same naming ID
+are rejected by the naming catalog loader rather than silently overridden.
+A relative filesystem path without a prefix remains relative to the repository.
+
+Python reads referenced sibling catalogs such as `StandardConventionsFile`
+from the same source as the referring YAML file, including ZIP resources.
+Java uses each resource's own JAR/directory for referenced sibling catalogs.
+Classpath references accept only a simple YAML filename, not path traversal.
+The previous `resource:NAME.yml` spelling remains a compatibility alias.
+
+#### Deferred: XML round-trip for repeated `xs:choice`
+
+The Defs frontends and contract generators can represent repeated XML choices
+as collections of generated `ParentTypeChoice1`, `ParentTypeChoice2`, etc.
+This is **not yet a complete XML runtime feature**: Java and Python
+SmartDataObject marshalling/unmarshalling must dispatch each collection item
+by its own QName and preserve order, cardinality and variants. Complete the
+cross-language XML round-trip and invalid-input tests before declaring this
+feature supported end-to-end. This is independent of the Security
+`ProfileType` XSD 1.0 `xs:all` contract.
+
 ## 5. Diagnostics and troubleshooting
 
 | Symptom | Meaning / response |
@@ -296,7 +459,18 @@ and the difference between clean-only and full bootstrap cleanup.
 | `Cannot compile DO sources for SDO reflection` | A source file has a compilation error or an external Java dependency is absent. Supply the dependency through the JVM or `--dointf-classpath`. |
 | `Missing or outdated generated ...` | `--check` compared expected output to the filesystem; run a normal generation to update it. |
 
-## 6. Build, tests and migration
+## 6. Build and tests
+
+### Java test execution policy
+
+**All Java executable regression/integration tests** (whether named `*Test`
+or `*SmokeTest`) are TestNG `@Test` methods under `src/develop/java`, never
+standalone programs using `main()`. Each artifact containing tests declares
+`org.testng:testng` with `develop_implementation` usage. Production CLI
+classes keep their `main()` methods. `devops/bootstrap-tests/test_tool_java_testng_policy.py`
+checks the static policy; the full Gradle `test` task must be run separately to
+verify that the governance build discovers and executes those tests.
+
 
 The native Java tests use TestNG exclusively. TestNG tests in both `impl` and
 `cli` artifacts are discovered and executed by the Gradle `test` tasks; Java
@@ -337,167 +511,3 @@ converted into `AIigCustomerAddress__beta__7-2__eu_west.java` by reordering
 `region` and `channel`, switching `identifier` to UpperCamelCase, and reversing
 `major` and `minor`. This demonstrates the naming library's capabilities; it
 is not a separate code generator or a built-in source schema format.
-
-## 1.1 Unified read-only DataObject contracts
-
-The active Defs Codegen emits one read-only `AIig…` contract for each
-canonical semantic definition, irrespective of the source XMLDEFS, JSONDEFS
-or YAMLDEFS technology. The same contract can carry independent schema and
-wire-format metadata for each applicable technology. No separate inheritance
-projection is created simply to distinguish wire formats.
-
-Nested objects, sequences, references, scalar constraints and closed choices
-are represented by the shared canonical model. An explicitly declared closed
-choice uses a sealed Java interface with selected records and the corresponding
-Python typed selection wrappers. These structural alternatives are not
-standalone mutable SDO contracts without shared DataObject metadata.
-
-XML QName, substitution and element-level wire metadata belong to the XML
-annotations of the owning shared DataObject. They must not cause additional
-technology-specific contract interfaces or a parallel writable hierarchy.
-
-See [Defs Codegen reference](defscodegen/DEFS-CODEGEN-REFERENCE.md) for
-validation and the supported recursive forms; see
-[SDO Codegen reference](sdocodegen/SDO-CODEGEN-REFERENCE.md) for writable
-contracts derived only from eligible annotated read-only DataObjects.
-
-The shared field annotation uses `dataFieldName`, `presence` (REQUIRED,
-ALLOWED, FORBIDDEN), and `allowsNull`. XML QName metadata belongs to
-`AIaDataObjectXmlSchema` and `AIaDataObjectFieldXmlSchema`, not the shared field annotation.
-Java SDO contracts provide the direct inherited getter contract for reflection. For `allOf`,
-compatible field presence/nullability restrictions on derived contracts are
-kept; incompatible relaxations fail.
-
-The XSD frontend supports named `complexContent` extension with real
-Java/Python inheritance for emitted base types, including bases in the same
-XSD and local include/import files. It emits all named types, not just the
-primary declaration. A conservative flat-sequence restriction subset permits
-narrowing particle occurrence bounds and removing optional elements while
-preserving order and type. The recursive canonical model records repeated
-element cardinalities as array `minItems`/`maxItems`. Same-schema named
-`xs:group`/`xs:attributeGroup` references and `xs:element ref` resolve with
-cycle guards where applicable. Direct mandatory `xs:choice` generates a closed
-typed choice, including global element references within the same schema.
-Unsupported nested/repeated compositors, optional multi-field groups,
-imported group/element references, wildcards, unrestricted restriction,
-`xsi:type` polymorphism and complete `block`/`final` enforcement remain
-outside the supported subset and must not be treated as silently equivalent
-to valid generated contracts. See
-[the technical limits and examples](defscodegen/DEFS-CODEGEN-REFERENCE.md).
-
-## Writable setter parameter inheritance (1.1)
-
-`pub.lib.General/data/dataobject/intf` publishes
-`AInFieldSetterInheritancePolicy`, with values `DEFAULT`,
-`INHERIT_AS_GENERIC_PARAMETER`, and `INHERIT_AS_FIXED_PARAMETER`.
-Both the Java `@AIaDataObject` and `@AIaDataObjectField` annotations and their
-Python descriptor counterparts carry `setterInheritancePolicy` /
-`setter_inheritance_policy`. An explicit field value takes precedence over the
-contract value. `DEFAULT` defers to a generation-time setting; the emitted
-read-only contracts record the effective policy for consumption by another
-artifact. The built-in effective default is `INHERIT_AS_GENERIC_PARAMETER`.
-
-Native Defs and SDO Codegen now resolve one unified `.settings` hierarchy:
-
-1. Packaged `algites-{defs|sdo}codegen-{java|python}-default.settings`, with
-   `--setter-inheritance-policy=INHERIT_AS_GENERIC_PARAMETER`.
-2. **All** classpath/package resources named
-   `algites-{defs|sdo}codegen-{java|python}.settings`, combined by complete key.
-   Java enumerates all `ClassLoader.getResources` results; Python combines
-   `importlib.resources` with every matching `sys.path` directory. Earlier
-   classpath/sys.path entries have higher priority for duplicate keys; unique
-   entries from lower-priority sources are retained.
-3. An optional `--settings-file=PATH` for the concrete invocation.
-4. Explicit CLI options for the concrete invocation.
-
-The complete key before `=` determines override identity, including colon-
-separated qualifiers such as `--schema-input-dir:yamldefs` or
-`--naming-conventions-file:standard`. An empty value deletes the inherited
-entry. Repeatable options carry a stable entry ID. `classpath:NAME` locates a
-packaged naming catalog; a bare value denotes a filesystem path. The previous
-unqualified CLI syntax remains accepted for compatibility and is normalized
-before merging. A missing configured source directory is logged and skipped;
-when none of the configured source roots exist, no generated files are touched.
-
-The source annotation's explicit type/field policies take precedence over all
-CLI and `.settings` layers. The SDO CLI applies its policy default only to
-otherwise unspecified handwritten DataObject contracts; it never overwrites
-explicit policy metadata from Defs Codegen or a parent contract. Programmatic
-service calls without CLI settings retain a generic-inheritance fallback.
-`DEFAULT` is not a valid effective generator setting. No additional
-`.properties` policy configuration is used.
-
-Handwritten read contracts may declare the policy directly; this release does
-not define a new schema-language extension for per-property overrides in XSD,
-JSON Schema, or YAML Schema.
-
-For Java, **every active Defs Codegen emitter** publishes covariant read-only
-collection getters `List<? extends Value>` and
-`AIiMultiMappedList<? extends Value>`, also in technology-specific and nested
-arrays, not only in common projected contracts. Direct named collection
-interfaces themselves may extend `AIiMultiMappedList<Value>` because Java
-forbids wildcards in an interface supertype declaration; that is not a getter. The mutable `AIigd`
-interface introduces a type variable for each reference-valued field whose
-setter policy is `INHERIT_AS_GENERIC_PARAMETER`; its getter and setter share
-that variable, including `List<? extends TVariable>` for repeated values.
-The variable is bounded by the generated **technology-specific mutable**
-contract, selected through the naming catalog rather than inferred by
-concatenating marker strings. Descendant mutable contracts extend every
-corresponding parent mutable contract and propagate or narrow inherited type
-variables, including Java diamonds/multiple inheritance. A `FIXED` field does
-not introduce a variable: its inherited setter remains callable with the
-published parameter type, so an incompatible refined getter in a descendant
-is rejected before generation. No unchecked bridge setter is generated.
-
-A concrete `AIcgd` implementation fixes its writable generic arguments to
-its matching technology-specific mutable field contracts. Concrete-class
-inheritance is retained when the inherited field types are unchanged. When a
-narrowing would conflict with a concrete ancestor's already-specialized type
-arguments, the concrete class instead extends the technology-specific SDO
-base and implements all inherited fields directly. The *mutable-interface*
-inheritance still retains all parent edges. Python emits corresponding
-`typing.Generic`/`TypeVar`-based writable interfaces and concrete
-specializations; its runtime does not itself enforce static typing.
-
-The setter policy controls the signature and substitutability of a setter,
-not whether a Java method literally ceases to be inherited. Setter input
-validation remains the responsibility of the SDO runtime. When introducing
-new descendants in another artifact, consumers must compile against the
-published read contracts and mutable parent interfaces rather than
-reinterpreting local generator defaults for an already-published parent.
-
-## Portable classpath catalog locations
-
-`--naming-conventions-file:ENTRY_ID=classpath:NAME.yml` selects a naming
-catalog from **every** matching Java classloader resource or Python source.
-Python searches package resources through `importlib.resources` and also scans
-all direct `sys.path` directories. Catalogs are **combined**, not replaced:
-each distinct file contributes its naming definitions. Identical shared
-identifiers are deduplicated; conflicting definitions of the same naming ID
-are rejected by the naming catalog loader rather than silently overridden.
-A relative filesystem path without a prefix remains relative to the repository.
-
-Python reads referenced sibling catalogs such as `StandardConventionsFile`
-from the same source as the referring YAML file, including ZIP resources.
-Java uses each resource's own JAR/directory for referenced sibling catalogs.
-Classpath references accept only a simple YAML filename, not path traversal.
-The previous `resource:NAME.yml` spelling remains a compatibility alias.
-
-### Deferred: XML round-trip for repeated `xs:choice`
-
-The Defs frontends and contract generators can represent repeated XML choices
-as collections of generated `ParentTypeChoice1`, `ParentTypeChoice2`, etc.
-This is **not yet a complete XML runtime feature**: Java and Python
-SmartDataObject marshalling/unmarshalling must dispatch each collection item
-by its own QName and preserve order, cardinality and variants. Complete the
-cross-language XML round-trip and invalid-input tests before declaring this
-feature supported end-to-end. This is independent of the Security
-`ProfileType` XSD 1.0 `xs:all` contract.
-
-
-## Qualified artifact inputs (1.1-SNAPSHOT)
-
-See [CODEGEN-ARTIFACT-INPUTS.md](CODEGEN-ARTIFACT-INPUTS.md). Qualified
-parameter names are now parsed directly without the obsolete kind:value
-conversion. Artifact selector lists use semicolons, and fully specified lists
-replace earlier values under the same qualified key.

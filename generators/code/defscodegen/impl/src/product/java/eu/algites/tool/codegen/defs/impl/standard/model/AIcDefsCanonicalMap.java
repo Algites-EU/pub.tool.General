@@ -24,12 +24,4 @@ public final class AIcDefsCanonicalMap extends AIcgdMap_1 implements AIiDefsCano
     /** @return value type */ public AIiDefsCanonicalStructure valueType(){return AIcDefsCanonicalBridge.unselect(getValueType());}
     /** @return source provenance */ public Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings(){return AIcDefsCanonicalBridge.bindings(getSourceBindings());}
     /** @return kind */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.MAP;}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalMap other && Objects.equals(name(), other.name()) && Objects.equals(mapKind(), other.mapKind()) && Objects.equals(keyType(), other.keyType()) && Objects.equals(valueType(), other.valueType()) && Objects.equals(sourceBindings(), other.sourceBindings());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(name(), mapKind(), keyType(), valueType(), sourceBindings()); }
 }

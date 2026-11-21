@@ -60,12 +60,4 @@ public final class AIcDefsCanonicalScalar extends AIcgdScalar_1 implements AIiDe
     /** @return whether upper bound is exclusive */ public boolean exclusiveMaximum(){return Boolean.TRUE.equals(getExclusiveMaximum());}
     /** @return positive divisor, or empty */ public String multipleOf(){return getMultipleOf()==null?"":getMultipleOf();}
     /** @return canonical variant */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.SCALAR;}
-
-    /** SDO fields define equality, not allocation identity. @param candidate peer @return equal field values */
-    @Override public boolean equals(Object candidate) {
-        if(this == candidate) return true;
-        return candidate instanceof AIcDefsCanonicalScalar other && Objects.equals(scalarKind(), other.scalarKind()) && Objects.equals(format(), other.format()) && minLength()==other.minLength() && maxLength()==other.maxLength() && Objects.equals(pattern(), other.pattern()) && Objects.equals(minimum(), other.minimum()) && Objects.equals(maximum(), other.maximum()) && exclusiveMinimum()==other.exclusiveMinimum() && exclusiveMaximum()==other.exclusiveMaximum() && Objects.equals(multipleOf(), other.multipleOf());
-    }
-    /** Hash only schema-defined field values. @return schema-value hash */
-    @Override public int hashCode() { return Objects.hash(scalarKind(), format(), minLength(), maxLength(), pattern(), minimum(), maximum(), exclusiveMinimum(), exclusiveMaximum(), multipleOf()); }
 }

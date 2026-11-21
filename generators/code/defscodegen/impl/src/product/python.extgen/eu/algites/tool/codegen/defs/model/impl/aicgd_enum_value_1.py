@@ -2,6 +2,7 @@
 from __future__ import annotations
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
+from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_enum_value_1 import AIigdEnumValue_1
@@ -58,3 +59,26 @@ class AIcgdEnumValue_1(AIcSmartDataObject, AIigdEnumValue_1):
 
     def _isEmpty_DisplayName(self):
         return self.isEmpty_Field('DisplayName')
+
+    def __init__(self, aMapping=None):
+        """Initialize writable semantic fields and one stable read-only proxy."""
+        super().__init__(aMapping)
+        self._sdo_read_only_proxy = self.ROP(self)
+
+    def getReadOnlyProxy(self) -> "AIcgdEnumValue_1.ROP":
+        """Return this SDO instance’s unique live read-only proxy."""
+        return self._sdo_read_only_proxy
+
+    class ROP(AIcSmartDataObjectProxy, AIigEnumValue_1):
+        """Read-only schema interface projection with stable nested SDO identity."""
+        def __init__(self, aOwner):
+            """Retain the parent SDO; never examine an incomplete object."""
+            super().__init__(aOwner)
+
+        def getWireValue(self):
+            """Return a non-mutating read-only view of WireValue."""
+            return self._getReadOnlyEffectiveField('WireValue')
+
+        def getDisplayName(self):
+            """Return a non-mutating read-only view of DisplayName."""
+            return self._getReadOnlyEffectiveField('DisplayName')

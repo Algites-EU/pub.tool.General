@@ -66,9 +66,15 @@ def _generated_data_tree(value: Any) -> Any:
         return code()
     if isinstance(value, AIcSmartDataObject):
         raw = value.getRawValues()
-        return {field.getDataFieldName(): _generated_data_tree(raw[field.getSemanticFieldName()])
-                for field in value._metadata().getFields()
-                if field.getSemanticFieldName() in raw}
+        encoded = {field.getDataFieldName(): _generated_data_tree(raw[field.getSemanticFieldName()])
+                   for field in value._metadata().getFields()
+                   if field.getSemanticFieldName() in raw}
+        if isinstance(value, AIcgdElementList_1):
+            # The canonical ElementList schema requires ``children`` even when
+            # an empty lazy collection is absent from the SDO raw-value map.
+            # Java's canonical payload always emits the corresponding empty list.
+            encoded.setdefault('children', [])
+        return encoded
     if is_dataclass(value) and hasattr(value, '__xml_choice_component_names__'):
         result = {}
         for name in value.__xml_choice_component_names__:
