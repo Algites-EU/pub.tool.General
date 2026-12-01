@@ -24,7 +24,7 @@ DRAFTS = {
     'draft-07': Draft7Validator,
 }
 KEYS = ('x-algites-defscodegen-extends', 'x-algites-defscodegen-choice',
-        'x-algites-defscodegen-key')
+        'x-algites-defscodegen-key', 'x-algites-defscodegen-root-type-name')
 COMMON_KEYS = ('x-algites-schema-id', 'x-algites-schema-version')
 
 
@@ -115,7 +115,7 @@ def test_legacy_dialect_checks_nested_annotations(draft):
     wrong_choice_marker['properties']['Container']['properties']['Variant'][KEYS[1]] = False
     assert not validator.is_valid(wrong_choice_marker)
     wrong_choice_marker = copy.deepcopy(good)
-    wrong_choice_marker['properties']['Container']['properties']['Variant'][KEYS[1]] = {'alternatives': ['#A','#B']}
+    wrong_choice_marker['properties']['Container']['properties']['Variant'][KEYS[1]] = {'alternatives': ['#A']}
     assert not validator.is_valid(wrong_choice_marker)
     if draft != 'draft-03':
         invalid_cardinality = copy.deepcopy(good)
@@ -152,3 +152,14 @@ def test_legacy_key_keyword_has_required_fields_and_rejects_extras(draft):
         bad = copy.deepcopy(schema)
         bad['properties']['Map']['x-algites-defscodegen-key'] = invalid
         assert not validator.is_valid(bad), (draft, invalid)
+
+
+@pytest.mark.parametrize('draft', DRAFTS)
+def test_legacy_embedded_choice_syntax(draft):
+    validator = _validation(draft)
+    key = KEYS[1]
+    schema = {'type':'object', 'properties':{'A':{'type':'string'},'B':{'type':'integer'}},
+              key:{'Selection':['A','B']}}
+    assert validator.is_valid(schema)
+    assert not validator.is_valid({**schema,key:{'Selection':['A']}})
+    assert not validator.is_valid({**schema,key:{'Selection':['A','A']}})

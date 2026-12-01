@@ -109,9 +109,9 @@ selected `src/<branch>/java.gen` and `src/<branch>/python.gen` roots are cleaned
 before generation (default `--cleanup-output-folder-before-generation=true`).
 Each invocation receives a new UUID for its publisher indices and work under
 `build/run/{codegen,bootstrap}/<UUID>`. Historical `generated-files.json`
-indices do not block a new run. The initial `.extgen` seed is retained just
+indices do not block a new run. The initial `.gen.boot` seed is retained just
 long enough to bootstrap the compiler; after a **successful full** build the
-four `.extgen` trees and the matching manifest are completely replaced by
+four `.gen.boot` trees and the matching manifest are completely replaced by
 fresh `.gen` output. The initial old-hash check is intentionally omitted;
 old extra seed paths are pruned. `--root` runs never promote an incomplete
 seed. These temporary policies are **not** exported to `pub.lib.General`.

@@ -136,3 +136,36 @@ def test_xsd_unknown_qname_prefix_is_an_error_not_local_name_alias():
         </xs:sequence></xs:complexType></xs:schema>'''
     with pytest.raises(ValueError, match='Undeclared XSD QName prefix'):
         pipeline().process((AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'broken.xsd', xsd),))
+
+
+@pytest.mark.parametrize('kind', (Kind.JSONDEFS, Kind.YAMLDEFS))
+def test_root_reference_alias_resolves_relative_and_absolute_uri(kind):
+    locUri = 'https://example.org/models/version.json'
+    locAlias = {'$id': locUri, 'x-algites-schema-id': 'example.version',
+                '$ref': '#/$defs/Version', '$defs': {'Version': {
+                    'type': 'object', 'properties': {'name': {'type': 'string'}}}}}
+    locHolder = {'$id': 'https://example.org/models/holder.json', 'type': 'object',
+                 'properties': {'relative': {'$ref': 'version.json'},
+                                'absolute': {'$ref': locUri}}}
+    locResult = pipeline().process((
+        AIcdDefsCodegenSourceDocument(kind, 'schemas/version.json', locAlias),
+        AIcdDefsCodegenSourceDocument(kind, 'schemas/holder.json', locHolder)))
+    assert len(locResult.types) == 2
+    assert {field.structure.target_identity for field in locResult.types[1].structure.children} == {
+        'example.version#/$defs/Version'}
+
+
+@pytest.mark.parametrize('kind', (Kind.JSONDEFS, Kind.YAMLDEFS))
+def test_verified_external_field_reference_is_symbolic(kind):
+    locExternal = 'https://example.org/model/credentials.json'
+    locSchema = {'type': 'object', 'properties': {
+        'credentials': {'$ref': locExternal},
+        'many': {'type': 'array', 'items': {'$ref': locExternal}}}}
+    locDoc = AIcdDefsCodegenSourceDocument(kind, 'holder.json', locSchema)
+    locResult = pipeline().process((locDoc,), external_parents=(locExternal,))
+    locFields = locResult.types[0].structure.children
+    assert len(locResult.types) == 1
+    assert locFields[0].structure.target_identity == locExternal
+    assert locFields[1].structure.item.target_identity == locExternal
+    with pytest.raises(ValueError, match='unresolved reference'):
+        pipeline().process((locDoc,))

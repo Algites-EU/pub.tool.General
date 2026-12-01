@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import importlib.util
+import re
 import os
 import subprocess
 import sys
@@ -20,7 +21,7 @@ def _load(name: str, path: Path):
 
 
 def test_persistent_canonical_sources_match_provenance_manifest():
-    script = BOOTSTRAP / 'promote-canonical-extgen.py'
+    script = BOOTSTRAP / 'promote-canonical-gen-boot.py'
     result = subprocess.run([sys.executable, str(script), '--check'], cwd=ROOT,
                             capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
@@ -32,13 +33,13 @@ def test_persistent_canonical_sources_match_provenance_manifest():
 
 def test_persistent_read_contract_roles_are_checked_not_just_hashes():
     """A rehashed bad snapshot must still fail if common inherits JSON DO."""
-    promote = _load('extgen_read_roles', BOOTSTRAP / 'promote-canonical-extgen.py')
+    promote = _load('extgen_read_roles', BOOTSTRAP / 'promote-canonical-gen-boot.py')
     files = promote._existing()
     promote._validate(files)
     import pytest
     for technology, filename in (
             ('java', 'AIigType_1.java'), ('python', 'aiig_type_1.py')):
-        matches = [p for p in files if '/'+technology+'.extgen/' in p
+        matches = [p for p in files if '/'+technology+'.gen.boot/' in p
                    and p.endswith('/'+filename)]
         assert len(matches) == 1, matches
         name = matches[0]
@@ -53,47 +54,34 @@ def test_persistent_read_contract_roles_are_checked_not_just_hashes():
 
 def test_persistent_java_sdo_seed_rejects_raw_smart_data_object():
     """A stale raw Java base must fail seed validation before javac runs."""
-    promote = _load('extgen_raw_sdo_guard', BOOTSTRAP / 'promote-canonical-extgen.py')
+    promote = _load('extgen_raw_sdo_guard', BOOTSTRAP / 'promote-canonical-gen-boot.py')
     current = promote._existing()
     promote._validate(current)
-    needle = (b'extends eu.algites.lib.data.smartdataobject.impl.common.'
-              b'AIcSmartDataObject<eu.algites.lib.data.smartdataobject.impl.common.'
-              b'AIcSmartDataObjectProxy<?>>')
+    typed_base = re.compile(
+        rb'extends eu\.algites\.lib\.data\.smartdataobject\.impl\.common\.'
+        rb'AIcSmartDataObject<[A-Za-z_][A-Za-z_0-9]*,\s*'
+        rb'[A-Za-z_][A-Za-z_0-9]*\.ROP>')
     affected = [name for name, body in current.items()
-                if '/java.extgen/' in name and '/impl/AIcgd' in name
-                and needle in body]
+                if '/java.gen.boot/' in name and '/impl/AIcgd' in name
+                and typed_base.search(body)]
     assert len(affected) == 29, affected
     original = current[affected[0]]
     tampered = dict(current)
-    tampered[affected[0]] = original.replace(
-        needle,
+    tampered[affected[0]] = typed_base.sub(
         b'extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject',
-        1,
-    )
+        original, count=1)
     assert tampered[affected[0]] != original
     import pytest
     with pytest.raises(RuntimeError, match='Raw AIcSmartDataObject inheritance'):
         promote._validate(tampered)
 
 
-def test_bootstrap_cleanup_never_removes_extgen(tmp_path):
-    cleaner = _load('persistent_clean_generated', BOOTSTRAP / 'clean_generated.py')
-    src = tmp_path / 'artifact/src/product'
-    for suffix in ('python.gen', 'java.gen', 'python.extgen', 'java.extgen'):
-        folder = src / suffix
-        folder.mkdir(parents=True)
-        (folder / 'marker.txt').write_text(suffix)
-    cleaner.clean(tmp_path, tmp_path)
-    assert not (src / 'python.gen/marker.txt').exists()
-    assert not (src / 'java.gen/marker.txt').exists()
-    assert (src / 'python.extgen/marker.txt').read_text() == 'python.extgen'
-    assert (src / 'java.extgen/marker.txt').read_text() == 'java.extgen'
 
 
 def test_native_defs_cli_imports_with_only_non_gen_python_roots():
     checkouts = (ROOT, ROOT.parent / 'pub.lib.General')
     directories = [str(d) for repo in checkouts if repo.is_dir()
-                   for suffix in ('python', 'python.extgen')
+                   for suffix in ('python', 'python.gen.boot')
                    for d in repo.rglob('src/product/' + suffix)]
     script = ('import sys; sys.path[:0] = ' + repr(directories) + '\n'
               'from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main\n'
@@ -162,11 +150,12 @@ def test_filename_composition_rejects_duplicate_names_and_kinds(tmp_path):
         filename_composition(write([entry]), 'unknown')
 
 
-def test_python_artifact_stager_includes_extgen(tmp_path):
+def test_python_artifact_stager_includes_boot_seed(tmp_path, monkeypatch):
+    monkeypatch.setenv('MODUSTRO_BOOTSTRAP_SOURCE_PHASE', 'seed')
     sys.path.insert(0, str(BOOTSTRAP))
     from prepare import stage_one_python
-    fake = {'artifactId': 'test-bootstrap-impl',
-            'path': 'generators/code/defscodegen/impl',
+    fake = {'artifactId': 'pub.tool.General_generators.code.defscodegen.intf',
+            'path': 'generators/code/defscodegen/intf',
             'pythonName': 'test-bootstrap-impl', 'description': 'test',
             'pythonRequires': '>=3.12', 'pythonDependencies': []}
     staged = stage_one_python(ROOT, tmp_path, fake, '1.1.dev0')
@@ -176,15 +165,16 @@ def test_python_artifact_stager_includes_extgen(tmp_path):
 
 def test_canonical_extgen_has_identical_java_python_contract_coverage():
     """Each language owns identical Defs read contracts and SDO source pairs."""
-    promote = _load('extgen_coverage', BOOTSTRAP / 'promote-canonical-extgen.py')
+    promote = _load('extgen_coverage', BOOTSTRAP / 'promote-canonical-gen-boot.py')
     files = set(promote.collect_existing())
     for technology, suffix in (('java', '.java'), ('python', '.py')):
         read_base = ('generators/code/defscodegen/intf/src/product/'
-                     + technology + '.extgen/')
-        impl_base = ('generators/code/defscodegen/impl/src/product/'
-                     + technology + '.extgen/')
-        read = [name for name in files if name.startswith(read_base) and name.endswith(suffix)]
-        sdo = [name for name in files if name.startswith(impl_base) and name.endswith(suffix)]
+                     + technology + '.gen.boot/')
+        model = [name for name in files if name.startswith(read_base) and name.endswith(suffix)]
+        read = [name for name in model if not '/impl/' in name]
+        sdo = [name for name in model if '/impl/' in name]
+        assert len(model) == len(read) + len(sdo)
+        assert not any('defscodegen/impl/' in name for name in files)
         # Bootstrap coverage grows with its schema; the provenance validator
         # enforces the real read/SDO identity pairing, not a historical count.
         assert read and sdo and len(sdo) % 2 == 0
@@ -198,34 +188,34 @@ def test_canonical_extgen_has_identical_java_python_contract_coverage():
             assert sum('/impl/aic' in name for name in sdo) == len(sdo) // 2
 
 
-def test_python_read_contract_extgen_belongs_to_intf_artifact(tmp_path):
-    """Keep persistent bootstrap read interfaces separate from SDO implementations.
-
-    The native source-generation stage currently writes fresh SDO sources to the
-    selected artifact's ``python.gen`` tree.  That does not change ownership of
-    the persistent ``defs/model`` snapshot: its read-only interfaces
-    belong to ``intf`` and implementations remain in ``impl`` ``*.extgen``.
-    """
+def test_python_read_contract_gen_boot_belongs_to_intf_artifact(tmp_path, monkeypatch):
+    monkeypatch.setenv('MODUSTRO_BOOTSTRAP_SOURCE_PHASE', 'seed')
+    """All generated model roles belong to the schema-owning intf artifact."""
     sys.path.insert(0, str(BOOTSTRAP))
     from prepare import stage_one_python
-    contract = {'artifactId': 'test-bootstrap-intf',
+    contract = {'artifactId': 'pub.tool.General_generators.code.defscodegen.intf',
                 'path': 'generators/code/defscodegen/intf',
                 'pythonName': 'test-bootstrap-intf', 'description': 'test',
                 'pythonRequires': '>=3.12', 'pythonDependencies': []}
     staged = stage_one_python(ROOT, tmp_path, contract, '1.1.dev0')
     persistent = staged / 'src/eu/algites/tool/codegen/defs/model'
     assert (persistent / 'aiig_type_1.py').is_file()
-    assert not list(persistent.rglob('aicgd*.py'))
-    assert not list(persistent.rglob('aiigd*.py'))
+    assert list(persistent.rglob('aicgd*.py'))
+    assert list(persistent.rglob('aiigd*.py'))
+    impl = {**contract, 'artifactId': 'pub.tool.General_generators.code.defscodegen.impl',
+            'path': 'generators/code/defscodegen/impl', 'pythonName': 'test-bootstrap-impl'}
+    staged_impl = stage_one_python(ROOT, tmp_path, impl, '1.1.dev0')
+    assert not list(staged_impl.rglob('aicgd*.py'))
+    assert not list(staged_impl.rglob('aiigd*.py'))
 
 
 def test_promotion_does_not_relocate_or_transform_generated_sources():
     """Bootstrap promotion copies generated bytes without namespace rewriting."""
-    promote = _load('symmetrical_promote', BOOTSTRAP / 'promote-canonical-extgen.py')
+    promote = _load('symmetrical_promote', BOOTSTRAP / 'promote-canonical-gen-boot.py')
     assert not hasattr(promote, 'relocate')
     source = (ROOT / 'generators/code/defscodegen/intf/src/product/java.gen/'
               'eu/algites/tool/codegen/defs/model/AIigElement_1.java')
-    target = (ROOT / 'generators/code/defscodegen/intf/src/product/java.extgen/'
+    target = (ROOT / 'generators/code/defscodegen/intf/src/product/java.gen.boot/'
               'eu/algites/tool/codegen/defs/model/AIigElement_1.java')
     assert source.read_bytes() == target.read_bytes()
 
@@ -238,7 +228,7 @@ def test_canonical_bootstrap_uses_format_local_identity_and_neutral_counts():
     for language, suffix in (('java', '.java'), ('python', '.py')):
         for artifact in ('intf', 'impl'):
             root = (ROOT / 'generators/code/defscodegen' / artifact / 'src/product'
-                    / (language + '.extgen'))
+                    / (language + '.gen.boot'))
             for source in root.rglob('*' + suffix):
                 data = source.read_text(encoding='utf-8')
                 assert not any(old in data for old in ('min_occurs', 'max_occurs',

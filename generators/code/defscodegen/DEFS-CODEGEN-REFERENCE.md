@@ -119,7 +119,7 @@ python generators/code/defscodegen/impl/src/develop/python/regenerate_sdo_canoni
 `generators/code/bootstrap-selfhosted.sh` and the compatibility command
 `generators/code/regenerate_sources.py generate` delegate to the universal
 bootstrap; they must not execute the archived `defs.old` implementation.
-Compiler-only `*.extgen` snapshots are refreshed in coordination with the
+Compiler-only `*.gen.boot` snapshots are refreshed in coordination with the
 independent SDO generator.
 
 Source schema declarations and generated read-only interfaces must remain
@@ -163,7 +163,7 @@ contracts and must not be used for parity or reproducibility checks.
 Use the native Defs CLI `--check` instead.
 
 **Bootstrap ABI seeds (not generated public API):**
-older, generated temporary `.extgen` ABI seeds can still contain separate JSON
+older, generated temporary `.gen.boot` ABI seeds can still contain separate JSON
 technology-specific shadow contracts. They must not be published or selected over
 current unified `src/product/{java,python}.gen` DataObject contracts. The
 new Defs emitter coalesces compatible declarations into one `AIig…` contract
@@ -232,7 +232,20 @@ The current Defs CLI uses `--defs-input-artifacts:TECH`,
 `--defs-dependency-paths:TECH`, where `TECH` is `java` or `python`.
 The input selectors determine generated contracts; dependency selectors
 only resolve references. Repeated selectors merge semicolon-separated
-entries. For an executable example, see
+entries. Local generation inputs are confined to the selected artifact's
+`src/product/{xmldefs,jsondefs,yamldefs}` and
+`src/develop/{xmldefs,jsondefs,yamldefs}` roots. An explicit artifact or
+source-branch selector enumerates only these direct roots; a narrower selector
+may select a package directory or a single schema within one root. The package
+is the path relative to that root, including any repeated names such as
+`eu.algites.tool.build.yamldefs`. A schema filename suffix must match the root's
+kind. Other repository trees (including build output and documentation) are not
+searched for generation inputs. An explicitly selected published JAR or wheel
+is different: its resource roots have already been flattened by packaging, so
+schema packages are relative to the extracted archive root. Dependency
+selectors remain reference-only and do not add generation inputs.
+
+For an executable example, see
 [Canonical compiler and public CLI](#canonical-compiler-and-public-cli).
 
 `--input-schema-naming-convention:KIND=ID` selects the explicitly supplied
@@ -525,7 +538,7 @@ Python respect the same artifact/generator lock locations.
 
 **Java canonical model:** the Java frontend, merger, linker and emitters now
 use schema-generated SDO model implementations from
-`impl/src/product/java.extgen`, through internal `AIcDefsCanonical*` accessors
+`impl/src/product/java.gen.boot`, through internal `AIcDefsCanonical*` accessors
 in `impl.standard.model`. These subclasses store **no additional canonical
 fields**: accessors use the generated SDO getters/setters; union variants
 are represented by generated sealed choice records and input source bindings
@@ -1178,7 +1191,7 @@ explicit source checkouts and explicitly selected published dependency roots.
 For an entire source checkout, the contract indexer inspects current
 `src/product/java.gen` and `src/product/python.gen` sources, not old Gradle or
 setuptools staging trees. In particular, files in
-`build/run/bootstrap/<run-id>/.../build/lib`, `build/classes`, `*.extgen`,
+`build/run/bootstrap/<run-id>/.../build/lib`, `build/classes`, `*.gen.boot`,
 Python caches and other disposable build directories **never** become
 implicit contract candidates. This also holds if a particular schema has no
 current read-only contract: a previous bootstrap run is not a fallback.
@@ -1964,7 +1977,16 @@ A missing or non-object parent, inheritance cycle, or incompatible inherited met
 
 #### `x-algites-defscodegen-choice`
 
-The keyword has the **sole permitted value `true`** and marks a JSON object schema
+In addition to the whole-object `true` form, the object-valued form maps logical
+embedded group names to ordered arrays of distinct sibling property names.
+Each group projects to an optional `EMBEDDED` field of a nominal `CHOICE` type.
+For example, `{"TechnologyKindsSelection": ["TechnologyKinds", "TechnologyKindIds"]}`
+keeps both wire property names at the containing object's level. The group name
+is used only in the object model; standard validation rules remain independent.
+See the vocabulary specification for cross-property restrictions and examples.
+
+
+The value `true` marks a JSON object schema
 as an **exclusive named-choice data type**. The alternatives are the direct
 entries of the same schema's **`properties`**. Each property name is the stable
 alternative identity; its value schema defines the alternative's payload type.
@@ -2034,9 +2056,7 @@ ordinary generated SDO implementation classes. In particular, the canonical
 representation. This contract is independent of whether the source schema
 uses XSD `xs:choice` or `x-algites-defscodegen-choice` in JSONDEFS/YAMLDEFS.
 
-Unlike the old `alternatives` URI-string array, the new marker does not duplicate
-any structural information. The old syntax is no longer accepted for the 1.1
-snapshot. `oneOf` remains an independent validation applicator and does not
+The legacy `alternatives` URI-string list is not a separate supported syntax; embedded groups refer to actual sibling property names. `oneOf` remains an independent validation applicator and does not
 define generated choice interfaces. A repeated or composite choice is modeled
 explicitly as an array of choice elements, not as `maxProperties: 2`.
 
@@ -2145,7 +2165,7 @@ identity in one format should overwrite another format's metadata.
 Common getters retain compatible structural types; their XML QName
 metadata may be attached to those same getters. Incompatible source-format
 field definitions require a documented diagnostic rather than whichever
-input happened to be processed last. Compiler-only `*.extgen` ABI seeds and
+input happened to be processed last. Compiler-only `*.gen.boot` ABI seeds and
 archived backends do not define the public contract.
 
 #### Shared enums from XMLDEFS, JSONDEFS and YAMLDEFS
@@ -2403,7 +2423,7 @@ typed public output. Complete schema-validation coverage is not implied.
 A complete source-dependency build must verify transitional canonical
 Java model implementation compatibility, generated model ABI, independent
 Java/Python execution, and real consumer compilation. Internal adapter
-replacements are not license to edit generated `*.gen`/`*.extgen` by hand.
+replacements are not license to edit generated `*.gen`/`*.gen.boot` by hand.
 
 Regression tests cover the canonical frontend, merger/linker, generated
 contract types, XML scoped keys and choice handling, JSON/YAML extensions,
@@ -2586,48 +2606,30 @@ these naming XSDs, but does **not** resolve external XSD imports or
 Those still need offline, explicit cross-artifact schema dependency resolution
 without generating duplicate parent contracts.
 
-### Temporary self-hosting bootstrap model (`*.extgen`)
+### Temporary self-hosting bootstrap model (`*.gen.boot`)
 
 The native Defs compiler depends on its schema-generated canonical model.
-The first self-hosted compiler load uses a **versioned source-generated seed**
-under `.extgen`; this seed is not developer-maintained code. Its read-only
-contracts and independent SDO contracts use a distinct bootstrap namespace.
+The first self-hosted compiler load uses versioned generated sources under
+`defscodegen/intf/src/product/{java,python}.gen.boot`. All generated read-only
+contracts, enum and CHOICE types, mutable contracts and SDO implementations
+belong to `defscodegen/intf`, which owns the schemas. The `impl` artifact
+contains the implementation of the compiler service, not a second model owner.
 
-| Contract layer | Java `*.extgen` | Python `*.extgen` |
-|---|---|---|
-| Defs read-only interfaces and enum/CHOICE variants (69) | `generators/code/defscodegen/intf/src/product/java.extgen` | `generators/code/defscodegen/intf/src/product/python.extgen` |
-| SDO mutable interfaces and concrete implementations (56) | `generators/code/defscodegen/impl/src/product/java.extgen` | `generators/code/defscodegen/impl/src/product/python.extgen` |
-| **Current snapshot** | **125 generated files** | **125 generated files** |
-
-A temporary bootstrap policy **only in `pub.tool.General`** checks the
-existing compiler `*.extgen` source snapshots on startup (`--prune-seed`)
-without relying on historical file-list manifests. Obsolete paths are removed
-when complete fresh Defs/SDO outputs replace the source trees after the build. It creates a unique UUID for each build, cleans the selected
-`.gen` outputs once before Defs/SDO, and scopes Python and Java ownership
-indices to that invocation. After the **entire** Defs/SDO generation and build
-complete successfully, `promote-canonical-extgen.py --refresh` reads the two
-independent kinds of output from the current Defs input artifact's
-`defscodegen/intf/src/product/{java,python}.gen` trees: Defs read-only model
-contracts at `model/` and SDO writable/concrete contracts at `model/impl/`.
-The independently generated SDO contracts do **not** currently appear under
-`defscodegen/impl/src/product/{java,python}.gen`; the bootstrap copies the
-`model/impl/` subtree into that artifact's persistent `.extgen` seed. The
-promoter verifies both roles in Java and Python, replaces all four `.extgen`
-source roots, removes
-obsolete source files by replacing complete `*.extgen` trees without writing persistent bootstrap metadata.
-If the exchange fails, previously installed roots are restored. No persistent
-bootstrap-generated metadata is created or consulted.
-A scoped `--root` build does not refresh the canonical seed.
+The bootstrap validates the existing seed (`--prune-seed`), generates fresh
+sources into the corresponding `intf/*.gen` trees, and compiles and verifies
+those complete outputs. Only after a successful whole-repository build does
+`promote-canonical-gen-boot.py --refresh` replace both persistent roots.
+The replacement preserves paths and source bytes, removes obsolete files,
+and restores the old roots if the exchange fails. No generated sources are
+transferred between artifacts or selected by naming prefixes. A scoped build
+cannot refresh the complete canonical seed.
 
 The normal `--check` remains an **explicit diagnostic** and checks the
 existing source contents, common DataObject roles, SDO inheritance and
 Java/Python symmetry. It does not claim to verify hash provenance against
 schema input when fresh `*.gen` sources are unavailable; full `--refresh`
 validates freshly generated outputs before replacing the ABI snapshot. It is **not** a prerequisite for an ordinary Tool
-bootstrap invocation. `--refresh-defs` remains a specialized manual recovery
-operation when the SDO compiler cannot yet run; it preserves independently
-produced SDO output and validates compatibility. Neither helper edits the
-`.gen` trees, and all `.extgen` sources must come from Defs/SDO generators.
+bootstrap invocation. The promoter never edits the `.gen` trees; all `.gen.boot` sources must come from the generators.
 The normal standalone CLIs and other repositories retain their own lifecycle
 policies; the tool-only bootstrap mode does not change them.
 
@@ -2647,7 +2649,7 @@ authoritative output; no `bootstrap.model` package or post-processing rename
 is permitted.
 
 After both generators succeed and their outputs pass validation, the selected
-artifact's persistent Java/Python read-only and writable `*.extgen` snapshots
+artifact's persistent Java/Python read-only and writable `*.gen.boot` snapshots
 are **completely replaced** from the corresponding `*.gen` files. The copy
 preserves relative paths and source bytes exactly, without modifying packages,
 annotations, method signatures, field metadata, or other content. Failed
@@ -2657,7 +2659,7 @@ compiles the current source and verifies the resulting artifacts.
 The generator must produce the correct bounded and indexed collection types,
 modern XML/JSON/YAML schema annotations, and getter-only list APIs. Generated
 source errors must be corrected in the generators and never patched in
-`*.extgen` after generation.
+`*.gen.boot` after generation.
 
 The naming convention for generated enums is read from the existing
 `--output-enum-technology-naming-convention:java|python=…` lines in the selected

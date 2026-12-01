@@ -11,7 +11,7 @@ import org.testng.annotations.Test;
 /**
  * Native Java regressions for scalar JSON Schema and YAMLDEFS conjunctions.
  * This exercises the frontend's isolated normalization before model allocation;
- * the immutable bootstrap *.extgen model must be regenerated separately.
+ * the immutable bootstrap *.gen.boot model must be regenerated separately.
  *
  * @author linhart1
  */

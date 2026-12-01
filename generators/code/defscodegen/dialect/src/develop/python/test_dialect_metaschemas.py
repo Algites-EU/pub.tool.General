@@ -57,7 +57,7 @@ def test_custom_dialect_validates_nested_keyword_shapes(draft):
             'type': 'object', 'properties': {'Nested': choice}}
     val.validate(good)
     bad = json.loads(json.dumps(good))
-    bad['properties']['Nested']['x-algites-defscodegen-choice'] = {'alternatives':['#A','#B']}
+    bad['properties']['Nested']['x-algites-defscodegen-choice'] = {'alternatives':['#A']}
     assert not val.is_valid(bad)
     bad = json.loads(json.dumps(good))
     bad['properties']['Nested']['maxProperties'] = 2
@@ -100,3 +100,15 @@ def test_modern_key_keyword_has_required_fields_and_rejects_extras(draft):
         bad = json.loads(json.dumps(original))
         bad['properties']['Map']['x-algites-defscodegen-key'] = invalid
         assert not val.is_valid(bad), (draft, invalid)
+
+
+@pytest.mark.parametrize('draft', sorted(VERSIONS))
+def test_embedded_choice_group_syntax(draft):
+    val = VERSIONS[draft](_load(draft, 'dialect'), registry=_registry(draft))
+    key = 'x-algites-defscodegen-choice'
+    schema = {'type':'object', 'properties': {'A':{'type':'string'}, 'B':{'type':'integer'},
+              'Other':{'type':'boolean'}}, key: {'Selection':['A','B']},
+              'required':['Other'], 'not':{'required':['A','B']}}
+    assert val.is_valid(schema)
+    for marker in ({}, {'Selection':['A']}, {'Selection':['A','A']}, {'invalid name':['A','B']}, False):
+        assert not val.is_valid({**schema,key:marker}), marker

@@ -12,7 +12,7 @@ A missing or non-object parent, inheritance cycle, or incompatible inherited met
 
 ## `x-algites-defscodegen-choice`
 
-The keyword has the **sole permitted value `true`** and marks a JSON object schema
+The value `true` marks a JSON object schema
 as an **exclusive named-choice data type**. The alternatives are the direct
 entries of the same schema's **`properties`**. Each property name is the stable
 alternative identity; its value schema defines the alternative's payload type.
@@ -67,9 +67,7 @@ third-party Draft-03 validators cannot enforce the same exclusive-choice
 contract**. Draft-03 uses draft-specific object-keyword syntax, so support for
 this structural extension does not imply cross-validator conformance.
 
-Unlike the old `alternatives` URI-string array, the new marker does not duplicate
-any structural information. The old syntax is no longer accepted for the 1.1
-snapshot. `oneOf` remains an independent validation applicator and does not
+The legacy `alternatives` URI-string list is not a separate supported syntax; embedded groups refer to actual sibling property names. `oneOf` remains an independent validation applicator and does not
 define generated choice interfaces. A repeated or composite choice is modeled
 explicitly as an array of choice elements, not as `maxProperties: 2`.
 
@@ -80,6 +78,48 @@ becomes `{"DirectValue":{"Source":"direct_value","Value":"abc"}}`.
 Existing JSON/YAML instance documents must be migrated, and XML/JSON common
 contract compatibility requires an independent projection review. Neither the
 vocabulary update nor the marker itself implements that projection.
+
+### Embedded sibling choices
+
+Alternatively, the keyword is a nonempty object mapping logical group names to
+ordered arrays of at least two distinct direct property names. For example:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "Version": {"type": "string"},
+    "TechnologyKinds": {"$ref": "technology-kinds_1.jsondef.schema.json"},
+    "TechnologyKindIds": {"type": "array", "items": {"$ref": "technology-kind_1.jsondef.schema.json"}}
+  },
+  "x-algites-defscodegen-choice": {
+    "TechnologyKindsSelection": ["TechnologyKinds", "TechnologyKindIds"]
+  },
+  "not": {"required": ["TechnologyKinds", "TechnologyKindIds"]}
+}
+```
+
+The containing contract remains an object. Each group becomes one optional
+`ElementKind.EMBEDDED` member (0..1) referencing a nominal `Composition.CHOICE`
+type, with one required payload field in each selected variant. The group name
+is a logical field name, not a document key. Serialized alternatives retain
+exactly their original property names and payload shapes. The canonical member
+is placed at the first participating property's position; variant order follows
+the annotation's array. Multiple disjoint groups are permitted. Names must be
+identifiers (`[A-Za-z_][A-Za-z0-9_]*`) and cannot coincide with existing properties.
+Each alternative must be a defined direct property, not independently required,
+not document metadata, and not a member of another group. Defaults on individual
+alternatives are rejected as ambiguous; unsupported non-element alternatives fail
+closed. The frontend performs these cross-property checks, which the keyword
+metaschema alone cannot express. The `not` example is an independent standard
+instance validation constraint. For multiple groups, independent validation
+constraints can be combined with `allOf`. The structural annotation does not infer
+or enforce instance-validation rules.
+
+The object-valued syntax models optional embedded groups only. A requirement to
+select a group is not inferred from validation combinators. The existing `true`
+form and its whole-object validation requirements remain unchanged. The logical
+counterpart in XMLDEFS is an optional named `xs:group` containing `xs:choice`.
 
 ## `x-algites-defscodegen-key`
 

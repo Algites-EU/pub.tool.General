@@ -1,6 +1,6 @@
 """The optional canonical Defs helper delegates to the current public CLI.
 
-It must not maintain its own generator state or modify promoted *.extgen.
+It must not maintain its own generator state or modify promoted *.gen.boot.
 """
 from __future__ import annotations
 

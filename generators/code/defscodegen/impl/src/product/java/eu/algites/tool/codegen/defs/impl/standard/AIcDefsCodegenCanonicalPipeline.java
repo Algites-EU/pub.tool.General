@@ -57,9 +57,16 @@ public final class AIcDefsCodegenCanonicalPipeline {
     public AIcDefsCodegenCanonicalPipeline(AIcCodegenNamingProfileResolver.Profile naming,
             Consumer<Map<String, Object>> validateContract, java.util.Set<String> importedXsdTypes,
             Map<String, String> importedXsdDocuments) {
+        this(naming, validateContract, importedXsdTypes, importedXsdDocuments, Map.of());
+    }
+
+    /** Construct a pipeline with lookup-only JSON/YAML scalar dependencies. */
+    public AIcDefsCodegenCanonicalPipeline(AIcCodegenNamingProfileResolver.Profile naming,
+            Consumer<Map<String, Object>> validateContract, java.util.Set<String> importedXsdTypes,
+            Map<String, String> importedXsdDocuments, Map<String, Map<String, Object>> aExternalScalarSchemas) {
         this.frontend = new AIcDefsCodegenCanonicalSchemaFrontend(
                 Objects.requireNonNull(naming, "naming"), Objects.requireNonNull(importedXsdTypes, "importedXsdTypes"),
-                Objects.requireNonNull(importedXsdDocuments, "importedXsdDocuments"));
+                Objects.requireNonNull(importedXsdDocuments, "importedXsdDocuments"), aExternalScalarSchemas);
         this.validateContract = Objects.requireNonNull(validateContract, "validateContract");
     }
 
@@ -92,6 +99,7 @@ public final class AIcDefsCodegenCanonicalPipeline {
         Objects.requireNonNull(externalParentIds, "externalParentIds");
         List<AIcDefsCanonicalType> sourceTypes = new ArrayList<>();
         Map<String, String> documentUris = new java.util.LinkedHashMap<>();
+        Map<String, String> documentAliases = new java.util.LinkedHashMap<>();
         for (AIcdDefsCodegenSourceDocument document : documents) {
             Objects.requireNonNull(document, "source document");
             try {
@@ -103,8 +111,14 @@ public final class AIcDefsCodegenCanonicalPipeline {
                     if (schema.get("$id") instanceof String uri && !uri.isBlank()) {
                         documentUris.put(document.resource(), uri);
                     }
-                    sourceTypes.addAll(frontend.loadJsonOrYamlTypes(schema, document.resource(), document.kind(),
-                            document.rootName(), document.sourceVersion()));
+                    var locTypes = frontend.loadJsonOrYamlTypes(schema, document.resource(), document.kind(),
+                            document.rootName(), document.sourceVersion());
+                    sourceTypes.addAll(locTypes);
+                    if (schema.get("$ref") instanceof String locRef && locRef.startsWith("#/$defs/")
+                            && locTypes.stream().flatMap(t -> t.sourceBindings().values().stream())
+                                .flatMap(List::stream).noneMatch(b -> "#".equals(b.sourcePointer()))) {
+                        documentAliases.put(document.resource(), locRef);
+                    }
                 }
             } catch (IllegalArgumentException | ClassCastException | UnsupportedOperationException exception) {
                 // Frontend messages retain their JSON Pointer or XML location;
@@ -118,7 +132,7 @@ public final class AIcDefsCodegenCanonicalPipeline {
         }
         var merged = AIcDefsCodegenCanonicalModelMerger.merge(sourceTypes);
         var linked = AIcDefsCodegenCanonicalModelLinker.link(
-                merged, validateContract, externalParentIds, documentUris);
+                merged, validateContract, externalParentIds, documentUris, documentAliases);
         return new AIcdDefsCodegenCanonicalPipelineResult(linked,
                 AIcDefsCodegenCanonicalContractPayload.emit(linked));
     }

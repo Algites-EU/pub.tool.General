@@ -2,7 +2,10 @@
 # $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 Artifact:
-  TechnologyKinds: [java, python]
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: SmartDataObject generator CLI
   Description: Native Java and Python CLIs for generated AIig source contracts and reflected types.
 Dependencies:
@@ -29,3 +32,22 @@ Dependencies:
         ArtifactId: pub.lib.General_naming.convention.impl
         Usages: [product_implementation]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+      # Functional CLI tests exercise actual packaged naming catalogs; the
+      # CLI's product dependencies stay profile-neutral.
+      - GroupId: eu.algites.tool.codegen
+        ArtifactId: pub.tool.General_generators.code.profile.algites
+        Usages: [develop_implementation]
+  - DependencyKind: java
+    Items:
+      - GroupId: org.testng
+        ArtifactId: testng
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=7.0.0", Maximum: "<8.0.0", MaximumStrict: true }
+  - DependencyKind: python
+    Items:
+      - ArtifactId: pytest
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+      - ArtifactId: pyyaml
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=6.0", Maximum: "<7.0", MaximumStrict: true }

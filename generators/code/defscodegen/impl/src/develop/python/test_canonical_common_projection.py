@@ -124,7 +124,7 @@ def test_three_representations_share_one_common_contract_and_compile(tmp_path):
         output.write_text(text)
     roots = [str(path) for repo in (LIB, TOOL) for path in repo.rglob('src/product/java')]
     roots += [str(path) for repo in (LIB, TOOL) for path in repo.rglob('src/product/java.gen')]
-    roots += [str(path) for repo in (LIB, TOOL) for path in repo.rglob('src/product/java.extgen')]
+    roots += [str(path) for repo in (LIB, TOOL) for path in repo.rglob('src/product/java.gen.boot')]
     result = subprocess.run(['javac', '-d', str(tmp_path / 'classes'),
                              '-sourcepath', ':'.join(roots),
                              *map(str, source_tree.rglob('*.java'))],

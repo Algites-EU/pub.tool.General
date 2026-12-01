@@ -3,8 +3,9 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 Artifact:
   TechnologyKinds:
-  - java
-  - python
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: Shared DO and SDO code generation naming definitions
   Description: Shared configuration schemas and standard generated-method naming profiles.
 Dependencies:
@@ -16,6 +17,9 @@ Dependencies:
         VersionRequirement: { Minimum: ">=7.0.0", Maximum: "<8.0.0", MaximumStrict: true }
   - DependencyKind: python
     Items:
+      - ArtifactId: pytest
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
       - ArtifactId: packaging
         Usages: [product_implementation]
         VersionRequirement:

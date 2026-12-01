@@ -129,6 +129,14 @@ public final class AIcDefsCodegenCanonicalCompiler {
             List<AIcdDefsCodegenSourceDocument> documents,
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> externalParents,
             Set<String> importedXsdTypes) {
+        return compileWithCommon(documents, externalParents, importedXsdTypes, Map.of());
+    }
+
+    /** Compile selected definitions with verified lookup-only scalar schema dependencies. */
+    public Compilation compileWithCommon(
+            List<AIcdDefsCodegenSourceDocument> documents,
+            Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> externalParents,
+            Set<String> importedXsdTypes, Map<String, Map<String, Object>> aExternalScalarSchemas) {
         Objects.requireNonNull(documents, "documents");
         Objects.requireNonNull(externalParents, "externalParents");
         Objects.requireNonNull(importedXsdTypes, "importedXsdTypes");
@@ -161,7 +169,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
             var naming = target.equals("java") ? javaNaming : pythonNaming;
             var composition = target.equals("java") ? javaCompositions : pythonCompositions;
             var model = new AIcDefsCodegenCanonicalPipeline(naming, contractValidator,
-                    importedXsdTypes).process(documents, externalParents.keySet());
+                    importedXsdTypes, Map.of(), aExternalScalarSchemas).process(documents, externalParents.keySet());
             var declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(model.types());
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> commonNames = new LinkedHashMap<>();
             if (!composition.containsKey("common_interface") || !composition.containsKey("common_interface_file"))

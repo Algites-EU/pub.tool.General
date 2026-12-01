@@ -301,7 +301,12 @@ interfaces themselves may extend `AIiMultiMappedList<Value>` because Java
 forbids wildcards in an interface supertype declaration; that is not a getter. The mutable `AIigd`
 interface introduces a type variable for each reference-valued field whose
 setter policy is `INHERIT_AS_GENERIC_PARAMETER`; its getter and setter share
-that variable, including `List<? extends TVariable>` for repeated values.
+that variable. With `INHERIT_AS_GENERIC_PARAMETER`, repeated values return
+`AIiBoundedList<TFieldNameItem>` or `AIiMultiMappedList<TFieldNameItem>`;
+these mutable getters permit type-safe `add` and `set`. Defs `AIig*` getters
+remain covariant `? extends` read contracts. The SDO-only naming roles
+`generic_field_type_parameter_name` and `generic_list_item_type_parameter_name`
+control scalar and list-element generic parameter names independently.
 The variable is bounded by the generated **technology-specific mutable**
 contract, selected through the naming catalog rather than inferred by
 concatenating marker strings. Descendant mutable contracts extend every
@@ -467,9 +472,9 @@ feature supported end-to-end. This is independent of the Security
 or `*SmokeTest`) are TestNG `@Test` methods under `src/develop/java`, never
 standalone programs using `main()`. Each artifact containing tests declares
 `org.testng:testng` with `develop_implementation` usage. Production CLI
-classes keep their `main()` methods. `devops/bootstrap-tests/test_tool_java_testng_policy.py`
-checks the static policy; the full Gradle `test` task must be run separately to
-verify that the governance build discovers and executes those tests.
+classes keep their `main()` methods. The shared Gradle `validateModustroJavaTestSources`
+verification task checks the source policy as part of ordinary artifact `test` and `check`;
+Gradle executes the functional TestNG tests.
 
 
 The native Java tests use TestNG exclusively. TestNG tests in both `impl` and

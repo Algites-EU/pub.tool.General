@@ -64,13 +64,15 @@ class AIcDefsCodegenCanonicalPipeline:
 
     def __init__(self, naming: AIcdCodegenNamingProfile, schema: Mapping[str, Any],
                  *, external_xsd_types: frozenset[str] = frozenset(),
-                 external_xsd_documents: Mapping[str, bytes] | None = None):
+                 external_xsd_documents: Mapping[str, bytes] | None = None,
+                 external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None):
         """Require an explicit resolved naming profile and a generated contract schema."""
         if not isinstance(schema, Mapping) or not schema:
             raise ValueError('Canonical contract JSON Schema is mandatory')
         self.frontend = AIcDefsCodegenCanonicalSchemaFrontend(
             naming, external_xsd_types=external_xsd_types,
-            external_xsd_documents=external_xsd_documents)
+            external_xsd_documents=external_xsd_documents,
+            external_scalar_schemas=external_scalar_schemas)
         self.schema = schema
 
     def process(self, documents: Iterable[AIcdDefsCodegenSourceDocument],
@@ -84,6 +86,7 @@ class AIcDefsCodegenCanonicalPipeline:
         """
         source_types: list[TypeNode] = []
         document_uris: dict[str, str] = {}
+        document_aliases: dict[str, str] = {}
         for source in documents:
             if not isinstance(source, AIcdDefsCodegenSourceDocument):
                 raise TypeError('Every input must be a typed source document')
@@ -94,9 +97,15 @@ class AIcDefsCodegenCanonicalPipeline:
                     declared_uri = source.content.get('$id')
                     if isinstance(declared_uri, str) and declared_uri:
                         document_uris[source.resource] = declared_uri
-                    source_types.extend(self.frontend.load_json_or_yaml_types(
+                    locTypes = self.frontend.load_json_or_yaml_types(
                         source.content, source.resource, source.kind,
-                        root_name=source.root_name, source_version=source.source_version))
+                        root_name=source.root_name, source_version=source.source_version)
+                    source_types.extend(locTypes)
+                    locRef = source.content.get('$ref')
+                    if isinstance(locRef, str) and locRef.startswith('#/$defs/') and not any(
+                            b.source_pointer == '#' for t in locTypes
+                            for bs in t.source_bindings.values() for b in bs):
+                        document_aliases[source.resource] = locRef
             except (ValueError, TypeError, KeyError, NotImplementedError) as exc:
                 # Preserve any JSON Pointer / XML position reported by the frontend.
                 # A diagnostic without its input resource is not actionable when a
@@ -107,6 +116,6 @@ class AIcDefsCodegenCanonicalPipeline:
         merged = AIcDefsCodegenCanonicalModelMerger.merge(source_types)
         linked = AIcDefsCodegenCanonicalModelLinker.link(
             merged, schema=self.schema, external_parents=external_parents,
-            document_uris=document_uris)
+            document_uris=document_uris, document_aliases=document_aliases)
         return AIcdDefsCodegenCanonicalPipelineResult(
             linked, AIcDefsCodegenCanonicalContractPayload.emit(linked))

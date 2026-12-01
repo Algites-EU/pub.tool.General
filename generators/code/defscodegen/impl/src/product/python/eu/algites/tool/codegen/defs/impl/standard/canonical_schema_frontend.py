@@ -16,6 +16,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 import warnings
 import re
+from urllib.parse import urljoin
 
 from eu.algites.tool.codegen.common.naming_profiles import AIcdCodegenNamingProfile
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
@@ -52,17 +53,31 @@ def _pointer(name: str) -> str:
     return name.replace('~', '~0').replace('/', '~1')
 
 
+def is_plain_scalar_schema(schema: Mapping[str, Any]) -> bool:
+    """Only a direct, non-enum scalar definition can be expanded as a source alias."""
+    return (isinstance(schema.get('type'), str) and schema['type'] in
+            ('string', 'integer', 'number', 'boolean') and set(schema) <= {
+                '$schema', '$id', '$comment', '$anchor', 'title', 'description',
+                'x-algites-schema-id', 'x-algites-schema-version', 'type',
+                'minLength', 'maxLength', 'pattern', 'format', 'minimum', 'maximum',
+                'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'examples', 'default',
+                'deprecated', 'readOnly', 'writeOnly'})
+
+
 class AIcDefsCodegenCanonicalSchemaFrontend:
     """Constructs canonical immutable nodes with configured synthetic type names."""
 
     def __init__(self, naming: AIcdCodegenNamingProfile,
                  external_xsd_types: frozenset[str] = frozenset(),
-                 external_xsd_documents: Mapping[str, bytes] | None = None):
+                 external_xsd_documents: Mapping[str, bytes] | None = None,
+                 external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None):
         if not isinstance(naming, AIcdCodegenNamingProfile):
             raise TypeError('A resolved Common and Defs naming profile is required')
         self.naming = naming
         self.external_xsd_types = external_xsd_types
         self.external_xsd_documents = external_xsd_documents or {}
+        self.external_scalar_schemas = external_scalar_schemas or {}
+        self._json_base_uris = {}
         # Each nested/synthetic TYPE inherits the version of its own source document.
         # A frontend may process several differently versioned documents in one run.
         self._source_versions: dict[str, str] = {}
@@ -111,6 +126,44 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     visit(item, blocked, path + '/' + str(index))
         visit(schema)
 
+    def _document_metadata_allof_projection(self, source):
+        """Project a metadata-only object conjunct without modifying the schema.
+
+        Only a document wrapper around one local object definition is supported.
+        Other intersections must continue through the normal fail-closed path.
+        The original allOf and unevaluatedProperties remain in the wire schema.
+        """
+        allowed = {'$schema', '$id', '$defs', '$comment', '$anchor', 'title',
+                   'description', 'x-algites-schema-id', 'x-algites-schema-version',
+                   'x-algites-defscodegen-root-type-name', 'unevaluatedProperties',
+                   'allOf'}
+        parts = source.get('allOf')
+        if set(source) - allowed or not isinstance(parts, list) or len(parts) != 2:
+            return source
+        reserved = {value for role, value in self.naming.schema_metadata.items()
+                    if role in ('data_source_schema_url', 'data_source_schema_identifier',
+                                'data_source_schema_version') and value}
+        for metadata, reference in (parts, reversed(parts)):
+            if (not isinstance(metadata, Mapping) or set(metadata) != {'type', 'properties'}
+                    or metadata['type'] != 'object'
+                    or not isinstance(metadata['properties'], Mapping)
+                    or not metadata['properties'] or not set(metadata['properties']) <= reserved
+                    or not isinstance(reference, Mapping) or set(reference) != {'$ref'}):
+                continue
+            ref = reference['$ref']
+            if not isinstance(ref, str) or not ref.startswith('#/$defs/'):
+                continue
+            name = ref[len('#/$defs/'):]
+            definitions = source.get('$defs', {})
+            if '/' in name or not isinstance(definitions, Mapping):
+                continue
+            target = definitions.get(name.replace('~1', '/').replace('~0', '~'))
+            if not isinstance(target, Mapping) or target.get('type') != 'object':
+                continue
+            return {**source, 'type': 'object', 'properties': metadata['properties'],
+                    'allOf': [reference]}
+        return source
+
     def load_json_or_yaml(self, source: Mapping[str, Any], resource: str, kind: SourceKind,
                           *, root_name: str = "", source_version: str = ""):
         """Return one declared TYPE; JSONDEFS and YAMLDEFS follow identical rules."""
@@ -119,6 +172,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if not isinstance(source, Mapping):
             raise TypeError('Schema must be a mapping')
         self._validate_choice_placements(source)
+        self._json_base_uris[resource] = str(source.get('$id') or resource)
         self._source_versions[resource] = str(source.get("x-algites-schema-version") or source_version)
         # Direct frontend callers fall back to the source filename, never to `title`.
         # The production CLI supplies root_name from the configured naming profile.
@@ -141,7 +195,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             [x['$ref'] for x in source.get('allOf', ())
              if isinstance(x, Mapping) and isinstance(x.get('$ref'), str)] +
             list(source.get('x-algites-defscodegen-extends', ()))))
-        node = self._json_node(source, name, '#', kind, resource)
+        node = self._json_node(self._document_metadata_allof_projection(source),
+                               name, '#', kind, resource)
         return TypeNode(identity, name, Origin.DECLARED, (name,),
             inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root'),
             schema_version=str(source.get('x-algites-schema-version') or source_version),
@@ -161,6 +216,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if kind not in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
             raise ValueError('Source family must be JSONDEFS or YAMLDEFS')
         self._validate_choice_placements(source)
+        self._json_base_uris[resource] = str(source.get('$id') or resource)
         self._source_versions[resource] = str(source.get("x-algites-schema-version") or source_version)
         roots = []
         root_ref = source.get('$ref')
@@ -185,13 +241,27 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 or not ('$defs' in source or 'definitions' in source)):
             roots.append(self.load_json_or_yaml(source, resource, kind,
                 root_name=root_name, source_version=source_version))
+        # Local document-wrapper helper definitions are scoped to their owner.
+        # Use the configured synthetic naming convention; keep all schema IDs
+        # and JSON pointers unchanged.
+        locProjection = self._document_metadata_allof_projection(source)
+        locContentRef = (locProjection['allOf'][0]['$ref']
+                         if locProjection is not source else None)
         for container in ('$defs', 'definitions'):
             definitions = source.get(container, {})
             if not isinstance(definitions, Mapping):
                 raise ValueError('Expected named definitions in ' + container)
             for name, definition in definitions.items():
                 pointer = '#/' + container + '/' + _pointer(str(name))
-                structure = self._json_node(definition, str(name), pointer, kind, resource)
+                locName = str(name)
+                if (locContentRef and container == '$defs' and isinstance(definition, Mapping)
+                        and not (definition.get('x-algites-schema-id') or definition.get('$id'))
+                        and (pointer == locContentRef or (
+                            set(definition) <= {'$anchor', '$comment', 'title', 'description',
+                                                'allOf', 'unevaluatedProperties'}
+                            and definition.get('allOf') == [{'$ref': locContentRef}]))):
+                    locName = self.naming.synthetic_type_name('synthetic_property_type', roots[0].name, locName)
+                structure = self._json_node(definition, locName, pointer, kind, resource)
                 logical_source_id = str(source.get('x-algites-schema-id') or
                                         source.get('$id') or resource)
                 definition_id = (str(definition.get('x-algites-schema-id') or
@@ -203,8 +273,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     [part['$ref'] for part in definition.get('allOf', ())
                      if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
                     list(definition.get('x-algites-defscodegen-extends', ()))))
-                roots.append(TypeNode(definition_id, str(name),
-                    Origin.DECLARED, (str(name),), inherited, structure, Resolution.RESOLVED,
+                roots.append(TypeNode(definition_id, locName,
+                    Origin.DECLARED, (locName,), inherited, structure, Resolution.RESOLVED,
                     self._binding(kind, resource, pointer, container),
                     schema_version=str(definition.get('x-algites-schema-version',
                         source.get('x-algites-schema-version', source_version))),
@@ -417,6 +487,55 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 merged = cls._intersect_scalar_facets(merged, current, path)
         return merged
 
+    def _json_embedded_choices(self, groups, members, properties, required, declared_type,
+                               owner, path, kind, resource):
+        """Project explicit sibling alternatives into optional EMBEDDED CHOICE fields."""
+        error = 'Invalid x-algites-defscodegen-choice at ' + path + ': '
+        if declared_type != 'object' or not groups:
+            raise ValueError(error + 'embedded groups require an explicit object and nonempty mapping')
+        fields = {field.name: field for field in members if isinstance(field, Element)}
+        claimed = {}
+        embedded = {}
+        for group, alternatives in groups.items():
+            if (not isinstance(group, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', group)
+                    or group in properties or group in fields):
+                raise ValueError(error + 'invalid or conflicting embedded group name ' + str(group))
+            if (not isinstance(alternatives, list) or len(alternatives) < 2
+                    or any(not isinstance(name, str) for name in alternatives)
+                    or len(set(alternatives)) != len(alternatives)):
+                raise ValueError(error + 'group requires at least two distinct property names: ' + group)
+            group_path = path + '/x-algites-defscodegen-choice/' + _pointer(group)
+            group_owner = self.naming.synthetic_type_name('synthetic_group_type', owner, group)
+            variants = []
+            for i, name in enumerate(alternatives):
+                if name not in fields or name not in properties or name in required or name in claimed:
+                    raise ValueError(error + 'unknown, required, unsupported or overlapping alternative ' + name)
+                field = fields[name]
+                if field.default_kind:
+                    raise ValueError(error + 'default on an alternative is ambiguous: ' + name)
+                claimed[name] = group
+                pointer = path + '/properties/' + _pointer(name)
+                branch = ElementList(Composition.SEQUENCE, (replace(field, min_item_count=1),))
+                variant = self._synthetic(group_owner, name, pointer, 'synthetic_choice_variant_type',
+                                          branch, kind, resource, i)
+                variants.append(replace(field, structure=variant, min_item_count=0))
+            choice = self._synthetic(owner, group, group_path, 'synthetic_group_type',
+                                     ElementList(Composition.CHOICE, tuple(variants)), kind, resource)
+            embedded[group] = Element(group, choice, min_item_count=0, max_item_count=1,
+                element_kind=ElementKind.EMBEDDED,
+                source_bindings=self._binding(kind, resource, group_path, 'embedded_group'))
+        # Insert a group at its first property position, retaining all other fields.
+        result = []
+        emitted = set()
+        for field in members:
+            group = claimed.get(field.name) if isinstance(field, Element) else None
+            if group is None:
+                result.append(field)
+            elif group not in emitted:
+                result.append(embedded[group])
+                emitted.add(group)
+        return result
+
     def _json_node(self, obj, owner, path, kind, resource):
         if not isinstance(obj, Mapping):
             raise ValueError('Expected inline schema mapping at ' + path)
@@ -476,6 +595,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 raise NotImplementedError('Ref sibling constraints need canonical intersection at '
                                           + path + ': ' + ', '.join(sorted(constrained)))
             ref = obj['$ref']
+            target = self.external_scalar_schemas.get(urljoin(self._json_base_uris.get(resource, resource), ref))
+            if target is not None:
+                if not is_plain_scalar_schema(target):
+                    raise ValueError('Invalid external scalar alias at ' + path + ': ' + ref)
+                return self._json_node(target, owner, path, kind, resource)
             return TypeNode(ref, ref.rsplit('/', 1)[-1], Origin.DECLARED,
                 (owner, ref), (), None, Resolution.REFERENCE,
                 self._binding(kind, resource, path, '$ref'))
@@ -615,7 +739,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         key_definitions=tuple(replace(key, selector=str(name))
                                               for key in node.key_definitions)))
                     continue
-                if isinstance(node, (ElementList, EnumNode)) and not obj.get('x-algites-defscodegen-choice'):
+                if isinstance(node, (ElementList, EnumNode)) and obj.get('x-algites-defscodegen-choice') is not True:
                     # Only inline enums use the enum-specific naming role;
                     # anonymous objects still use synthetic_property_type.
                     role = ('synthetic_inline_enum_type' if isinstance(node, EnumNode)
@@ -677,7 +801,10 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if high >= 0 and low > high:
                 raise ValueError('minProperties exceeds maxProperties at ' + path)
             explicit_choice = obj.get('x-algites-defscodegen-choice', None)
-            if explicit_choice is not None:
+            if isinstance(explicit_choice, Mapping):
+                members = self._json_embedded_choices(explicit_choice, members, properties, required,
+                                                      t, owner, path, kind, resource)
+            elif 'x-algites-defscodegen-choice' in obj:
                 if (explicit_choice is not True or t != 'object'
                         or len(properties) < 2 or required
                         or low != 1 or high != 1
@@ -708,7 +835,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         'synthetic_choice_variant_type', structure, kind, resource, i)
                     selected.append(replace(item, structure=variant))
                 members = selected
-            return ElementList(Composition.CHOICE if explicit_choice else Composition.SEQUENCE,
+            return ElementList(Composition.CHOICE if explicit_choice is True else Composition.SEQUENCE,
                                tuple(members), min_properties=low, max_properties=high)
         if 'x-algites-defscodegen-choice' in obj:
             raise ValueError('Invalid x-algites-defscodegen-choice at ' + path

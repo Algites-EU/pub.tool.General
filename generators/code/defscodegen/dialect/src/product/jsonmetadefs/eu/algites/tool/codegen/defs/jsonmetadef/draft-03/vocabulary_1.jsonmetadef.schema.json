@@ -16,10 +16,29 @@
       "description": "Ordered nominal direct parents of the generated interface; not a validation assertion."
     },
     "x-algites-defscodegen-choice": {
-      "enum": [
-        true
-      ],
-      "description": "Explicit Defs Codegen exclusive choice over sibling properties; minProperties=1, maxProperties=1 and additionalProperties=false ensure standard JSON validation where supported. May only appear in structural schema positions."
+      "description": "True declares a whole-object structural CHOICE. A nonempty mapping declares named optional embedded CHOICE groups over direct sibling properties, without a serialized wrapper.",
+      "type": [
+        {
+          "enum": [
+            true
+          ]
+        },
+        {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Za-z_][A-Za-z0-9_]*$": {
+              "type": "array",
+              "minItems": 2,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "x-algites-defscodegen-key": {
       "type": "object",

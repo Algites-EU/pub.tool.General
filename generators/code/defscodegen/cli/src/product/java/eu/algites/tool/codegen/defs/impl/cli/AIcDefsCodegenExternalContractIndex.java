@@ -350,7 +350,7 @@ public final class AIcDefsCodegenExternalContractIndex {
                 Path origin = origins.get(entry.getKey());
                 String path = origin == null ? "" : origin.toString().replace('\\', '/');
                 if (path.contains("/" + generatedRoot + "/")
-                        || (!path.contains(".extgen/") && !path.contains("/build/lib/")
+                        || (!path.contains(".gen.boot/") && !path.contains("/build/lib/")
                             && !path.endsWith(".class"))) {
                     live.put(entry.getKey(), entry.getValue());
                 }

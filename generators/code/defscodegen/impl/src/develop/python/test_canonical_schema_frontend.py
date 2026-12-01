@@ -402,3 +402,54 @@ def test_direct_named_root_alias_emits_exactly_one_contract_for_both_formats():
         assert [item.name for item in roots] == ['CredentialDocument', 'ProfileType']
         assert [item.source_bindings[kind][0].representation_kind for item in roots] == [
             '$defs', '$defs']
+
+
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+@pytest.mark.parametrize('reverse', (False, True))
+def test_document_metadata_allof_projection(kind, reverse):
+    from copy import deepcopy
+    source = {'$defs': {'Content': {'type': 'object', 'properties': {'value': {'type': 'string'}}}},
+              'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}}},
+                        {'$ref': '#/$defs/Content'}], 'unevaluatedProperties': False}
+    if reverse:
+        source['allOf'].reverse()
+    original = deepcopy(source)
+    with pytest.warns(UserWarning, match='unevaluatedProperties'):
+        root, content = frontend().load_json_or_yaml_types(source, 'document.json', kind)
+    assert root.structure.kind == Kind.ELEMENTLIST
+    assert not root.structure.children
+    assert root.inherited_from_types == ('#/$defs/Content',)
+    assert [field.name for field in content.structure.children] == ['value']
+    assert content.name == 'DocumentPropertyContent'
+    assert source == original
+
+
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+@pytest.mark.parametrize('unsupported', ('business-field', 'nonobject-target', 'closed-conjunct'))
+def test_document_metadata_allof_does_not_hide_other_intersections(kind, unsupported):
+    source = {'$defs': {'Content': {'type': 'object'}},
+              'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}}},
+                        {'$ref': '#/$defs/Content'}]}
+    if unsupported == 'business-field':
+        source['allOf'][0]['properties']['value'] = {'type': 'string'}
+    elif unsupported == 'nonobject-target':
+        source['$defs']['Content']['type'] = 'string'
+    else:
+        source['allOf'][0]['additionalProperties'] = False
+    with pytest.raises(NotImplementedError, match='Inline non-scalar allOf'):
+        frontend().load_json_or_yaml(source, 'document.json', kind)
+
+
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+def test_document_content_helper_names_are_scoped_by_owner(kind):
+    locSource = {'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}}},
+                            {'$ref': '#/$defs/Content'}],
+                 '$defs': {'Content': {'type': 'object', 'properties': {'value': {'type': 'string'}}},
+                           'Embedded': {'$anchor': 'Embedded', 'allOf': [{'$ref': '#/$defs/Content'}]}}}
+    locFrontend = frontend()
+    locFirst = locFrontend.load_json_or_yaml_types(locSource, 'first.json', kind)
+    locSecond = locFrontend.load_json_or_yaml_types(locSource, 'second.json', kind)
+    assert [t.name for t in locFirst] == ['First', 'FirstPropertyContent', 'FirstPropertyEmbedded']
+    assert [t.name for t in locSecond] == ['Second', 'SecondPropertyContent', 'SecondPropertyEmbedded']
+    assert locFirst[1].identity == 'first.json#/$defs/Content'
+    assert locFirst[2].source_bindings[kind][0].source_pointer == '#/$defs/Embedded'

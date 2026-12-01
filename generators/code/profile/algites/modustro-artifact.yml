@@ -3,8 +3,9 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 Artifact:
   TechnologyKinds:
-  - java
-  - python
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: Code generation profile algites
   Description: Build-time Java and Python settings for Defs/SDO generators.
 Dependencies:
@@ -16,3 +17,21 @@ Dependencies:
     - product_api
     VersionRequirement:
       Exact: 1.1-SNAPSHOT
+- DependencyKind: java
+  Items:
+  - GroupId: org.testng
+    ArtifactId: testng
+    Usages: [develop_implementation]
+    VersionRequirement: { Minimum: ">=7.0.0", Maximum: "<8.0.0", MaximumStrict: true }
+  - GroupId: com.fasterxml.jackson.dataformat
+    ArtifactId: jackson-dataformat-yaml
+    Usages: [develop_implementation]
+    VersionRequirement: { Exact: "2.18.3" }
+- DependencyKind: python
+  Items:
+  - ArtifactId: pytest
+    Usages: [develop_implementation]
+    VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+  - ArtifactId: pyyaml
+    Usages: [develop_implementation]
+    VersionRequirement: { Minimum: ">=6.0", Maximum: "<7.0", MaximumStrict: true }

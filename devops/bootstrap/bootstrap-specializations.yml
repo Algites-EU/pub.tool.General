@@ -7,17 +7,19 @@ RequireFreshGenerated: true
 GeneratedSourceSelection:
   - ArtifactId: pub.tool.General_generators.code.defscodegen.intf
     JavaCompletionPatterns:
-      - '**/impl/intf/AIigd*.java'
-      - '**/impl/AIcgd*.java'
+      - '**/AIigCanonicalModel_1.java'
+      - '**/AIigdCanonicalModel_1.java'
+      - '**/AIcgdCanonicalModel_1.java'
     PythonCompletionPatterns:
-      - '**/impl/intf/aiigd*.py'
-      - '**/impl/aicgd*.py'
+      - '**/aiig_canonical_model_1.py'
+      - '**/aiigd_canonical_model_1.py'
+      - '**/aicgd_canonical_model_1.py'
 Snapshots:
   - ArtifactPath: generators/code/defscodegen/intf
-    Program: promote-canonical-extgen.py
+    Program: promote-canonical-gen-boot.py
     BeforeGeneration: --prune-seed
     BeforeGenerationAnyRoot: true
-    AfterSdoJava: --refresh
+    AfterBuild: --refresh
     RequireWholeRepository: true
 
 # Source compiler cycle described by artifact IDs rather than hard-coded engine logic.

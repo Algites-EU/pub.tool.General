@@ -2,7 +2,10 @@
 # $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 Artifact:
-  TechnologyKinds: [java, python]
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: SmartDataObject code generator API
   Description: Schema-independent Java and Python generation contracts.
 Dependencies:
@@ -31,3 +34,11 @@ Dependencies:
         ArtifactId: pub.lib.General_data.smartdataobject.impl.common
         Usages: [product_api]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+  - DependencyKind: python
+    Items:
+      - ArtifactId: pytest
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+      - ArtifactId: pyyaml
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=6.0", Maximum: "<7.0", MaximumStrict: true }

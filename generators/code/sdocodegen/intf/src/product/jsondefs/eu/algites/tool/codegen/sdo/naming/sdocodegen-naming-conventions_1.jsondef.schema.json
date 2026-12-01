@@ -228,6 +228,48 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "generic_field_type_parameter_name"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "Value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Naming composition for the generic type parameter of a scalar DO/SDO field, for example TConfiguration."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "generic_list_item_type_parameter_name"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "Value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Naming composition for the element type parameter of a bounded/multi-mapped list, for example TProfileListItem."
+              }
+            }
+          }
         }
       ]
     }

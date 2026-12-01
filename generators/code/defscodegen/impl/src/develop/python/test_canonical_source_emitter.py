@@ -741,3 +741,40 @@ def test_cross_format_import_rejects_incompatible_field_declaration_order():
             AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'model.json', first),
             AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'model.yaml', reversed_order),
         ))
+
+
+def test_collection_alias_does_not_reserve_output_filename():
+    locSchema = {'type': 'object', 'properties': {'Items': {'$ref': '#/$defs/Items'}},
+                 '$defs': {'Items': {'type': 'array', 'items': {'type': 'string'}}}}
+    locResult = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'items.json', locSchema),))
+    locNames = {t.identity: AIcdDefsCodegenEmissionName('AIigItems_1', 'AIigItems_1', 'aiig_items_1')
+                for t in locResult.types}
+    locOutputs = _emitter(locResult.types, locNames).render(locResult.types)
+    assert len(locOutputs) == 2
+    assert any('AIiBoundedList<? extends String>' in item.content for item in locOutputs if item.language == 'java')
+    assert any('AIiBoundedList[str]' in item.content for item in locOutputs if item.language == 'python')
+
+
+def test_merged_representations_emit_one_semantic_read_contract():
+    """Equivalent JSON/YAML definitions have one typed API in each target."""
+    schema = _source_schema()
+    result = _pipeline().process((
+        AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'test.json', schema),
+        AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'test.yaml', schema),
+    ))
+    names = {item.identity: AIcdDefsCodegenEmissionName(
+        'AIig' + item.name + '_1', 'AIig' + item.name + '_1',
+        'aiig_' + item.name.lower() + '_1') for item in result.types}
+    output = _emitter(result.types, names).render(result.types)
+    assert len(output) == 4
+    java = next(item.content for item in output if item.relative_path.endswith('/AIigNode_1.java'))
+    python = next(item.content for item in output if item.relative_path.endswith('/aiig_node_1.py'))
+    import ast
+    import re
+    loc_java_getters = set(re.findall(r'\b(get[A-Z]\w*)\(\)\s*;', java))
+    loc_python_getters = {node.name for node in ast.walk(ast.parse(python))
+                          if isinstance(node, ast.FunctionDef) and node.name.startswith('get')}
+    assert loc_java_getters == loc_python_getters == {'getValue', 'getNext', 'getChildrenList'}
+    assert 'AIiBoundedList<? extends AIigNode_1>' in java
+    assert 'AIiBoundedList[AIigNode_1]' in python
+    assert java.count('.AIaDataObjectField(') == python.count('@AIaDataObjectField(') == 3

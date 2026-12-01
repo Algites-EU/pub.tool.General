@@ -12,6 +12,8 @@
     "raw_unsetter",
     "raw_empty_setter",
     "raw_empty_checker_method",
-    "read_only_proxy_class"
+    "read_only_proxy_class",
+    "generic_field_type_parameter_name",
+    "generic_list_item_type_parameter_name"
   ]
 }

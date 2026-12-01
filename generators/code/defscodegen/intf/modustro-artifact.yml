@@ -3,7 +3,10 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 
 Artifact:
-  TechnologyKinds: [java, python]
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: Defs Codegen core interfaces
   Description: Normalized canonical-definition model plus frontend/backend/codegen service contracts.
 
@@ -26,6 +29,14 @@ Dependencies:
         ArtifactId: pub.lib.General_data.smartdataobject.impl.common
         Usages: [product_api]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.smartdataobject.intf
+        Usages: [product_api]
+        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+      - GroupId: eu.algites.lib.common
+        ArtifactId: pub.lib.General_factory.cpdiscovery.intf
+        Usages: [product_api]
+        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.intf
         Usages: [product_api]
@@ -39,3 +50,17 @@ Dependencies:
         ArtifactId: pub.lib.General_data.dataobject.intf
         Usages: [product_api]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+  - DependencyKind: java
+    Items:
+      - GroupId: org.testng
+        ArtifactId: testng
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=7.0.0", Maximum: "<8.0.0", MaximumStrict: true }
+  - DependencyKind: python
+    Items:
+      - ArtifactId: pytest
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+      - ArtifactId: pyyaml
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=6.0", Maximum: "<7.0", MaximumStrict: true }

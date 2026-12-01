@@ -314,6 +314,52 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Assert.assertEquals(result.get("{urn:modern}Common").javaType(), "demo.XmlSpecific");
     }
 
+    /** All representation identities of one contract must resolve to one symbol. */
+    @Test
+    public void testUnifiedSourceAndCompiledContractIdentities() throws Exception {
+        String locJson = "https://example.org/jsondefs/sample_2.jsondef.schema.json";
+        String locYaml = "https://example.org/yamldefs/sample_18.yamldef.schema.json";
+        String locXml = "{urn:xml:other}Sample";
+        var locIdentities = Set.of(locJson, locYaml, locXml);
+        Path locRoot = Files.createTempDirectory("defs-unified-identities-");
+        Path locJava = locRoot.resolve("src/product/java.gen/demo");
+        Path locPython = locRoot.resolve("src/product/python.gen/demo");
+        Files.createDirectories(locJava);
+        Files.createDirectories(locPython);
+        String locMetadata = "@AIaDataObjectJsonSchema(schemaId=\"urn:json:id\", schemaVersion=2, schemaUrl=\"" + locJson + "\")\n"
+                + "@AIaDataObjectYamlSchema(schemaId=\"urn:yaml:id\", schemaVersion=18, schemaUrl=\"" + locYaml + "\")\n"
+                + "@AIaDataObjectXmlSchema(definitionKind=Kind.TYPE, namespace=\"urn:xml:other\", namespaceLocalName=\"Sample\")\n";
+        Path locSource = locJava.resolve("Sample.java");
+        Files.writeString(locSource, "package demo;\n" + locMetadata + "public interface Sample {}\n");
+        Files.writeString(locPython.resolve("sample.py"), "class Sample:\n"
+                + "    __json_schema__ = AIaDataObjectJsonSchema(schema_id='urn:json:id', schema_url='" + locJson + "')\n"
+                + "    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id='urn:yaml:id', schema_url='" + locYaml + "')\n"
+                + "    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace='urn:xml:other', namespace_local_name='Sample')\n");
+        var locSourceIndex = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot), locIdentities);
+        Assert.assertEquals(locSourceIndex.keySet(), locIdentities);
+        for (var locSymbol : locSourceIndex.values()) {
+            Assert.assertEquals(locSymbol.javaType(), "demo.Sample");
+            Assert.assertEquals(locSymbol.pythonModule(), "demo.sample");
+            Assert.assertEquals(locSymbol.pythonType(), "Sample");
+        }
+        // Compile fixture declarations, not a standalone Java test program.
+        Files.writeString(locSource, "package demo; import java.lang.annotation.*;\n"
+                + "@Retention(RetentionPolicy.RUNTIME) @interface AIaDataObjectJsonSchema { String schemaId(); int schemaVersion(); String schemaUrl(); }\n"
+                + "@Retention(RetentionPolicy.RUNTIME) @interface AIaDataObjectYamlSchema { String schemaId(); int schemaVersion(); String schemaUrl(); }\n"
+                + "enum Kind { TYPE, ELEMENT }\n"
+                + "@Retention(RetentionPolicy.RUNTIME) @interface AIaDataObjectXmlSchema { Kind definitionKind(); String namespace(); String namespaceLocalName(); }\n"
+                + locMetadata + "public interface Sample {}\n");
+        Path locBinary = locRoot.resolve("binary");
+        Files.createDirectories(locBinary);
+        var locCompiler = ToolProvider.getSystemJavaCompiler();
+        Assert.assertNotNull(locCompiler, "JDK needed to produce the fixture");
+        Assert.assertEquals(locCompiler.run(null, null, null, "-d", locBinary.toString(), locSource.toString()), 0);
+        var locCompiledIndex = AIcDefsCodegenExternalContractIndex.resolve(List.of(locBinary), locIdentities);
+        Assert.assertEquals(locCompiledIndex.keySet(), locIdentities);
+        for (var locSymbol : locCompiledIndex.values())
+            Assert.assertEquals(locSymbol.javaType(), "demo.Sample");
+    }
+
     /**
      * Create a generated-looking annotated Java interface.
      * @param directory Java generated-source package directory

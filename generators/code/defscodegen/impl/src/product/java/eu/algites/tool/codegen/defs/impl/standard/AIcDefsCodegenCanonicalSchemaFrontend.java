@@ -45,6 +45,19 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     private final Map<String, Element> importedComplexTypes;
     /** Per-document schema versions for every nested or synthetic canonical TYPE. */
     private final Map<String, String> sourceVersions = new java.util.HashMap<>();
+    private final Map<String, String> jsonBaseUris = new java.util.HashMap<>();
+    private final Map<String, Map<String, Object>> externalScalarSchemas;
+
+    /** A plain named scalar is a schema alias, not a nominal DataObject or enum. */
+    public static boolean isPlainScalarSchema(Map<String, Object> aSchema) {
+        return aSchema.get("type") instanceof String locType
+                && java.util.Set.of("string", "integer", "number", "boolean").contains(locType)
+                && java.util.Set.of("$schema", "$id", "$comment", "$anchor", "title", "description",
+                    "x-algites-schema-id", "x-algites-schema-version", "type",
+                    "minLength", "maxLength", "pattern", "format", "minimum", "maximum",
+                    "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "examples", "default",
+                    "deprecated", "readOnly", "writeOnly").containsAll(aSchema.keySet());
+    }
 
 
     /**
@@ -77,6 +90,14 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      */
     public AIcDefsCodegenCanonicalSchemaFrontend(AIcCodegenNamingProfileResolver.Profile naming,
             java.util.Set<String> importedTypes, Map<String, String> importedDocuments) {
+        this(naming, importedTypes, importedDocuments, Map.of());
+    }
+
+    /** Includes verified, lookup-only JSON/YAML scalar definitions. */
+    public AIcDefsCodegenCanonicalSchemaFrontend(AIcCodegenNamingProfileResolver.Profile naming,
+            java.util.Set<String> importedTypes, Map<String, String> importedDocuments,
+            Map<String, Map<String, Object>> aExternalScalarSchemas) {
+        this.externalScalarSchemas = Map.copyOf(aExternalScalarSchemas);
         this.naming = Objects.requireNonNull(naming, "naming");
         this.importedTypes = java.util.Set.copyOf(Objects.requireNonNull(importedTypes, "importedTypes"));
         var indexed = new java.util.LinkedHashMap<String, Element>();
@@ -199,6 +220,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         }
         validateChoicePlacements(source, "#", false);
         sourceVersions.put(resource, string(source.get("x-algites-schema-version"), sourceVersion));
+        jsonBaseUris.put(resource, string(source.get("$id"), resource));
         String name = rootName.isEmpty()
                 ? sourceFilenameRootName(resource)
                 : rootName;
@@ -226,7 +248,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (!inherited.contains(reference)) inherited.add((String) reference);
         }
         var root = new AIcDefsCanonicalType(identity, name, AIngTypeOrigin_1.DECLARED,
-                List.of(name), inherited, jsonNode(source, name, "#", kind, resource),
+                List.of(name), inherited, jsonNode(documentMetadataAllOfProjection(source), name, "#", kind, resource),
                 AIngResolutionState_1.RESOLVED, binding(kind, resource, "#", "root"),
                 "", String.valueOf(source.getOrDefault("x-algites-schema-version", sourceVersion)),
                 string(source.get("description"), ""));
@@ -266,6 +288,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         }
         validateChoicePlacements(source, "#", false);
         sourceVersions.put(resource, string(source.get("x-algites-schema-version"), sourceVersion));
+        jsonBaseUris.put(resource, string(source.get("$id"), resource));
         List<AIcDefsCanonicalType> result = new ArrayList<>();
         boolean directLocalAlias = source.get("$ref") instanceof String reference
                 && reference.startsWith("#/$defs/")
@@ -283,16 +306,28 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 || (!source.containsKey("$defs") && !source.containsKey("definitions")))) {
             result.add(loadJsonOrYaml(source, resource, kind, rootName, sourceVersion));
         }
+        var locProjection = documentMetadataAllOfProjection(source);
+        String locContentRef = locProjection != source
+                ? String.valueOf(map(list(locProjection.get("allOf")).get(0), "allOf").get("$ref")) : null;
         for (String section : List.of("$defs", "definitions")) {
             Map<String, Object> definitions = source.containsKey(section)
                     ? map(source.get(section), section) : Map.of();
             for (var entry : definitions.entrySet()) {
                 String name = entry.getKey();
                 String pointer = "#/" + section + "/" + name.replace("~", "~0").replace("/", "~1");
-                var node = jsonNode(map(entry.getValue(), pointer), name, pointer, kind, resource);
+                Map<String, Object> definition = map(entry.getValue(), pointer);
+                // Schema-local content helper names must not collide across documents.
+                if (locContentRef != null && "$defs".equals(section)
+                        && !definition.containsKey("x-algites-schema-id") && !definition.containsKey("$id")
+                        && (pointer.equals(locContentRef) || (
+                            java.util.Set.of("$anchor", "$comment", "title", "description", "allOf", "unevaluatedProperties")
+                                .containsAll(definition.keySet())
+                            && List.of(Map.of("$ref", locContentRef)).equals(definition.get("allOf"))))) {
+                    name = naming.syntheticTypeName("synthetic_property_type", result.get(0).name(), name, null);
+                }
+                var node = jsonNode(definition, name, pointer, kind, resource);
                 String baseIdentity = string(source.get("x-algites-schema-id"),
                         string(source.get("$id"), resource));
-                Map<String, Object> definition = map(entry.getValue(), pointer);
                 String identity = string(definition.get("x-algites-schema-id"),
                         string(definition.get("$id"), baseIdentity + pointer));
                 List<String> inherited = new ArrayList<>();
@@ -1076,6 +1111,119 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         return merged;
     }
 
+    /**
+     * Project a metadata-only conjunct around one local object definition.
+     * The wire schema stays unchanged; other intersections still fail closed.
+     * @param aSource original document schema
+     * @return schema view used only for the canonical object projection
+     */
+    private Map<String, Object> documentMetadataAllOfProjection(Map<String, Object> aSource) {
+        var locAllowed = java.util.Set.of("$schema", "$id", "$defs", "$comment", "$anchor",
+                "title", "description", "x-algites-schema-id", "x-algites-schema-version",
+                "x-algites-defscodegen-root-type-name", "unevaluatedProperties", "allOf");
+        if (!locAllowed.containsAll(aSource.keySet())
+                || !(aSource.get("allOf") instanceof List<?> locParts) || locParts.size() != 2) {
+            return aSource;
+        }
+        var locReserved = new java.util.HashSet<String>();
+        for (String locRole : List.of("data_source_schema_url", "data_source_schema_identifier",
+                "data_source_schema_version")) {
+            String locName = naming.schemaMetadata().get(locRole);
+            if (locName != null && !locName.isEmpty()) locReserved.add(locName);
+        }
+        for (int locIndex = 0; locIndex < 2; locIndex++) {
+            if (!(locParts.get(locIndex) instanceof Map<?, ?> locMetadata)
+                    || !locMetadata.keySet().equals(java.util.Set.of("type", "properties"))
+                    || !"object".equals(locMetadata.get("type"))
+                    || !(locMetadata.get("properties") instanceof Map<?, ?> locProperties)
+                    || locProperties.isEmpty() || !locReserved.containsAll(locProperties.keySet())
+                    || !(locParts.get(1 - locIndex) instanceof Map<?, ?> locReference)
+                    || !locReference.keySet().equals(java.util.Set.of("$ref"))
+                    || !(locReference.get("$ref") instanceof String locRef)
+                    || !locRef.startsWith("#/$defs/")) continue;
+            String locName = locRef.substring("#/$defs/".length());
+            if (locName.contains("/") || !(aSource.get("$defs") instanceof Map<?, ?> locDefinitions)
+                    || !(locDefinitions.get(locName.replace("~1", "/").replace("~0", "~"))
+                         instanceof Map<?, ?> locTarget)
+                    || !"object".equals(locTarget.get("type"))) continue;
+            var locProjection = new java.util.LinkedHashMap<String, Object>(aSource);
+            locProjection.put("type", "object");
+            locProjection.put("properties", locProperties);
+            locProjection.put("allOf", List.of(locReference));
+            return locProjection;
+        }
+        return aSource;
+    }
+
+    /** Projects sibling alternatives into optional, wire-transparent CHOICE fields. */
+    private List<AIiDefsCanonicalStructure> jsonEmbeddedChoices(Map<String, Object> aGroups,
+            List<AIiDefsCanonicalStructure> aMembers, Map<String, Object> aProperties,
+            List<?> aRequired, String aType, String aOwner, String aPath,
+            AIngSourceInputKind_1 aKind, String aResource) {
+        String locError = "Invalid x-algites-defscodegen-choice at " + aPath + ": ";
+        if (!"object".equals(aType) || aGroups.isEmpty()) {
+            throw new IllegalArgumentException(locError + "embedded groups require an explicit object and nonempty mapping");
+        }
+        var locFields = new java.util.LinkedHashMap<String, AIcDefsCanonicalElement>();
+        for (var locMember : aMembers) {
+            if (locMember instanceof AIcDefsCanonicalElement locField) locFields.put(locField.name(), locField);
+        }
+        var locClaimed = new java.util.HashMap<String, String>();
+        var locEmbedded = new java.util.LinkedHashMap<String, AIcDefsCanonicalElement>();
+        for (var locEntry : aGroups.entrySet()) {
+            String locGroup = locEntry.getKey();
+            if (!locGroup.matches("[A-Za-z_][A-Za-z0-9_]*") || aProperties.containsKey(locGroup)
+                    || locFields.containsKey(locGroup)) {
+                throw new IllegalArgumentException(locError + "invalid or conflicting embedded group name " + locGroup);
+            }
+            if (!(locEntry.getValue() instanceof List<?> locAlternatives) || locAlternatives.size() < 2
+                    || locAlternatives.stream().anyMatch(locName -> !(locName instanceof String))
+                    || new java.util.HashSet<>(locAlternatives).size() != locAlternatives.size()) {
+                throw new IllegalArgumentException(locError + "group requires at least two distinct property names: " + locGroup);
+            }
+            String locGroupPath = aPath + "/x-algites-defscodegen-choice/" + locGroup;
+            String locGroupOwner = naming.syntheticTypeName("synthetic_group_type", aOwner, locGroup, null);
+            List<AIiDefsCanonicalStructure> locVariants = new ArrayList<>();
+            int locIndex = 0;
+            for (Object locAlternative : locAlternatives) {
+                String locName = (String) locAlternative;
+                if (!locFields.containsKey(locName) || !aProperties.containsKey(locName)
+                        || aRequired.contains(locName) || locClaimed.containsKey(locName)) {
+                    throw new IllegalArgumentException(locError + "unknown, required, unsupported or overlapping alternative " + locName);
+                }
+                var locField = locFields.get(locName);
+                if (!locField.defaultKind().isEmpty()) {
+                    throw new IllegalArgumentException(locError + "default on an alternative is ambiguous: " + locName);
+                }
+                locClaimed.put(locName, locGroup);
+                String locPointer = aPath + "/properties/" + locName.replace("~", "~0").replace("/", "~1");
+                var locPayload = new AIcDefsCanonicalElement(locName, locField.structure(), locField.keyDefinitions(),
+                        locField.sourceBindings(), 1, 1, locField.description(), locField.xmlWire(),
+                        locField.defaultKind(), locField.defaultValue(), locField.isEmptyAllowed(), locField.elementKind());
+                var locVariant = synthetic(locGroupOwner, locName, locPointer, "synthetic_choice_variant_type",
+                        new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(locPayload)),
+                        aKind, aResource, locIndex++);
+                locVariants.add(new AIcDefsCanonicalElement(locName, locVariant, locField.keyDefinitions(),
+                        locField.sourceBindings(), 0, 1, locField.description(), locField.xmlWire(),
+                        locField.defaultKind(), locField.defaultValue(), locField.isEmptyAllowed(), locField.elementKind()));
+            }
+            var locChoice = synthetic(aOwner, locGroup, locGroupPath, "synthetic_group_type",
+                    new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE, locVariants), aKind, aResource, null);
+            locEmbedded.put(locGroup, new AIcDefsCanonicalElement(locGroup, locChoice, List.of(),
+                    binding(aKind, aResource, locGroupPath, "embedded_group"),
+                    0, 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED));
+        }
+        List<AIiDefsCanonicalStructure> locResult = new ArrayList<>();
+        var locEmitted = new java.util.HashSet<String>();
+        for (var locMember : aMembers) {
+            String locGroup = locMember instanceof AIcDefsCanonicalElement locField
+                    ? locClaimed.get(locField.name()) : null;
+            if (locGroup == null) locResult.add(locMember);
+            else if (locEmitted.add(locGroup)) locResult.add(locEmbedded.get(locGroup));
+        }
+        return locResult;
+    }
+
     private AIiDefsCanonicalStructure jsonNode(Map<String, Object> schema, String owner,
             String path, AIngSourceInputKind_1 kind, String resource) {
         // JSON Schema alternatives are validation-only, not structural CHOICE.
@@ -1139,6 +1287,18 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             if (!constrained.isEmpty()) throw new UnsupportedOperationException(
                     "Ref sibling constraints need canonical intersection at " + path + ": " + constrained);
+            String locAbsolute;
+            try {
+                locAbsolute = java.net.URI.create(jsonBaseUris.getOrDefault(resource, resource)).resolve(reference).toString();
+            } catch (IllegalArgumentException locInvalidUri) {
+                locAbsolute = reference;
+            }
+            var locScalar = externalScalarSchemas.get(locAbsolute);
+            if (locScalar != null) {
+                if (!isPlainScalarSchema(locScalar)) throw new IllegalArgumentException(
+                        "Invalid external scalar alias at " + path + ": " + reference);
+                return jsonNode(locScalar, owner, path, kind, resource);
+            }
             return new AIcDefsCanonicalType(reference, reference.substring(reference.lastIndexOf('/') + 1),
                     AIngTypeOrigin_1.DECLARED, List.of(owner, reference), List.of(), null,
                     AIngResolutionState_1.REFERENCE, binding(kind, resource, path, "$ref"));
@@ -1313,7 +1473,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                             indexed.minItemCount(), indexed.maxItemCount(), keys));
                     continue;
                 }
-                if (!schema.containsKey("x-algites-defscodegen-choice") &&
+                if (!Boolean.TRUE.equals(schema.get("x-algites-defscodegen-choice")) &&
                         (node instanceof AIcDefsCanonicalElementList || node instanceof AIcDefsCanonicalEnum)) {
                     /* Inline enums have their own cross-dialect naming role;
                      * inline object properties keep their existing role. */
@@ -1380,8 +1540,12 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             int maxProperties = nonnegativeFacet(schema, "maxProperties", path);
             if (maxProperties >= 0 && minProperties > maxProperties)
                 throw new IllegalArgumentException("minProperties exceeds maxProperties at " + path);
-            boolean explicitChoice = schema.containsKey("x-algites-defscodegen-choice");
-            if (explicitChoice) {
+            Object locChoiceMarker = schema.get("x-algites-defscodegen-choice");
+            boolean explicitChoice = Boolean.TRUE.equals(locChoiceMarker);
+            if (locChoiceMarker instanceof Map<?, ?> locGroups) {
+                members = jsonEmbeddedChoices(map(locGroups, path), members, properties,
+                        required, type, owner, path, kind, resource);
+            } else if (schema.containsKey("x-algites-defscodegen-choice")) {
                 if (!Boolean.TRUE.equals(schema.get("x-algites-defscodegen-choice")) ||
                         !"object".equals(type) || properties.size() < 2 || !required.isEmpty() ||
                         minProperties != 1 || maxProperties != 1 ||

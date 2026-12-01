@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 PACKAGE_PATH = Path('eu/algites/tool/codegen/defs/model')
-SCRIPT = Path(__file__).resolve().parents[1] / 'bootstrap/promote-canonical-extgen.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'bootstrap/promote-canonical-gen-boot.py'
 spec = importlib.util.spec_from_file_location('canonical_promotion_under_test', SCRIPT)
 assert spec is not None and spec.loader is not None
 module = importlib.util.module_from_spec(spec)
@@ -29,12 +29,10 @@ class CanonicalPromotionTests(unittest.TestCase):
         schema.parent.mkdir(parents=True, exist_ok=True)
         schema.write_text('{"type":"object"}\n', encoding='utf-8')
         outputs = (
-            ('java', source / 'java.gen', source / 'java.extgen'),
-            ('python', source / 'python.gen', source / 'python.extgen'),
-            ('java', source / 'java.gen', impl / 'java.extgen'),
-            ('python', source / 'python.gen', impl / 'python.extgen'),
+            ('java', source / 'java.gen', source / 'java.gen.boot'),
+            ('python', source / 'python.gen', source / 'python.gen.boot'),
         )
-        updates = {'ROOT': self.repo, 'SOURCE': source, 'IMPLEMENTATION': impl,
+        updates = {'ROOT': self.repo, 'SOURCE': source,
                    'SCHEMA': schema, 'OUTPUTS': outputs}
         self.patcher = patch.multiple(module, **updates)
         self.patcher.start()
@@ -98,11 +96,14 @@ class CanonicalPromotionTests(unittest.TestCase):
         self.assertEqual(len(files), 10)
         for _, _, output in module.OUTPUTS:
             self.assertFalse((output / 'obsolete.py').exists())
-        self.assertTrue((self.impl / 'java.extgen' / PACKAGE_PATH / 'impl/AIcgdWidget_1.java').is_file())
+        self.assertTrue((self.source / 'java.gen.boot' / PACKAGE_PATH / 'impl/AIcgdWidget_1.java').is_file())
         self.assertFalse(any('Bad' in path for path in files))
-        self.assertTrue((self.source / 'java.gen' / PACKAGE_PATH / 'impl/AIcgdWidget_1.java').is_file())
+        self.assertTrue((self.source / 'java.gen' / PACKAGE_PATH / 'impl/AIcgdWidget_1.java').exists())
+        self.assertFalse((self.impl / 'java.gen' / PACKAGE_PATH / 'impl/AIcgdWidget_1.java').exists())
+        self.assertTrue(bad.is_file())
+        self.assertFalse((self.impl / 'java.gen.boot').exists())
         self.assertIn('defs.model.aiig_widget_1',
-                      (self.impl / 'python.extgen' / PACKAGE_PATH / 'impl/intf/aiigd_widget_1.py').read_text())
+                      (self.source / 'python.gen.boot' / PACKAGE_PATH / 'impl/intf/aiigd_widget_1.py').read_text())
 
     def test_all_generated_packages_are_promoted_without_rewriting(self):
         """A selected artifact owns every generated package, not only model."""
@@ -129,11 +130,18 @@ class CanonicalPromotionTests(unittest.TestCase):
             for filename in src.rglob('*'):
                 if not filename.is_file():
                     continue
-                role = filename.stem.startswith(('AIigd', 'AIcgd', 'aiigd_', 'aicgd_'))
-                destination_is_sdo = 'defscodegen/impl/' in str(out)
-                if role == destination_is_sdo:
-                    self.assertEqual(filename.read_bytes(),
-                                     (out / filename.relative_to(src)).read_bytes())
+                self.assertEqual(filename.read_bytes(),
+                                 (out / filename.relative_to(src)).read_bytes())
+
+    def test_promotion_does_not_require_algites_type_prefixes(self):
+        """The snapshot preserves all model files irrespective of naming profile."""
+        java = self.write('java', 'CustomContract.java', 'public interface CustomContract {}\n')
+        python = self.write('python', 'custom_contract.py', 'class CustomContract: pass\n')
+        module.refresh()
+        for source, language in ((java, 'java'), (python, 'python')):
+            root = self.source / (language + '.gen')
+            target = self.source / (language + '.gen.boot') / source.relative_to(root)
+            self.assertEqual(source.read_bytes(), target.read_bytes())
 
     def test_incomplete_fresh_sdo_does_not_touch_existing_seeds(self):
         self.populate()
@@ -141,7 +149,7 @@ class CanonicalPromotionTests(unittest.TestCase):
             output.mkdir(parents=True, exist_ok=True)
             (output / 'seed.txt').write_text('unchanged', encoding='utf-8')
         (self.source / 'python.gen' / PACKAGE_PATH / 'impl/intf/aiigd_widget_1.py').unlink()
-        with self.assertRaisesRegex(RuntimeError, 'Incomplete python canonical SDO pairs|differs|Missing freshly'):
+        with self.assertRaisesRegex(RuntimeError, 'declaration parity mismatch'):
             module.refresh()
         for _, _, output in module.OUTPUTS:
             self.assertEqual((output / 'seed.txt').read_text(), 'unchanged')
@@ -165,7 +173,7 @@ class CanonicalPromotionTests(unittest.TestCase):
             output.mkdir(parents=True, exist_ok=True)
             (output / 'sentinel.txt').write_text('preserve')
         (self.source / 'java.gen' / PACKAGE_PATH / 'impl/intf/AIigdWidget_1.java').unlink()
-        with self.assertRaisesRegex(RuntimeError, 'counterpart|pair'):
+        with self.assertRaisesRegex(RuntimeError, 'declaration parity mismatch'):
             module.refresh()
         for _, _, output in module.OUTPUTS:
             self.assertEqual((output / 'sentinel.txt').read_text(), 'preserve')

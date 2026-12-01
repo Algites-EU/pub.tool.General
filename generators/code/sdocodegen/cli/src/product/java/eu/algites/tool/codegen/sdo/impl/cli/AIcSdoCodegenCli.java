@@ -284,7 +284,7 @@ public final class AIcSdoCodegenCli {
                     } else locBinaryPaths.add(selected);
                 }
             } else if (selected.toString().endsWith(".java")) {
-                Path locParent = selected.getParent();
+                Path locParent = AIsJavaSourceRoot.forFile(selected);
                 if (!locSourceRoots.contains(locParent)) locSourceRoots.add(locParent);
                 locSelectedSourceFiles.computeIfAbsent(locParent, ignored -> new LinkedHashSet<>())
                         .add(selected);

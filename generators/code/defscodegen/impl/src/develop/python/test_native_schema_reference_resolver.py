@@ -426,8 +426,8 @@ def test_java_source_and_class_imports_resolve_to_same_contract(tmp_path):
             Kind definitionKind(); String namespace(); String namespaceLocalName(); }''',
         'annotations/Kind.java': 'package annotations; public enum Kind {TYPE, ELEMENT}',
         'example/base/AIiXmlDataObject.java': 'package example.base; public interface AIiXmlDataObject {}',
-        'example/contracts/AIigFieldBindingType_1.java':
-            'package example.contracts; public interface AIigFieldBindingType_1 {}',
+        'example/contracts/AIigFieldBindingCommon_1.java':
+            'package example.contracts; public interface AIigFieldBindingCommon_1 {}',
         'example/contracts/AIigFieldBindingType_1.java': '''package example.contracts;
           import annotations.AIaDataObject;
           import annotations.AIaDataObjectXmlSchema;
@@ -437,7 +437,7 @@ def test_java_source_and_class_imports_resolve_to_same_contract(tmp_path):
           @AIaDataObjectXmlSchema(definitionKind=Kind.TYPE, namespace="urn:fields",
             namespaceLocalName="FieldBindingType")
           public interface AIigFieldBindingType_1 extends
-            AIigFieldBindingType_1, AIiXmlDataObject {}''',
+            AIigFieldBindingCommon_1, AIiXmlDataObject {}''',
     }
     for name, content in source_units.items():
         source = root / 'project/src/product/java.gen' / name
@@ -634,3 +634,43 @@ def test_real_live_python_contract_ambiguity_is_not_hidden(tmp_path):
                         'namespace_local_name="Shared")\n')
     with pytest.raises(ValueError, match='unrelated candidates'):
         _existing_contracts((tmp_path,), frozenset({key}))
+
+
+def test_external_field_uses_existing_interfaces_without_duplicate_output(tmp_path):
+    manifest, root = _manifest(tmp_path)
+    model = json.loads(manifest.read_text())
+    # The parent schema is a reference-only input with an existing published
+    # Java and Python contract. It must not become a second output declaration.
+    parent_root = tmp_path / 'library'
+    schema = parent_root / 'src/product/jsondefs/eu/algites/lib/naming/convention/common-naming-conventions_1.jsondef.schema.json'
+    schema.parent.mkdir(parents=True)
+    schema.write_text(json.dumps({'$id': PARENT, 'type': 'object', 'properties': {
+        'Shared': {'type': 'string'}}}), encoding='utf-8')
+    java = parent_root / 'src/product/java.gen/eu/algites/lib/naming/convention/AIigCommonNamingConventions_1.java'
+    java.parent.mkdir(parents=True)
+    java.write_text('package eu.algites.lib.naming.convention;\n'
+                    '@AIaDataObject()\n'
+                    f'@AIaDataObjectJsonSchema(schemaId = "urn:parent", schemaUrl = "{PARENT}")\n'
+                    'public interface AIigCommonNamingConventions_1 {}\n')
+    python = parent_root / 'src/product/python.gen/eu/algites/lib/naming/convention/aiig_common_naming_conventions_1.py'
+    python.parent.mkdir(parents=True)
+    python.write_text('class AIigCommonNamingConventions_1(object):\n'
+                      '    __data_object__ = AIcdDataObject()\n'
+                      f'    __json_schema__ = AIaDataObjectJsonSchema(schema_id="urn:parent", schema_url={PARENT!r})\n')
+    child_path = root / model['inputs'][0]['path']
+    child_path.write_text(json.dumps({'$id': 'urn:child', 'type': 'object',
+        'properties': {'External': {'$ref': PARENT}, 'Many': {'type': 'array', 'items': {'$ref': PARENT}}}}))
+    model['reference_roots'] = [str(parent_root)]
+    manifest.write_text(json.dumps(model))
+    _, outputs = prepare(manifest)
+    java_files = [v for k, v in outputs.items() if k.endswith('.java')]
+    python_files = [v for k, v in outputs.items() if k.endswith('.py')]
+    assert len(java_files) == 1 and len(python_files) == 1
+    assert any('eu.algites.lib.naming.convention.AIigCommonNamingConventions_1'
+               in source and 'getExternal()' in source
+               for source in java_files)
+    assert any('from eu.algites.lib.naming.convention.aiig_common_naming_conventions_1 import AIigCommonNamingConventions_1'
+               in source for source in python_files)
+    assert all('class AIig' in source for source in python_files)
+    assert all('def getExternal(self) -> AIigCommonNamingConventions_1' in source for source in python_files)
+

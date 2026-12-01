@@ -3,7 +3,10 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 
 Artifact:
-  TechnologyKinds: [java, python]
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: Defs Codegen CLI
   Description: Command-line adapter for reusable definition-driven Java/Python code generation.
 
@@ -42,4 +45,8 @@ Dependencies:
         ArtifactId: jackson-dataformat-yaml
         Usages: [product_implementation]
         VersionRequirement: { Exact: "2.18.3" }
-
+  - DependencyKind: python
+    Items:
+      - ArtifactId: pytest
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }

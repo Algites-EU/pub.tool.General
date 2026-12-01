@@ -211,6 +211,14 @@ class SchemaReferenceResolver:
                          timeout=timeout) as response:
             return response.read(self.max_bytes + 1)
 
+    def resolve_local(self, uri: str, *, namespace: str | None = None) -> ResolvedSchema | None:
+        """Probe explicitly supplied source dependencies without cache or network fallback."""
+        document = self._validate_uri(uri)
+        source = (self._locations if self._locations is not None else self._local_index()).get(document)
+        if source is None:
+            return None
+        return ResolvedSchema(document, self._verify(document, source.read_bytes(), namespace), str(source))
+
     def resolve(self, uri: str, *, namespace: str | None = None) -> ResolvedSchema:
         """Return verified source bytes, resolving locally, cached, then remotely.
 

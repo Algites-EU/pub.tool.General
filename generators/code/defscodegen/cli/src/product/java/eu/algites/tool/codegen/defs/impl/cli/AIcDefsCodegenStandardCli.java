@@ -33,10 +33,6 @@ public final class AIcDefsCodegenStandardCli {
     private static final ObjectMapper JSON = new ObjectMapper();
     /** YAML reader for public naming convention compositions. */
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
-    /** Recognized source technology directories and file suffixes. */
-    private static final Map<String, String> KINDS = Map.of(
-            "xmldefs", ".xsd", "jsondefs", ".jsondef.schema.json",
-            "yamldefs", ".yamldef.schema.json");
     /** Independently accumulating selectors. */
     private static final Set<String> LISTS = Set.of(
             "defs-input-paths", "defs-input-artifacts", "defs-dependency-paths",
@@ -130,27 +126,27 @@ public final class AIcDefsCodegenStandardCli {
                         for (Path path : paths) {
                             if (!Files.exists(path)) throw new IOException("Selected Defs " + purpose
                                     + " missing: " + path);
-                            if (Files.isRegularFile(path) && (path.toString().endsWith(".jar")
-                                    || path.toString().endsWith(".whl")
-                                    || path.toString().endsWith(".zip"))) {
+                            boolean locArchived = Files.isRegularFile(path) && (path.toString().endsWith(".jar")
+                                    || path.toString().endsWith(".whl") || path.toString().endsWith(".zip"));
+                            if (locArchived) {
                                 Path archiveRoot = batch.resolve(purpose).resolve(language)
                                         .resolve(Integer.toString(index++));
                                 unpack(path, archiveRoot);
                                 path = archiveRoot;
                             }
-                            if (purpose.equals("input") && !path.toAbsolutePath().normalize().startsWith(repository))
-                                path = stageExternalInput(path, repository, batch, language, index++);
                             if (purpose.equals("dependency")) {
                                 if (!dependencies.contains(path)) dependencies.add(path);
                             } else {
-                                try (var walk = Files.isDirectory(path) ? Files.walk(path) : java.util.stream.Stream.of(path)) {
-                                    for (Path file : walk.filter(Files::isRegularFile).sorted().toList()) {
-                                        if (Files.isSymbolicLink(file))
-                                            throw new IOException("Symlinked schema input " + file);
-                                        if (!selected.add(file)) continue;
-                                        String kind = kind(file.getFileName().toString());
-                                        if (kind != null) sources.add(new Source(kind, file,
-                                                packageName(file, kind)));
+                                List<AIsDefsSourcePaths.Selection> locSelections = locArchived
+                                        ? List.of(new AIsDefsSourcePaths.Selection(path, path, null))
+                                        : AIsDefsSourcePaths.localSelections(path);
+                                for (var locSelection : locSelections) {
+                                    AIsDefsSourcePaths.rejectSymlinkAncestors(locSelection.path());
+                                    if (!locArchived && !locSelection.root().startsWith(repository))
+                                        locSelection = stageExternalInput(locSelection, batch, language, index++);
+                                    for (var locSource : AIsDefsSourcePaths.schemas(locSelection)) {
+                                        if (selected.add(locSource.path())) sources.add(new Source(
+                                                locSource.kind(), locSource.path(), locSource.packageName()));
                                     }
                                 }
                             }
@@ -380,38 +376,6 @@ public final class AIcDefsCodegenStandardCli {
     }
 
     /**
-     * Identify source technology by filename suffix.
-     * @param name filename
-     * @return schema technology or null
-     */
-    private static String kind(String name) {
-        for (var entry : KINDS.entrySet()) if (name.endsWith(entry.getValue())) return entry.getKey();
-        return null;
-    }
-
-    /**
-     * Derive a package from segments below a technology source directory.
-     * @param source schema path
-     * @param kind technology directory name
-     * @return package name
-     */
-    private static String packageName(Path source, String kind) {
-        int position = -1;
-        for (int i = 0; i < source.getNameCount() - 1; i++)
-            if (source.getName(i).toString().equals(kind)) position = i;
-        if (position < 0 || position == source.getNameCount() - 2)
-            throw new IllegalArgumentException(source + ": missing package under " + kind);
-        var names = new ArrayList<String>();
-        for (int i = position + 1; i < source.getNameCount() - 1; i++) {
-            String name = source.getName(i).toString();
-            if (!name.matches("[A-Za-z_$][A-Za-z0-9_$]*"))
-                throw new IllegalArgumentException(source + ": invalid package component " + name);
-            names.add(name);
-        }
-        return String.join(".", names);
-    }
-
-    /**
      * Materialize one explicitly selected archive, preserving no links.
      * @param archive JAR/wheel/ZIP path
      * @param destination work directory
@@ -432,45 +396,28 @@ public final class AIcDefsCodegenStandardCli {
         }
     }
 
-    /**
-     * Stage external local schemas within this invocation, preserving relative imports.
-     * A single-file selection stays single-file; neighboring schemas are copied
-     * only to make relative schema imports resolvable, never to expand generation.
-     * @param path explicitly selected external source
-     * @param repository current repository root
-     * @param batch private invocation work directory
-     * @param language selected output technology
-     * @param index unique selector ordinal
-     * @return repository-internal source path suitable for canonical provenance
-     * @throws IOException for unsafe links, invalid technologies, or copy errors
-     */
-    private static Path stageExternalInput(Path path, Path repository, Path batch,
-            String language, int index) throws IOException {
-        if (path.startsWith(repository)) return path;
-        Path technology = path;
-        while (technology != null && technology.getFileName() != null
-                && !KINDS.containsKey(technology.getFileName().toString()))
-            technology = technology.getParent();
-        if (Files.isRegularFile(path) && (technology == null || technology.getFileName() == null))
-            throw new IOException("External Defs schema is not under"
-                    + " an xmldefs/jsondefs/yamldefs directory: " + path);
-        Path source = technology != null && technology.getFileName() != null ? technology : path;
-        if (!Files.isDirectory(source)) throw new IOException("Not an external schema input: " + path);
-        Path destination = batch.resolve("external-input").resolve(language)
-                .resolve(Integer.toString(index)).resolve(source.getFileName());
-        try (var walk = Files.walk(source)) {
-            for (Path current : walk.sorted().toList()) {
-                if (Files.isSymbolicLink(current))
-                    throw new IOException("External Defs schema input contains symlink: " + current);
-                Path copied = destination.resolve(source.relativize(current));
-                if (Files.isDirectory(current)) Files.createDirectories(copied);
-                else if (Files.isRegularFile(current)) {
-                    Files.createDirectories(copied.getParent());
-                    Files.copy(current, copied, StandardCopyOption.COPY_ATTRIBUTES);
-                } else throw new IOException("Unsupported external Defs resource: " + current);
+    /** Stage the known source root without changing its package or selected subtree. */
+    private static AIsDefsSourcePaths.Selection stageExternalInput(
+            AIsDefsSourcePaths.Selection aSelection, Path aBatch,
+            String aLanguage, int aIndex) throws IOException {
+        Path locRoot = aSelection.root();
+        Path locDestination = aBatch.resolve("external-input").resolve(aLanguage)
+                .resolve(Integer.toString(aIndex)).resolve("src")
+                .resolve(locRoot.getParent().getFileName()).resolve(locRoot.getFileName());
+        try (var locWalk = Files.walk(locRoot)) {
+            for (Path locCurrent : locWalk.sorted().toList()) {
+                if (Files.isSymbolicLink(locCurrent))
+                    throw new IOException("External Defs schema input contains symlink: " + locCurrent);
+                Path locCopied = locDestination.resolve(locRoot.relativize(locCurrent));
+                if (Files.isDirectory(locCurrent)) Files.createDirectories(locCopied);
+                else if (Files.isRegularFile(locCurrent)) {
+                    Files.createDirectories(locCopied.getParent());
+                    Files.copy(locCurrent, locCopied, StandardCopyOption.COPY_ATTRIBUTES);
+                } else throw new IOException("Unsupported external Defs resource: " + locCurrent);
             }
         }
-        return destination.resolve(source.relativize(path));
+        return new AIsDefsSourcePaths.Selection(locDestination,
+                locDestination.resolve(locRoot.relativize(aSelection.path())), aSelection.kind());
     }
 
     /**

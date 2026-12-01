@@ -32,6 +32,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdScalar_1, replace as model_replace)
 from eu.algites.tool.codegen.defs.impl.standard.schema_reference_resolver import (
     SchemaReferenceResolver)
+from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import is_plain_scalar_schema
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcDefsCodegenCanonicalPipeline, AIcdDefsCodegenSourceDocument)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
@@ -434,7 +435,7 @@ def _existing_contracts(roots: tuple[Path, ...],
         its identity. Real source-to-source ambiguities remain errors, and
         standalone unpacked distributions remain supported.
         """
-        # Staging ABI seeds (*.extgen), compiled copies, and wheel build/lib
+        # Staging ABI seeds (*.gen.boot), compiled copies, and wheel build/lib
         # may still expose obsolete per-format interfaces. They are not peers
         # of newly regenerated product contracts. Prefer the real product
         # source *for this same identity and language*, independent of format.
@@ -446,7 +447,7 @@ def _existing_contracts(roots: tuple[Path, ...],
             group = {
                 symbol: bases for symbol, bases in group.items()
                 if source_component in origins[(key_id, language, symbol)].parts
-                or not (any(part.endswith('.extgen') for part in
+                or not (any(part.endswith('.gen.boot') for part in
                             origins[(key_id, language, symbol)].parts)
                         or any(pair == ('build', 'lib') for pair in zip(
                             origins[(key_id, language, symbol)].parts,
@@ -490,6 +491,20 @@ def _existing_contracts(roots: tuple[Path, ...],
     return result
 
 
+def _json_contract_refs(aSchema):
+    """Collect references throughout a schema, not just root inheritance."""
+    if isinstance(aSchema, Mapping):
+        if isinstance(aSchema.get('$ref'), str):
+            yield aSchema['$ref']
+        yield from (ref for ref in aSchema.get('x-algites-defscodegen-extends', ())
+                    if isinstance(ref, str))
+        for locValue in aSchema.values():
+            yield from _json_contract_refs(locValue)
+    elif isinstance(aSchema, list):
+        for locValue in aSchema:
+            yield from _json_contract_refs(locValue)
+
+
 def _required_external_contract_ids(
         documents: tuple[AIcdDefsCodegenSourceDocument, ...]) -> frozenset[str]:
     """Find only schema identities actually used as external API dependencies.
@@ -500,18 +515,19 @@ def _required_external_contract_ids(
     separate generation batch.  JSON/YAML inheritance is explicit via $ref.
     """
     required: set[str] = set()
+    locLocalUris = {str(source.content.get('$id')) for source in documents
+                    if isinstance(source.content, Mapping)}
     qname_attributes = ('base', 'type', 'ref', 'itemType', 'memberTypes',
                         'substitutionGroup')
     for source in documents:
         if source.kind in (AIngSourceInputKind_1.JSONDEFS,
                            AIngSourceInputKind_1.YAMLDEFS):
             schema = source.content
-            refs = list(schema.get('x-algites-defscodegen-extends', ()))
-            refs.extend(entry['$ref'] for entry in schema.get('allOf', ())
-                        if isinstance(entry, Mapping) and '$ref' in entry)
+            refs = _json_contract_refs(schema)
             for ref in refs:
-                if isinstance(ref, str) and ref.startswith('https://'):
-                    required.add(ref.partition('#')[0])
+                locUri = urljoin(str(schema.get('$id') or ''), ref)
+                if locUri.startswith('https://') and locUri.partition('#')[0] not in locLocalUris:
+                    required.add(locUri.partition('#')[0])
             continue
         if source.kind is not AIngSourceInputKind_1.XMLDEFS:
             continue
@@ -536,7 +552,7 @@ def _required_external_contract_ids(
 
 def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                       documents: tuple[AIcdDefsCodegenSourceDocument, ...]
-                      ) -> tuple[dict[str, dict[str, str]], frozenset[str]]:
+                      ) -> tuple[dict[str, dict[str, str]], frozenset[str], dict[str, bytes], dict[str, Mapping[str, Any]]]:
     """Verify remote parent schemas and bind them to existing external interfaces."""
     repository = _selected_file(manifest_file, manifest['repository_root'])
     roots = tuple(_selected_file(manifest_file, path) for path in manifest.get('reference_roots', ()))
@@ -554,32 +570,40 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
         if source.kind not in (AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS):
             continue
         schema = source.content
-        for reference in schema.get('x-algites-defscodegen-extends', ()):
-            requested.add(reference)
-        for entry in schema.get('allOf', ()):
-            if isinstance(entry, Mapping) and '$ref' in entry:
-                requested.add(entry['$ref'])
+        requested.update(urljoin(str(schema.get('$id') or ''), ref)
+                         for ref in _json_contract_refs(schema))
     resolver = SchemaReferenceResolver(source_roots,
         cache_dir=_selected_file(manifest_file, manifest.get('schema_cache',
             str(Path.home() / '.modustro/cache/defs-schemas'))),
         locations_file=_selected_file(manifest_file, manifest['schema_locations_property_file'])
         if manifest.get('schema_locations_property_file') else None)
     result = {}
+    scalar_schemas = {}
     local_ids = {str(source.content.get('$id')) for source in documents
                  if isinstance(source.content, Mapping)}
     for reference in sorted(requested):
         # A root allOf can also refer to a local named definition; that is not
         # an external contract and remains a normal canonical link.
-        if reference.startswith('#') or reference in local_ids:
+        if reference.startswith('#') or reference.partition('#')[0] in local_ids:
             continue
         document_uri = reference.partition('#')[0]
         if not document_uri.startswith('https://'):
             continue  # canonical linker will diagnose non-HTTPS unresolved refs
+        # Do not interpret arbitrary fragments as the document's root contract.
+        contract = contract_index.get(reference)
+        if contract is None:
+            # Plain named scalar types are structural source dependencies, not
+            # generated interface dependencies. Probe only supplied local roots.
+            if '#' not in reference and reference.endswith(('.jsondef.schema.json', '.yamldef.schema.json')):
+                resolved = resolver.resolve_local(reference)
+                if resolved is not None:
+                    candidate = json.loads(resolved.content)
+                    if is_plain_scalar_schema(candidate):
+                        scalar_schemas[reference] = candidate
+            continue  # Validation-only references are not necessarily API types.
+        if set(contract) != {'java', 'python_module', 'python_type'}:
+            raise ValueError('Incomplete external Java/Python contract: ' + reference)
         resolver.resolve(reference)
-        contract = contract_index.get(document_uri)
-        if contract is None or set(contract) != {'java', 'python_module', 'python_type'}:
-            raise ValueError('External schema exists but no unambiguous Java/Python '
-                             'generated contract is declared: ' + reference)
         result[reference] = contract
     # Resolve imported XML types using the *import's own* targetNamespace and
     # declare only public contracts with verified existing Java/Python bindings.
@@ -627,7 +651,7 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                     contract = contract_index[identity]
                     if set(contract) == {'java', 'python_module', 'python_type'}:
                         result[identity] = contract
-    return result, frozenset(declared_xsd), imported_documents
+    return result, frozenset(declared_xsd), imported_documents, scalar_schemas
 
 def prepare(manifest_file: Path, *, include_common_context: bool = False):
     """Construct and render all output targets without modifying the repository.
@@ -660,7 +684,7 @@ def prepare(manifest_file: Path, *, include_common_context: bool = False):
                    and isinstance(source.content.get('$id'), str)
                    and source.content['$id'].startswith('https://')
                    and '#' not in source.content['$id']}
-    external, external_xsd_types, external_xsd_documents = _external_parents(
+    external, external_xsd_types, external_xsd_documents, external_scalar_schemas = _external_parents(
         manifest, manifest_file, documents)
     versions = manifest.get('versions', {})
     outputs = {}
@@ -670,7 +694,8 @@ def prepare(manifest_file: Path, *, include_common_context: bool = False):
         naming = _profile(manifest_file, settings)
         compiled = AIcDefsCodegenCanonicalPipeline(
             naming, schema, external_xsd_types=external_xsd_types,
-            external_xsd_documents=external_xsd_documents).process(
+            external_xsd_documents=external_xsd_documents,
+            external_scalar_schemas=external_scalar_schemas).process(
             documents, external_parents=external)
         declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(compiled.types)
         selected = _names(declarations, versions, naming,

@@ -217,7 +217,7 @@ tasks.register('bootstrapSdoJava') {
             // standards and break source bootstrap.
             def binaryClasspath = files(moduleProject.sourceSets.main.output,
                     moduleFiles, classes)
-            // The initial compiler may still use a temporary java.extgen ABI.
+            // The initial compiler may still use a temporary java.gen.boot ABI.
             // That is NOT a valid source for the new SDO generator: it can
             // contain historical format-specific read interfaces. The fresh
             // java.gen tree is the authoritative Defs output and the native
@@ -232,7 +232,7 @@ tasks.register('bootstrapSdoJava') {
             }
             // Hand-written read interfaces remain legitimate binary inputs.
             // A compiled type without a corresponding user-authored source is
-            // never an implicit input: in particular java.extgen seed classes
+            // never an implicit input: in particular java.gen.boot seed classes
             // are classpath-only dependencies, not contracts to regenerate.
             def manualRoot = new File(moduleProject.projectDir, 'src/product/java')
             def manualInputNames = new LinkedHashSet<String>()

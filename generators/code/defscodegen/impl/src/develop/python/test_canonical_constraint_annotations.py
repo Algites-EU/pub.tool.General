@@ -6,7 +6,7 @@ frontend's in-memory model, to prevent a silently discarded restriction.
 from pathlib import Path
 import subprocess
 
-from test_canonical_source_emitter import _pipeline, _emitter, LIB
+from test_canonical_source_emitter import _pipeline, _emitter, JAVA_SOURCEPATH
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngSourceInputKind_1 as Kind
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcdDefsCodegenEmissionName, AIcDefsCodegenCanonicalSourceEmitter
@@ -26,7 +26,7 @@ def _render(source, kind, suffix, tmp_path):
         if file.language == 'python':
             compile(file.content, str(output), 'exec')
     java = list((tmp_path / 'java').rglob('*.java'))
-    compiled = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'),
+    compiled = subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH,
                                '-d', str(tmp_path / 'classes'), *map(str, java)],
                               capture_output=True, text=True)
     assert compiled.returncode == 0, compiled.stderr

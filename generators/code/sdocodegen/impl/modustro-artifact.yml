@@ -2,7 +2,10 @@
 # $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 Artifact:
-  TechnologyKinds: [java, python]
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: SmartDataObject generator implementation
   Description: Native Java and Python implementation generation from annotated AIig contracts.
 Dependencies:
@@ -58,3 +61,11 @@ Dependencies:
       - ArtifactId: pytest
         Usages: [develop_implementation]
         VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+      # Static regression checks of generated Python SDO contract types.
+      # Development-only: never added to wheel runtime dependencies.
+      - ArtifactId: mypy
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=1.10", Maximum: "<2.0", MaximumStrict: true }
+      - ArtifactId: pyyaml
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=6.0", Maximum: "<7.0", MaximumStrict: true }

@@ -1,0 +1,160 @@
+"""An explicit sibling CHOICE is one embedded field, not two optional fields."""
+from copy import deepcopy
+import pytest
+from test_canonical_schema_frontend import frontend
+from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
+    AIngComposition_1 as Composition, AIngElementKind_1 as ElementKind,
+    AIngSourceInputKind_1 as Source)
+
+KEY = 'x-algites-defscodegen-choice'
+SCHEMA = {'type': 'object', 'properties': {
+    'Version': {'type': 'string'},
+    'TechnologyKinds': {'type': 'object', 'properties': {'Items': {'type': 'array', 'items': {'type': 'string'}}}},
+    'TechnologyKindIds': {'type': 'array', 'items': {'type': 'string'}},
+    'Extra': {'type': 'integer'}},
+    KEY: {'TechnologyKindsSelection': ['TechnologyKinds', 'TechnologyKindIds']},
+    'not': {'required': ['TechnologyKinds', 'TechnologyKindIds']}}
+
+
+@pytest.mark.parametrize('kind', (Source.JSONDEFS, Source.YAMLDEFS))
+def test_embedded_choice_storage(kind):
+    root = frontend().load_json_or_yaml(SCHEMA, 'artifact.schema.json', kind)
+    assert root.structure.composition is Composition.SEQUENCE
+    assert [field.name for field in root.structure.children] == ['Version', 'TechnologyKindsSelection', 'Extra']
+    group = root.structure.children[1]
+    assert group.element_kind is ElementKind.EMBEDDED
+    assert (group.min_item_count, group.max_item_count) == (0, 1)
+    choice = group.structure.structure
+    assert choice.composition is Composition.CHOICE
+    assert [field.name for field in choice.children] == ['TechnologyKinds', 'TechnologyKindIds']
+    for variant in choice.children:
+        field, = variant.structure.structure.children
+        assert field.name == variant.name
+        assert field.min_item_count == 1
+        assert field.source_bindings[kind][0].source_pointer == '#/properties/' + field.name
+
+
+@pytest.mark.parametrize('groups', ({}, {'Version': ['TechnologyKinds', 'TechnologyKindIds']},
+    {'Selection': ['TechnologyKinds']}, {'Selection': ['TechnologyKinds', 'TechnologyKinds']},
+    {'Selection': ['TechnologyKinds', 'Missing']},
+    {'Selection': ['TechnologyKinds', 'TechnologyKindIds'], 'Other': ['Version', 'TechnologyKindIds']}))
+def test_invalid_embedded_groups_fail_closed(groups):
+    schema = deepcopy(SCHEMA)
+    schema[KEY] = groups
+    with pytest.raises(ValueError, match='Invalid x-algites-defscodegen-choice'):
+        frontend().load_json_or_yaml(schema, 'artifact.schema.json', Source.JSONDEFS)
+
+
+def test_required_alternative_cannot_bypass_choice():
+    schema = deepcopy(SCHEMA)
+    schema['required'] = ['TechnologyKinds']
+    with pytest.raises(ValueError, match='required, unsupported or overlapping'):
+        frontend().load_json_or_yaml(schema, 'artifact.schema.json', Source.JSONDEFS)
+
+
+def test_multiple_groups_are_independent():
+    schema = deepcopy(SCHEMA)
+    schema[KEY]['OtherSelection'] = ['Version', 'Extra']
+    root = frontend().load_json_or_yaml(schema, 'artifact.schema.json', Source.YAMLDEFS)
+    assert [field.name for field in root.structure.children] == ['OtherSelection', 'TechnologyKindsSelection']
+    assert all(field.element_kind is ElementKind.EMBEDDED for field in root.structure.children)
+
+
+@pytest.mark.parametrize('kind', (Source.JSONDEFS, Source.YAMLDEFS))
+def test_embedded_choice_emits_typed_sealed_contract(kind):
+    from test_canonical_source_emitter import _pipeline, _emitter
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
+        AIcDefsCodegenCanonicalSourceEmitter as Emitter, AIcdDefsCodegenEmissionName as Name)
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'artifact.schema.json', SCHEMA),))
+    types = Emitter.declarations(result.types)
+    names = {node.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}') for i,node in enumerate(types)}
+    outputs = _emitter(result.types, names).render(result.types)
+    java = '\n'.join(item.content for item in outputs if item.language == 'java')
+    python = '\n'.join(item.content for item in outputs if item.language == 'python')
+    assert 'sealed interface' in java
+    assert 'embedded = true' in java
+    assert 'getTechnologyKindsSelection()' in java
+    assert 'embedded=True' in python
+    for item in outputs:
+        if item.language == 'python':
+            compile(item.content, item.relative_path, 'exec')
+
+
+def test_shared_enum_is_nominal_for_both_payloads():
+    from test_canonical_source_emitter import _pipeline
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcDefsCodegenCanonicalSourceEmitter as Emitter
+    schema = deepcopy(SCHEMA)
+    schema['$defs'] = {'TechnologyKind': {'type': 'string', 'enum': ['java', 'python']},
+                       'TechnologyKinds': {'type':'object', 'properties': {
+                            'Items': {'type': 'array', 'items': {'$ref':'#/$defs/TechnologyKind'}}}}}
+    schema['properties']['TechnologyKinds'] = {'$ref': '#/$defs/TechnologyKinds'}
+    schema['properties']['TechnologyKindIds']['items'] = {'$ref': '#/$defs/TechnologyKind'}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.JSONDEFS, 'artifact.schema.json', schema),))
+    types = {node.identity:node for node in Emitter.declarations(result.types)}
+    enum = next(node for node in types.values() if node.name == 'TechnologyKind')
+    complex_type = next(node for node in types.values() if node.name == 'TechnologyKinds')
+    group = next(node for node in types.values() if node.name.endswith('GroupTechnologyKindsSelection'))
+    short = group.structure.children[1].structure
+    short = types[short.target_identity or short.identity]
+    short_item = short.structure.children[0].structure.item
+    long_item = complex_type.structure.children[0].structure.item
+    assert (short_item.target_identity or short_item.identity) == enum.identity
+    assert (long_item.target_identity or long_item.identity) == enum.identity
+
+
+def test_generated_choice_runtime_roundtrip(tmp_path, monkeypatch):
+    """Use actual emitted contracts, not only hand-written variant fixtures."""
+    from importlib import import_module
+    from test_canonical_source_emitter import _pipeline, _profile
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
+        AIcDefsCodegenCanonicalSourceEmitter as Emitter, AIcdDefsCodegenEmissionName as Name)
+    from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
+    from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_data_tree import AIsSmartDataObjectDataTree
+    from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_factory import AIsSmartDataObjectFactory
+    schema = deepcopy(SCHEMA)
+    schema['$defs'] = {'TechnologyKind': {'type': 'string', 'enum': ['java', 'python']},
+                       'TechnologyKinds': {'type':'object', 'properties': {
+                            'Items': {'type':'array', 'items': {'$ref':'#/$defs/TechnologyKind'}}}}}
+    schema['properties']['TechnologyKinds'] = {'$ref':'#/$defs/TechnologyKinds'}
+    schema['properties']['TechnologyKindIds']['items'] = {'$ref':'#/$defs/TechnologyKind'}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.JSONDEFS, 'artifact.schema.json', schema),))
+    declarations = Emitter.declarations(result.types)
+    names = {node.identity:Name(f'AIigT{i}',f'AIigT{i}',f'aiig_t{i}') for i,node in enumerate(declarations)}
+    package = 'embedded_choice_runtime_fixture'
+    for item in Emitter(_profile(), names, package).render(result.types):
+        if item.language == 'python':
+            target = tmp_path / item.relative_path
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_text(item.content)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    def contract(node):
+        name = names[node.identity]
+        return getattr(import_module(package + '.' + name.python_module), name.python_type)
+    root = next(node for node in declarations if any(getattr(field,'name',None)=='TechnologyKindsSelection'
+                for field in getattr(node.structure,'children',())))
+    long = next(node for node in declarations if node.name == 'TechnologyKinds')
+    enum = contract(next(node for node in declarations if node.name == 'TechnologyKind'))
+    root_type = contract(root)
+    def concrete(read):
+        methods = {}
+        for name in (name for name, getter in read.__dict__.items() if getattr(getter, '__sdo_new_field_definition__', None) is not None):
+            def getter(self, aSemantic=name[3:]):
+                return self.get_RawField(aSemantic)
+            getter.__name__ = name
+            methods[name] = getter
+        return AIaSmartDataObjectImplementationBinding(readContracts=(read,))(
+            type('Concrete' + read.__name__,(AIcSmartDataObject,read),methods))
+    registry = (AIcSmartDataObjectBindingRegistry.builder().register(concrete(root_type))
+                .register(concrete(contract(long))).build())
+    for data in ({'Version':'1','TechnologyKindIds':['java','python']},
+                 {'Version':'1','TechnologyKinds':{'Items':['java']}}, {'Version':'1'}):
+        obj = AIsSmartDataObjectFactory.fromData(root_type,data,registry)
+        selection = obj.getTechnologyKindsSelection()
+        if 'TechnologyKindIds' in data:
+            assert all(isinstance(item,enum) for item in selection.getTechnologyKindIdsList())
+        assert AIsSmartDataObjectDataTree.toData(obj,registry)==data

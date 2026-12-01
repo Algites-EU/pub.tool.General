@@ -1,7 +1,6 @@
 """Regenerate canonical SDO implementations using the independent SDO CLI.
 
-This utility never alters the Defs read-contract artifact. Pass --production to
-produce internal canonical model SDO implementations in the Defs implementation artifact. Source inputs
+Pass --production to regenerate SDO model sources in their schema-owning artifact. Source inputs
 come exclusively from schema-generated read-only DataObject interfaces.
 Run with ``--check`` for a non-mutating consistency check of generated files.
 """
@@ -34,7 +33,7 @@ def regenerate(check: bool = False, *, production: bool = False) -> int:
     repository = next(folder for folder in Path(__file__).resolve().parents
                       if folder.name == 'pub.tool.General')
     read_root = 'generators/code/defscodegen/intf/src/product/python.gen'
-    fixture_root = ('generators/code/defscodegen/impl/src/product/python.gen' if production
+    fixture_root = (read_root if production
                     else 'generators/code/defscodegen/impl/src/develop/python.gen')
     profile = repository / ('generators/code/profile/algites/src/product/config/'
                             'eu/algites/tool/codegen/sdo/algites-sdocodegen-python.settings')

@@ -257,6 +257,7 @@ public final class AIcDefsCodegenCanonicalCli {
         // Resolve the parent schema, then bind it to the previously generated
         // compiled interface. Availability of HTTPS content alone is not enough.
         var importedXsdTypes = new java.util.LinkedHashSet<String>();
+        Map<String, Map<String, Object>> locScalarSchemas = new LinkedHashMap<>();
         for (var input : documents) {
             if (input.kind() == AIngSourceInputKind_1.XMLDEFS) {
                 for (var imported : xsdImports((String) input.content(), input.resource(), root,
@@ -267,29 +268,41 @@ public final class AIcDefsCodegenCanonicalCli {
             }
             Map<String, Object> schema = mapping(input.content(), "schema");
             var needed = new java.util.LinkedHashSet<String>();
-            for (Object reference : arrayOrEmpty(schema, "x-algites-defscodegen-extends")) {
-                needed.add(String.valueOf(reference));
+            collectJsonContractRefs(schema, needed);
+            var locLocalUris = new java.util.HashSet<String>();
+            for (var locDocument : documents) {
+                if (locDocument.content() instanceof Map<?, ?> locSchema
+                        && locSchema.get("$id") instanceof String locUri) locLocalUris.add(locUri);
             }
-            for (Object inherited : arrayOrEmpty(schema, "allOf")) {
-                if (inherited instanceof Map<?, ?> item && item.get("$ref") instanceof String ref) {
-                    needed.add(ref);
+            for (String locReference : needed) {
+                if (locReference.startsWith("#")) continue;
+                String identity = locReference;
+                if (schema.get("$id") instanceof String locBase) {
+                    identity = java.net.URI.create(locBase).resolve(locReference).toString();
                 }
-            }
-            for (String identity : needed) {
-                if (identity.startsWith("#")) continue;
                 if (!identity.startsWith("https://")) continue;
-                resolver.resolve(identity, null);
+                if (locLocalUris.contains(identity.split("#", 2)[0])) continue;
                 if (!external.containsKey(identity)) {
-                    var compiled = discovered.get(identity.split("#", 2)[0]);
+                    var compiled = discovered.get(identity);
                     if (compiled == null) {
-                        throw new IllegalArgumentException("External schema exists, but the compiled "
-                                + "Java/Python parent is absent or ambiguous: " + identity);
+                        if (!identity.contains("#") && (identity.endsWith(".jsondef.schema.json")
+                                || identity.endsWith(".yamldef.schema.json")) && !locScalarSchemas.containsKey(identity)) {
+                            var locResolved = resolver.resolveLocal(identity, null);
+                            if (locResolved != null) {
+                                var locSchema = mapping(JSON.readValue(locResolved.content(), Object.class), "scalar schema");
+                                if (eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSchemaFrontend.isPlainScalarSchema(locSchema)) {
+                                    locScalarSchemas.put(identity, locSchema);
+                                }
+                            }
+                        }
+                        continue; // Validation-only references need not denote API contracts.
                     }
+                    resolver.resolve(identity, null);
                     external.put(identity, compiled);
                 }
             }
         }
-        var compiled = compiler.compileWithCommon(documents, external, Set.copyOf(importedXsdTypes));
+        var compiled = compiler.compileWithCommon(documents, external, Set.copyOf(importedXsdTypes), locScalarSchemas);
         Map<String, Object> dirs = mapping(options.get("output_dirs"), "output_dirs");
         Map<String, String> result = new LinkedHashMap<>();
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.CommonProjection> shared = new LinkedHashMap<>();
@@ -320,6 +333,18 @@ public final class AIcDefsCodegenCanonicalCli {
      * @return exact public JSON schema IDs and imported XSD QNames
      * @throws Exception when XML is malformed or cannot be inspected securely
      */
+    private static void collectJsonContractRefs(Object aNode, Set<String> aReferences) {
+        if (aNode instanceof Map<?, ?> locMap) {
+            if (locMap.get("$ref") instanceof String locRef) aReferences.add(locRef);
+            if (locMap.get("x-algites-defscodegen-extends") instanceof List<?> locParents) {
+                for (Object locParent : locParents) if (locParent instanceof String locRef) aReferences.add(locRef);
+            }
+            for (Object locValue : locMap.values()) collectJsonContractRefs(locValue, aReferences);
+        } else if (aNode instanceof List<?> locList) {
+            for (Object locValue : locList) collectJsonContractRefs(locValue, aReferences);
+        }
+    }
+
     private static Set<String> requiredExternalContracts(
             List<AIcdDefsCodegenSourceDocument> documents) throws Exception {
         Set<String> needed = new java.util.LinkedHashSet<>();
@@ -332,13 +357,8 @@ public final class AIcDefsCodegenCanonicalCli {
         for (var source : documents) {
             if (source.kind() != AIngSourceInputKind_1.XMLDEFS) {
                 Map<String, Object> schema = mapping(source.content(), "schema");
-                var references = new java.util.ArrayList<Object>(
-                        arrayOrEmpty(schema, "x-algites-defscodegen-extends"));
-                for (Object inherited : arrayOrEmpty(schema, "allOf")) {
-                    if (inherited instanceof Map<?, ?> item && item.get("$ref") instanceof String ref) {
-                        references.add(ref);
-                    }
-                }
+                var references = new java.util.LinkedHashSet<String>();
+                collectJsonContractRefs(schema, references);
                 for (Object reference : references) {
                     String id = String.valueOf(reference);
                     if (id.startsWith("https://")) needed.add(id.split("#", 2)[0]);

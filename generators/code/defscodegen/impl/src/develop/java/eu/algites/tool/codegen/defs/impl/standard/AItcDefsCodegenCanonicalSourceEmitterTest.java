@@ -922,4 +922,115 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         }
     }
 
+
+    /** Existing external interfaces are referenced but never regenerated. */
+    @Test
+    public void AIcExternalFieldUsesVerifiedNames() {
+        String locExternal = "https://example.org/credentials.json";
+        Map<String, Object> locSchema = Map.of("type", "object", "properties",
+                Map.of("credential", Map.of("$ref", locExternal)));
+        var locResult = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "holder.json", locSchema)),
+                java.util.Set.of(locExternal));
+        var locNames = Map.of(locResult.types().get(0).identity(),
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigHolder_1", "AIigHolder_1", "aiig_holder_1"));
+        var locExternalNames = Map.of(locExternal, new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                "example.security.AIigCredential_1", "AIigCredential_1", "example.security.aiig_credential_1"));
+        var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "example.holder", locExternalNames)
+                .render(locResult.types());
+        Assert.assertEquals(locOutput.size(), 2);
+        Assert.assertTrue(locOutput.stream().anyMatch(o -> o.language().equals("java")
+                && o.sourceText().contains("example.security.AIigCredential_1 getCredential()")));
+        Assert.assertTrue(locOutput.stream().anyMatch(o -> o.language().equals("python")
+                && o.sourceText().contains("from example.security.aiig_credential_1 import AIigCredential_1")));
+    }
+    /** A collection alias participates in type resolution but owns no output file. */
+    @Test
+    public void AIcCollectionAliasDoesNotReserveOutputPath() {
+        Map<String, Object> locSchema = Map.of("type", "object", "properties",
+                Map.of("Items", Map.of("$ref", "#/$defs/Items")), "$defs",
+                Map.of("Items", Map.of("type", "array", "items", Map.of("type", "string"))));
+        var locResult = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "items.json", locSchema)));
+        var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+        for (var locType : locResult.types()) locNames.put(locType.identity(),
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigItems_1", "AIigItems_1", "aiig_items_1"));
+        var locOutputs = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "example.items").render(locResult.types());
+        Assert.assertEquals(locOutputs.size(), 2);
+        Assert.assertTrue(locOutputs.stream().anyMatch(o -> o.language().equals("java")
+                && o.sourceText().contains("AIiBoundedList<? extends String>")));
+        Assert.assertTrue(locOutputs.stream().anyMatch(o -> o.language().equals("python")
+                && o.sourceText().contains("AIiBoundedList[str]")));
+    }
+    /** Plain scalar schemas share restrictions without creating nominal DataObject contracts. */
+    @Test
+    public void AIcNamedScalarDependenciesRemainNativeValues() {
+        String locUri = "https://example.org/identifier_1.jsondef.schema.json";
+        Map<String, Object> locAlias = Map.of("$id", locUri, "type", "string", "minLength", 2);
+        Map<String, Object> locHolder = Map.of("$id", "https://example.org/holder_1.jsondef.schema.json",
+                "type", "object", "properties", Map.of("Identifier", Map.of("$ref", locUri),
+                        "Identifiers", Map.of("type", "array", "items", Map.of("$ref", locUri))));
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            for (boolean locExternal : List.of(false, true)) {
+                var locDocs = new ArrayList<AIcdDefsCodegenSourceDocument>();
+                locDocs.add(new AIcdDefsCodegenSourceDocument(locKind, "holder.schema.json", locHolder));
+                if (!locExternal) locDocs.add(new AIcdDefsCodegenSourceDocument(locKind, "identifier.schema.json", locAlias));
+                var locPipeline = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { },
+                        java.util.Set.of(), Map.of(), locExternal ? Map.of(locUri, locAlias) : Map.of());
+                var locTypes = locPipeline.process(locDocs).types();
+                var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+                for (var locType : AIcDefsCodegenCanonicalSourceEmitter.declarations(locTypes)) {
+                    locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                            "AIig" + locType.name(), "AIig" + locType.name(),
+                            "aiig_" + locType.name().toLowerCase(java.util.Locale.ROOT)));
+                }
+                var locOutputs = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "alias.test").render(locTypes);
+                Assert.assertEquals(locOutputs.size(), 2);
+                var locJava = locOutputs.stream().filter(aOutput -> aOutput.language().equals("java")).findFirst().orElseThrow().sourceText();
+                var locPython = locOutputs.stream().filter(aOutput -> aOutput.language().equals("python")).findFirst().orElseThrow().sourceText();
+                Assert.assertTrue(locJava.contains("String getIdentifier()"));
+                Assert.assertTrue(locJava.contains("AIiBoundedList<? extends String>"));
+                Assert.assertTrue(locJava.contains("minLength = 2"));
+                Assert.assertTrue(locPython.contains("def getIdentifier(self) -> str"));
+                Assert.assertTrue(locPython.contains("AIiBoundedList[str]"));
+                Assert.assertTrue(locPython.contains("min_length=2"));
+            }
+        }
+        Assert.assertFalse(AIcDefsCodegenCanonicalSchemaFrontend.isPlainScalarSchema(Map.of("type", "string", "enum", List.of("java"))));
+    }
+
+    /** Equivalent source representations must emit one semantic API per target. */
+    @Test
+    public void AIcMergedRepresentationsEmitOneSemanticReadContract() {
+        Map<String, Object> locFields = new LinkedHashMap<>();
+        locFields.put("value", Map.of("type", "string"));
+        locFields.put("next", Map.of("$ref", "#/$defs/Node"));
+        locFields.put("children", Map.of("type", "array", "items", Map.of("$ref", "#/$defs/Node")));
+        var locSchema = Map.<String, Object>of("$id", "urn:shared-read", "$defs", Map.of(
+                "Node", Map.of("type", "object", "properties", locFields),
+                "Status", Map.of("type", "string", "enum", List.of("ready", "on-hold"))));
+        var locTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "test.json", locSchema),
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.YAMLDEFS, "test.yaml", locSchema))).types();
+        Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> locNames = new LinkedHashMap<>();
+        for (var locType : locTypes) {
+            locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                    "AIig" + locType.name() + "_1", "AIig" + locType.name() + "_1",
+                    "aiig_" + locType.name().toLowerCase(java.util.Locale.ROOT) + "_1"));
+        }
+        var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "test.output").render(locTypes);
+        Assert.assertEquals(locOutput.size(), 4);
+        String locJava = locOutput.stream().filter(aOutput -> aOutput.relativePath().endsWith("/AIigNode_1.java"))
+                .findFirst().orElseThrow().sourceText();
+        String locPython = locOutput.stream().filter(aOutput -> aOutput.relativePath().endsWith("/aiig_node_1.py"))
+                .findFirst().orElseThrow().sourceText();
+        for (String locGetter : List.of("getValue", "getNext", "getChildren")) {
+            Assert.assertTrue(locJava.contains(" " + locGetter + "()"), locJava);
+            Assert.assertTrue(locPython.contains("def " + locGetter + "("), locPython);
+        }
+        Assert.assertTrue(locJava.contains("<? extends AIigNode_1>"), locJava);
+        Assert.assertTrue(locPython.contains("[AIigNode_1]"), locPython);
+        Assert.assertEquals(locJava.split("\\.AIaDataObjectField\\(", -1).length - 1, 3);
+        Assert.assertEquals(locPython.split("@AIaDataObjectField\\(", -1).length - 1, 3);
+    }
 }

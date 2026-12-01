@@ -82,61 +82,94 @@ def _effective(arguments: list[str]) -> dict[str, str]:
     return effective
 
 
-def _files_for_path(path: Path, *, source: str):
-    """Yield safe schema sources relative to an explicitly selected path."""
+def _source_root(path: Path) -> Path | None:
+    """Find the structural src/{product,develop}/<kind> ancestor of a selection."""
+    # Prefer the outer source boundary, not a similarly named package segment.
+    for candidate in reversed((path, *path.parents)):
+        if (candidate.name in _KINDS and candidate.parent.name in {'product', 'develop'}
+                and candidate.parent.parent.name == 'src'):
+            return candidate
+    return None
+
+
+def _local_selections(path: Path) -> list[tuple[Path, Path]]:
+    """Return (schema root, selected subtree/file) without scanning arbitrary trees."""
+    owner = next((p for p in (path, *path.parents)
+                  if (p / 'modustro-artifact.yml').is_file()), None)
+    if owner is not None:
+        # A declared artifact is the authority for the source boundary, even
+        # if its checkout path contains another src/product/<kind> sequence.
+        root = next((owner / 'src' / branch / kind
+                     for branch in ('product', 'develop') for kind in _KINDS
+                     if path.is_relative_to(owner / 'src' / branch / kind)), None)
+    else:
+        root = _source_root(path)
+    if root is not None:
+        return [(root, path)]
+    if not path.is_dir():
+        raise ValueError(f'{path}: expected a schema below src/product or src/develop')
+    if path.name in {'product', 'develop'} and path.parent.name == 'src':
+        artifact = path.parent.parent
+        branches = [path]
+    elif path.name == 'src':
+        artifact = path.parent
+        branches = [path / branch for branch in ('product', 'develop')]
+    else:
+        artifact = path
+        branches = [path / 'src' / branch for branch in ('product', 'develop')]
+    if owner is not None and artifact != owner:
+        raise ValueError(f'{path}: not a direct artifact source selection')
+    roots = [(branch / kind, branch / kind) for branch in branches for kind in _KINDS
+             if (branch / kind).is_dir()]
+    if not roots:
+        raise ValueError(f'{path}: no direct src/product or src/develop Defs source roots')
+    return roots
+
+
+def _package(aFile: Path, aRoot: Path) -> str:
+    """Derive the package relative to the already identified source/resource root."""
+    locPackage = aFile.relative_to(aRoot).parts[:-1]
+    if not locPackage or any(not part.isidentifier() for part in locPackage):
+        raise ValueError(f'{aFile}: invalid package path beneath {aRoot}: {locPackage}')
+    return '.'.join(locPackage)
+
+
+def _files_for_path(path: Path, root: Path, *, source: str, kind: str | None):
+    """Yield only schemas of the selected root's kind (or published archive resources)."""
     if not path.exists():
         raise FileNotFoundError(f'{source}: {path}')
-    if path.is_symlink():
+    if any(p.is_symlink() for p in (path, *path.parents)):
         raise ValueError(f'{source}: symlinked source path {path}')
     files = [path] if path.is_file() else sorted(path.rglob('*'))
     for file in files:
+        if file.is_symlink():
+            raise ValueError(f'{source}: symlinked source entry {file}')
         if not file.is_file():
             continue
-        if file.is_symlink():
-            raise ValueError(f'{source}: symlinked schema file {file}')
-        kind = next((name for name, suffix in _KINDS.items()
-                     if file.name.endswith(suffix)), None)
-        if kind:
-            yield kind, file
+        actual = next((name for name, suffix in _KINDS.items()
+                       if file.name.endswith(suffix)), None)
+        if actual and (kind is None or actual == kind):
+            # Published wheels/JARs flatten resource roots into package paths.
+            # Their distribution metadata is not a schema package.
+            if kind is None and any(p == 'META-INF' or p.endswith(('.dist-info', '.data'))
+                                    for p in file.relative_to(root).parts[:-1]):
+                continue
+            yield actual, file, _package(file, root)
 
 
-
-def _stage_external_input(path: Path, repository: Path, run: Path,
-                          language: str, index: int) -> Path:
-    """Materialize an out-of-repository input in this invocation's private tree.
-
-    Canonical source provenance must remain repository-relative. Copy the
-    containing technology subtree rather than inventing a new public manifest
-    protocol or rewriting source IDs; preserve sibling schema imports. Never
-    follow links out of a caller-selected source directory.
-    """
-    if path.is_relative_to(repository):
-        return path
-    technology_root = next((parent for parent in (path, *path.parents)
-                            if parent.name in _KINDS), None)
-    if path.is_file() and technology_root is None:
-        raise ValueError(f'External Defs schema must be under an xmldefs, '
-                         f'jsondefs or yamldefs directory: {path}')
-    source = technology_root or path
-    for candidate in [source, *source.rglob('*')]:
+def _stage_external_input(path: Path, root: Path, repository: Path, run: Path,
+                          language: str, index: int) -> tuple[Path, Path]:
+    """Stage the known source root, preserving package and sibling schema imports."""
+    if root.is_relative_to(repository):
+        return path, root
+    for candidate in [root, *root.rglob('*')]:
         if candidate.is_symlink():
             raise ValueError(f'External Defs source traverses symlink: {candidate}')
-    destination = run / 'tmp' / 'external-input' / language / str(index) / source.name
+    destination = (run / 'tmp' / 'external-input' / language / str(index)
+                   / 'src' / root.parent.name / root.name)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(source, destination, symlinks=True)
-    return destination / path.relative_to(source)
-
-
-def _package(file: Path, kind: str) -> str:
-    """Derive the package from the input technology subtree, never its title."""
-    parts = file.parts
-    positions = [index for index, part in enumerate(parts[:-1]) if part == kind]
-    if not positions:
-        raise ValueError(f'{file}: no {kind} source directory from which to derive package')
-    package = parts[positions[-1] + 1:-1]
-    if not package or any(not part.isidentifier() for part in package):
-        raise ValueError(f'{file}: invalid package path beneath {kind}: {package}')
-    return '.'.join(package)
+    shutil.copytree(root, destination, symlinks=True, dirs_exist_ok=True)
+    return destination / path.relative_to(root), destination
 
 
 def _unpack_archive(archive: Path, destination: Path) -> None:
@@ -249,7 +282,7 @@ def _filename_rule(path: Path, identity: str) -> str:
     return stem
 
 
-def _configurations(options: Mapping[str, str], repository: Path, selected: list[tuple[str, Path]],
+def _configurations(options: Mapping[str, str], repository: Path, selected: list[tuple[str, Path, str]],
                     dependencies: list[Path], catalogs: Mapping[str, Path], run: Path):
     languages = {key.split(':')[1] for key in options
                  if key.startswith('technology-dointf-output-dir:')}
@@ -282,14 +315,14 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
             'enum': enum_id,
             'enum_file': _filename_rule(catalogs[lang], enum_id)}
     catalog_input = {}
-    for kind, _ in selected:
+    for kind, _, _ in selected:
         key = f'input-schema-naming-convention:{kind}'
         if key not in options or kind not in catalogs:
             raise ValueError(f'Missing source naming catalog/profile for {kind}')
         catalog_input[kind] = {'catalog': str(catalogs[kind]), 'profile': options[key]}
     grouped = defaultdict(list)
-    for kind, file in selected:
-        grouped[(kind, _package(file, kind))].append(
+    for kind, file, package in selected:
+        grouped[(kind, package)].append(
             {'kind': kind, 'path': file.relative_to(repository).as_posix()})
     configurations = []
     for (kind, package), inputs in sorted(grouped.items()):
@@ -353,22 +386,34 @@ def _execute_effective(options: dict[str, str]) -> int:
                     path_key = f'defs-{role}-paths:{lang}'
                     artifact_key = f'defs-{role}-artifacts:{lang}'
                     for item in _split(options.get(path_key, '')):
-                        entries.append((repository / item).resolve())
+                        entries.append(Path(os.path.abspath(repository / item)))
                     specified = options.get(artifact_key)
                     if specified:
                         entries.extend(resolve_artifacts(parse_artifacts(specified, lang), lang))
                     for index, path in enumerate(entries):
                         if not path.exists():
                             raise FileNotFoundError(f'--defs-{role} ({lang}): {path}')
-                        if path.is_file() and path.suffix in {'.jar', '.whl', '.zip'}:
+                        archived = path.is_file() and path.suffix in {'.jar', '.whl', '.zip'}
+                        if archived:
                             dest = run / 'tmp' / role / lang / str(index)
                             dest.mkdir(parents=True, exist_ok=True)
                             _unpack_archive(path, dest)
                             path = dest
                         if role == 'input':
-                            source_root = _stage_external_input(path, repository, run, lang, index)
-                            for kind, source in _files_for_path(source_root, source=role):
-                                selected[(kind, source.resolve())] = (kind, source.resolve())
+                            if archived:
+                                selections = [(path, path, None)]
+                            else:
+                                selections = []
+                                for root, subtree in _local_selections(path):
+                                    if any(p.is_symlink() for p in (subtree, *subtree.parents)):
+                                        raise ValueError(f'Symlinked Defs input: {subtree}')
+                                    staged, staged_root = _stage_external_input(
+                                        subtree, root, repository, run, lang, index)
+                                    selections.append((staged_root, staged, root.name))
+                            for root, subtree, expected_kind in selections:
+                                for kind, source, package in _files_for_path(
+                                        subtree, root, source=role, kind=expected_kind):
+                                    selected[(kind, source.resolve())] = (kind, source.resolve(), package)
                         elif path not in dependencies:
                             dependencies.append(path)
             if not selected and options.get('clean-only') != 'true':

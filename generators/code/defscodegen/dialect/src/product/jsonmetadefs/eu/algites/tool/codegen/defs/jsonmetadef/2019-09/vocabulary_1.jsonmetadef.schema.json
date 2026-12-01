@@ -19,8 +19,30 @@
       "description": "Nominal direct parents of the generated object interface; does not perform JSON Schema instance validation."
     },
     "x-algites-defscodegen-choice": {
-      "const": true,
-      "description": "Explicit Defs Codegen exclusive choice over sibling properties; minProperties=1, maxProperties=1 and additionalProperties=false ensure standard JSON validation where supported. May only appear in structural schema positions."
+      "description": "True declares a whole-object structural CHOICE. A nonempty mapping declares named optional embedded CHOICE groups over direct sibling properties, without a serialized wrapper.",
+      "anyOf": [
+        {
+          "enum": [
+            true
+          ]
+        },
+        {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Za-z_][A-Za-z0-9_]*$": {
+              "type": "array",
+              "minItems": 2,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ]
     },
     "x-algites-defscodegen-key": {
       "type": "object",
@@ -49,59 +71,100 @@
       "description": "Optional explicit canonical name of the JSONDEFS/YAMLDEFS document-root generated type. Overrides the filename-derived name after naming-profile processing; it does not rename any $defs/definitions declarations or modify serialized fields. Only applies to a structural document root, never to a named nested subschema."
     }
   },
-  "if": {
-    "required": [
-      "x-algites-defscodegen-choice"
-    ],
-    "type": "object"
-  },
-  "then": {
-    "required": [
-      "type",
-      "properties",
-      "minProperties",
-      "maxProperties",
-      "additionalProperties"
-    ],
-    "properties": {
-      "type": {
-        "enum": [
-          "object"
-        ]
-      },
-      "properties": {
+  "allOf": [
+    {
+      "if": {
         "type": "object",
-        "minProperties": 2
+        "required": [
+          "x-algites-defscodegen-choice"
+        ],
+        "properties": {
+          "x-algites-defscodegen-choice": {
+            "enum": [
+              true
+            ]
+          }
+        }
       },
-      "minProperties": {
-        "enum": [
-          1
-        ]
-      },
-      "maxProperties": {
-        "enum": [
-          1
-        ]
-      },
-      "additionalProperties": {
-        "enum": [
-          false
-        ]
-      }
-    },
-    "not": {
-      "anyOf": [
-        {
-          "required": [
-            "patternProperties"
-          ]
+      "then": {
+        "required": [
+          "type",
+          "properties",
+          "minProperties",
+          "maxProperties",
+          "additionalProperties"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "object"
+            ]
+          },
+          "properties": {
+            "type": "object",
+            "minProperties": 2
+          },
+          "minProperties": {
+            "enum": [
+              1
+            ]
+          },
+          "maxProperties": {
+            "enum": [
+              1
+            ]
+          },
+          "additionalProperties": {
+            "enum": [
+              false
+            ]
+          }
         },
-        {
-          "required": [
-            "required"
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "patternProperties"
+              ]
+            },
+            {
+              "required": [
+                "required"
+              ]
+            }
           ]
         }
-      ]
+      }
+    },
+    {
+      "if": {
+        "type": "object",
+        "required": [
+          "x-algites-defscodegen-choice"
+        ],
+        "properties": {
+          "x-algites-defscodegen-choice": {
+            "type": "object"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "type",
+          "properties"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "object"
+            ]
+          },
+          "properties": {
+            "type": "object",
+            "minProperties": 2
+          }
+        }
+      }
     }
-  }
+  ]
 }

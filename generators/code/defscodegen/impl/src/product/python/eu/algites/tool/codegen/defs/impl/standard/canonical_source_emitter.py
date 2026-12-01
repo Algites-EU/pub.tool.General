@@ -413,9 +413,11 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             # alias for a list-valued field, not a standalone DataObject.
             # Keep the alias in the linker registry to resolve $ref, but do
             # not emit a misleading interface extending a collection.
-            if isinstance(node.structure, ListNode):
+            if (isinstance(node.structure, ListNode) or
+                    isinstance(node.structure, Scalar) and node.structure.scalar_kind in _JAVA_SCALAR
+                    and node.identity not in choice_parents):
                 if node.inherited_from_types:
-                    raise ValueError('List alias cannot have DataObject parents: ' + node.identity)
+                    raise ValueError('Value alias cannot have DataObject parents: ' + node.identity)
                 continue
             names = self.output_names[node.identity]
             outputs.append(AIcdDefsCodegenEmittedFile('java',
@@ -523,16 +525,17 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             for target, name in (('java', names.java_type), ('python', names.python_type),
                                  ('python', names.python_module)):
                 _identifier(name, target)
-            for key in (('java', names.java_type.casefold()),
-                        ('python', names.python_module.casefold())):
-                if key in paths: raise ValueError(f'Output path collision for {node.identity}: {key}')
-                paths.add(key)
+            # Collection aliases have names for model lookup but produce no files.
+            if not isinstance(node.structure, ListNode):
+                for key in (('java', names.java_type.casefold()),
+                            ('python', names.python_module.casefold())):
+                    if key in paths: raise ValueError(f'Output path collision for {node.identity}: {key}')
+                    paths.add(key)
             for parent in node.inherited_from_types:
                 if parent not in types and parent not in self.external_parents:
                     raise ValueError(f'Unresolved parent {parent!r} of {node.identity!r}')
 
-    @staticmethod
-    def _constraint_decorators(value, types: Mapping[str, TypeNode], target: str):
+    def _constraint_decorators(self, value, types: Mapping[str, TypeNode], target: str):
         """Resolve canonical facets without guessing method names or losing references."""
         visited = set()
         while isinstance(value, TypeNode):
@@ -541,6 +544,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 raise ValueError('Recursive constrained value: ' + identity)
             visited.add(identity)
             if value.target_identity:
+                if identity in self.external_parents:
+                    return ()  # Constraints belong to the existing nominal contract.
                 if identity not in types:
                     raise ValueError('Unresolved constrained value: ' + identity)
                 value = types[identity].structure
@@ -614,9 +619,11 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if isinstance(node, TypeNode):
             reference = node.target_identity or node.identity
             if reference not in types:
+                if reference in self.external_parents:
+                    return self.external_parents[reference]['java' if target == 'java' else 'python_type']
                 raise ValueError(f'Unknown referenced TYPE {reference!r} inside {containing}')
             declaration = types[reference]
-            if isinstance(declaration.structure, ListNode):
+            if isinstance(declaration.structure, (ListNode, Scalar)):
                 # Resolve a named array/map to its actual collection value;
                 # do not reference an artificial collection DataObject.
                 return self._typed(declaration.structure, target, types, containing)
@@ -874,9 +881,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 # still needs a stable semantic position and a transparent
                 # embedding flag for generic XML choice materialization.
                 lines.append('    @eu.algites.lib.data.dataobject.AIaDataObjectField('
-                             + ('embedded = true' if wire is None else
+                             + ('embedded = true' if isinstance(member, Element) and member.element_kind is ElementKind.EMBEDDED else
                                 'dataFieldName = ' + _java_string(original))
-                             + f', order = {position})\n')
+                             + f', order = {position}, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"})\n')
                 lines.extend(self._constraint_decorators(constraint_value, types, 'java'))
                 lines.append(f'    /** @return {_java_doc(description or f"Value of {original}")}'
                              f' ({"required" if minimum else "optional"}) */\n'
@@ -908,7 +915,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 used_identifiers.add(member)
                 members.append(f'    /** Exact wire value {_java_doc(wire)}. */\n'
                                f'    {member}({literal})')
-            return (header + f'public enum {name} {{\n' + ',\n'.join(members) + ';\n\n'
+            return (header + f'public enum {name} implements eu.algites.lib.common.enums.AIiEnumItem<{code_type}> {{\n' + ',\n'.join(members) + ';\n\n'
                     f'    private final {code_type} wireCode;\n\n'
                     f'    /** @param aWireCode original typed schema code */\n'
                     f'    {name}({code_type} aWireCode) {{ wireCode = aWireCode; }}\n\n'
@@ -1119,6 +1126,19 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             return ()
         return first(node, frozenset())
 
+    def _python_type_imports(self, node, fields, types):
+        """Explicit lazy nominal type imports for the format-neutral runtime."""
+        result = {}
+        for identity, symbol in self.output_names.items():
+            if identity != node.identity and not isinstance(types[identity].structure, ListNode) and any(
+                    re.search(r'\b' + re.escape(symbol.python_type) + r'\b', field[3]) for field in fields):
+                result[symbol.python_type] = self.package_name + '.' + symbol.python_module + ':' + symbol.python_type
+        for specification in self.external_parents.values():
+            symbol = specification['python_type']
+            if any(re.search(r'\b' + re.escape(symbol) + r'\b', field[3]) for field in fields):
+                result[symbol] = specification['python_module'] + ':' + symbol
+        return result
+
     def _python_source(self, node: TypeNode, types: Mapping[str, TypeNode],
                        choice_parents: Mapping[str, str]) -> str:
         """Render one Python ABC or enum with equivalent typed method contracts."""
@@ -1139,7 +1159,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             return (header + 'from abc import ABC\n' + import_common + '\n\n'
                     f'class {name}({base}):\n'
                     f'    """{_py_doc(node.description or "Exclusive canonical choice")}"""\n'
-                    f'    __xml_choice_variant_imports__ = {variants!r}\n')
+                    f'    __data_object_choice_variant_imports__ = {variants!r}\n'
+                    '    __xml_choice_variant_imports__ = __data_object_choice_variant_imports__\n')
         if node.identity in choice_parents:
             if node.inherited_from_types:
                 raise NotImplementedError(f'CHOICE variant inheritance unsupported: {node.identity}')
@@ -1164,14 +1185,19 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             components = [f'field{i}' for i in range(1, len(fields) + 1)]
             if any(field[1] in components for field in fields):
                 raise ValueError(f'CHOICE getter conflicts with dataclass component: {node.identity}')
-            lines = [header, 'from dataclasses import dataclass\nfrom typing import final\n',
+            lines = [header, 'from dataclasses import dataclass\nfrom typing import final\n'
+                     'from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n'
+                     'from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n'
+                     'from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList\n'
+                     'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n',
                      self._choice_constraint_imports(),
                      f'from .{base.python_module} import {base.python_type}\n\n\n',
                      '@final\n@dataclass(frozen=True)\n',
                      f'class {name}({base.python_type}):\n',
                      f'    """{_py_doc(node.description or "Exclusive canonical object variant")}"""\n',
                      f'    __xml_choice_component_names__ = '
-                     f'{tuple(field[0] for field in fields)!r}\n']
+                     f'{tuple(field[0] for field in fields)!r}\n',
+                     f'    __data_object_type_imports__ = {self._python_type_imports(node, fields, types)!r}\n']
             # Read-only enum types are imported under TYPE_CHECKING by the
             # generated contract. Give the XML runtime an exact lazy symbol
             # rather than degrading the wire value to an untyped string.
@@ -1222,6 +1248,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                                if getattr(child, 'name', None) == original), None)
                 constraint_value = member.structure if isinstance(member, Element) else member
                 lines.append('\n')
+                embedded = isinstance(member, Element) and member.element_kind is ElementKind.EMBEDDED
+                lines.append('    @AIaDataObjectField(' + ('embedded=True' if embedded else f'dataFieldName={original!r}')
+                             + f', order={components.index(component)}, presence=AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"})\n')
                 lines.extend(self._constraint_decorators(constraint_value, types, 'python'))
                 lines.append(f'    def {getter}(self) -> {annotation}:\n'
                              f'        """Return {_py_doc(description or f"field {original}")}."""\n'
@@ -1322,9 +1351,17 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         for _, _, _, value_type, _, _, _ in fields:
             for identity, symbols in self.output_names.items():
                 if (identity not in all_imported and identity != node.identity
+                        and not isinstance(types[identity].structure, ListNode)
                         and re.search(r'\b' + re.escape(symbols.python_type) + r'\b', value_type)):
                     typed_references.append(f'    from .{symbols.python_module} import {symbols.python_type}\n')
                     all_imported.add(identity)
+        for identity, specification in self.external_parents.items():
+            symbol = specification['python_type']
+            if identity not in all_imported and any(re.search(r'\b' + re.escape(symbol) + r'\b', field[3]) for field in fields):
+                statement = f"    from {specification['python_module']} import {symbol}\n"
+                if statement not in typed_references:
+                    typed_references.append(statement)
+                all_imported.add(identity)
         if typed_references:
             header += '\nif TYPE_CHECKING:\n' + ''.join(typed_references)
         header += '\n\n'
@@ -1340,6 +1377,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     for kind, fmt in ((SourceKind.JSONDEFS, 'json'), (SourceKind.YAMLDEFS, 'yaml'))
                     if kind in node.source_bindings
                     and (not self.common_projection or self.source_representations)) + '\n']
+        runtime_imports = self._python_type_imports(node, fields, types)
+        if runtime_imports:
+            rows.append(f'    __data_object_type_imports__ = {runtime_imports!r}\n\n')
         if SourceKind.XMLDEFS in node.source_bindings and (not self.common_projection or self.source_representations):
             xml_declaration = self._xml_object_declaration(self._representation(node, SourceKind.XMLDEFS))
             if xml_declaration:

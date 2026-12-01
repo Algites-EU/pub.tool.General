@@ -406,13 +406,35 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             return (contract_policy if contract_policy is not AInFieldSetterInheritancePolicy.DEFAULT
                     else _default_setter_inheritance_policy())
 
+        def generic_parameter_name(field, nested):
+            """Resolve the field/item naming role from the selected SDO profile."""
+            naming_catalog = catalog() or naming[1]
+            naming_profile = naming_catalog.generated_method_profile
+            role = ('generic_list_item_type_parameter_name' if nested[2]
+                    else 'generic_field_type_parameter_name')
+            if not naming_profile or naming_catalog.generated_method_reference(role) is None:
+                raise AIxCodegenValidationException(
+                    f'Missing SDO generic naming role {role} for {field.name}',
+                    'Select an SDO naming profile with both generic type parameter roles.')
+            try:
+                value = naming_catalog.format(naming_profile, role,
+                                              {'identifier': field.name}, 'upper_camel_case_1')
+            except (KeyError, ValueError) as exc:
+                raise AIxCodegenValidationException(
+                    f'Missing SDO naming composition {role} for {field.name}: {exc}',
+                    'Define both generic parameter naming roles in the selected SDO profile.') from exc
+            if not value.isidentifier() or __import__('keyword').iskeyword(value):
+                raise AIxCodegenValidationException('Invalid SDO generic type parameter: ' + repr(value),
+                    'Update the selected SDO type-parameter naming composition.')
+            return value
+
         generic_fields = {}
         type_variables = {}
         for field in all_fields.values():
             getter = field.getter_name or accessor_name(read_contract, field, 'getter_method_name', 0)
             nested = _nested_contract(read_contract, getter, field.name)
             if nested is not None and policy_for(field, read_contract) is AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER:
-                type_variables[field.name] = 'T' + field.name
+                type_variables[field.name] = generic_parameter_name(field, nested)
                 generic_fields[field.name] = nested
         # Any parent generic parameter must survive through this mutable descendant;
         # concrete implementations cannot extend an already-specialized parent.
@@ -436,8 +458,12 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     nested = _nested_contract(read_contract, getter, name)
                     if nested is None:
                         raise AIxCodegenValidationException('An inherited generic setter cannot lose its value type: ' + name, 'Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.')
-                    type_variables[name] = 'T' + name
+                    type_variables[name] = generic_parameter_name(current, nested)
                     generic_fields[name] = nested
+        if len(set(type_variables.values())) != len(type_variables):
+            raise AIxCodegenValidationException(
+                'Conflicting SDO generic parameter names: ' + repr(type_variables),
+                'Make the configured scalar/list-item naming compositions distinct.')
         generic_arguments = ', '.join(type_variables.values())
         generic_imports = ['from typing import TypeVar, Generic'] if type_variables else []
         typevar_rows = [f'{var} = TypeVar({var!r}, bound={names_for(generic_fields[name][0])[0]!r})'

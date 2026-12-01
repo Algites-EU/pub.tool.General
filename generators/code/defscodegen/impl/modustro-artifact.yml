@@ -3,7 +3,10 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
 
 Artifact:
-  TechnologyKinds: [java, python]
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
   Name: Defs Codegen core implementation
   Description: Default distinct yamldefs/jsondefs/xmldefs frontends and Java/Python source generators.
 
@@ -20,18 +23,15 @@ Dependencies:
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.defscodegen.intf
         Usages: [product_api]
-      # Canonical SDO implementations are generated from Defs' read-only
-      # contracts into this module, never into defscodegen.intf.
+      # Runtime dependencies for the Defs service implementation.
       - GroupId: eu.algites.lib.data
         ArtifactId: pub.lib.General_data.smartdataobject.impl.common
         Usages: [product_api]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
-      # Generated AIigd*/AIcgd* signatures refer directly to mutable SDO interfaces.
       - GroupId: eu.algites.lib.data
         ArtifactId: pub.lib.General_data.smartdataobject.intf
         Usages: [product_api]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
-      # Field labels in generated contracts include category-provider annotations.
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_factory.cpdiscovery.intf
         Usages: [product_api]

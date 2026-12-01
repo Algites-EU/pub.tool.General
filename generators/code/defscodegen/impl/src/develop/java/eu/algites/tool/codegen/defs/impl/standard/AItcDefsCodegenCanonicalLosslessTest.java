@@ -66,4 +66,43 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
             if (!rejected) Assert.fail("Unsupported XSD input cannot be widened to ANY");
         }
     }
+    /** Document metadata conjuncts are projected without modifying the wire schema. */
+    @Test
+    public void AIcDocumentMetadataAllOfProjection() {
+        var locProfile = new AIcCodegenNamingProfileResolver.Profile("test",
+                Map.of("standard_getter", "unused", "standard_setter", "unused"),
+                Map.of("synthetic_property_type", "test-content"), Map.of(), Map.of("data_source_schema_url", "$schema"), 1,
+                Map.of("test-content", Map.of("Segments", List.of(
+                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
+                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))))));
+        var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(locProfile);
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            Map<String, Object> locMetadata = Map.of("type", "object", "properties",
+                    Map.of("$schema", Map.of("type", "string")));
+            Map<String, Object> locReference = Map.of("$ref", "#/$defs/Content");
+            for (var locParts : List.of(List.of(locMetadata, locReference), List.of(locReference, locMetadata))) {
+                Map<String, Object> locSource = Map.of("$defs", Map.of("Content",
+                        Map.of("type", "object", "properties", Map.of("value", Map.of("type", "string")))),
+                        "allOf", locParts, "unevaluatedProperties", false);
+                var locTypes = locFrontend.loadJsonOrYamlTypes(locSource, "document.json", locKind);
+                Assert.assertTrue(locTypes.get(0).structure() instanceof AIcDefsCanonicalElementList);
+                Assert.assertTrue(((AIcDefsCanonicalElementList) locTypes.get(0).structure()).children().isEmpty());
+                Assert.assertEquals(locTypes.get(0).inheritedFromTypes(), List.of("#/$defs/Content"));
+                Assert.assertEquals(((AIcDefsCanonicalElementList) locTypes.get(1).structure()).children().size(), 1);
+                Assert.assertEquals(locTypes.get(1).name(), "DocumentContent");
+                Assert.assertEquals(locSource.get("allOf"), locParts);
+            }
+            for (Map<String, Object> locBad : List.<Map<String, Object>>of(
+                    Map.of("type", "object", "properties", Map.of("business", Map.of("type", "string"))),
+                    Map.of("type", "object", "properties", Map.of("$schema", Map.of("type", "string")),
+                           "additionalProperties", false))) {
+                Assert.expectThrows(UnsupportedOperationException.class, () -> locFrontend.loadJsonOrYaml(
+                        Map.of("$defs", Map.of("Content", Map.of("type", "object")),
+                               "allOf", List.of(locBad, locReference)), "document.json", locKind));
+            }
+            Assert.expectThrows(UnsupportedOperationException.class, () -> locFrontend.loadJsonOrYaml(
+                    Map.of("$defs", Map.of("Content", Map.of("type", "string")),
+                           "allOf", List.of(locMetadata, locReference)), "document.json", locKind));
+        }
+    }
 }

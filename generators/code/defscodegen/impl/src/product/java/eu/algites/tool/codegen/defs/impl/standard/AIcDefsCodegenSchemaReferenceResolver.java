@@ -171,6 +171,17 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
      */
     public ResolvedSchema resolve(String uri, String expectedNamespace)
             throws IOException, InterruptedException {
+        return resolve(uri, expectedNamespace, true);
+    }
+
+    /** Probe declared source dependencies only; absent local schemas return null. */
+    public ResolvedSchema resolveLocal(String aUri, String aExpectedNamespace)
+            throws IOException, InterruptedException {
+        return resolve(aUri, aExpectedNamespace, false);
+    }
+
+    private ResolvedSchema resolve(String uri, String expectedNamespace, boolean aAllowNetwork)
+            throws IOException, InterruptedException {
         URI input = URI.create(Objects.requireNonNull(uri, "uri"));
         URI document = URI.create(input.getScheme() + "://" + input.getRawAuthority() + input.getRawPath());
         if (!"https".equals(input.getScheme()) || input.getHost() == null ||
@@ -182,6 +193,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
         String suffix = SUFFIXES.stream().filter(s -> document.getPath().endsWith(s)).findFirst().orElseThrow();
         if (locations != null) {
             Path local = locations.get(document.toString());
+            if (local == null && !aAllowNetwork) return null;
             if (local == null) throw new IOException("Schema URL " + document +
                     " is absent from --schema-locations-property-file (HTTPS fallback disabled)");
             return new ResolvedSchema(document, verify(document, Files.readAllBytes(local), expectedNamespace),
@@ -236,6 +248,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
             return new ResolvedSchema(document, verify(document, Files.readAllBytes(source), expectedNamespace),
                     source.toString());
         }
+        if (!aAllowNetwork) return null;
         Files.createDirectories(cache);
         Path location = cache.resolve(sha256(document.toString()) + suffix);
         if (Files.exists(location, LinkOption.NOFOLLOW_LINKS)) {

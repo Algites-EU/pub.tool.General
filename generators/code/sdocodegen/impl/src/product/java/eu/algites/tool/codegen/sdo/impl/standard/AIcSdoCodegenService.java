@@ -316,8 +316,14 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             locFieldPolicies.put(locFieldName, locPolicy.name());
             if (locPolicy == AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER
                     && supportsGenericSetterValue(locDefinition.method()))
-                locTypeVariables.put(locFieldName, "T" + locFieldName);
+                locTypeVariables.put(locFieldName, genericTypeParameterName(
+                        locDefinition.method(), locFieldName, aMutableNames));
         }
+        // A list field named X and a scalar field named XItem may otherwise
+        // produce the same type variable. Never emit an ambiguous declaration.
+        if (new LinkedHashSet<>(locTypeVariables.values()).size() != locTypeVariables.size())
+            throw new AIxCodegenValidationException("Conflicting SDO generic parameter names: "
+                    + locTypeVariables, "Make the configured scalar/list-item naming compositions distinct.");
         List<String> locTypeBounds = new ArrayList<>();
         for (var locEntry : locTypeVariables.entrySet()) {
             AIcdGetter locDefinition = locAll.get(locEntry.getKey());
@@ -378,7 +384,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 + "@eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding("
                 + "readContracts = {" + aReadContract.getCanonicalName() + ".class})\n"
                 + "public class " + locConcrete + " extends " + locConcreteParent
-                + "<" + locConcrete + "." + locProxyName + ">"
+                + "<" + locConcrete + ", " + locConcrete + "." + locProxyName + ">"
                 + " implements " + locMutablePackage + "." + locMutable + locConcreteArguments
                 + " {\n"
                 + "    /** One stable read-only proxy belonging to this mutable SDO. */\n"
@@ -486,6 +492,12 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locType = mutableValueType(locGetter, locMarker, aInputNames, aMutableNames,
                     aConcreteNames, aMutableSubpackage);
             String locVariable = locTypeVariables.get(locName);
+            // The concrete class specializes its interface's TItem to an exact
+            // element type; its list getter must be just as writable.
+            if (locVariable != null && java.util.List.class.isAssignableFrom(locGetter.getReturnType()))
+                locType = genericMutableValueType(locGetter, genericSetterElementBound(
+                        locGetter, locMarker, aInputNames, aMutableNames,
+                        aConcreteNames, aMutableSubpackage));
             String locInterfaceType = locVariable == null ? locType
                     : genericMutableValueType(locGetter, locVariable);
 
@@ -1466,12 +1478,42 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     }
 
     /**
+     * Name a generic field parameter using the SDO-specific naming profile.
+     * The collection parameter describes an item, not the collection itself.
+     * Both roles are mandatory when the generic setter-inheritance policy is used.
+     */
+    private static String genericTypeParameterName(Method aGetter, String aFieldName,
+            AIiNameConventionCatalog aMutableNames) {
+        String locRole = java.util.List.class.isAssignableFrom(aGetter.getReturnType())
+                ? "generic_list_item_type_parameter_name" : "generic_field_type_parameter_name";
+        if (aMutableNames == null || aMutableNames.generatedMethodProfile() == null
+                || aMutableNames.generatedMethodReference(locRole) == null)
+            throw new AIxCodegenValidationException("Missing SDO generic naming role " + locRole
+                    + " for " + aFieldName,
+                    "Select an explicit SDO naming profile with both generic type parameter roles.");
+        final String locName;
+        try {
+            locName = aMutableNames.format(aMutableNames.generatedMethodProfile(), locRole,
+                    Map.of("identifier", aFieldName), "upper_camel_case_1");
+        } catch (IllegalArgumentException locError) {
+            throw new AIxCodegenValidationException("Missing SDO naming composition " + locRole
+                    + " for " + aFieldName + ": " + locError.getMessage(),
+                    "Define the scalar and list-item type parameter roles in the SDO naming profile.");
+        }
+        if (!javax.lang.model.SourceVersion.isIdentifier(locName)
+                || javax.lang.model.SourceVersion.isKeyword(locName))
+            throw new AIxCodegenValidationException("Invalid SDO generic type parameter: " + locName,
+                    "Update the selected SDO type-parameter naming composition.");
+        return locName;
+    }
+
+    /**
      * Express a mutable getter and setter through the same interface-level variable.
      *
-     * <p>Preserve the source collection interface when specializing its value:
-     * {@code AIiMultiMappedList<? extends T>} is covariant with an inherited
-     * {@code List<? extends T>} getter, whereas replacing it with a plain list
-     * would violate the read-only override and lose indexed operations.
+     * <p>A read-only {@code List<? extends ReadItem>} getter can be refined by a
+     * writable {@code AIiBoundedList<TItem>} or {@code AIiMultiMappedList<TItem>}
+     * getter. The exact element parameter admits type-safe add/set without
+     * changing the covariant read-only contract.
      *
      * @param aGetter effective read-only getter
      * @param aVariable mutable interface type parameter for its field
@@ -1481,9 +1523,9 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (isSdoInput(aGetter.getReturnType())) return aVariable;
         if (eu.algites.lib.common.list.AIiMultiMappedList.class
                 .isAssignableFrom(aGetter.getReturnType()))
-            return "eu.algites.lib.common.list.AIiMultiMappedList<? extends " + aVariable + ">";
+            return "eu.algites.lib.common.list.AIiMultiMappedList<" + aVariable + ">";
         if (java.util.List.class.isAssignableFrom(aGetter.getReturnType()))
-            return "eu.algites.lib.common.list.AIiBoundedList<? extends " + aVariable + ">";
+            return "eu.algites.lib.common.list.AIiBoundedList<" + aVariable + ">";
         return aVariable;
     }
 
@@ -1514,7 +1556,13 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         return null;
     }
 
-    /** Eligible nested SDO contracts become writable values; helper types stay read-only. */
+    /**
+     * A fixed mutable field uses the exact element type of its list. The read
+     * contract may expose a covariant {@code ? extends Item}, but forwarding
+     * that wildcard to a mutable getter makes add/set unusable. Fixed fields
+     * cannot narrow their inherited element type, so no owner-level type
+     * variable is necessary to make the mutable projection writable.
+     */
     private static String mutableValueType(Method aGetter, String aMarker,
             AIiNameConventionCatalog aInput, AIiNameConventionCatalog aMutableNames,
             AIiNameConventionCatalog aConcreteNames, String aMutableSubpackage) {
@@ -1523,38 +1571,40 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             return qualifiedMutableValueName(locReturn, aMarker,
                     aInput, aMutableNames, aConcreteNames, aMutableSubpackage);
         }
-        if (eu.algites.lib.common.list.AIiMultiMappedList.class.isAssignableFrom(locReturn)) {
-            Class<?> locNested = referencedContract(aGetter);
-            if (locNested != null)
-                return "eu.algites.lib.common.list.AIiMultiMappedList<? extends "
-                        + qualifiedMutableValueName(locNested, aMarker,
-                                aInput, aMutableNames, aConcreteNames, aMutableSubpackage) + ">";
-            return aGetter.getGenericReturnType().getTypeName().replace('$', '.');
-        }
         if (java.util.List.class.isAssignableFrom(locReturn)) {
+            boolean locMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
+                    .isAssignableFrom(locReturn);
+            String locCollectionType = locMapped
+                    ? "eu.algites.lib.common.list.AIiMultiMappedList"
+                    : "eu.algites.lib.common.list.AIiBoundedList";
             Class<?> locNested = referencedContract(aGetter);
-            if (locNested != null) {
-                return "eu.algites.lib.common.list.AIiBoundedList<? extends " + qualifiedMutableValueName(locNested, aMarker,
-                        aInput, aMutableNames, aConcreteNames, aMutableSubpackage) + ">";
-            }
-            /* Choice helpers, enums and scalar entries are not writable DataObjects.
-             * Preserve their declared element type while retaining the bounded-list
-             * contract.  Falling back to java.util.List here breaks covariant SDO
-             * overrides even when the read-only getter already returns AIiBoundedList.
-             */
-            Type locGeneric = aGetter.getGenericReturnType();
-            if (locGeneric instanceof ParameterizedType locParameterized) {
-                Type locItem = locParameterized.getActualTypeArguments()[0];
-                String locElement = locItem.getTypeName().replace('$', '.');
-                String locRaw = eu.algites.lib.common.list.AIiMultiMappedList.class
-                        .isAssignableFrom(locReturn)
-                        ? "eu.algites.lib.common.list.AIiMultiMappedList"
-                        : "eu.algites.lib.common.list.AIiBoundedList";
-                return locRaw + "<" + locElement + ">";
-            }
-            return "eu.algites.lib.common.list.AIiBoundedList<?>";
+            String locElementType = locNested == null
+                    ? fixedListElementType(aGetter)
+                    : qualifiedMutableValueName(locNested, aMarker,
+                            aInput, aMutableNames, aConcreteNames, aMutableSubpackage);
+            return locCollectionType + "<" + locElementType + ">";
         }
         return aGetter.getGenericReturnType().getTypeName().replace('$', '.');
+    }
+
+    /**
+     * Resolve the single concrete element type of a fixed writable collection.
+     * A wildcard in the read contract describes what can be read, not what a
+     * mutable SDO list should accept. Keep wildcards nested inside a generic
+     * element type (for example {@code AIigdItem<?>}) unchanged.
+     */
+    private static String fixedListElementType(Method aGetter) {
+        Type locType = aGetter.getGenericReturnType();
+        if (!(locType instanceof ParameterizedType locList))
+            return "java.lang.Object";
+        Type locItem = locList.getActualTypeArguments()[0];
+        if (locItem instanceof WildcardType locWildcard) {
+            Type[] locLower = locWildcard.getLowerBounds();
+            Type[] locUpper = locWildcard.getUpperBounds();
+            locItem = locLower.length == 1 ? locLower[0]
+                    : locUpper.length == 1 ? locUpper[0] : Object.class;
+        }
+        return locItem.getTypeName().replace('$', '.');
     }
 
     /**

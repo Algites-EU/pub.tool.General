@@ -239,4 +239,33 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
         }
     }
 
+
+    /** A root alias references the existing named type, including relative URI resolution. */
+    @Test
+    public void AIcRootAliasAndExternalField() {
+        String locUri = "https://example.org/models/version.json";
+        String locExternal = "https://example.org/models/credentials.json";
+        Map<String, Object> locAlias = Map.of("$id", locUri, "$ref", "#/$defs/Version",
+                "$defs", Map.of("Version", Map.of("type", "object", "properties",
+                        Map.of("value", Map.of("type", "string")))));
+        Map<String, Object> locHolder = Map.of("$id", "https://example.org/models/holder.json",
+                "type", "object", "properties", Map.of(
+                        "relative", Map.of("$ref", "version.json"),
+                        "absolute", Map.of("$ref", locUri),
+                        "external", Map.of("$ref", locExternal)));
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locPipeline = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { });
+            var locDocuments = List.of(new AIcdDefsCodegenSourceDocument(locKind, "schemas/version.json", locAlias),
+                    new AIcdDefsCodegenSourceDocument(locKind, "schemas/holder.json", locHolder));
+            var locResult = locPipeline.process(locDocuments, java.util.Set.of(locExternal));
+            Assert.assertEquals(locResult.types().size(), 2);
+            var locGroup = (AIcDefsCanonicalElementList) locResult.types().get(1).structure();
+            for (var locChild : locGroup.children()) {
+                var locField = (AIcDefsCanonicalElement) locChild;
+                Assert.assertEquals(((AIcDefsCanonicalType) locField.structure()).targetIdentity(),
+                        "external".equals(locField.name()) ? locExternal : locUri + "#/$defs/Version");
+            }
+            Assert.expectThrows(IllegalArgumentException.class, () -> locPipeline.process(locDocuments));
+        }
+    }
 }

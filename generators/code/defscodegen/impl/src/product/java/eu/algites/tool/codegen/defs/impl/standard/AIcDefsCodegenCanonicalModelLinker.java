@@ -99,6 +99,14 @@ public final class AIcDefsCodegenCanonicalModelLinker {
     public static List<AIcDefsCanonicalType> link(List<AIcDefsCanonicalType> declarations,
             Consumer<Map<String, Object>> validateUnnormalizedContract,
             Set<String> externalParentIds, Map<String, String> documentUris) {
+        return link(declarations, validateUnnormalizedContract, externalParentIds, documentUris, Map.of());
+    }
+
+    /** Link root document aliases to their existing named declarations without emitting duplicate types. */
+    public static List<AIcDefsCanonicalType> link(List<AIcDefsCanonicalType> declarations,
+            Consumer<Map<String, Object>> validateUnnormalizedContract,
+            Set<String> externalParentIds, Map<String, String> documentUris,
+            Map<String, String> documentAliases) {
         Objects.requireNonNull(documentUris, "documentUris");
         Objects.requireNonNull(declarations, "declarations");
         Objects.requireNonNull(validateUnnormalizedContract, "validateUnnormalizedContract");
@@ -139,6 +147,19 @@ public final class AIcDefsCodegenCanonicalModelLinker {
                 }
             }
         }
+        for (var locEntry : documentAliases.entrySet()) {
+            String locResource = locEntry.getKey();
+            var locTargets = aliases.getOrDefault(locResource + locEntry.getValue(), Set.of());
+            if (locTargets.size() != 1) {
+                errors.add(locResource + ": invalid root alias " + locEntry.getValue());
+                continue;
+            }
+            String locIdentity = locTargets.iterator().next();
+            alias(aliases, locResource, locIdentity);
+            alias(aliases, locResource + "#", locIdentity);
+            String locUri = documentUris.get(locResource);
+            if (locUri != null && !locUri.isBlank()) alias(aliases, locUri, locIdentity);
+        }
         for (String parent : externalParentIds) {
             if (types.containsKey(parent)) {
                 throw new IllegalArgumentException("External parent overlaps local declaration: " + parent);
@@ -151,7 +172,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
         }
         List<AIcDefsCanonicalType> linked = new ArrayList<>();
         for (AIcDefsCanonicalType type : declarations) {
-            linked.add((AIcDefsCanonicalType) visit(type, types, aliases, errors));
+            linked.add((AIcDefsCanonicalType) visit(type, types, aliases, errors, externalParentIds, documentUris));
         }
         checkInheritance(linked, errors);
         if (!errors.isEmpty()) {
@@ -185,7 +206,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
      */
     private static String lookup(String reference,
             Map<?, List<AIcDefsCanonicalSourceBinding>> bindings,
-            Map<String, Set<String>> aliases, List<String> errors) {
+            Map<String, Set<String>> aliases, List<String> errors, Map<String, String> documentUris) {
         String resource = "";
         String location = "(no source location)";
         for (var values : bindings.values()) {
@@ -203,6 +224,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             names.add(resource + "::" + reference);
             try {
                 names.add(URI.create(resource).resolve(reference).toString());
+                names.add(URI.create(documentUris.getOrDefault(resource, resource)).resolve(reference).toString());
             } catch (IllegalArgumentException ignored) {
                 /* Unqualified XML QName identifiers can still resolve by their local names. */
             }
@@ -234,23 +256,28 @@ public final class AIcDefsCodegenCanonicalModelLinker {
      */
     private static AIiDefsCanonicalStructure visit(AIiDefsCanonicalStructure node,
             Map<String, AIcDefsCanonicalType> declarations, Map<String, Set<String>> aliases,
-            List<String> errors) {
+            List<String> errors, Set<String> externalIds, Map<String, String> documentUris) {
         if (node instanceof AIcDefsCanonicalType type) {
             if (type.resolutionState() == AIngResolutionState_1.UNDEFINED) {
                 errors.add("Undefined canonical TYPE: " + type.identity());
                 return type;
             }
             if (type.resolutionState() == AIngResolutionState_1.REFERENCE) {
-                String id = lookup(type.identity(), type.sourceBindings(), aliases, errors);
+                String id = lookup(type.identity(), type.sourceBindings(), aliases, errors, documentUris);
                 AIcDefsCanonicalType target = declarations.get(id);
-                if (target == null) return type;
+                if (target == null) {
+                    if (!externalIds.contains(id)) return type;
+                    return new AIcDefsCanonicalType(id, type.name(), type.origin(),
+                            type.pathSegments(), List.of(), null, AIngResolutionState_1.RESOLVED,
+                            type.sourceBindings(), id, type.schemaVersion(), type.description());
+                }
                 return new AIcDefsCanonicalType(target.identity(), target.name(), target.origin(),
                         type.pathSegments(), List.of(), null, AIngResolutionState_1.RESOLVED,
                         type.sourceBindings(), target.identity(),
                         target.schemaVersion(), target.description());
             }
             if (!type.targetIdentity().isEmpty()) {
-                if (!declarations.containsKey(type.targetIdentity())) {
+                if (!declarations.containsKey(type.targetIdentity()) && !externalIds.contains(type.targetIdentity())) {
                     errors.add("Linked TYPE '" + type.identity() + "' refers to an unknown target '"
                             + type.targetIdentity() + "'");
                 }
@@ -258,21 +285,21 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             }
             List<String> inherited = new ArrayList<>();
             for (String base : type.inheritedFromTypes()) {
-                inherited.add(lookup(base, type.sourceBindings(), aliases, errors));
+                inherited.add(lookup(base, type.sourceBindings(), aliases, errors, documentUris));
             }
             return new AIcDefsCanonicalType(type.identity(), type.name(), type.origin(),
-                    type.pathSegments(), inherited, visit(type.structure(), declarations, aliases, errors),
+                    type.pathSegments(), inherited, visit(type.structure(), declarations, aliases, errors, externalIds, documentUris),
                     type.resolutionState(), type.sourceBindings(), "",
                     type.schemaVersion(), type.description());
         }
         if (node instanceof AIcDefsCanonicalElementList list) {
             return new AIcDefsCanonicalElementList(list.composition(), list.children().stream()
-                    .map(child -> visit(child, declarations, aliases, errors)).toList(),
+                    .map(child -> visit(child, declarations, aliases, errors, externalIds, documentUris)).toList(),
                     list.minItemCount(), list.maxItemCount(), list.minProperties(), list.maxProperties());
         }
         if (node instanceof AIcDefsCanonicalElement element) {
             return new AIcDefsCanonicalElement(element.name(),
-                    visit(element.structure(), declarations, aliases, errors),
+                    visit(element.structure(), declarations, aliases, errors, externalIds, documentUris),
                     element.keyDefinitions(), element.sourceBindings(),
                     element.minItemCount(), element.maxItemCount(), element.description(), element.xmlWire(),
                     element.defaultKind(), element.defaultValue(), element.isEmptyAllowed(),
@@ -280,13 +307,13 @@ public final class AIcDefsCodegenCanonicalModelLinker {
         }
         if (node instanceof AIcDefsCanonicalList list) {
             return new AIcDefsCanonicalList(list.name(),
-                    visit(list.item(), declarations, aliases, errors),
+                    visit(list.item(), declarations, aliases, errors, externalIds, documentUris),
                     list.minItemCount(), list.maxItemCount(), list.keyDefinitions(), list.xmlWire(), list.uniqueItems());
         }
         if (node instanceof AIcDefsCanonicalMap map) {
             return new AIcDefsCanonicalMap(map.name(), map.mapKind(),
-                    visit(map.keyType(), declarations, aliases, errors),
-                    visit(map.valueType(), declarations, aliases, errors), map.sourceBindings());
+                    visit(map.keyType(), declarations, aliases, errors, externalIds, documentUris),
+                    visit(map.valueType(), declarations, aliases, errors, externalIds, documentUris), map.sourceBindings());
         }
         return node;
     }

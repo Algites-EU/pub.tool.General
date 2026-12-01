@@ -29,7 +29,8 @@ class AIcDefsCodegenCanonicalModelLinker:
     @staticmethod
     def link(types: Iterable[TypeNode], *, schema: Mapping[str, Any] | None = None,
              external_parents: Iterable[str] = (),
-             document_uris: Mapping[str, str] | None = None
+             document_uris: Mapping[str, str] | None = None,
+             document_aliases: Mapping[str, str] | None = None
              ) -> tuple[TypeNode, ...]:
         """Resolve references, validate all outputs, then normalize, in that order.
 
@@ -80,6 +81,14 @@ class AIcDefsCodegenCanonicalModelLinker:
                             aliases.setdefault(qualified, set()).add(root.identity)
                         if b.source_pointer == '#':
                             aliases.setdefault(b.source_resource, set()).add(root.identity)
+        for resource, pointer in (document_aliases or {}).items():
+            targets = aliases.get(resource + pointer, set())
+            if len(targets) != 1:
+                problems.append(f'{resource}: invalid root alias {pointer!r}')
+                continue
+            for key in (resource, resource + '#', uris.get(resource)):
+                if key:
+                    aliases.setdefault(key, set()).update(targets)
         if problems:
             raise ValueError('Canonical model declaration errors:\n' + '\n'.join(problems))
 
@@ -93,7 +102,8 @@ class AIcDefsCodegenCanonicalModelLinker:
             if identity.startswith('#') and resource:
                 names.append(resource + identity)
             elif resource:
-                names.extend((resource + '::' + identity, urljoin(resource, identity)))
+                names.extend((resource + '::' + identity, urljoin(resource, identity),
+                              urljoin(uris.get(resource, resource), identity)))
             names.append(identity)
             for name in names:
                 matches = aliases.get(name)
@@ -103,8 +113,9 @@ class AIcDefsCodegenCanonicalModelLinker:
                                         + ', '.join(sorted(matches)))
                         return None
                     return next(iter(matches))
-            if identity in external:
-                return identity
+            for locName in names:
+                if locName in external:
+                    return locName
             problems.append(f'{location}: unresolved reference {identity!r}; '
                             'supply its declared TYPE or a supported local schema dependency')
             return None
@@ -114,8 +125,9 @@ class AIcDefsCodegenCanonicalModelLinker:
             if identity is None:
                 return ref
             if identity in external:
-                problems.append(f'External type {identity!r} is only supported as an inherited parent, not as a field reference')
-                return ref
+                return replace(ref, identity=identity, inherited_from_types=(),
+                               structure=None, resolution_state=State.RESOLVED,
+                               target_identity=identity)
             target = declarations[identity]
             return replace(ref, identity=target.identity, name=target.name,
                            origin=target.origin, inherited_from_types=(),
@@ -131,7 +143,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                     problems.append(f'Undefined canonical TYPE: {node.identity}')
                     return node
                 if node.target_identity:
-                    if node.target_identity not in declarations:
+                    if node.target_identity not in declarations and node.target_identity not in external:
                         problems.append(f'Unknown linked TYPE: {node.target_identity}')
                     return node
                 inherited = tuple(find_target(base, node.source_bindings) or base

@@ -24,4 +24,26 @@ def test_structure_kind_has_identical_ordered_values_in_all_three_schema_formats
 
     assert json_values == yaml_values == xml_values
     assert 'read_only_proxy_class' in xml_values
+    assert 'generic_field_type_parameter_name' in xml_values
+    assert 'generic_list_item_type_parameter_name' in xml_values
     assert len(xml_values) == len(set(xml_values))
+
+
+def test_all_explicit_sdo_profiles_define_distinct_generic_field_and_item_names():
+    """Every supported profile declares the two SDO-only roles without fallback."""
+    import yaml
+    profiles = PRODUCT.parents[3] / 'profile'
+    files = list(profiles.glob(
+        '*/src/product/config/eu/algites/lib/naming/convention/sourcecode/*-sdo-codegen-conventions.yml'))
+    assert len(files) == 6
+    for path in files:
+        document = yaml.safe_load(path.read_text())
+        names = {entry['name']: entry['Segments']
+                 for entry in document['NameCompositions']['NameComposition']}
+        rules = document['SdoCodegenNameConventions']['NameConventions']['NameConvention'][0]['StructureNaming']['Rule']
+        values = {entry['kind']: entry['Value'] for entry in rules}
+        scalar = names[values['generic_field_type_parameter_name']]
+        item = names[values['generic_list_item_type_parameter_name']]
+        assert [x['NameFragmentsSegmentValue']['Kind'] for x in scalar] == ['constant_string', 'identifier']
+        assert [x['NameFragmentsSegmentValue']['Kind'] for x in item] == ['constant_string', 'identifier', 'constant_string']
+        assert item[-1]['NameFragmentsSegmentValue']['Content']['Value'] == 'Item'

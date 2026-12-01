@@ -205,22 +205,51 @@
     "exclusiveMinimum": "minimum",
     "exclusiveMaximum": "maximum",
     "x-algites-defscodegen-choice": {
-      "properties": {
-        "type": {
-          "enum": [
-            "object"
-          ]
+      "anyOf": [
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "object"
+              ]
+            },
+            "properties": {
+              "type": "object",
+              "minProperties": 2
+            },
+            "additionalProperties": {
+              "enum": [
+                false
+              ]
+            },
+            "x-algites-defscodegen-choice": {
+              "enum": [
+                true
+              ]
+            }
+          }
         },
-        "properties": {
-          "type": "object",
-          "minProperties": 2
-        },
-        "additionalProperties": {
-          "enum": [
-            false
-          ]
+        {
+          "required": [
+            "type",
+            "properties"
+          ],
+          "properties": {
+            "x-algites-defscodegen-choice": {
+              "type": "object"
+            },
+            "type": {
+              "enum": [
+                "object"
+              ]
+            },
+            "properties": {
+              "type": "object",
+              "minProperties": 2
+            }
+          }
         }
-      }
+      ]
     }
   },
   "default": {},

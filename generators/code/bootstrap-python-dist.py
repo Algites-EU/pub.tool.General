@@ -106,7 +106,14 @@ def stage_artifact(repository: Path, work: Path, generator: str, part: str | Non
     if part is not None:
         artifact = artifact / part
     document = yaml.safe_load((artifact / "modustro-artifact.yml").read_text(encoding="utf-8"))
-    technologies = document["Artifact"]["TechnologyKinds"]
+    declaration = document["Artifact"]
+    if "TechnologyKinds" in declaration and "TechnologyKindIds" in declaration:
+        raise ValueError(f"{artifact}: TechnologyKinds and TechnologyKindIds are mutually exclusive")
+    technologies = declaration.get("TechnologyKindIds", declaration.get("TechnologyKinds", []))
+    if isinstance(technologies, dict):
+        technologies = [item["TechnologyKind"] for item in technologies["Items"]]
+    if not isinstance(technologies, list) or not all(isinstance(item, str) for item in technologies):
+        raise ValueError(f"{artifact}: invalid technology selection")
     if "python" not in technologies:
         raise ValueError(f"{artifact} does not declare a Python product")
     name = normalized_distribution(f"{BOOTSTRAP_NAME}.{generator}" + (f".{part}" if part else ""))

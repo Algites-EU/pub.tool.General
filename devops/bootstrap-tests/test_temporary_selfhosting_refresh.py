@@ -29,7 +29,7 @@ def _script(name: str):
 
 def test_canonical_promotion_only_verifies_preexisting_sources():
     """The seed check never reads a manifest or modifies generated output."""
-    module = _script('promote-canonical-extgen.py')
+    module = _script('promote-canonical-gen-boot.py')
     checksums = module.collect_existing()
     assert checksums
     module.check()

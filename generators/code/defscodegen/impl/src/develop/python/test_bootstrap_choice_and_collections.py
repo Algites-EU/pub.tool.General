@@ -19,7 +19,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload impor
 TOOL = Path(__file__).resolve().parents[7]
 LIB = TOOL.parent / 'pub.lib.General'
 BOOTSTRAP_READ = TOOL / 'generators/code/defscodegen/intf/src/product'
-BOOTSTRAP_SDO = TOOL / 'generators/code/defscodegen/impl/src/product'
+BOOTSTRAP_SDO = TOOL / 'generators/code/defscodegen/intf/src/product'
 
 
 def test_bootstrap_choice_variants_are_generated_immutable_non_sdo():
@@ -33,7 +33,7 @@ def test_bootstrap_choice_variants_are_generated_immutable_non_sdo():
             module, _ = entry.split(':', 1)
             assert module.startswith('eu.algites.tool.codegen.defs.model.'), entry
     for stem in ('TypeContent', 'Structure', 'ElementListChild'):
-        for sub in ('java.extgen', 'python.extgen'):
+        for sub in ('java.gen.boot', 'python.gen.boot'):
             sdo_path = BOOTSTRAP_SDO / sub
             assert not list(sdo_path.rglob(f'AIigd{stem}_1.java'))
             assert not list(sdo_path.rglob(f'AIcgd{stem}_1.java'))
@@ -44,7 +44,7 @@ def test_bootstrap_choice_variants_are_generated_immutable_non_sdo():
     assert variant.__class__.__module__.startswith('eu.algites.tool.codegen.defs.model.')
     with pytest.raises(FrozenInstanceError):
         variant.field1 = 'modified'
-    java = BOOTSTRAP_READ / 'java.extgen/eu/algites/tool/codegen/defs/model/AIigTypeContent_1.java'
+    java = BOOTSTRAP_READ / 'java.gen.boot/eu/algites/tool/codegen/defs/model/AIigTypeContent_1.java'
     assert 'interface AIigTypeContent_1' in java.read_text(encoding='utf-8')
     # First-stage seed may use a non-sealed ABI interface; the fresh output
     # must be sealed because the set of alternatives is closed.

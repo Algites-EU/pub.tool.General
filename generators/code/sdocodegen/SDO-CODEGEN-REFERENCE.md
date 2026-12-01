@@ -29,7 +29,7 @@
 - Input is a DataObject contract marked by getter annotations, **not** a
   schema source; SDO must never rewrite the Defs read-only interface.
 - `src/product/java.gen` and `src/product/python.gen` are generated-only.
-- In self-hosting, `java.extgen`/`python.extgen` may provide **compiler ABI
+- In self-hosting, `java.gen.boot`/`python.gen.boot` may provide **compiler ABI
   snapshots**, never independent SDO inputs. Current read-only `java.gen`
   sources are passed to the Java CLI and compiled in memory; ABI class
   directories may be dependencies but not unqualified
@@ -454,13 +454,15 @@ When a format-specific getter overrides the neutral
 `AIiMultiMappedList<? extends FormatRule>`, Java SDO generic setter
 inheritance must preserve **both** the element bound and the indexed
 collection type. The generated mutable parent uses
-`List<? extends TRuleList>`; its derived XML/JSON/YAML interface uses
-`AIiMultiMappedList<? extends TRuleList>` with a bound referring to the
-format-specific mutable item. The generated concrete getter must use a
-compatible `AIiMultiMappedList` return type too. Flattening the specialized
-getter to `List`, or excluding it from the inherited generic-argument map,
-produces respectively an invalid Java override or an incorrectly missing
-`TRuleList` argument. The generator regression
+`AIiBoundedList<TRuleListItem>`; its derived XML/JSON/YAML interface uses
+`AIiMultiMappedList<TRuleListItem>` with a bound referring to the
+format-specific mutable item. The generated concrete getter fixes this type
+parameter and also returns `AIiMultiMappedList<ExactItemType>`, allowing
+`add`/`set` through both correctly parameterized `AIigd*` and concrete `AIcgd*`.
+The Defs read-only getter remains `? extends` for covariant reads.
+Flattening the specialized getter to `List`, or excluding it from the inherited
+generic-argument map, produces respectively an invalid Java override or an
+incorrectly missing `TRuleListItem` argument. The generator regression
 `AItcSdoMappedCovariantInheritanceTest` compiles the complete parent/child
 mutable hierarchy and implementations from the emitted source.
 
@@ -565,6 +567,22 @@ corresponding `:python` qualifier and catalog IDs):
 --common-codegen-naming-convention:java=algites-java-codegen-common_1
 --sdo-codegen-naming-convention:java=algites-java-sdocodegen-standard_1
 ```
+
+In `INHERIT_AS_GENERIC_PARAMETER` mode, two mandatory SDO-only structure
+naming roles define type parameter identifiers; they are supplied by each
+Algites/Standard Prefix/Standard Postfix Java and Python SDO profile:
+
+- `generic_field_type_parameter_name`: `T<FieldSemanticName>` (e.g. `TConfiguration`)
+  for a direct DO/SDO-valued field;
+- `generic_list_item_type_parameter_name`: `T<FieldSemanticName>Item` (e.g.
+  `TProfileListItem`) for each bounded or multi-mapped collection field.
+
+They refer to naming compositions rather than to generator-hardcoded prefixes.
+A missing role or a collision between generated type parameter names fails
+explicitly; no fallback from an unavailable naming profile is used. No setter
+is emitted for collections. The mutable collection getter returns its exact
+item type argument (`AIiBoundedList<T>`/`AIiMultiMappedList<T>`), not
+`<? extends T>`. The `INHERIT_AS_FIXED_PARAMETER` policy is unchanged.
 
 The selected SDO profile's `CommonNamingConvention` must reference the selected
 Common profile. The Defs stage separately selects `codegen_defs`, and its
@@ -791,7 +809,7 @@ only where empty is allowed. Java/Python expose equivalent typed methods.
 SDO does not define a second canonical schema model or consume Defs
 source documents. Compiler ABI snapshots are maintained through the
 bootstrap's generation phases rather than handwritten patches to
-`*.gen`/`*.extgen` sources.
+`*.gen`/`*.gen.boot` sources.
 
 ### Required runtime/generator regression coverage
 
@@ -859,7 +877,7 @@ Targeted unit-test results do not replace a complete Gradle/TestNG source-depend
 ### Regression tests for generated SDO contracts and both runtimes
 
 `devops/bootstrap-tests/test_canonical_sdo_lifecycle_parity.py` tests
-actual generated `.extgen` types for basic typed lifecycle operations,
+actual generated `.gen.boot` types for basic typed lifecycle operations,
 field presence and inheritance across Java/Python. The test depends on
 correctly generated ABI snapshots; it cannot be replaced by manually
 written substitute classes.
@@ -902,7 +920,7 @@ migration fixtures but are not runtime API definitions.
 read-only input contracts and dependencies using the same public
 parameters as the Python path. A bootstrap must compile the generated
 read-only interfaces before using them as SDO inputs, avoid duplicate
-`*.extgen`/`*.gen` ownership, and preserve one consistent ABI in every
+`*.gen.boot`/`*.gen` ownership, and preserve one consistent ABI in every
 published artifact. It must not import old SDO implementation entry points.
 
 Archived Java/Python test scenarios are useful when migrating test
