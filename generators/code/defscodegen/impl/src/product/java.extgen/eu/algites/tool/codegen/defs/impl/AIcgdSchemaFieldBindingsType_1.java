@@ -24,8 +24,8 @@ public class AIcgdSchemaFieldBindingsType_1 extends eu.algites.lib.data.smartdat
     @Override public void _unset_Artifact() { unset_Field("Artifact"); }
     @Override public void _setEmpty_Artifact() { set_EmptyField("Artifact"); }
     @Override public boolean _isEmpty_Artifact() { return isEmpty_Field("Artifact"); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1> getBindingsList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1>) get_OrCreateCollectionField("BindingsList", false); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1> _getRaw_BindingsList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1>) get_RawField("BindingsList"); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1> getBindingsList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1>) get_OrCreateCollectionField("BindingsList", false); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1> _getRaw_BindingsList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1>) get_RawField("BindingsList"); }
     @Override public boolean _isPresent_BindingsList() { return isPresent_Field("BindingsList"); }
     @Override public void _unset_BindingsList() { unset_Field("BindingsList"); }
     @Override public java.lang.String getImplementationArtifact() { return (java.lang.String) get_EffectiveField("ImplementationArtifact"); }
@@ -35,8 +35,8 @@ public class AIcgdSchemaFieldBindingsType_1 extends eu.algites.lib.data.smartdat
     @Override public void _unset_ImplementationArtifact() { unset_Field("ImplementationArtifact"); }
     @Override public void _setEmpty_ImplementationArtifact() { set_EmptyField("ImplementationArtifact"); }
     @Override public boolean _isEmpty_ImplementationArtifact() { return isEmpty_Field("ImplementationArtifact"); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_OrCreateCollectionField("LanguagesList", false); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1> _getRaw_LanguagesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_RawField("LanguagesList"); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_OrCreateCollectionField("LanguagesList", false); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1> _getRaw_LanguagesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_RawField("LanguagesList"); }
     @Override public boolean _isPresent_LanguagesList() { return isPresent_Field("LanguagesList"); }
     @Override public void _unset_LanguagesList() { unset_Field("LanguagesList"); }
     /** Live, non-writable projection of AIigSchemaFieldBindingsType_1. Nested SDO values are returned as their own stable read-only proxies. */

@@ -19,10 +19,10 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 from eu.algites.tool.codegen.defs.model.aiig_source_bindings_1 import AIigSourceBindings_1
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 
-TSourceBindingGroupList = TypeVar('TSourceBindingGroupList', bound='AIigdSourceBindingGroup_1')
+TSourceBindingGroupListItem = TypeVar('TSourceBindingGroupListItem', bound='AIigdSourceBindingGroup_1')
 
 
-class AIigdSourceBindings_1(AIigSourceBindings_1, AIiSmartDataObject, Generic[TSourceBindingGroupList]):
+class AIigdSourceBindings_1(AIigSourceBindings_1, AIiSmartDataObject, Generic[TSourceBindingGroupListItem]):
     __data_object__ = AIcdDataObject(title='', description='Ordered source binding groups by technology. Corresponds to JSON/YAML SourceBindings sequence.', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     """Presence-aware setters, raw getters and unsetters."""
     __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindings', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
@@ -36,10 +36,10 @@ class AIigdSourceBindings_1(AIigSourceBindings_1, AIiSmartDataObject, Generic[TS
     }
 
     @abstractmethod
-    def getSourceBindingGroupList(self) -> AIiBoundedList[TSourceBindingGroupList]: ...
+    def getSourceBindingGroupList(self) -> AIiBoundedList[TSourceBindingGroupListItem]: ...
 
     @abstractmethod
-    def _getRaw_SourceBindingGroupList(self) -> AIiBoundedList[TSourceBindingGroupList]: ...
+    def _getRaw_SourceBindingGroupList(self) -> AIiBoundedList[TSourceBindingGroupListItem]: ...
 
     @abstractmethod
     def _isPresent_SourceBindingGroupList(self) -> bool: ...

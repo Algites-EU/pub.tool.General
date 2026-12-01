@@ -19,10 +19,10 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 from eu.algites.tool.codegen.defs.model.aiig_enum_1 import AIigEnum_1
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 
-TValuesList = TypeVar('TValuesList', bound='AIigdEnumValue_1')
+TValuesListItem = TypeVar('TValuesListItem', bound='AIigdEnumValue_1')
 
 
-class AIigdEnum_1(AIigEnum_1, AIiSmartDataObject, Generic[TValuesList]):
+class AIigdEnum_1(AIigEnum_1, AIiSmartDataObject, Generic[TValuesListItem]):
     __data_object__ = AIcdDataObject(title='', description='Canonical enumeration', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     """Presence-aware setters, raw getters and unsetters."""
     __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Enum', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
@@ -50,10 +50,10 @@ class AIigdEnum_1(AIigEnum_1, AIiSmartDataObject, Generic[TValuesList]):
     def _unset_BaseScalarType(self) -> None: ...
 
     @abstractmethod
-    def getValuesList(self) -> AIiBoundedList[TValuesList]: ...
+    def getValuesList(self) -> AIiBoundedList[TValuesListItem]: ...
 
     @abstractmethod
-    def _getRaw_ValuesList(self) -> AIiBoundedList[TValuesList]: ...
+    def _getRaw_ValuesList(self) -> AIiBoundedList[TValuesListItem]: ...
 
     @abstractmethod
     def _isPresent_ValuesList(self) -> bool: ...

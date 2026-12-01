@@ -59,6 +59,30 @@ NameCompositions:
             Kind: constant_string
             Content:
               Value: ROP
+    - name: algites-java-generic_field_type_parameter_name_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: T
+        - NameFragmentsSegmentValue:
+            Kind: identifier
+            Content:
+              Convention: upper_camel_case_1
+    - name: algites-java-generic_list_item_type_parameter_name_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: T
+        - NameFragmentsSegmentValue:
+            Kind: identifier
+            Content:
+              Convention: upper_camel_case_1
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: Item
 SdoCodegenNameConventions:
   NameConventions:
     NameConvention:
@@ -78,3 +102,7 @@ SdoCodegenNameConventions:
               Value: algites-java-raw_empty_checker_method_1
             - kind: raw_empty_setter
               Value: algites-java-raw_empty_setter_1
+            - kind: generic_field_type_parameter_name
+              Value: algites-java-generic_field_type_parameter_name_1
+            - kind: generic_list_item_type_parameter_name
+              Value: algites-java-generic_list_item_type_parameter_name_1

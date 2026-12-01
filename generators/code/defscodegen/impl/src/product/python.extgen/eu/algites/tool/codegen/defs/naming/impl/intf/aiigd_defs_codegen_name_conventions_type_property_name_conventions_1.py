@@ -17,10 +17,10 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_conventions_type_property_name_conventions_1 import AIigDefsCodegenNameConventionsTypePropertyNameConventions_1
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 
-TNameConventionList = TypeVar('TNameConventionList', bound='AIigdDefsCodegenNameConvention_1')
+TNameConventionListItem = TypeVar('TNameConventionListItem', bound='AIigdDefsCodegenNameConvention_1')
 
 
-class AIigdDefsCodegenNameConventionsTypePropertyNameConventions_1(AIigDefsCodegenNameConventionsTypePropertyNameConventions_1, AIiSmartDataObject, Generic[TNameConventionList]):
+class AIigdDefsCodegenNameConventionsTypePropertyNameConventions_1(AIigDefsCodegenNameConventionsTypePropertyNameConventions_1, AIiSmartDataObject, Generic[TNameConventionListItem]):
     __data_object__ = AIcdDataObject(title='', description='DefsCodegenNameConventionsTypePropertyNameConventions', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     """Presence-aware setters, raw getters and unsetters."""
     __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='', namespace_local_name='generators/code/defscodegen/intf/src/product/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd/schema/DefsCodegenNameConventionsType/complexContent/extension/sequence/sequence/0/sequence/sequence/0#synthetic:synthetic_property_type')
@@ -32,10 +32,10 @@ class AIigdDefsCodegenNameConventionsTypePropertyNameConventions_1(AIigDefsCodeg
     }
 
     @abstractmethod
-    def getNameConventionList(self) -> AIiMultiMappedList[TNameConventionList]: ...
+    def getNameConventionList(self) -> AIiMultiMappedList[TNameConventionListItem]: ...
 
     @abstractmethod
-    def _getRaw_NameConventionList(self) -> AIiMultiMappedList[TNameConventionList]: ...
+    def _getRaw_NameConventionList(self) -> AIiMultiMappedList[TNameConventionListItem]: ...
 
     @abstractmethod
     def _isPresent_NameConventionList(self) -> bool: ...

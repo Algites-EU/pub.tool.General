@@ -5,14 +5,14 @@ package eu.algites.tool.codegen.defs.model.impl.intf;
 @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementList", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementList", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "ElementList")
-public interface AIigdElementList_1<TChildrenList extends eu.algites.tool.codegen.defs.model.AIigElementListChild_1> extends eu.algites.tool.codegen.defs.model.AIigElementList_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
+public interface AIigdElementList_1<TChildrenListItem extends eu.algites.tool.codegen.defs.model.AIigElementListChild_1> extends eu.algites.tool.codegen.defs.model.AIigElementList_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
     /** Typed writable access to field ChildrenList under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "children", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1, maxItems = -1, uniqueItems = false)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Children list")
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "children", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-            @Override eu.algites.lib.common.list.AIiBoundedList<? extends TChildrenList> getChildrenList();
-    eu.algites.lib.common.list.AIiBoundedList<? extends TChildrenList> _getRaw_ChildrenList();
+            @Override eu.algites.lib.common.list.AIiBoundedList<TChildrenListItem> getChildrenList();
+    eu.algites.lib.common.list.AIiBoundedList<TChildrenListItem> _getRaw_ChildrenList();
     boolean _isPresent_ChildrenList();
     void _unset_ChildrenList();
     /** Typed writable access to field Composition under the published setter policy. */

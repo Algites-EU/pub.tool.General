@@ -5,13 +5,13 @@ package eu.algites.tool.codegen.defs.model.impl.intf;
 @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/KeyDefinition", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/KeyDefinition", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "KeyDefinition")
-public interface AIigdKeyDefinition_1<TFieldsList extends java.lang.String> extends eu.algites.tool.codegen.defs.model.AIigKeyDefinition_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
+public interface AIigdKeyDefinition_1<TFieldsListItem extends java.lang.String> extends eu.algites.tool.codegen.defs.model.AIigKeyDefinition_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
     /** Typed writable access to field FieldsList under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "fields", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 3, minItemCount = 0, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Fields list")
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "fields", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-            @Override eu.algites.lib.common.list.AIiBoundedList<? extends TFieldsList> getFieldsList();
-    eu.algites.lib.common.list.AIiBoundedList<? extends TFieldsList> _getRaw_FieldsList();
+            @Override eu.algites.lib.common.list.AIiBoundedList<TFieldsListItem> getFieldsList();
+    eu.algites.lib.common.list.AIiBoundedList<TFieldsListItem> _getRaw_FieldsList();
     boolean _isPresent_FieldsList();
     void _unset_FieldsList();
     /** Typed writable access to field Identifier under the published setter policy. */

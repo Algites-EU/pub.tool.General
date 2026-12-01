@@ -58,3 +58,8 @@ Dependencies:
       - ArtifactId: pytest
         Usages: [develop_implementation]
         VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+      # Static regression checks of generated Python SDO contract types.
+      # Development-only: never added to wheel runtime dependencies.
+      - ArtifactId: mypy
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: ">=1.10", Maximum: "<2.0", MaximumStrict: true }

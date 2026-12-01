@@ -17,10 +17,10 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 from eu.algites.tool.codegen.defs.model.aiig_canonical_model_element_1 import AIigCanonicalModelElement_1
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 
-TTypesList = TypeVar('TTypesList', bound='AIigdType_1')
+TTypesListItem = TypeVar('TTypesListItem', bound='AIigdType_1')
 
 
-class AIigdCanonicalModelElement_1(AIigCanonicalModelElement_1, AIiSmartDataObject, Generic[TTypesList]):
+class AIigdCanonicalModelElement_1(AIigCanonicalModelElement_1, AIiSmartDataObject, Generic[TTypesListItem]):
     __data_object__ = AIcdDataObject(title='', description='CanonicalModelElement', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     """Presence-aware setters, raw getters and unsetters."""
     __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.ELEMENT, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='CanonicalModel')
@@ -32,10 +32,10 @@ class AIigdCanonicalModelElement_1(AIigCanonicalModelElement_1, AIiSmartDataObje
     }
 
     @abstractmethod
-    def getTypesList(self) -> AIiBoundedList[TTypesList]: ...
+    def getTypesList(self) -> AIiBoundedList[TTypesListItem]: ...
 
     @abstractmethod
-    def _getRaw_TypesList(self) -> AIiBoundedList[TTypesList]: ...
+    def _getRaw_TypesList(self) -> AIiBoundedList[TTypesListItem]: ...
 
     @abstractmethod
     def _isPresent_TypesList(self) -> bool: ...

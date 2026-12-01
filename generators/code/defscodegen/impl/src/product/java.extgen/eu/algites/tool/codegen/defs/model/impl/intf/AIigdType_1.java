@@ -5,7 +5,7 @@ package eu.algites.tool.codegen.defs.model.impl.intf;
 @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Type")
-public interface AIigdType_1<TInheritedFromTypesList extends java.lang.String, TPathSegmentsList extends java.lang.String, TSourceBindings extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?>> extends eu.algites.tool.codegen.defs.model.AIigType_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
+public interface AIigdType_1<TInheritedFromTypesListItem extends java.lang.String, TPathSegmentsListItem extends java.lang.String, TSourceBindings extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?>> extends eu.algites.tool.codegen.defs.model.AIigType_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
     /** Typed writable access to field Content under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "content", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 7, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Content")
@@ -41,8 +41,8 @@ public interface AIigdType_1<TInheritedFromTypesList extends java.lang.String, T
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "inherited_from_types", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 6, minItemCount = 0, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Inherited from types list")
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "inherited_from_types", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-            @Override eu.algites.lib.common.list.AIiBoundedList<? extends TInheritedFromTypesList> getInheritedFromTypesList();
-    eu.algites.lib.common.list.AIiBoundedList<? extends TInheritedFromTypesList> _getRaw_InheritedFromTypesList();
+            @Override eu.algites.lib.common.list.AIiBoundedList<TInheritedFromTypesListItem> getInheritedFromTypesList();
+    eu.algites.lib.common.list.AIiBoundedList<TInheritedFromTypesListItem> _getRaw_InheritedFromTypesList();
     boolean _isPresent_InheritedFromTypesList();
     void _unset_InheritedFromTypesList();
     /** Typed writable access to field Name under the published setter policy. */
@@ -69,8 +69,8 @@ public interface AIigdType_1<TInheritedFromTypesList extends java.lang.String, T
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "path_segments", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 5, minItemCount = 0, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Path segments list")
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "path_segments", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-            @Override eu.algites.lib.common.list.AIiBoundedList<? extends TPathSegmentsList> getPathSegmentsList();
-    eu.algites.lib.common.list.AIiBoundedList<? extends TPathSegmentsList> _getRaw_PathSegmentsList();
+            @Override eu.algites.lib.common.list.AIiBoundedList<TPathSegmentsListItem> getPathSegmentsList();
+    eu.algites.lib.common.list.AIiBoundedList<TPathSegmentsListItem> _getRaw_PathSegmentsList();
     boolean _isPresent_PathSegmentsList();
     void _unset_PathSegmentsList();
     /** Typed writable access to field ResolutionState under the published setter policy. */

@@ -79,7 +79,7 @@ class AIigD(AIigC):
     instance, value = concrete(), nested()
     instance.getA().append(value)
     assert instance.getA()[0] is value
-    assert 'AIigdC[TA]' in results[3].mutable_interface.source
+    assert 'AIigdC[TAItem]' in results[3].mutable_interface.source
     assert 'def setA(self, a_value: list[TA])' not in results[3].mutable_interface.source
     assert "AIigdD['AIigdB']" in results[3].implementation.source
 
@@ -112,3 +112,82 @@ def test_fixed_setter_rejects_refined_getter(tmp_path, monkeypatch):
     AIigD.getA.__annotations__['return'] = AIigB
     with pytest.raises(ValueError, match='fixed inherited setter'):
         configured_service().generate(AIigD)
+
+
+def test_fixed_lists_are_mutable_and_inherited_in_python(tmp_path, monkeypatch):
+    """Fixed SDO interfaces retain concrete list item types and allow mutation."""
+    package = 'fixed_mutable_' + tmp_path.name.replace('-', '_')
+    root = tmp_path / package
+    root.mkdir()
+    (root / '__init__.py').touch()
+    _write(root, 'aiig_fixed_item_1', '''from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+class AIigFixedItem_1(AIiDataObject):
+    __data_object__ = AIcdDataObject()
+    @AIaDataObjectField(dataFieldName='Name')
+    def getName(self) -> str: ...
+''')
+    _write(root, 'aiig_fixed_parent_1', '''from __future__ import annotations
+from .aiig_fixed_item_1 import AIigFixedItem_1
+from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
+from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy as Policy
+class AIigFixedParent_1(AIiDataObject):
+    __data_object__ = AIcdDataObject(setter_inheritance_policy=Policy.INHERIT_AS_FIXED_PARAMETER)
+    @AIaDataObjectField(dataFieldName='Items')
+    def getItemsList(self) -> AIiMultiMappedList[AIigFixedItem_1]: ...
+    @AIaDataObjectField(dataFieldName='Labels')
+    def getLabelsList(self) -> list[str]: ...
+    @AIaDataObjectField(dataFieldName='Item')
+    def getItem(self) -> AIigFixedItem_1: ...
+''')
+    _write(root, 'aiig_fixed_child_1', '''from .aiig_fixed_parent_1 import AIigFixedParent_1
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+class AIigFixedChild_1(AIigFixedParent_1):
+    __data_object__ = AIcdDataObject()
+    @AIaDataObjectField(dataFieldName='Description')
+    def getDescription(self) -> str: ...
+''')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    names = [('aiig_fixed_item_1', 'AIigFixedItem_1'),
+             ('aiig_fixed_parent_1', 'AIigFixedParent_1'),
+             ('aiig_fixed_child_1', 'AIigFixedChild_1')]
+    contracts = [getattr(importlib.import_module(package + '.' + module), klass)
+                 for module, klass in names]
+    service = configured_service()
+    naming = service._naming(contracts[0])
+    generated = [service.service.generate(contract, naming=naming)
+                 for contract in contracts]
+    for result in generated:
+        _emit(tmp_path, result)
+        for source in (result.mutable_interface.source, result.implementation.source):
+            compile(source, '<fixed SDO>', 'exec')
+    mutable_parent = generated[1].mutable_interface.source
+    assert 'TypeVar(' not in mutable_parent
+    assert 'AIiMultiMappedList[AIigdFixedItem_1]' in mutable_parent
+    # Scalar lists remain available through the read contract in Python.
+    # The fixed nested MultiMappedList is explicitly typed by the SDO interface.
+    assert 'def setItem(self,' in mutable_parent
+    from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
+    from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+    implementation_module = importlib.import_module(package + '.aicgd_fixed_parent_1')
+    item_module = importlib.import_module(package + '.aicgd_fixed_item_1')
+    child_module = importlib.import_module(package + '.aicgd_fixed_child_1')
+    item = item_module.AIcgdFixedItem_1()
+    item.setName('a')
+    for container in (implementation_module.AIcgdFixedParent_1(),
+                      child_module.AIcgdFixedChild_1()):
+        container.setItem(item)
+        entries = container.getItemsList()
+        assert isinstance(entries, AIiMultiMappedList)
+        entries.append(item)
+        entries[0] = item
+        labels = container.getLabelsList()
+        assert isinstance(labels, AIiBoundedList)
+        labels.append('first')
+        labels[0] = 'second'
+        assert labels[0] == 'second'

@@ -79,11 +79,11 @@ class AIigJsonChild_1(AIigParent_1):
     parent = generated['parent'].mutable_interface.source
     child = generated['json_child'].mutable_interface.source
     implementation = generated['json_child'].implementation.source
-    assert 'TRuleList = TypeVar(' in parent
-    assert 'AIiBoundedList[TRuleList]' in parent
-    assert 'TRuleList = TypeVar(' in child
-    assert 'AIigdParent_1[TRuleList]' in child
-    assert 'AIiMultiMappedList[TRuleList]' in child
+    assert 'TRuleListItem = TypeVar(' in parent
+    assert 'AIiBoundedList[TRuleListItem]' in parent
+    assert 'TRuleListItem = TypeVar(' in child
+    assert 'AIigdParent_1[TRuleListItem]' in child
+    assert 'AIiMultiMappedList[TRuleListItem]' in child
     assert 'AIiMultiMappedList[AIigdJsonRule_1]' in implementation
     assert "get_OrCreateCollectionField('RuleList', True)" in implementation
 

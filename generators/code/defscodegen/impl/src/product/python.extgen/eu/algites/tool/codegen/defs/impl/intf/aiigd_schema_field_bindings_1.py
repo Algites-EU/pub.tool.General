@@ -19,10 +19,10 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 from eu.algites.tool.codegen.defs.aiig_schema_field_bindings_1 import AIigSchemaFieldBindings_1
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 
-TBindingsList = TypeVar('TBindingsList', bound='AIigdFieldBindingType_1')
+TBindingsListItem = TypeVar('TBindingsListItem', bound='AIigdFieldBindingType_1')
 
 
-class AIigdSchemaFieldBindings_1(AIigSchemaFieldBindings_1, AIiSmartDataObject, Generic[TBindingsList]):
+class AIigdSchemaFieldBindings_1(AIigSchemaFieldBindings_1, AIiSmartDataObject, Generic[TBindingsListItem]):
     __data_object__ = AIcdDataObject(title='', description='Root document selecting schemas and generation targets.', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     """Presence-aware setters, raw getters and unsetters."""
     __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.jsondef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
@@ -87,10 +87,10 @@ class AIigdSchemaFieldBindings_1(AIigSchemaFieldBindings_1, AIiSmartDataObject, 
     def _unset_LanguagesList(self) -> None: ...
 
     @abstractmethod
-    def getBindingsList(self) -> AIiBoundedList[TBindingsList]: ...
+    def getBindingsList(self) -> AIiBoundedList[TBindingsListItem]: ...
 
     @abstractmethod
-    def _getRaw_BindingsList(self) -> AIiBoundedList[TBindingsList]: ...
+    def _getRaw_BindingsList(self) -> AIiBoundedList[TBindingsListItem]: ...
 
     @abstractmethod
     def _isPresent_BindingsList(self) -> bool: ...

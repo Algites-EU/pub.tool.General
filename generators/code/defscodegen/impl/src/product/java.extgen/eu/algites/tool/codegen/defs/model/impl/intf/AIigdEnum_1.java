@@ -5,7 +5,7 @@ package eu.algites.tool.codegen.defs.model.impl.intf;
 @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Enum", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Enum", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Enum")
-public interface AIigdEnum_1<TValuesList extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1> extends eu.algites.tool.codegen.defs.model.AIigEnum_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
+public interface AIigdEnum_1<TValuesListItem extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1> extends eu.algites.tool.codegen.defs.model.AIigEnum_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
     /** Typed writable access to field BaseScalarType under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "base_scalar_type", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Base scalar type")
@@ -20,8 +20,8 @@ public interface AIigdEnum_1<TValuesList extends eu.algites.tool.codegen.defs.mo
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1, maxItems = -1, uniqueItems = false)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Values list")
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "values", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-            @Override eu.algites.lib.common.list.AIiBoundedList<? extends TValuesList> getValuesList();
-    eu.algites.lib.common.list.AIiBoundedList<? extends TValuesList> _getRaw_ValuesList();
+            @Override eu.algites.lib.common.list.AIiBoundedList<TValuesListItem> getValuesList();
+    eu.algites.lib.common.list.AIiBoundedList<TValuesListItem> _getRaw_ValuesList();
     boolean _isPresent_ValuesList();
     void _unset_ValuesList();
 }

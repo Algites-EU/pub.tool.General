@@ -15,8 +15,8 @@ public class AIcgdCanonicalModelElement_1 extends eu.algites.lib.data.smartdatao
     public AIcgdCanonicalModelElement_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdCanonicalModelElement_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>> getTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>>) get_OrCreateCollectionField("TypesList", false); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>> _getRaw_TypesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>>) get_RawField("TypesList"); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>> getTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>>) get_OrCreateCollectionField("TypesList", false); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>> _getRaw_TypesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>>) get_RawField("TypesList"); }
     @Override public boolean _isPresent_TypesList() { return isPresent_Field("TypesList"); }
     @Override public void _unset_TypesList() { unset_Field("TypesList"); }
     /** Live, non-writable projection of AIigCanonicalModelElement_1. Nested SDO values are returned as their own stable read-only proxies. */

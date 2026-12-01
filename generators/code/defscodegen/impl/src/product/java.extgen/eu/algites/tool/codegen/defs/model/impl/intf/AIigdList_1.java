@@ -5,7 +5,7 @@ package eu.algites.tool.codegen.defs.model.impl.intf;
 @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/List", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/List", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "List")
-public interface AIigdList_1<TKeyDefinitionsList extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>, TXmlWire extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1> extends eu.algites.tool.codegen.defs.model.AIigList_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
+public interface AIigdList_1<TKeyDefinitionsListItem extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>, TXmlWire extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1> extends eu.algites.tool.codegen.defs.model.AIigList_1, eu.algites.lib.data.smartdataobject.AIiSmartDataObject {
     /** Typed writable access to field Item under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "item", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Item")
@@ -19,8 +19,8 @@ public interface AIigdList_1<TKeyDefinitionsList extends eu.algites.tool.codegen
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "key_definitions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 5, minItemCount = 0, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Key definitions list")
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "key_definitions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-            @Override eu.algites.lib.common.list.AIiBoundedList<? extends TKeyDefinitionsList> getKeyDefinitionsList();
-    eu.algites.lib.common.list.AIiBoundedList<? extends TKeyDefinitionsList> _getRaw_KeyDefinitionsList();
+            @Override eu.algites.lib.common.list.AIiBoundedList<TKeyDefinitionsListItem> getKeyDefinitionsList();
+    eu.algites.lib.common.list.AIiBoundedList<TKeyDefinitionsListItem> _getRaw_KeyDefinitionsList();
     boolean _isPresent_KeyDefinitionsList();
     void _unset_KeyDefinitionsList();
     /** Typed writable access to field MaxItemCount under the published setter policy. */

@@ -8,5 +8,7 @@
     <xs:enumeration value="raw_empty_setter"><xs:annotation><xs:documentation>Optional technical SDO setter for the distinct explicit empty state.</xs:documentation></xs:annotation></xs:enumeration>
     <xs:enumeration value="raw_empty_checker_method"><xs:annotation><xs:documentation>Optional technical SDO predicate for explicit empty state.</xs:documentation></xs:annotation></xs:enumeration>
     <xs:enumeration value="read_only_proxy_class"><xs:annotation><xs:documentation>Generated SDO read-only proxy class.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="generic_field_type_parameter_name"><xs:annotation><xs:documentation>Generic parameter of a scalar DO/SDO field.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="generic_list_item_type_parameter_name"><xs:annotation><xs:documentation>Generic parameter of a bounded/multi-mapped list element.</xs:documentation></xs:annotation></xs:enumeration>
   </xs:restriction></xs:simpleType>
 </xs:schema>

@@ -23,11 +23,11 @@ from eu.algites.tool.codegen.defs.model.aiig_element_1 import AIigElement_1
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 
 TXmlWire = TypeVar('TXmlWire', bound='AIigdXmlWireName_1')
-TKeyDefinitionsList = TypeVar('TKeyDefinitionsList', bound='AIigdKeyDefinition_1')
+TKeyDefinitionsListItem = TypeVar('TKeyDefinitionsListItem', bound='AIigdKeyDefinition_1')
 TSourceBindings = TypeVar('TSourceBindings', bound='AIigdSourceBindings_1')
 
 
-class AIigdElement_1(AIigElement_1, AIiSmartDataObject, Generic[TXmlWire, TKeyDefinitionsList, TSourceBindings]):
+class AIigdElement_1(AIigElement_1, AIiSmartDataObject, Generic[TXmlWire, TKeyDefinitionsListItem, TSourceBindings]):
     __data_object__ = AIcdDataObject(title='', description='Member of an ELEMENTLIST: referenced serialized member or unnamed embedded structural group.', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     """Presence-aware setters, raw getters and unsetters."""
     __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Element', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
@@ -141,10 +141,10 @@ class AIigdElement_1(AIigElement_1, AIiSmartDataObject, Generic[TXmlWire, TKeyDe
     def _unset_XmlWire(self) -> None: ...
 
     @abstractmethod
-    def getKeyDefinitionsList(self) -> AIiBoundedList[TKeyDefinitionsList]: ...
+    def getKeyDefinitionsList(self) -> AIiBoundedList[TKeyDefinitionsListItem]: ...
 
     @abstractmethod
-    def _getRaw_KeyDefinitionsList(self) -> AIiBoundedList[TKeyDefinitionsList]: ...
+    def _getRaw_KeyDefinitionsList(self) -> AIiBoundedList[TKeyDefinitionsListItem]: ...
 
     @abstractmethod
     def _isPresent_KeyDefinitionsList(self) -> bool: ...

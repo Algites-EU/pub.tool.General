@@ -19,10 +19,10 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_convention_property_structure_naming_1 import AIigDefsCodegenNameConventionPropertyStructureNaming_1
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 
-TRuleList = TypeVar('TRuleList', bound='AIigdDefsCodegenStructureNamingRule_1')
+TRuleListItem = TypeVar('TRuleListItem', bound='AIigdDefsCodegenStructureNamingRule_1')
 
 
-class AIigdDefsCodegenNameConventionPropertyStructureNaming_1(AIigDefsCodegenNameConventionPropertyStructureNaming_1, AIiSmartDataObject, Generic[TRuleList]):
+class AIigdDefsCodegenNameConventionPropertyStructureNaming_1(AIigDefsCodegenNameConventionPropertyStructureNaming_1, AIiSmartDataObject, Generic[TRuleListItem]):
     __data_object__ = AIcdDataObject(title='', description='DefsCodegenNameConventionPropertyStructureNaming', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     """Presence-aware setters, raw getters and unsetters."""
     __json_schema__ = AIaDataObjectJsonSchema(schema_id='generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.jsondef.schema.json#/$defs/DefsCodegenNameConvention/properties/StructureNaming#synthetic:synthetic_property_type', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
@@ -36,10 +36,10 @@ class AIigdDefsCodegenNameConventionPropertyStructureNaming_1(AIigDefsCodegenNam
     }
 
     @abstractmethod
-    def getRuleList(self) -> AIiMultiMappedList[TRuleList]: ...
+    def getRuleList(self) -> AIiMultiMappedList[TRuleListItem]: ...
 
     @abstractmethod
-    def _getRaw_RuleList(self) -> AIiMultiMappedList[TRuleList]: ...
+    def _getRaw_RuleList(self) -> AIiMultiMappedList[TRuleListItem]: ...
 
     @abstractmethod
     def _isPresent_RuleList(self) -> bool: ...
