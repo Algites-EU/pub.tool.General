@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTIFACT = 'generators/code/sdocodegen/impl'
@@ -19,3 +20,19 @@ def test_bootstrap_python_package_excludes_development_dependencies():
     sdo = next(record for record in records if record['path'] == ARTIFACT)
     assert not any(dep.split('=', 1)[0].startswith(('mypy', 'pytest'))
                    for dep in sdo['pythonDependencies'])
+
+
+def test_sdo_mypy_uses_native_gradle_python_testing_without_shell_runner():
+    gradle_properties = (ROOT / 'gradle.properties').read_text(encoding='utf-8')
+    assert 'MODUSTRO_ENABLE_NATIVE_PYTHON_TESTS=true' in gradle_properties
+
+    native_test = ROOT / ARTIFACT / 'src/develop/python/test_sdo_mypy_typecheck.py'
+    source = native_test.read_text(encoding='utf-8')
+    assert "sys.executable, '-m', 'mypy'" in source
+    assert "os.pathsep.join" in source  # Windows-safe MYPYPATH separator
+    assert 'subprocess.run(' in source
+    assert not (ROOT / ARTIFACT / 'run-python-type-tests.sh').exists()
+
+    doc = (ROOT / ARTIFACT / 'README-python-type-tests.md').read_text(encoding='utf-8')
+    assert './gradlew testModustroPython' in doc
+    assert 'gradlew.bat testModustroPython' in doc
