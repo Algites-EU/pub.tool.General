@@ -48,6 +48,11 @@ public class AIcgdElement_1 extends eu.algites.lib.data.smartdataobject.impl.com
     @Override public java.lang.Boolean _getRaw_IsEmptyAllowed() { return (java.lang.Boolean) get_RawField("IsEmptyAllowed"); }
     @Override public boolean _isPresent_IsEmptyAllowed() { return isPresent_Field("IsEmptyAllowed"); }
     @Override public void _unset_IsEmptyAllowed() { unset_Field("IsEmptyAllowed"); }
+    @Override public java.lang.Boolean getIsNullAllowed() { return (java.lang.Boolean) get_EffectiveField("IsNullAllowed"); }
+    @Override public void setIsNullAllowed(java.lang.Boolean aIsNullAllowed) { set_RawField("IsNullAllowed", aIsNullAllowed); }
+    @Override public java.lang.Boolean _getRaw_IsNullAllowed() { return (java.lang.Boolean) get_RawField("IsNullAllowed"); }
+    @Override public boolean _isPresent_IsNullAllowed() { return isPresent_Field("IsNullAllowed"); }
+    @Override public void _unset_IsNullAllowed() { unset_Field("IsNullAllowed"); }
     @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>> getKeyDefinitionsList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>>) get_OrCreateCollectionField("KeyDefinitionsList", false); }
     @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>> _getRaw_KeyDefinitionsList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>>) get_RawField("KeyDefinitionsList"); }
     @Override public boolean _isPresent_KeyDefinitionsList() { return isPresent_Field("KeyDefinitionsList"); }
@@ -110,6 +115,10 @@ public class AIcgdElement_1 extends eu.algites.lib.data.smartdataobject.impl.com
          * @return read-only view of the schema field
          */
         @Override @SuppressWarnings("unchecked") public java.lang.Boolean getIsEmptyAllowed() { return (java.lang.Boolean) getReadOnlyEffectiveField("IsEmptyAllowed"); }
+        /** Read IsNullAllowed without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getIsNullAllowed() { return (java.lang.Boolean) getReadOnlyEffectiveField("IsNullAllowed"); }
         /** Read KeyDefinitionsList without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

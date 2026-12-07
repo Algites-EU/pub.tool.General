@@ -138,3 +138,50 @@ def test_missing_jsonschema_is_reported_as_runtime_dependency(monkeypatch):
     monkeypatch.setattr(builtins, '__import__', without_jsonschema)
     with pytest.raises(RuntimeError, match=r'jsonschema>=4\.18,<5\.0'):
         AIcDefsCodegenCanonicalModelLinker.link(roots, schema=SCHEMA)
+
+
+@pytest.mark.parametrize('kind', [SourceKind.JSONDEFS, SourceKind.YAMLDEFS])
+def test_anchor_aliases_are_scoped_to_their_declaring_resource(kind):
+    locFrontend = frontend()
+    locRoots = []
+    for locName in ('A', 'B'):
+        locUri = 'https://example.org/' + locName
+        locRoots.extend(locFrontend.load_json_or_yaml_types({
+            '$id': locUri, 'x-algites-schema-id': 'logical.' + locName,
+            'type': 'object', 'properties': {
+                'anchor': {'$ref': '#EmbeddedContent'},
+                'pointer': {'$ref': '#/$defs/Content'},
+                'foreign': {'$ref': 'https://example.org/' + ('B' if locName == 'A' else 'A') + '#EmbeddedContent'}},
+            '$defs': {'Content': {'$anchor': 'EmbeddedContent', 'type': 'object'}}},
+            locName + '.json', kind))
+    locLinked = AIcDefsCodegenCanonicalModelLinker.link(locRoots, schema=SCHEMA)
+    for locIndex, locName in enumerate(('A', 'B')):
+        locRoot, locContent = locLinked[locIndex * 2:locIndex * 2 + 2]
+        locTargets = {item.name: item.structure.target_identity for item in locRoot.structure.children}
+        assert locTargets['anchor'] == locTargets['pointer'] == 'logical.' + locName + '#/$defs/Content'
+        assert locTargets['foreign'] == 'logical.' + ('B' if locName == 'A' else 'A') + '#/$defs/Content'
+        assert 'https://example.org/' + locName + '#EmbeddedContent' in locContent.source_bindings[kind][0].reference_identities
+
+
+def test_duplicate_anchor_in_one_resource_is_rejected():
+    locRoots = frontend().load_json_or_yaml_types({'$id': 'urn:sample', '$defs': {
+        'One': {'$anchor': 'Duplicate', 'type': 'object'},
+        'Two': {'$anchor': 'Duplicate', 'type': 'object'}}}, 'sample.json', SourceKind.JSONDEFS)
+    with pytest.raises(ValueError, match='Duplicate source reference identity'):
+        AIcDefsCodegenCanonicalModelLinker.link(locRoots, schema=SCHEMA)
+
+
+def test_xml_reference_alias_keeps_type_and_element_distinct():
+    locXml = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:example"
+                 targetNamespace="urn:example">
+      <xs:complexType name="Node"><xs:sequence><xs:element name="child" type="tns:Node"/>
+        </xs:sequence></xs:complexType>
+      <xs:element name="Node" type="tns:Node"/>
+    </xs:schema>"""
+    locTypes = AIcDefsCodegenCanonicalModelLinker.link(frontend().load_xsd(locXml, 'sample.xsd'), schema=SCHEMA)
+    locByIdentity = {item.identity: item for item in locTypes}
+    locType = locByIdentity['{urn:example}Node']
+    locElement = locByIdentity['{urn:example}Node#element']
+    assert locType.source_bindings[SourceKind.XMLDEFS][0].reference_identities == ('xml:type:{urn:example}Node',)
+    assert locElement.source_bindings[SourceKind.XMLDEFS][0].reference_identities == ('xml:element:{urn:example}Node',)
+    assert locType.structure.children[0].structure.target_identity == locType.identity

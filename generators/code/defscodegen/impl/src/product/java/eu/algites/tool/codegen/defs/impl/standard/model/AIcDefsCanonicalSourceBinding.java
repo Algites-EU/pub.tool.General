@@ -13,10 +13,24 @@ import java.util.*;
 public final class AIcDefsCanonicalSourceBinding extends AIcgdSourceBinding_1 {
     /** Build one generated, typed source provenance entry. @param sourceResource original resource @param sourcePointer source path @param representationKind construct */
     public AIcDefsCanonicalSourceBinding(String sourceResource,String sourcePointer,String representationKind) {
-        Objects.requireNonNull(sourceResource,"sourceResource");
-        if (sourceResource.isBlank()) throw new IllegalArgumentException("sourceResource must not be blank");
-        setSourceResource(sourceResource); setSourcePointer(Objects.requireNonNull(sourcePointer,"sourcePointer"));
-        setRepresentationKind(Objects.requireNonNull(representationKind,"representationKind"));
+        this(sourceResource, sourcePointer, representationKind, List.of());
+    }
+    /** Build source provenance with source-scoped reference aliases. */
+    public AIcDefsCanonicalSourceBinding(String aSourceResource, String aSourcePointer,
+            String aRepresentationKind, List<String> aReferenceIdentities) {
+        Objects.requireNonNull(aSourceResource,"sourceResource");
+        if (aSourceResource.isBlank()) throw new IllegalArgumentException("sourceResource must not be blank");
+        setSourceResource(aSourceResource); setSourcePointer(Objects.requireNonNull(aSourcePointer,"sourcePointer"));
+        setRepresentationKind(Objects.requireNonNull(aRepresentationKind,"representationKind"));
+        for (String locIdentity : aReferenceIdentities) {
+            if (locIdentity == null || locIdentity.isBlank())
+                throw new IllegalArgumentException("Reference identities must be nonempty strings");
+        }
+        if (!aReferenceIdentities.isEmpty()) getReferenceIdentitiesList().addAll(aReferenceIdentities);
+    }
+    /** @return immutable source reference aliases */
+    public List<String> referenceIdentities() {
+        return _isPresent_ReferenceIdentitiesList() ? List.copyOf(getReferenceIdentitiesList()) : List.of();
     }
     /** @return original source resource */ public String sourceResource(){return getSourceResource();}
     /** @return original source path */ public String sourcePointer(){return getSourcePointer();}

@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "SourceBindingGroup")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigSourceBindingGroup_1.class})
-public class AIcgdSourceBindingGroup_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdSourceBindingGroup_1, AIcgdSourceBindingGroup_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindingGroup_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1> {
+public class AIcgdSourceBindingGroup_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdSourceBindingGroup_1, AIcgdSourceBindingGroup_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindingGroup_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1<?>> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.
@@ -17,8 +17,8 @@ public class AIcgdSourceBindingGroup_1 extends eu.algites.lib.data.smartdataobje
     public AIcgdSourceBindingGroup_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdSourceBindingGroup_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1> getBindingList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1>) get_OrCreateCollectionField("BindingList", false); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1> _getRaw_BindingList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1>) get_RawField("BindingList"); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1<?>> getBindingList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1<?>>) get_OrCreateCollectionField("BindingList", false); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1<?>> _getRaw_BindingList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1<?>>) get_RawField("BindingList"); }
     @Override public boolean _isPresent_BindingList() { return isPresent_Field("BindingList"); }
     @Override public void _unset_BindingList() { unset_Field("BindingList"); }
     @Override public eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1 getInputKind() { return (eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1) get_EffectiveField("InputKind"); }

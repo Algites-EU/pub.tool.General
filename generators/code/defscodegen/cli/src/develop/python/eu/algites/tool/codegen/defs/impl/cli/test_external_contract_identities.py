@@ -61,3 +61,40 @@ enum Kind { TYPE, ELEMENT }
     subprocess.run([javac, '-d', str(tmp_path), str(source)], check=True, capture_output=True, text=True)
     assert {identity for identity, _, _ in read_class_contracts(tmp_path / 'Sample.class')} == IDENTITIES
     assert set(_existing_contracts((tmp_path,), IDENTITIES)) == IDENTITIES
+
+
+def test_element_and_type_contract_index_are_distinct(tmp_path):
+    java = tmp_path / 'src/product/java.gen/demo'
+    python = tmp_path / 'src/product/python.gen/demo'
+    java.mkdir(parents=True)
+    python.mkdir(parents=True)
+    for kind in ('TYPE', 'ELEMENT'):
+        name = 'Sample' + kind.title()
+        (java / (name + '.java')).write_text(
+            'package demo;\n' + f'@AIaDataObjectXmlSchema(definitionKind=Kind.{kind}, '
+            'namespace="urn:xml:other", namespaceLocalName="Sample")\n'
+            + f'public interface {name} {{}}')
+        (python / (name.lower() + '.py')).write_text(
+            f'class {name}:\n    __xml_schema__ = AIaDataObjectXmlSchema('
+            f'definition_kind=Kind.{kind}, namespace="urn:xml:other", namespace_local_name="Sample")\n')
+    element = 'xml:element:' + XML
+    resolved = _existing_contracts((tmp_path,), frozenset((XML, element)))
+    assert resolved[XML]['java'] == 'demo.SampleType'
+    assert resolved[element]['java'] == 'demo.SampleElement'
+    assert resolved[element]['python_type'] == 'SampleElement'
+
+
+def test_external_nominal_enum_source_index(tmp_path):
+    identities = {'https://example.com/list.json', 'https://example.com/list.yaml',
+                  '{urn:example:merging}ListStrategy'}
+    java = tmp_path / 'java.gen.boot' / 'eu/algites/example/Strategy.java'
+    python = tmp_path / 'python.gen.boot' / 'eu/algites/example/strategy.py'
+    for file in (java, python):
+        file.parent.mkdir(parents=True)
+    docs = ''.join(f'Equivalent schema identity: {identity}; version: 1.\n' for identity in sorted(identities))
+    java.write_text('package eu.algites.example;\n/**\n' + docs + '*/\npublic enum Strategy { APPEND }')
+    python.write_text('from enum import Enum\nclass Strategy(str, Enum):\n    """' + docs + '"""\n    APPEND = "append"\n')
+    found = _existing_contracts((tmp_path,), frozenset(identities))
+    assert set(found) == identities
+    assert all(symbol == {'java': 'eu.algites.example.Strategy', 'python_type': 'Strategy',
+                          'python_module': 'eu.algites.example.strategy'} for symbol in found.values())

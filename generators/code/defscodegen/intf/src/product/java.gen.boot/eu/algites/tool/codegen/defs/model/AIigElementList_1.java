@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Ordered composition of structural children")
 public interface AIigElementList_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTElementList {
+    interface CONST {
         /** Source identifier composition. */
         String FIELD_NAME__COMPOSITION = "composition";
         /** Source identifier children. */

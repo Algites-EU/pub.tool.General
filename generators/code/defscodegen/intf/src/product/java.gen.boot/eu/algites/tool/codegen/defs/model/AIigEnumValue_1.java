@@ -11,11 +11,13 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Canonical enumeration value")
 public interface AIigEnumValue_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTEnumValue {
+    interface CONST {
         /** Source identifier wire_value. */
         String FIELD_NAME__WIRE_VALUE = "wire_value";
         /** Source identifier display_name. */
         String FIELD_NAME__DISPLAY_NAME = "display_name";
+        /** Source identifier description. */
+        String FIELD_NAME__DESCRIPTION = "description";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "wire_value", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
@@ -31,5 +33,12 @@ public interface AIigEnumValue_1 extends eu.algites.lib.data.dataobject.AIiDataO
      * @return field value in its canonical representation
      */
     String getDisplayName();
+
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "description", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "description", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 2, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = true)
+    /** Value of schema field description. Field is optional; cardinality 0..1.
+     * @return field value in its canonical representation
+     */
+    String getDescription();
 
 }

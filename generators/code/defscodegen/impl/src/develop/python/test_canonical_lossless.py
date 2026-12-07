@@ -76,7 +76,6 @@ def test_conditional_facets_are_not_mistaken_for_string_constraints(kind, keywor
     ('<xs:simpleType name="Tokens"><xs:list itemType="xs:string"/></xs:simpleType>', 'simpleType'),
     ('<xs:simpleType name="Union"><xs:union memberTypes="xs:string xs:int"/></xs:simpleType>', 'simpleType'),
     ('<xs:complexType name="Group"><xs:sequence><xs:any/></xs:sequence></xs:complexType>', 'Required XML wildcard'),
-    ('<xs:complexType name="Doc"><xs:sequence><xs:element name="Code" type="xs:string" nillable="true"/></xs:sequence></xs:complexType>', 'Nillable XSD'),
     ('''<xs:complexType name="Doc"><xs:sequence><xs:element name="Code" type="xs:string">
         <xs:key name="k"><xs:selector xpath="."/><xs:field xpath="@id"/></xs:key>
        </xs:element></xs:sequence></xs:complexType>''', 'Local XSD keys'),
@@ -129,3 +128,61 @@ def test_oneof_on_object_cannot_silently_replace_independent_fields(kind):
     assert model.structure.composition.name == 'SEQUENCE'
     assert [field.name for field in model.structure.children] == ['common', 'first', 'second']
     assert model.structure.children[0].min_item_count == 1
+
+
+@pytest.mark.parametrize('kind', [Kind.JSONDEFS, Kind.YAMLDEFS])
+def test_field_nullability_is_independent_of_presence(kind):
+    f = frontend()
+    source = {'type': 'object', 'required': ['required_nullable', 'required_nonnull'],
+              'properties': {
+                  'required_nullable': {'type': ['string', 'null']},
+                  'required_nonnull': {'type': 'string'},
+                  'optional_nullable': {'type': ['integer', 'null']},
+                  'optional_nonnull': {'type': 'integer'}}}
+    fields = {e.name: e for e in f.load_json_or_yaml(source, 'schema.json', kind).structure.children}
+    assert [(fields[n].min_item_count, fields[n].is_null_allowed) for n in source['properties']] == [
+        (1, True), (1, False), (0, True), (0, False)]
+
+
+def test_null_constraint_projection_is_conservative():
+    f = frontend()
+    f.register_json_schema({'$id': 'https://example.test/main', '$defs': {
+        'nullable': {'$anchor': 'nullable', 'type': ['string', 'null']},
+        'strict': {'type': 'string'}, 'recursive': {'$ref': '#/$defs/recursive'}}}, 'main.json')
+    f.register_json_schema({'$id': 'https://example.test/external', 'type': 'integer'}, 'external.json')
+    cases = [
+        ({}, True), ({'type': 'string'}, False), ({'type': ['string','null']}, True),
+        ({'enum': ['x', None]}, True), ({'enum': ['x']}, False),
+        ({'const': None}, True),
+        ({'anyOf': [{'type':'string'}, {'type':'null'}]}, True),
+        ({'allOf': [{'type':['string','null']}, {'type':'string'}]}, False),
+        ({'oneOf': [{'type':'string'}, {'type':'null'}]}, True),
+        ({'oneOf': [{'type':'null'}, {}]}, False),
+        ({'not': {'type':'null'}}, False),
+        ({'not': {'$ref':'missing'}}, None),
+        ({'not': {'customConstraint': True}}, None),
+        ({'$ref':'#nullable'}, True), ({'$ref':'#/$defs/strict'}, False),
+        ({'$ref':'external'}, False), ({'$ref':'#/$defs/recursive'}, None),
+        ({'if': {'$ref':'missing'}, 'then': {'type':'string'}, 'else': {'type':'null'}}, None),
+        ({'if': {'$ref':'missing'}, 'then': False, 'else': False}, False),
+    ]
+    for schema, expected in cases:
+        assert f._null_state(schema, 'main.json') is expected, schema
+    nested = {'$id': 'nested', '$ref': '#/$defs/nonexistent'}
+    f.register_json_schema({'$id': 'urn:test', '$defs': {'strict': {'type': 'string'},
+                             'nested': nested}}, 'urn.json')
+    assert f._null_state({'$ref':'#/$defs/strict'}, 'urn.json') is False
+    assert f._null_state(nested, 'urn.json') is None
+
+
+def test_xsd_nillable_does_not_change_presence():
+    xml = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <xs:complexType name="Doc"><xs:sequence>
+        <xs:element name="A" type="xs:string" nillable="true"/>
+        <xs:element name="B" type="xs:string" nillable="1" minOccurs="0"/>
+        <xs:element name="C" type="xs:string" nillable="0" minOccurs="0"/>
+        <xs:element name="D" type="xs:string"/>
+      </xs:sequence></xs:complexType></xs:schema>"""
+    fields = frontend().load_xsd(xml, 'source.xsd')[0].structure.children
+    assert [(e.min_item_count, e.is_null_allowed) for e in fields] == [
+        (1, True), (0, True), (0, False), (1, False)]

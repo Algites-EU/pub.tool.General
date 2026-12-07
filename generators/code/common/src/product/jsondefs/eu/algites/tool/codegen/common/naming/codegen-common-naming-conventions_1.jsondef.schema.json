@@ -288,6 +288,69 @@
           "if": {
             "properties": {
               "kind": {
+                "const": "field_name_constant"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "Value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Naming composition for field name constant."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "key_id_constant"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "Value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Naming composition for key id constant."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "enum_item_code_constant"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "Value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Naming composition for enum item code constant."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
                 "const": "list_getter"
               }
             },

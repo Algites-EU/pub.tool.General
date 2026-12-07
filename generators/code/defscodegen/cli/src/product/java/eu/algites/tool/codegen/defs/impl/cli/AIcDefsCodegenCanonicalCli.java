@@ -7,6 +7,7 @@ import eu.algites.tool.codegen.common.AIcCodegenWorkspace;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalCompiler;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.*;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSourceEmitter;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSchemaValidator;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSchemaReferenceResolver;
@@ -60,6 +61,8 @@ public final class AIcDefsCodegenCanonicalCli {
     private record ManifestOutput(Map<String, String> outputs,
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.CommonProjection> common) { }
 
+    private record PreparedManifest(Path root, Map<String,Object> options,
+            AIcDefsCodegenCanonicalCompiler.Prepared prepared) {}
     /** Prevent instantiation of a stateless CLI. */
     private AIcDefsCodegenCanonicalCli() { }
 
@@ -111,6 +114,8 @@ public final class AIcDefsCodegenCanonicalCli {
         Map<String, String> pending = new LinkedHashMap<>();
         Map<String, List<AIcDefsCodegenCanonicalSourceEmitter.CommonProjection>> commonGroups =
                 new LinkedHashMap<>();
+        var prepared = new ArrayList<PreparedManifest>();
+        var selectedEnums = selectedEnumContracts(manifests);
         for (Path manifest : manifests) {
             Map<String, Object> document = read(manifest);
             Path root = absolute(manifest, string(document, "repository_root"));
@@ -119,7 +124,13 @@ public final class AIcDefsCodegenCanonicalCli {
                 throw new IllegalArgumentException("All Defs manifests must share a repository root");
             }
             repository = root;
-            ManifestOutput produced = compile(manifest, document, root);
+            prepared.add(compile(manifest, document, root, selectedEnums));
+        }
+        var compiled = AIcDefsCodegenCanonicalCompiler.renderPrepared(
+                prepared.stream().map(PreparedManifest::prepared).toList());
+        for(int index=0;index<prepared.size();index++){
+            var manifest=prepared.get(index);
+            ManifestOutput produced=materialize(manifest.root(),manifest.options(),compiled.get(index));
             for (var entry : produced.common().entrySet()) {
                 commonGroups.computeIfAbsent(entry.getKey(), ignored -> new ArrayList<>())
                         .add(entry.getValue());
@@ -167,7 +178,7 @@ public final class AIcDefsCodegenCanonicalCli {
      * @return repository-relative generated paths and complete source strings
      * @throws Exception on unsupported input or invalid schema provenance
      */
-    private static ManifestOutput compile(Path manifest, Map<String, Object> options, Path root) throws Exception {
+    private static List<AIcdDefsCodegenSourceDocument> documents(Path manifest, Map<String,Object> options, Path root) throws Exception {
         var documents = new ArrayList<AIcdDefsCodegenSourceDocument>();
         Map<String, Object> inputNaming = mapping(options.get("input_naming"), "input_naming");
         var inputCatalogs = new LinkedHashMap<String, AIcNameConventionCatalog>();
@@ -203,9 +214,80 @@ public final class AIcDefsCodegenCanonicalCli {
                         + source.get("x-algites-schema-version") + " does not match filename version " + sourceVersion);
             }
             documents.add(new AIcdDefsCodegenSourceDocument(sourceKind, relative, content,
-                    rootName, sourceVersion));
+                    rootName, sourceVersion, string(options,"package_name").replace('.','/') + "/" + matched.variables().get("identifier")));
         }
         if (documents.isEmpty()) throw new IllegalArgumentException("No Defs input documents");
+        return List.copyOf(documents);
+    }
+
+
+    private static Map<String,AIcDefsCodegenCanonicalSourceEmitter.Names> selectedEnumContracts(List<Path> manifests) throws Exception {
+        var result=new LinkedHashMap<String,AIcDefsCodegenCanonicalSourceEmitter.Names>();
+        for(Path manifest:manifests){
+            var options=read(manifest);
+            var root=absolute(manifest,string(options,"repository_root"));
+            String pack=string(options,"package_name");
+            var profiles=mapping(options.get("profiles"),"profiles");
+            var compositions=mapping(options.get("output_compositions"),"output compositions");
+            var javaNaming=profile(manifest,mapping(profiles.getOrDefault("java",profiles.get("python")),"java profile"));
+            var pythonNaming=profile(manifest,mapping(profiles.getOrDefault("python",profiles.get("java")),"python profile"));
+            var javaComp=stringMap(mapping(compositions.getOrDefault("java",compositions.get("python")),"java"),"java");
+            var pythonComp=stringMap(mapping(compositions.getOrDefault("python",compositions.get("java")),"python"),"python");
+            for(var doc:documents(manifest,options,root)){
+                var ids=new LinkedHashMap<String,String>();
+                if(doc.content() instanceof Map<?,?> schema){
+                    String base=String.valueOf(schema.containsKey("$id")?schema.get("$id"):"");
+                    String logical=String.valueOf(schema.containsKey("x-algites-schema-id")?schema.get("x-algites-schema-id"):"");
+                    if(schema.get("enum") instanceof List<?>){
+                        String name=String.valueOf(schema.containsKey("x-algites-defscodegen-root-type-name")
+                                ?schema.get("x-algites-defscodegen-root-type-name"):doc.rootName());
+                        if(!base.isEmpty())ids.put(base,name);
+                        if(!logical.isEmpty())ids.put(logical,name);
+                    }
+                    for(String container:List.of("$defs","definitions")){
+                        if(!(schema.get(container) instanceof Map<?,?> defs))continue;
+                        for(var e:defs.entrySet()){
+                            if(!(e.getValue() instanceof Map<?,?> d)||!(d.get("enum") instanceof List<?>))continue;
+                            String name=String.valueOf(e.getKey());
+                            String pointer="#/"+container+"/"+name.replace("~","~0").replace("/","~1");
+                            if(!base.isEmpty())ids.put(base+pointer,name);
+                            if(!logical.isEmpty())ids.put(logical+pointer,name);
+                            if(d.get("x-algites-schema-id") instanceof String id)ids.put(id,name);
+                            if(d.get("$id") instanceof String id)ids.put(id,name);
+                        }
+                    }
+                }else{
+                    var factory=DocumentBuilderFactory.newInstance();
+                    factory.setNamespaceAware(true);
+                    factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
+                    var xml=factory.newDocumentBuilder().parse(new org.xml.sax.InputSource(new java.io.StringReader((String)doc.content()))).getDocumentElement();
+                    String namespace=xml.getAttribute("targetNamespace");
+                    var children=xml.getChildNodes();
+                    for(int i=0;i<children.getLength();i++){
+                        if(!(children.item(i) instanceof org.w3c.dom.Element el)||!"simpleType".equals(el.getLocalName()))continue;
+                        String name=el.getAttribute("name");
+                        if(!name.isEmpty()&&el.getElementsByTagNameNS("http://www.w3.org/2001/XMLSchema","enumeration").getLength()>0)
+                            ids.put((namespace.isEmpty()?"":"{"+namespace+"}")+name,name);
+                    }
+                }
+                for(var e:ids.entrySet()){
+                    var vars=Map.of("version",doc.sourceVersion());
+                    String name=e.getValue();
+                    var symbol=new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                            profiles.containsKey("java")?pack+"."+javaNaming.composedName(javaComp.get("enum"),name,vars):"AIxUnusedExternal",
+                            profiles.containsKey("python")?pythonNaming.composedName(pythonComp.get("enum"),name,vars):"AIxUnusedExternal",
+                            profiles.containsKey("python")?pack+"."+pythonNaming.composedName(pythonComp.get("enum_file"),name,vars):"aix_unused_external");
+                    var prior=result.putIfAbsent(e.getKey(),symbol);
+                    if(prior!=null&&!prior.equals(symbol))throw new IllegalArgumentException("Conflicting selected enum identity: "+e.getKey());
+                }
+            }
+        }
+        return result;
+    }
+
+    private static PreparedManifest compile(Path manifest, Map<String, Object> options, Path root,
+            Map<String,AIcDefsCodegenCanonicalSourceEmitter.Names> selectedEnums) throws Exception {
+        var documents=documents(manifest,options,root);
         Path canonical = absolute(manifest, string(options, "canonical_schema"));
         Map<String, Object> canonicalSchema = read(canonical);
         if (!canonicalSchema.containsKey("$defs") || !canonicalSchema.containsKey("$id")) {
@@ -228,7 +310,13 @@ public final class AIcDefsCodegenCanonicalCli {
                         : compositions.get("python"), "java output compositions"), "java"),
                 stringMap(mapping(compositions.containsKey("python") ? compositions.get("python")
                         : compositions.get("java"), "python output compositions"), "python"),
-                versions, packageName);
+                versions, packageName).withSemanticNaming(
+                    IdentityKind.valueOf(String.valueOf(options.getOrDefault(
+                        "semantic-structure-identity-path-resolution-kind","SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH"))),
+                    ConflictKind.valueOf(String.valueOf(options.getOrDefault(
+                        "semantic-name-conflict-resolution-kind","SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX"))),
+                    DisambiguationKind.valueOf(String.valueOf(options.getOrDefault(
+                        "synthetic-type-name-disambiguation-kind","ON_CONFLICT"))));
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> external = new LinkedHashMap<>();
         Map<String, Object> declarations = mapping(options.getOrDefault("external_contracts", Map.of()),
                 "external_contracts");
@@ -243,7 +331,8 @@ public final class AIcDefsCodegenCanonicalCli {
         var resolver = new AIcDefsCodegenSchemaReferenceResolver(roots, cache,
                 Duration.ofSeconds(20), options.containsKey("schema_locations_property_file")
                         ? absolute(manifest, string(options, "schema_locations_property_file")) : null);
-        var discovered = existingContracts(roots, requiredExternalContracts(documents));
+        var discovered = new LinkedHashMap<>(existingContracts(roots, requiredExternalContracts(documents)));
+        discovered.putAll(selectedEnums);
         for (var entry : declarations.entrySet()) {
             var binding = mapping(entry.getValue(), "external contract " + entry.getKey());
             if (!entry.getKey().startsWith("https://")) {
@@ -297,12 +386,17 @@ public final class AIcDefsCodegenCanonicalCli {
                         }
                         continue; // Validation-only references need not denote API contracts.
                     }
-                    resolver.resolve(identity, null);
+                    // Selected enum contracts are verified by their own source batch.
+                    if (!selectedEnums.containsKey(identity)) resolver.resolve(identity, null);
                     external.put(identity, compiled);
                 }
             }
         }
-        var compiled = compiler.compileWithCommon(documents, external, Set.copyOf(importedXsdTypes), locScalarSchemas);
+        return new PreparedManifest(root,options,
+                compiler.prepare(documents,external,Set.copyOf(importedXsdTypes),locScalarSchemas));
+    }
+    private static ManifestOutput materialize(Path root,Map<String,Object> options,
+            AIcDefsCodegenCanonicalCompiler.Compilation compiled) throws Exception {
         Map<String, Object> dirs = mapping(options.get("output_dirs"), "output_dirs");
         Map<String, String> result = new LinkedHashMap<>();
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.CommonProjection> shared = new LinkedHashMap<>();
@@ -383,10 +477,14 @@ public final class AIcDefsCodegenCanonicalCli {
                         "memberTypes", "substitutionGroup")) {
                     for (String qname : element.getAttribute(attribute).trim().split("\\s+")) {
                         int colon = qname.indexOf(':');
-                        if (colon < 1 || colon == qname.length() - 1) continue;
-                        String namespace = element.lookupNamespaceURI(qname.substring(0, colon));
+                        if (qname.isBlank() || colon == 0 || colon == qname.length() - 1) continue;
+                        String namespace = element.lookupNamespaceURI(colon < 0 ? null : qname.substring(0, colon));
                         if (namespace != null && namespaces.contains(namespace)) {
-                            needed.add("{" + namespace + "}" + qname.substring(colon + 1));
+                            String locLocal = qname.substring(colon + 1);
+                            String locId = (namespace.isEmpty() ? "" : "{" + namespace + "}") + locLocal;
+                            needed.add("ref".equals(attribute) && "element".equals(element.getLocalName())
+                                    && XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(element.getNamespaceURI())
+                                    ? "xml:element:" + locId : "{" + namespace + "}" + locLocal);
                         }
                     }
                 }
@@ -470,9 +568,12 @@ public final class AIcDefsCodegenCanonicalCli {
                 Node child = imported.getChildNodes().item(n);
                 if (!(child instanceof Element declaration) ||
                         !XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(declaration.getNamespaceURI()) ||
-                        !Set.of("complexType", "simpleType").contains(declaration.getLocalName()) ||
+                        !Set.of("complexType", "simpleType", "element").contains(declaration.getLocalName()) ||
                         declaration.getAttribute("name").isBlank()) continue;
                 String key = "{" + namespace + "}" + declaration.getAttribute("name");
+                if ("element".equals(declaration.getLocalName())) {
+                    key = "xml:element:" + (namespace.isEmpty() ? declaration.getAttribute("name") : key);
+                }
                 result.add(key);
                 if (discovered.containsKey(key)) external.put(key, discovered.get(key));
             }

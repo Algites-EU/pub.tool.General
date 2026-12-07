@@ -13,6 +13,9 @@
     "multi_mapped_list_key_synthetic_getter",
     "multi_mapped_list_value_synthetic_getter",
     "positional_item_synthetic_getter",
-    "const_container_interface"
+    "const_container_interface",
+    "field_name_constant",
+    "key_id_constant",
+    "enum_item_code_constant"
   ]
 }

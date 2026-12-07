@@ -453,3 +453,19 @@ def test_document_content_helper_names_are_scoped_by_owner(kind):
     assert [t.name for t in locSecond] == ['Second', 'SecondPropertyContent', 'SecondPropertyEmbedded']
     assert locFirst[1].identity == 'first.json#/$defs/Content'
     assert locFirst[2].source_bindings[kind][0].source_pointer == '#/$defs/Embedded'
+
+
+def test_enum_item_documentation_across_dialects():
+    source = {'title': 'Mode', 'type': 'string', 'enum': ['a', 'b'],
+              'oneOf': [{'const': 'a', 'description': 'First mode.'},
+                        {'const': 'b', 'description': 'Second mode.'}]}
+    for kind in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
+        root = frontend().load_json_or_yaml(source, 'mode.schema.json', kind)
+        assert [v.description for v in root.structure.values] == ['First mode.', 'Second mode.']
+    xml = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <xs:simpleType name="Mode"><xs:restriction base="xs:string">
+        <xs:enumeration value="a"><xs:annotation><xs:documentation>First mode.</xs:documentation></xs:annotation></xs:enumeration>
+        <xs:enumeration value="b"><xs:annotation><xs:documentation>Second mode.</xs:documentation></xs:annotation></xs:enumeration>
+      </xs:restriction></xs:simpleType></xs:schema>"""
+    root, = frontend().load_xsd(xml, 'mode.xsd')
+    assert [v.description for v in root.structure.values] == ['First mode.', 'Second mode.']

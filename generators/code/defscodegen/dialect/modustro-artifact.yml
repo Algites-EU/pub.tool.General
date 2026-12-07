@@ -14,3 +14,17 @@ Dependencies:
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_common.defs.jsonmetadefs
         Usages: [product_api]
+  - DependencyKind: python
+    Items:
+      - ArtifactId: jsonschema
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "4.20", "Inclusive": true}, Maximum: {"Version": "5.0", "Inclusive": false}, MaximumStrict: true }
+      - ArtifactId: jsonschema-specifications
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "2023.12.1", "Inclusive": true} }
+      - ArtifactId: referencing
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "0.30", "Inclusive": true} }
+      - ArtifactId: pyyaml
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "6.0", "Inclusive": true}, Maximum: {"Version": "7.0", "Inclusive": false}, MaximumStrict: true }

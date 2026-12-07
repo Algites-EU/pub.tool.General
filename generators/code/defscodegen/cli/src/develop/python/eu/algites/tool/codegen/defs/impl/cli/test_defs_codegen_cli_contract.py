@@ -154,3 +154,79 @@ def test_declared_artifact_owns_root_even_under_matching_checkout_ancestor(tmp_p
     source.touch()
     (artifact / 'modustro-artifact.yml').touch()
     assert _local_selections(source) == [(root, source)]
+
+
+def test_selected_enum_in_another_package_is_bound_without_published_artifact(tmp_path, monkeypatch):
+    """An enum selected for generation is a source dependency, not a prior build."""
+    import json
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main
+    tool = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
+    code = tool / 'generators/code'
+    for path in (code / 'profile/algites/src/product/config',
+                 code / 'defscodegen/intf/src/product/config'):
+        monkeypatch.syspath_prepend(str(path))
+    for path in (tool.parent / 'pub.lib.General').glob('**/src/product/config'):
+        monkeypatch.syspath_prepend(str(path))
+    artifact = tmp_path / 'artifact'
+    common = artifact / 'src/product/jsondefs/demo/common'
+    common.mkdir(parents=True)
+    (artifact / 'modustro-artifact.yml').touch()
+    uri = 'https://example.org/demo/common/inheritance_1.jsondef.schema.json'
+    (common / 'inheritance_1.jsondef.schema.json').write_text(json.dumps({
+        '$id': uri, 'x-algites-schema-id': 'demo.common.inheritance',
+        'x-algites-schema-version': 1, '$defs': {
+            'ItemsInheritancePolicy': {'type': 'string', 'enum': ['merge', 'remove']}}}))
+    (common.parent / 'model_1.jsondef.schema.json').write_text(json.dumps({
+        '$id': 'https://example.org/demo/model_1.jsondef.schema.json',
+        'x-algites-schema-id': 'demo.model', 'x-algites-schema-version': 1,
+        'type': 'object', 'properties': {key: {'$ref': uri + '#/$defs/ItemsInheritancePolicy'}
+                                        for key in ('First', 'Second')}}))
+    assert main([f'--repository-root={tmp_path}',
+                 '--defs-input-paths:python=artifact/src/product/jsondefs',
+                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen',
+                 '--semantic-structure-identity-path-resolution-kind=SCHEMA_NAMESPACE_ID_OR_FAILURE',
+                 '--semantic-name-conflict-resolution-kind=SEMANTIC_NAME_IDENTITY_HASH_PART_POSTFIX']) == 0
+    output = artifact / 'src/product/python.gen/demo'
+    enum = output / 'common/aing_items_inheritance_policy_1.py'
+    assert enum.is_file()
+    model = (output / 'aiig_model_1.py').read_text()
+    assert 'def getFirst(self) -> AIngItemsInheritancePolicy_1:' in model
+    assert 'def getSecond(self) -> AIngItemsInheritancePolicy_1:' in model
+
+
+def test_selected_anchor_across_packages_uses_final_public_contract(tmp_path, monkeypatch):
+    """Two schema-scoped anchors with equal local names resolve without prior generation."""
+    import json
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main
+    locTool = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
+    for locPath in (locTool / 'generators/code/profile/algites/src/product/config',
+                    locTool / 'generators/code/defscodegen/intf/src/product/config',
+                    *(locTool.parent / 'pub.lib.General').glob('**/src/product/config')):
+        monkeypatch.syspath_prepend(str(locPath))
+    locRoot = tmp_path / 'artifact/src/product/jsondefs/demo'
+    locRoot.mkdir(parents=True)
+    (tmp_path / 'artifact/modustro-artifact.yml').touch()
+    locProperties = {}
+    for locName in ('first', 'second'):
+        locFolder = locRoot / locName
+        locFolder.mkdir()
+        locUri = 'https://example.org/demo/' + locName + '/content_1.jsondef.schema.json'
+        (locFolder / 'content_1.jsondef.schema.json').write_text(json.dumps({
+            '$id': locUri, 'x-algites-schema-id': 'demo.' + locName, 'x-algites-schema-version': 1,
+            '$defs': {locName.capitalize() + 'Content': {'$anchor': 'EmbeddedContent', 'type': 'object',
+                                          'properties': {'Value': {'type': 'string'}}}}}))
+        locProperties[locName.capitalize()] = {'$ref': locUri + '#EmbeddedContent'}
+    (locRoot / 'model_1.jsondef.schema.json').write_text(json.dumps({
+        '$id': 'https://example.org/demo/model_1.jsondef.schema.json',
+        'x-algites-schema-id': 'demo.model', 'x-algites-schema-version': 1,
+        'type': 'object', 'properties': locProperties}))
+    assert main([f'--repository-root={tmp_path}',
+                 '--defs-input-paths:python=artifact/src/product/jsondefs',
+                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen']) == 0
+    locOutput = tmp_path / 'artifact/src/product/python.gen/demo'
+    locModel = (locOutput / 'aiig_model_1.py').read_text()
+    for locName in ('first', 'second'):
+        assert (locOutput / locName / ('aiig_' + locName + '_content_1.py')).is_file()
+        assert 'demo.' + locName + '.aiig_' + locName + '_content_1' in locModel
+        assert 'def get' + locName.capitalize() + '(self) -> AIig' + locName.capitalize() + 'Content_1:' in locModel
+    assert 'AIxPendingAnchor' not in locModel

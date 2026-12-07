@@ -410,4 +410,26 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + uri + "', namespace_local_name='SharedType')\n"
                 + (writable ? "    def setName(self, value): ...\n" : "");
     }
+    @Test
+    public void testElementAndTypeOccupyDistinctSymbolSpaces() throws Exception {
+        Path locRoot = Files.createTempDirectory("defs-element-contract-");
+        Path locJava = locRoot.resolve("src/product/java.gen/demo");
+        Path locPython = locRoot.resolve("src/product/python.gen/demo");
+        Files.createDirectories(locJava);
+        Files.createDirectories(locPython);
+        for (String locKind : List.of("TYPE", "ELEMENT")) {
+            String locName = "Sample" + locKind;
+            Files.writeString(locJava.resolve(locName + ".java"),
+                    "package demo;\n@AIaDataObjectXmlSchema(definitionKind=Kind." + locKind
+                    + ", namespace=\"urn:example\", namespaceLocalName=\"Sample\")\npublic interface "
+                    + locName + " {}\n");
+            Files.writeString(locPython.resolve(locName.toLowerCase(java.util.Locale.ROOT) + ".py"),
+                    "class " + locName + ":\n    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=Kind."
+                    + locKind + ", namespace='urn:example', namespace_local_name='Sample')\n");
+        }
+        var locResult = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot));
+        Assert.assertEquals(locResult.get("{urn:example}Sample").javaType(), "demo.SampleTYPE");
+        Assert.assertEquals(locResult.get("xml:element:{urn:example}Sample").javaType(), "demo.SampleELEMENT");
+        Assert.assertEquals(locResult.get("xml:element:{urn:example}Sample").pythonType(), "SampleELEMENT");
+    }
 }

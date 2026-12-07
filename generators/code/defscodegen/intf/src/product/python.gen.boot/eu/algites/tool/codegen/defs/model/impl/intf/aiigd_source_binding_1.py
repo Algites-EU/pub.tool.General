@@ -24,11 +24,13 @@ class AIigdSourceBinding_1(AIigSourceBinding_1, AIiSmartDataObject):
         'SourceResource': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='source_resource', value_kind=AInXmlValueKind.ELEMENT),
         'SourcePointer': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='source_pointer', value_kind=AInXmlValueKind.ELEMENT),
         'RepresentationKind': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='representation_kind', value_kind=AInXmlValueKind.ELEMENT),
+        'ReferenceIdentitiesList': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='reference_identities', value_kind=AInXmlValueKind.ELEMENT),
     }
     __field_labels__ = {**getattr(AIigSourceBinding_1, '__field_labels__', {}),
         'SourceResource': AIaFieldLabel(label='Source resource', roleCode='field.name', labels=()),
         'SourcePointer': AIaFieldLabel(label='Source pointer', roleCode='field.name', labels=()),
         'RepresentationKind': AIaFieldLabel(label='Representation kind', roleCode='field.name', labels=()),
+        'ReferenceIdentitiesList': AIaFieldLabel(label='Reference identities list', roleCode='field.name', labels=()),
     }
 
     @abstractmethod
@@ -84,3 +86,12 @@ class AIigdSourceBinding_1(AIigSourceBinding_1, AIiSmartDataObject):
 
     @abstractmethod
     def _isEmpty_RepresentationKind(self) -> bool: ...
+
+    @abstractmethod
+    def _getRaw_ReferenceIdentitiesList(self) -> object: ...
+
+    @abstractmethod
+    def _isPresent_ReferenceIdentitiesList(self) -> bool: ...
+
+    @abstractmethod
+    def _unset_ReferenceIdentitiesList(self) -> None: ...

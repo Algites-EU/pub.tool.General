@@ -9,7 +9,7 @@ package eu.algites.tool.codegen.defs.naming;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "DefsCodegenNameConventionsType")
 public interface AIigDefsCodegenNameConventionsType_1 extends eu.algites.lib.naming.convention.AIigCommonNamingConventions_1 {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTDefsCodegenNameConventionsType {
+    interface CONST {
         /** Source identifier DefsCodegenNameConventions. */
         String FIELD_NAME__DEFS_CODEGEN_NAME_CONVENTIONS = "DefsCodegenNameConventions";
     }

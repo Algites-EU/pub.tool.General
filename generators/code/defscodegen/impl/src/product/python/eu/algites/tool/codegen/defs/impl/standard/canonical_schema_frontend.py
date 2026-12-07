@@ -15,6 +15,7 @@ from pathlib import PurePosixPath
 from typing import Any
 from xml.etree import ElementTree as ET
 import warnings
+import json
 import re
 from urllib.parse import urljoin
 
@@ -78,6 +79,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         self.external_xsd_documents = external_xsd_documents or {}
         self.external_scalar_schemas = external_scalar_schemas or {}
         self._json_base_uris = {}
+        self._json_documents = {}
+        self._json_nested_scopes = set()
+        self._xsd_nullable = {}
         # Each nested/synthetic TYPE inherits the version of its own source document.
         # A frontend may process several differently versioned documents in one run.
         self._source_versions: dict[str, str] = {}
@@ -86,13 +90,139 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             root, scopes = self._parse_xsd_scopes(xml)
             namespace = root.get("targetNamespace", "")
             for declaration in root:
+                if declaration.tag == XS + "element" and declaration.get("name"):
+                    self._xsd_nullable["xml:element:" + (("{" + namespace + "}") if namespace else "") + declaration.get("name")] = self._nillable(declaration)
                 if declaration.tag == XS + "complexType" and declaration.get("name"):
                     identity = "{" + namespace + "}" + declaration.get("name") if namespace else declaration.get("name")
                     self._external_xsd_complex_types[identity] = (declaration, scopes, namespace, uri)
 
+    def register_json_schema(self, source, resource):
+        base = str(source.get('$id') or resource)
+        self._json_base_uris[resource] = base
+        self._json_documents[resource] = source
+        self._json_documents[base] = source
+        def mark_nested(node, nested=False):
+            if isinstance(node, Mapping):
+                nested = nested or (node is not source and '$id' in node)
+                if nested:
+                    self._json_nested_scopes.add(id(node))
+                for child in node.values():
+                    mark_nested(child, nested)
+            elif isinstance(node, list):
+                for child in node:
+                    mark_nested(child, nested)
+        mark_nested(source)
+
     @staticmethod
-    def _binding(kind, resource, pointer, representation):
-        return freeze_bindings({kind: [Binding(resource, pointer, representation)]})
+    def _nillable(element):
+        value = element.get('nillable', 'false').strip()
+        if value not in ('true', 'false', '1', '0'):
+            raise ValueError('Invalid XSD nillable: ' + value)
+        return value in ('true', '1')
+
+    def _null_state(self, schema, resource, active=frozenset()):
+        """Validate only the null instance; None is indeterminate, never a prohibition."""
+        from urllib.parse import urldefrag, unquote
+        if isinstance(schema, bool):
+            return schema
+        if not isinstance(schema, Mapping) or id(schema) in active:
+            return None
+        active = active | {id(schema)}
+        def AND(states):
+            return False if False in states else None if None in states else True
+        def OR(states):
+            return True if True in states else None if None in states else False
+        def state(child):
+            return self._null_state(child, resource, active)
+        results = []
+        if '$ref' in schema:
+            base = self._json_base_uris.get(resource, resource).split('#', 1)[0]
+            absolute = base + schema['$ref'] if schema['$ref'].startswith('#') else urljoin(base, schema['$ref'])
+            doc, fragment = urldefrag(absolute)
+            root = self._json_documents.get(doc)
+            target = self.external_scalar_schemas.get(absolute)
+            # Fragment-only refs also work with relative physical source names.
+            if root is not None:
+                fragment = unquote(fragment)
+                if not fragment:
+                    target = root
+                elif fragment.startswith('/'):
+                    try:
+                        target = root
+                        for part in fragment[1:].split('/'):
+                            part = part.replace('~1', '/').replace('~0', '~')
+                            target = target[int(part)] if isinstance(target, list) else target[part]
+                    except (KeyError, TypeError, ValueError, IndexError):
+                        target = None
+                else:
+                    def anchors(node):
+                        if isinstance(node, Mapping):
+                            if node is not root and '$id' in node:
+                                return
+                            if node.get('$anchor') == fragment:
+                                yield node
+                            for value in node.values():
+                                yield from anchors(value)
+                        elif isinstance(node, list):
+                            for value in node:
+                                yield from anchors(value)
+                    matches = list(anchors(root))
+                    target = matches[0] if len(matches) == 1 else None
+            # Nested resource scopes are not structurally resolved by this frontend.
+            # Never prove a constraint from an incorrectly resolved nested reference.
+            results.append(None if id(schema) in self._json_nested_scopes else
+                           self._null_state(target, doc, active))
+            dialect = str(self._json_documents.get(resource, {}).get('$schema', ''))
+            if any(d in dialect for d in ('draft-04', 'draft-06', 'draft-07')):
+                return results[0]
+        if 'type' in schema:
+            t = schema['type']
+            results.append('null' in t if isinstance(t, list) else t == 'null')
+        if 'enum' in schema:
+            results.append(any(value is None for value in schema['enum']))
+        if 'const' in schema:
+            results.append(schema['const'] is None)
+        for key in ('allOf', 'anyOf', 'oneOf'):
+            if key in schema:
+                states = [state(child) for child in schema[key]]
+                if key == 'oneOf':
+                    yes, unknown = states.count(True), states.count(None)
+                    results.append(False if yes > 1 or yes + unknown == 0 else
+                                   None if unknown else yes == 1)
+                else:
+                    results.append((AND if key == 'allOf' else OR)(states))
+        if 'not' in schema:
+            value = state(schema['not'])
+            results.append(None if value is None else not value)
+        if 'if' in schema:
+            condition = state(schema['if'])
+            then, otherwise = state(schema.get('then', True)), state(schema.get('else', True))
+            results.append(then if condition is True else otherwise if condition is False
+                           else then if then == otherwise else None)
+        if '$dynamicRef' in schema or '$recursiveRef' in schema:
+            results.append(None)
+        if set(schema) - frozenset(('type enum const allOf anyOf oneOf not if then else $ref $dynamicRef $recursiveRef $schema $id $anchor $dynamicAnchor $recursiveAnchor $defs definitions $comment title description default examples deprecated readOnly writeOnly multipleOf maximum exclusiveMaximum minimum exclusiveMinimum maxLength minLength pattern maxItems minItems uniqueItems maxContains minContains maxProperties minProperties required dependentRequired properties patternProperties additionalProperties propertyNames dependentSchemas dependencies items prefixItems additionalItems contains unevaluatedItems unevaluatedProperties format contentEncoding contentMediaType contentSchema').split()):
+            results.append(None)
+        return AND(results)
+
+    @staticmethod
+    def _binding(kind, resource, pointer, representation, reference_identities=()):
+        return freeze_bindings({kind: [Binding(resource, pointer, representation, reference_identities)]})
+
+    def _json_reference_identities(self, resource, pointer, declaration):
+        # A fragment is scoped by its schema resource, never by the anchor text alone.
+        locBases = dict.fromkeys((resource, self._json_base_uris[resource].rstrip('#')))
+        locAnchor = declaration.get('$anchor')
+        locAliases = []
+        for locBase in locBases:
+            locAliases.append(locBase + pointer)
+            if pointer == '#':
+                locAliases.append(locBase)
+            if locAnchor is not None:
+                if not isinstance(locAnchor, str) or not re.fullmatch(r'[A-Za-z_][-A-Za-z0-9._]*', locAnchor):
+                    raise ValueError(f'Invalid $anchor at {resource}{pointer}: {locAnchor!r}')
+                locAliases.append(locBase + '#' + locAnchor)
+        return tuple(dict.fromkeys(locAliases))
 
     def _synthetic(self, owner, name, pointer, role, structure, kind, resource, index=None):
         """Synthesize a TYPE before normalization and retain its semantic path."""
@@ -172,7 +302,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if not isinstance(source, Mapping):
             raise TypeError('Schema must be a mapping')
         self._validate_choice_placements(source)
-        self._json_base_uris[resource] = str(source.get('$id') or resource)
+        self.register_json_schema(source, resource)
         self._source_versions[resource] = str(source.get("x-algites-schema-version") or source_version)
         # Direct frontend callers fall back to the source filename, never to `title`.
         # The production CLI supplies root_name from the configured naming profile.
@@ -198,7 +328,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         node = self._json_node(self._document_metadata_allof_projection(source),
                                name, '#', kind, resource)
         return TypeNode(identity, name, Origin.DECLARED, (name,),
-            inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root'),
+            inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root', self._json_reference_identities(resource, '#', source)),
             schema_version=str(source.get('x-algites-schema-version') or source_version),
             description=str(source.get('description') or ''))
 
@@ -216,7 +346,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if kind not in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
             raise ValueError('Source family must be JSONDEFS or YAMLDEFS')
         self._validate_choice_placements(source)
-        self._json_base_uris[resource] = str(source.get('$id') or resource)
+        self.register_json_schema(source, resource)
         self._source_versions[resource] = str(source.get("x-algites-schema-version") or source_version)
         roots = []
         root_ref = source.get('$ref')
@@ -273,9 +403,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     [part['$ref'] for part in definition.get('allOf', ())
                      if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
                     list(definition.get('x-algites-defscodegen-extends', ()))))
+                locAliases = self._json_reference_identities(resource, pointer, definition)
+                if direct_local_alias and pointer == root_ref:
+                    locAliases = tuple(dict.fromkeys(locAliases + self._json_reference_identities(resource, '#', source)))
                 roots.append(TypeNode(definition_id, locName,
                     Origin.DECLARED, (locName,), inherited, structure, Resolution.RESOLVED,
-                    self._binding(kind, resource, pointer, container),
+                    self._binding(kind, resource, pointer, container, locAliases),
                     schema_version=str(definition.get('x-algites-schema-version',
                         source.get('x-algites-schema-version', source_version))),
                     description=str(definition.get('description') or '')))
@@ -459,6 +592,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if not isinstance(part, Mapping) or set(part) - permitted:
                 raise NotImplementedError('Inline non-scalar allOf requires canonical intersection at ' + path)
             current_type = part.get('type')
+            if isinstance(current_type, list) and len(current_type) == 2 and 'null' in current_type:
+                current_type = next(item for item in current_type if item != 'null')
             if current_type is not None:
                 if current_type not in ('string', 'number', 'integer', 'boolean', 'null'):
                     raise NotImplementedError('Inline non-scalar allOf requires canonical intersection at ' + path)
@@ -551,6 +686,17 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 warnings.warn('Validation-only JSON Schema ' + assertion + ' is not '
                               'enforced by generated DataObjects at ' + resource + path,
                               UserWarning, stacklevel=2)
+        # A simple nullable union has exactly one non-null storage shape.
+        # Keep the original schema for field nullability; project only that shape.
+        for keyword in ('oneOf', 'anyOf'):
+            if keyword in obj and set(obj) <= {keyword, 'title', 'description', 'default', '$comment'}:
+                variants = obj[keyword]
+                def null_only(branch):
+                    return isinstance(branch, Mapping) and (
+                        branch == {'type': 'null'} or branch == {'const': None})
+                nonnull = [branch for branch in variants if not null_only(branch)]
+                if len(nonnull) == 1 and len(nonnull) != len(variants) and isinstance(nonnull[0], Mapping):
+                    return self._json_node(nonnull[0], owner, path, kind, resource)
         if 'x-algites-defscodegen-key' in obj:
             if obj.get('type') == 'array':
                 return self._json_keyed_array(obj, owner, path, kind, resource)
@@ -605,14 +751,10 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 self._binding(kind, resource, path, '$ref'))
         t = obj.get('type')
         if isinstance(t, list):
-            # A typed field can already represent null as a runtime value.
-            # Nullable's validation is deferred; unrelated type unions would
-            # change the accessor/storage type and therefore remain unsupported.
+            # Field nullability is projected independently of the storage type.
+            # Unrelated non-null type unions still have no single accessor type.
             if len(t) == 2 and 'null' in t and all(isinstance(part, str) for part in t):
                 t = next(part for part in t if part != 'null')
-                warnings.warn('Nullable JSON Schema type is represented as ' + t
-                              + '; null validation is deferred at ' + resource + path,
-                              UserWarning, stacklevel=2)
             elif len(t) != 1 or not isinstance(t[0], str):
                 raise NotImplementedError('JSON Schema incompatible type unions '
                                           'are not structurally representable at ' + path)
@@ -698,6 +840,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 raise ValueError('Empty or invalid enum at ' + path)
             if t in ('object', 'array'):
                 raise NotImplementedError('Structured enum values cannot be canonicalized at ' + path)
+            items = [item for item in items if item is not None]
+            if not items:
+                raise NotImplementedError('Null-only enum has no non-null storage type at ' + path)
             base = SCALAR_TYPES[t] if t in SCALAR_TYPES else self._infer_scalar(items[0])
             for item in items:
                 actual = self._infer_scalar(item)
@@ -705,8 +850,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     raise ValueError(f'Mixed or incompatible enum scalar kinds at {path}: '
                                      f'{base.value} versus {actual.value}')
                 self._assert_literal_facets(obj, base, item, path)
-            return EnumNode(base, tuple(EnumValue(str(item).lower() if isinstance(item, bool)
-                                                  else str(item)) for item in items))
+            annotations = [branch for branch in obj.get('oneOf', []) if isinstance(branch, dict) and 'const' in branch]
+            def enum_value(aItem):
+                annotation = next((branch for branch in annotations if type(branch['const']) is type(aItem) and branch['const'] == aItem), {})
+                return EnumValue(str(aItem).lower() if isinstance(aItem, bool) else str(aItem),
+                                 '', annotation.get('description', ''))
+            return EnumNode(base, tuple(enum_value(item) for item in items))
         if t == 'object' or 'properties' in obj or 'additionalProperties' in obj:
             if 'patternProperties' in obj:
                 raise NotImplementedError('patternProperties is intentionally deferred')
@@ -755,6 +904,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         lexical = 'null'
                     elif isinstance(literal, (str, int, float)):
                         lexical = str(literal)
+                    elif (isinstance(literal, list) and isinstance(node, (ListNode, TypeNode))
+                          and (child.get('type') == 'array' or '$ref' in child)
+                          and all(type(item) in (str, int, float, bool) for item in literal)):
+                        # DefaultValue is lexical in the canonical contract. For a LIST
+                        # store an unambiguous JSON array of individual lexical values.
+                        lexical = json.dumps([str(item).lower() if isinstance(item, bool) else str(item)
+                                              for item in literal], ensure_ascii=False, separators=(',', ':'))
                     else:
                         raise NotImplementedError('Structured JSON/YAML defaults require typed canonical metadata at ' + pointer)
                     default_kind = 'DECLARATION_ONLY'
@@ -762,7 +918,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     source_bindings=self._binding(kind, resource, pointer, 'properties'),
                     min_item_count=int(name in required), max_item_count=1,
                     description=str(child.get('description') or '') if isinstance(child, Mapping) else '',
-                    default_kind=default_kind, default_value=lexical))
+                    default_kind=default_kind, default_value=lexical,
+                    is_null_allowed=self._null_state(child, resource) is not False))
             additional = obj.get('additionalProperties')
             # JSON Schema accepts arbitrary JSON values for true or {}.
             # No public Object/Any (including Map<String,Object>) is allowed.
@@ -886,6 +1043,24 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             raise ValueError('Array constraints require an array schema at ' + path)
         if {'minProperties', 'maxProperties'}.intersection(obj):
             raise ValueError('Object constraints require an object schema at ' + path)
+        # An object inheritance-only definition must still be an object
+        # contract (e.g. a named EmbeddedContent anchor). Resolve only known
+        # local object declarations; do not guess the kind of external scalars.
+        if t is None and obj.get('allOf'):
+            root = self._json_documents.get(resource, {})
+            def object_reference(ref, active=frozenset()):
+                if not isinstance(ref, str) or not ref.startswith('#/$defs/') or ref in active:
+                    return False
+                name = ref[len('#/$defs/'):].replace('~1','/').replace('~0','~')
+                target = root.get('$defs', {}).get(name, {})
+                if not isinstance(target, Mapping):
+                    return False
+                return target.get('type') == 'object' or 'properties' in target or any(
+                    object_reference(part.get('$ref'), active | {ref})
+                    for part in target.get('allOf', ()) if isinstance(part, Mapping))
+            if all(isinstance(part, Mapping) and '$ref' in part for part in obj['allOf']) and any(
+                    object_reference(part['$ref']) for part in obj['allOf']):
+                return ElementList(Composition.SEQUENCE, ())
         scalar_kind = SCALAR_TYPES.get(t, ScalarKind.ANY)
         return Scalar(scalar_kind, str(obj.get('format') or ''),
                       **self._scalar_facets(obj, scalar_kind, path))
@@ -1189,6 +1364,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             raise ValueError('XSD named group/type identity conflict: ' + ', '.join(sorted(overlap)))
         declared.update(group.get('name') for group in group_types)
         named.extend(group_types)
+        self._xml_element_ids = {
+            'xml:element:' + (('{' + namespace + '}') if namespace else '') + child.get('name')
+            for child in schema if child.tag == XS + 'element' and child.get('name')
+        }
+        for child in schema:
+            if child.tag == XS + 'element' and child.get('name'):
+                self._xsd_nullable['xml:element:' + (('{' + namespace + '}') if namespace else '') + child.get('name')] = self._nillable(child)
         result = []
         for child in named:
             name = child.get('name')
@@ -1214,7 +1396,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             inherited = tuple(inherited_list)
             result.append(TypeNode(identity, name, Origin.DECLARED, (name,), inherited,
                 node, Resolution.RESOLVED,
-                self._binding(SourceKind.XMLDEFS, resource, '/schema/' + name, child.tag[len(XS):]),
+                self._binding(SourceKind.XMLDEFS, resource, '/schema/' + name, child.tag[len(XS):],
+                              ('xml:' + ('group' if child.tag == XS + 'group' else 'type') + ':' + identity,)),
                 schema_version=str(child.get('x-algites-schema-version') or
                     schema.get('x-algites-schema-version') or source_version),
                 description='\n'.join(filter(None, (
@@ -1298,7 +1481,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 identity += '#element'
             result.append(TypeNode(identity, type_name, Origin.DECLARED, (type_name,),
                 (), structure, Resolution.RESOLVED,
-                self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:element'),
+                self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:element',
+                              ('xml:element:' + (identity[:-8] if collides else identity),)),
                 schema_version=str(global_element.get('x-algites-schema-version') or
                     schema.get('x-algites-schema-version') or source_version),
                 description='\n'.join(filter(None, (
@@ -1517,7 +1701,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     for item in values:
                         self._assert_literal_facets(facets, scalar, item.get('value', ''),
                                                     pointer, xml_lexical=True)
-                    return EnumNode(scalar, tuple(EnumValue(item.get('value', '')) for item in values))
+                    return EnumNode(scalar, tuple(EnumValue(item.get('value', ''), '', self._xsd_description(item)) for item in values))
                 # Numeric XML facets are lexical decimals, unlike JSON numeric tokens.
                 # Convert only after validating the complete lexical representation.
                 from decimal import Decimal, InvalidOperation
@@ -1678,15 +1862,42 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                            description=self._xsd_description(element), xml_wire=wire,
                            **self._xml_default(element, value, attribute=True))
         if tag == 'element':
-            if element.get('nillable', 'false') != 'false':
-                raise NotImplementedError('Nillable XSD elements require null semantics at ' + pointer)
+            nullable = self._nillable(element)
             if 'substitutionGroup' in element.attrib:
                 raise NotImplementedError('XSD substitutionGroup requires an element resolver at ' + pointer)
             key_nodes = [child for child in element if child.tag in (XS + 'key', XS + 'unique')]
             if any(child.tag in (XS + 'keyref', XS + 'identityConstraint') for child in element):
                 raise NotImplementedError('XSD keyref/identityConstraint unsupported at ' + pointer)
             if element.get('ref'):
-                raise NotImplementedError('External XML element declaration references require an element resolver')
+                if key_nodes or any(attribute in element.attrib for attribute in
+                        ('name', 'type', 'form', 'default', 'fixed', 'nillable')) or any(
+                        child.tag != XS + 'annotation' for child in element):
+                    raise ValueError(f'Invalid xs:element ref occurrence at {resource}{pointer}')
+                qname = element.get('ref')
+                prefix, sep, local = qname.partition(':')
+                if sep:
+                    uri = scopes[id(element)].get(prefix)
+                    if uri is None:
+                        raise ValueError(f'Undeclared XSD element prefix {prefix!r} at {resource}{pointer}')
+                else:
+                    local, uri = prefix, scopes[id(element)].get('', '')
+                identity = 'xml:element:' + (('{' + uri + '}') if uri else '') + local
+                if identity not in self._xml_element_ids and identity not in self.external_xsd_types:
+                    raise ValueError(f'Unresolved XSD element reference {qname!r} ({identity}) at {resource}{pointer}')
+                minimum = self._xml_occurs(element.get('minOccurs', '1'), pointer, False)
+                maximum = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True)
+                binding = self._binding(kind, resource, pointer, 'xs:element/@ref')
+                value = TypeNode(identity, local, Origin.DECLARED, (owner, local), (), None,
+                                 Resolution.REFERENCE, binding)
+                wire = XmlWire(uri, local, 'ELEMENT')
+                nullable = self._xsd_nullable.get(identity, True)
+                if maximum == -1 or maximum > 1:
+                    if nullable and identity in self._xsd_nullable:
+                        raise NotImplementedError('Nillable repeated XSD items require per-item nullability at ' + pointer)
+                    return ListNode(local, value, minimum, maximum, xml_wire=wire)
+                return Element(local, value, source_bindings=binding, min_item_count=minimum,
+                               max_item_count=maximum, description=self._xsd_description(element),
+                               xml_wire=wire, is_null_allowed=nullable)
             name = element.get('name') or element.get('ref') or 'unnamed'
             raw_type = element.get('type', '')
             nested = None
@@ -1789,6 +2000,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             maximum = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True)
             wire = self._xml_wire(element, name, namespace, 'ELEMENT')
             if maximum == -1 or maximum > 1:
+                if nullable:
+                    raise NotImplementedError('Nillable repeated XSD items require per-item nullability at ' + pointer)
                 if scoped_keys:
                     raise NotImplementedError('Contextual XSD keys on a repeated owner element '
                                               'require a separate owner scope at ' + resource + pointer)
@@ -1798,7 +2011,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             return Element(name, value, key_definitions=tuple(scoped_keys),
                            source_bindings=self._binding(kind, resource, pointer, 'xs:element'),
                            min_item_count=minimum, max_item_count=maximum, description=self._xsd_description(element),
-                           xml_wire=wire, **self._xml_default(element, value))
+                           xml_wire=wire, is_null_allowed=nullable, **self._xml_default(element, value))
         raise ValueError('Unsupported XML schema node: ' + tag)
 
     def _xml_wire(self, element, name, target_namespace, kind):

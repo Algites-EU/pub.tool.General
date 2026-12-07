@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Canonical enumeration")
 public interface AIigEnum_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTEnum {
+    interface CONST {
         /** Source identifier base_scalar_type. */
         String FIELD_NAME__BASE_SCALAR_TYPE = "base_scalar_type";
         /** Source identifier values. */

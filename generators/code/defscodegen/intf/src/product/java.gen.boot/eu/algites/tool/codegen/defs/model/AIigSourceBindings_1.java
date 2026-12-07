@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Ordered source binding groups by technology. Corresponds to JSON/YAML SourceBindings sequence.")
 public interface AIigSourceBindings_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTSourceBindings {
+    interface CONST {
         /** Source identifier SourceBindingGroup. */
         String FIELD_NAME__SOURCE_BINDING_GROUP = "SourceBindingGroup";
     }

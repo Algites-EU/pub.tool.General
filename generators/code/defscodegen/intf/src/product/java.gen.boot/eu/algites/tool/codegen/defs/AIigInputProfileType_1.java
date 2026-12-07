@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Defines how defs-codegen interprets one supported source-definition family.")
 public interface AIigInputProfileType_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTInputProfileType {
+    interface CONST {
         /** Source identifier SourceKind. */
         String FIELD_NAME__SOURCE_KIND = "SourceKind";
         /** Source identifier NamingProfile. */

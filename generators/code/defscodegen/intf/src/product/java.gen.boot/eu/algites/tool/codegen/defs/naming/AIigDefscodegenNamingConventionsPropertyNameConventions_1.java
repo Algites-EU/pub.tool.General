@@ -10,7 +10,7 @@ package eu.algites.tool.codegen.defs.naming;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "DefscodegenNamingConventionsPropertyNameConventions")
 public interface AIigDefscodegenNamingConventionsPropertyNameConventions_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTDefscodegenNamingConventionsPropertyNameConventions {
+    interface CONST {
         /** Source identifier NameConvention. */
         String FIELD_NAME__NAME_CONVENTION = "NameConvention";
         /** Source identifier UniqueProfileIds. */
@@ -19,7 +19,7 @@ public interface AIigDefscodegenNamingConventionsPropertyNameConventions_1 exten
         String FIELD_NAME__NAME = "name";
     }
 
-    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONSTDefscodegenNamingConventionsPropertyNameConventions.KEY_ID__UNIQUE_PROFILE_IDS, fields = {CONSTDefscodegenNamingConventionsPropertyNameConventions.FIELD_NAME__NAME}, required = true)
+    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID__UNIQUE_PROFILE_IDS, fields = {CONST.FIELD_NAME__NAME}, required = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameConvention", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 0, minItemCount = 0, maxItemCount = -1)
     /** Value of schema field NameConvention. Field is optional; cardinality 0..-1.
      * @return field value in its canonical representation

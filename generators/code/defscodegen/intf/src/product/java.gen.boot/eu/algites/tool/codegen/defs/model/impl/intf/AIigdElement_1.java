@@ -57,6 +57,15 @@ public interface AIigdElement_1<TKeyDefinitionsListItem extends eu.algites.tool.
     java.lang.Boolean _getRaw_IsEmptyAllowed();
     boolean _isPresent_IsEmptyAllowed();
     void _unset_IsEmptyAllowed();
+    /** Typed writable access to field IsNullAllowed under the published setter policy. */
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "is_null_allowed", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 12, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+        @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Is null allowed")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "is_null_allowed", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+            @Override java.lang.Boolean getIsNullAllowed();
+    void setIsNullAllowed(java.lang.Boolean aIsNullAllowed);
+    java.lang.Boolean _getRaw_IsNullAllowed();
+    boolean _isPresent_IsNullAllowed();
+    void _unset_IsNullAllowed();
     /** Typed writable access to field KeyDefinitionsList under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "key_definitions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 5, minItemCount = 0, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Key definitions list")

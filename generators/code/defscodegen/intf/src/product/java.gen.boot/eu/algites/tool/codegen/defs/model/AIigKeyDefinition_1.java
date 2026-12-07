@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Deferred XML key constraint")
 public interface AIigKeyDefinition_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTKeyDefinition {
+    interface CONST {
         /** Source identifier identifier. */
         String FIELD_NAME__IDENTIFIER = "identifier";
         /** Source identifier selector. */

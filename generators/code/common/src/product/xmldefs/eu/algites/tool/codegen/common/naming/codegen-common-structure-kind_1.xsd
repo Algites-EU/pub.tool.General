@@ -9,5 +9,8 @@
     <xs:enumeration value="multi_mapped_list_value_synthetic_getter"><xs:annotation><xs:documentation>Literal synthetic getter for a JSON/YAML map entry value; no serialized field.</xs:documentation></xs:annotation></xs:enumeration>
     <xs:enumeration value="positional_item_synthetic_getter"><xs:annotation><xs:documentation>Naming composition for a positional prefixItems accessor, with a configurable displayed position.</xs:documentation></xs:annotation></xs:enumeration>
     <xs:enumeration value="const_container_interface"><xs:annotation><xs:documentation>Naming composition for nested generated CONST interface.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="field_name_constant"><xs:annotation><xs:documentation>Naming composition for field name constant.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="key_id_constant"><xs:annotation><xs:documentation>Naming composition for key id constant.</xs:documentation></xs:annotation></xs:enumeration>
+    <xs:enumeration value="enum_item_code_constant"><xs:annotation><xs:documentation>Naming composition for enum item code constant.</xs:documentation></xs:annotation></xs:enumeration>
   </xs:restriction></xs:simpleType>
 </xs:schema>

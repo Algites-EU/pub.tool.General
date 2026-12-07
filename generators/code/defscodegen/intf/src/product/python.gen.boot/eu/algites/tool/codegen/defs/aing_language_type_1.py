@@ -4,15 +4,30 @@ from typing import Any
 from enum import Enum
 
 
+class CONST:
+    """Exact schema wire codes."""
+    # Selects the java option in the corresponding enumeration.
+    ENUM_ITEM_CODE__JAVA = 'java'
+    # Selects the python option in the corresponding enumeration.
+    ENUM_ITEM_CODE__PYTHON = 'python'
+
+
 class AIngLanguageType_1(str, Enum):
     """One supported output programming language.
 
     Canonical identity: eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/LanguageType; version: 1.
+    Equivalent schema identity: https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.jsondef.schema.json#/$defs/LanguageType; version: 1.
+    Equivalent schema identity: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.yamldef.schema.json#/$defs/LanguageType; version: 1.
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd}LanguageType; version: 1."""
 
-    JAVA = 'java'
-    PYTHON = 'python'
+    # Selects the java option in the corresponding enumeration.
+    JAVA = CONST.ENUM_ITEM_CODE__JAVA
+    # Selects the python option in the corresponding enumeration.
+    PYTHON = CONST.ENUM_ITEM_CODE__PYTHON
 
     def code(self) -> str:
         """Return the exact typed wire code."""
         return self.value
+
+
+AIngLanguageType_1.CONST = CONST

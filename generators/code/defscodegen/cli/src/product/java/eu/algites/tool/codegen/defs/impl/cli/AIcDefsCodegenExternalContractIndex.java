@@ -39,7 +39,7 @@ public final class AIcDefsCodegenExternalContractIndex {
             "@(?:[\\w.]+\\.)?(?:AIaDataObjectJsonSchema|AIaDataObjectYamlSchema|"
             + "AIaDataObjectXmlSchema)\\s*\\(");
     /** Extract XML TYPE metadata from the Java interface annotation. */
-    private static final Pattern JAVA_XML_TYPE = Pattern.compile("\\bdefinitionKind\\s*=\\s*[\\w.]+\\.TYPE\\b");
+    private static final Pattern JAVA_XML_TYPE = Pattern.compile("\\bdefinitionKind\\s*=\\s*[\\w.]+\\.(TYPE|ELEMENT)\\b");
     /** Extract Python metadata-bearing classes, not module-level helper functions. */
     private static final Pattern PY_CLASS = Pattern.compile("(?m)^class\\s+(\\w+)(?:\\s*\\(([^:]*?)\\))?\\s*:", Pattern.DOTALL);
     /** Extract Python absolute imports to resolve inheritance across modules. */
@@ -124,7 +124,8 @@ public final class AIcDefsCodegenExternalContractIndex {
                     }
                     if (Files.size(file) > MAX_SOURCE_BYTES) continue;
                     boolean isJava = file.getFileName().toString().endsWith(".java")
-                            && file.getParent().toString().replace('\\', '/').contains("/java.gen/");
+                            && (file.getParent().toString().replace('\\', '/').contains("/java.gen/")
+                                || file.getParent().toString().replace('\\', '/').contains("/java.gen.boot/"));
                     boolean isPython = file.getFileName().toString().endsWith(".py")
                             && (file.getParent().toString().replace('\\', '/').contains("/python.gen/")
                                 || file.toString().replace('\\', '/').contains("/eu/algites/"));
@@ -154,15 +155,26 @@ public final class AIcDefsCodegenExternalContractIndex {
         return Map.copyOf(result);
     }
 
-    /**
-     * Inspect one Java read-only interface declaration and its parents.
-     * @param source full UTF-8 compilation unit
-     * @param index candidate identity map receiving the declaration
-     */
+    /** Read the schema identity metadata emitted for nominal enums. */
+    private static Set<String> enumIdentities(String aSource) {
+        Set<String> locResult = new HashSet<>();
+        var locMatcher = Pattern.compile("(?:Canonical|Equivalent schema) identity: (.*?); version: [0-9]+\\.").matcher(aSource);
+        while (locMatcher.find()) locResult.add(locMatcher.group(1));
+        return locResult;
+    }
+
     private static void scanJava(String source, Path file,
             Map<String, Map<String, Set<String>>> index,
             Map<String, Map<String, Path>> origins, Set<String> required) {
-        if (!JAVA_ANNOTATION.matcher(source).find()) return;
+        Matcher locEnum = Pattern.compile("\\bpublic\\s+enum\\s+(\\w+)").matcher(source);
+        Matcher locPackage = JAVA_PACKAGE.matcher(source);
+        if (locEnum.find() && locPackage.find()) {
+            for (String locIdentity : enumIdentities(source))
+                recordCandidate(index, origins, required, locIdentity,
+                        locPackage.group(1) + "." + locEnum.group(1), Set.of(), file);
+            return;
+        }
+        if (file.toString().contains("java.gen.boot") || !JAVA_ANNOTATION.matcher(source).find()) return;
         Matcher packageMatch = JAVA_PACKAGE.matcher(source), typeMatch = JAVA_TYPE.matcher(source);
         if (!packageMatch.find() || !typeMatch.find()) return;
         int brace = source.indexOf('{', typeMatch.end());
@@ -218,6 +230,14 @@ public final class AIcDefsCodegenExternalContractIndex {
             module = path.substring(marker + "/python.gen/".length())
                     .replace('/', '.').replaceAll("\\.py$", "");
         }
+        Matcher locEnum = Pattern.compile("(?m)^class (\\w+)\\([^\\n]*\\bEnum\\):").matcher(source);
+        if (locEnum.find()) {
+            for (String locIdentity : enumIdentities(source))
+                recordCandidate(index, origins, required, locIdentity,
+                        module + "." + locEnum.group(1), Set.of(), file);
+            return;
+        }
+        if (path.contains("/python.gen.boot/")) return;
         Map<String, String> imports = new HashMap<>();
         Matcher importMatch = PY_IMPORT.matcher(source);
         while (importMatch.find()) {
@@ -272,11 +292,16 @@ public final class AIcDefsCodegenExternalContractIndex {
         String json = java ? attributes.get("AIaDataObjectJsonSchema") : attributes.get("json_schema");
         String yaml = java ? attributes.get("AIaDataObjectYamlSchema") : attributes.get("yaml_schema");
         Set<String> result = new HashSet<>();
-        if (xml != null && (java ? JAVA_XML_TYPE : Pattern.compile(
-                "\\bdefinition_kind\\s*=\\s*[\\w.]+\\.TYPE\\b")).matcher(xml).find()) {
+        Matcher locXmlKind = xml == null ? null : (java ? JAVA_XML_TYPE : Pattern.compile(
+                "\\bdefinition_kind\\s*=\\s*[\\w.]+\\.(TYPE|ELEMENT)\\b")).matcher(xml);
+        if (locXmlKind != null && locXmlKind.find()) {
             Matcher namespace = (java ? JAVA_XML_NAMESPACE : PY_XML_NAMESPACE).matcher(xml);
             Matcher name = (java ? JAVA_XML_NAME : PY_XML_NAME).matcher(xml);
-            if (namespace.find() && name.find()) result.add("{" + namespace.group(1) + "}" + name.group(1));
+            if (namespace.find() && name.find()) {
+                String locQName = (namespace.group(1).isEmpty() ? "" : "{" + namespace.group(1) + "}") + name.group(1);
+                result.add("ELEMENT".equals(locXmlKind.group(1)) ? "xml:element:" + locQName
+                        : "{" + namespace.group(1) + "}" + name.group(1));
+            }
         }
         for (String metadata : new String[] {json, yaml}) {
             if (metadata == null) continue;

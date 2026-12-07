@@ -50,7 +50,7 @@ public final class AIcDefsCanonicalStructureNormalizer {
                     element.keyDefinitions(), element.sourceBindings(),
                     element.minItemCount(), element.maxItemCount(), element.description(), element.xmlWire(),
                     element.defaultKind(), element.defaultValue(), element.isEmptyAllowed(),
-                    element.elementKind());
+                    element.elementKind(), element.isNullAllowed());
         }
         if (node instanceof AIcDefsCanonicalList list) {
             return new AIcDefsCanonicalList(list.name(), normalize(list.item()),

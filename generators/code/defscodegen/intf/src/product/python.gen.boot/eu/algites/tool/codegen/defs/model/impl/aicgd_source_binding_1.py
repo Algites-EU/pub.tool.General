@@ -81,6 +81,18 @@ class AIcgdSourceBinding_1(AIcSmartDataObject, AIigdSourceBinding_1):
     def _isEmpty_RepresentationKind(self):
         return self.isEmpty_Field('RepresentationKind')
 
+    def getReferenceIdentitiesList(self):
+        return self.get_OrCreateCollectionField('ReferenceIdentitiesList', False)
+
+    def _getRaw_ReferenceIdentitiesList(self):
+        return self.get_RawField('ReferenceIdentitiesList')
+
+    def _isPresent_ReferenceIdentitiesList(self):
+        return self.isPresent_Field('ReferenceIdentitiesList')
+
+    def _unset_ReferenceIdentitiesList(self):
+        self.unset_Field('ReferenceIdentitiesList')
+
     def __init__(self, aMapping=None):
         """Initialize writable semantic fields and one stable read-only proxy."""
         super().__init__(aMapping)
@@ -107,3 +119,7 @@ class AIcgdSourceBinding_1(AIcSmartDataObject, AIigdSourceBinding_1):
         def getRepresentationKind(self):
             """Return a non-mutating read-only view of RepresentationKind."""
             return self._getReadOnlyEffectiveField('RepresentationKind')
+
+        def getReferenceIdentitiesList(self):
+            """Return a non-mutating read-only view of ReferenceIdentitiesList."""
+            return self._getReadOnlyCollectionField('ReferenceIdentitiesList', False)

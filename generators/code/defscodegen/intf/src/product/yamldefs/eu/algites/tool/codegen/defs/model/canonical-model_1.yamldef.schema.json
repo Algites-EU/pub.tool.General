@@ -108,6 +108,13 @@
         },
         "representation_kind": {
           "type": "string"
+        },
+        "reference_identities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Qualified reference identities of this source declaration."
         }
       },
       "required": [
@@ -172,6 +179,9 @@
           "type": "string"
         },
         "display_name": {
+          "type": "string"
+        },
+        "description": {
           "type": "string"
         }
       },
@@ -373,11 +383,15 @@
         },
         "default_value": {
           "type": "string",
-          "description": "Lexical schema default or fixed value. Empty string is valid when a kind is present."
+          "description": "Lexical schema default or fixed value. For a LIST of scalars or enums, a JSON array of lexical strings. Empty string is valid for a scalar when a kind is present."
         },
         "is_empty_allowed": {
           "type": "boolean",
           "description": "True if the source representation permits explicit empty content."
+        },
+        "is_null_allowed": {
+          "type": "boolean",
+          "description": "True unless the source schema conclusively excludes explicit null."
         }
       },
       "required": [

@@ -25,11 +25,16 @@ Snapshots:
 # Source compiler cycle described by artifact IDs rather than hard-coded engine logic.
 SourceCompilerBootstraps:
   - CliArtifactId: pub.tool.General_generators.code.sdocodegen.cli
+    RuntimeArtifactIds:
+      - pub.tool.General_generators.code.profile.algites
     SeedArtifactIds:
+      - pub.lib.General_common.util
       - pub.lib.General_naming.convention.intf
       - pub.tool.General_generators.code.sdocodegen.intf
     TriggerArtifactIds:
+      - pub.lib.General_common.util
       - pub.lib.General_naming.convention.intf
       - pub.tool.General_generators.code.sdocodegen.intf
     RebuildAfterCliArtifactIds:
+      - pub.lib.General_common.util
       - pub.tool.General_generators.code.sdocodegen.intf

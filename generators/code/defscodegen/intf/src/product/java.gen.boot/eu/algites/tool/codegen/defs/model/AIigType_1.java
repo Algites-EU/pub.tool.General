@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Declared or synthetic named type")
 public interface AIigType_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTType {
+    interface CONST {
         /** Source identifier identity. */
         String FIELD_NAME__IDENTITY = "identity";
         /** Source identifier name. */

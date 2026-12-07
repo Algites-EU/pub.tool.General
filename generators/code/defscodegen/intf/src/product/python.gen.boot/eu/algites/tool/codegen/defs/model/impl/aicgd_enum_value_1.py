@@ -60,6 +60,27 @@ class AIcgdEnumValue_1(AIcSmartDataObject, AIigdEnumValue_1):
     def _isEmpty_DisplayName(self):
         return self.isEmpty_Field('DisplayName')
 
+    def getDescription(self):
+        return self.get_EffectiveField('Description')
+
+    def setDescription(self, a_value):
+        self.set_RawField('Description', a_value)
+
+    def _getRaw_Description(self):
+        return self.get_RawField('Description')
+
+    def _isPresent_Description(self):
+        return self.isPresent_Field('Description')
+
+    def _unset_Description(self):
+        self.unset_Field('Description')
+
+    def _setEmpty_Description(self):
+        self.set_EmptyField('Description')
+
+    def _isEmpty_Description(self):
+        return self.isEmpty_Field('Description')
+
     def __init__(self, aMapping=None):
         """Initialize writable semantic fields and one stable read-only proxy."""
         super().__init__(aMapping)
@@ -82,3 +103,7 @@ class AIcgdEnumValue_1(AIcSmartDataObject, AIigdEnumValue_1):
         def getDisplayName(self):
             """Return a non-mutating read-only view of DisplayName."""
             return self._getReadOnlyEffectiveField('DisplayName')
+
+        def getDescription(self):
+            """Return a non-mutating read-only view of Description."""
+            return self._getReadOnlyEffectiveField('Description')

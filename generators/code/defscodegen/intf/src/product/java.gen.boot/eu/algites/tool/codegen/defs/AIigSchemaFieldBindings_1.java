@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Root document selecting schemas and generation targets.")
 public interface AIigSchemaFieldBindings_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTSchemaFieldBindings {
+    interface CONST {
         /** Source identifier artifact. */
         String FIELD_NAME__ARTIFACT = "artifact";
         /** Source identifier implementation_artifact. */

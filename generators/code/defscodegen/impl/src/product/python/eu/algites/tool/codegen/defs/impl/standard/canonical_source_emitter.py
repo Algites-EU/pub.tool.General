@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import keyword
+import json
 import re
 from collections.abc import Mapping, Sequence
 
@@ -231,21 +232,6 @@ def _scoped_index_paths(element: Element, types: Mapping[str, TypeNode]
     return tuple(entries)
 
 
-def _key_constant_identifier(field: str, key: str) -> str:
-    """Produce a normalized KEY_ID__ constant from a canonical index identifier.
-
-    The supplied member is retained for caller compatibility; the index ID alone
-    determines the constant name across XMLDEFS, JSONDEFS and YAMLDEFS.
-    """
-    def words(value: str) -> list[str]:
-        value = re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', value)
-        value = re.sub(r'([A-Z])([A-Z][a-z])', r'\1_\2', value)
-        parts = re.findall(r'[A-Za-z0-9]+', value)
-        if not parts:
-            raise ValueError(f'Cannot form a key constant from {value!r}')
-        return [part.upper() for part in parts]
-    return _identifier('KEY_ID__' + '_'.join(words(key)), 'java')
-
 
 @dataclass(frozen=True)
 class AIcdDefsCodegenEmissionName:
@@ -257,6 +243,8 @@ class AIcdDefsCodegenEmissionName:
     java_type: str
     python_type: str
     python_module: str
+    subpackage: str = ""
+    representative: str = ""
 
 
 @dataclass(frozen=True)
@@ -286,7 +274,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                  schema_urls: Mapping[tuple[SourceKind, str], str] | None = None,
                  common_output_names: Mapping[str, AIcdDefsCodegenEmissionName] | None = None,
                  common_projection: bool = False,
-                 source_representations: Mapping[SourceKind, TypeNode] | None = None):
+                 source_representations: Mapping[SourceKind, TypeNode] | None = None,
+                 qualified_references: bool = False):
         """Bind an explicitly resolved naming profile, type map, and Java package."""
         if not isinstance(naming, AIcdCodegenNamingProfile):
             raise TypeError('An explicit Common+Defs naming profile is required')
@@ -303,7 +292,36 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         self.common_output_names = dict(common_output_names or {})
         self.common_projection = common_projection
         self.source_representations = dict(source_representations or {})
+        self.qualified_references = qualified_references or any(s.subpackage for s in self.output_names.values())
         self._scoped_index_targets: frozenset[tuple[str, str]] = frozenset()
+
+    def _package(self, symbol):
+        return self.package_name + ('.' + symbol.subpackage if symbol.subpackage else '')
+
+    def _java_ref(self, identity):
+        symbol = self.output_names[identity]
+        # A move may require references from or to the base package. Use fully
+        # qualified names throughout that emission, avoiding Java import ambiguity.
+        return (self._package(symbol) + '.' + symbol.java_type
+                if self.qualified_references else symbol.java_type)
+
+    def _python_ref(self, symbol):
+        return (symbol.python_type + '_' + symbol.subpackage
+                if symbol.subpackage else symbol.python_type)
+
+    def _python_module(self, symbol):
+        return self._package(symbol) + '.' + symbol.python_module
+
+    def _python_import(self, symbol):
+        if self.qualified_references:
+            alias = self._python_ref(symbol)
+            return (f'from {self._python_module(symbol)} import {symbol.python_type}'
+                    + (f' as {alias}' if alias != symbol.python_type else '') + '\n')
+        return f'from .{symbol.python_module} import {symbol.python_type}\n'
+
+    def _alias_identities(self, node):
+        return sorted(key for key, symbol in self.output_names.items()
+                      if symbol.representative == node.identity)
 
     def with_source_representations(self, sources: Mapping[SourceKind, TypeNode],
                                     schema_urls: Mapping[tuple[SourceKind, str], str]):
@@ -315,7 +333,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             schema_urls=schema_urls,
             common_output_names=self.common_output_names,
             common_projection=self.common_projection,
-            source_representations=sources)
+            source_representations=sources, qualified_references=self.qualified_references)
         # Shared type rendering must retain indexes discovered on referencing
         # elements during render().  Rebinding the format metadata must not
         # erase the selected list signatures (AIiMultiMappedList in Java/Python).
@@ -420,11 +438,13 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     raise ValueError('Value alias cannot have DataObject parents: ' + node.identity)
                 continue
             names = self.output_names[node.identity]
+            if names.representative:
+                continue
             outputs.append(AIcdDefsCodegenEmittedFile('java',
-                self.package_name.replace('.', '/') + '/' + names.java_type + '.java',
+                self._package(names).replace('.', '/') + '/' + names.java_type + '.java',
                 self._java_source(node, ordered, choice_parents), node.identity))
             outputs.append(AIcdDefsCodegenEmittedFile('python',
-                self.package_name.replace('.', '/') + '/' + names.python_module + '.py',
+                self._package(names).replace('.', '/') + '/' + names.python_module + '.py',
                 self._python_source(node, ordered, choice_parents), node.identity))
         return tuple(shared) + tuple(outputs)
 
@@ -518,6 +538,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                              f'missing={sorted(set(types)-set(self.output_names))}, '
                              f'extra={sorted(set(self.output_names)-set(types))}')
         paths = set()
+        choices = self._choice_parents(types)
         for node in types.values():
             names = self.output_names[node.identity]
             if not isinstance(names, AIcdDefsCodegenEmissionName):
@@ -526,14 +547,69 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                                  ('python', names.python_module)):
                 _identifier(name, target)
             # Collection aliases have names for model lookup but produce no files.
-            if not isinstance(node.structure, ListNode):
-                for key in (('java', names.java_type.casefold()),
-                            ('python', names.python_module.casefold())):
+            if names.subpackage:
+                _identifier(names.subpackage, 'java')
+            if names.representative:
+                primary = self.output_names.get(names.representative)
+                if (primary is None or primary.representative
+                        or (primary.java_type, primary.python_type, primary.python_module, primary.subpackage)
+                        != (names.java_type, names.python_type, names.python_module, names.subpackage)):
+                    raise ValueError('Invalid equivalent declaration alias: ' + node.identity)
+            elif (not isinstance(node.structure, ListNode) and
+                  (not isinstance(node.structure, Scalar) or node.identity in choices)):
+                for key in (('java', self._package(names).casefold(), names.java_type.casefold()),
+                            ('python', self._package(names).casefold(), names.python_module.casefold())):
                     if key in paths: raise ValueError(f'Output path collision for {node.identity}: {key}')
                     paths.add(key)
             for parent in node.inherited_from_types:
                 if parent not in types and parent not in self.external_parents:
                     raise ValueError(f'Unresolved parent {parent!r} of {node.identity!r}')
+
+    def _default_enum_type(self, value, types):
+        visited = set()
+        enum_type = None
+        while isinstance(value, TypeNode):
+            identity = value.target_identity or value.identity
+            if identity in visited or identity not in types:
+                break
+            visited.add(identity)
+            enum_type = types[identity]
+            value = enum_type.structure
+        return enum_type if isinstance(value, EnumNode) and enum_type is not None and enum_type.identity in self.output_names else None
+
+    def _default_argument(self, value, types, wire: str, type_name: str, target: str) -> str:
+        enum_type = self._default_enum_type(value, types)
+        if enum_type is not None:
+            enumeration = enum_type.structure
+            if not any(item.wire_value == wire for item in enumeration.values):
+                raise ValueError(f'Invalid enum default {wire!r} at {enum_type.identity}')
+            role = 'string_enum_item' if enumeration.base_scalar_type is ScalarKind.STRING else 'non_string_enum_item'
+            symbol = _identifier(self.naming.method_name(role, wire), target)
+            container = _identifier(self.naming.method_name('const_container_interface', enum_type.name), target)
+            constant = _identifier(self.naming.method_name('enum_item_code_constant', symbol), target)
+            return f'{type_name}.{container}.{constant}'
+        return _java_string(wire) if target == 'java' else repr(wire)
+
+    def _default_collection(self, value, types):
+        visited = set()
+        while isinstance(value, TypeNode):
+            identity = value.target_identity or value.identity
+            if identity in visited or identity not in types:
+                return None
+            visited.add(identity)
+            value = types[identity].structure
+        return value if isinstance(value, ListNode) else None
+
+    def _default_factory_arguments(self, value, types, wire, type_name, target):
+        collection = self._default_collection(value, types)
+        if collection is None:
+            return 'Scalar', self._default_argument(value, types, wire, type_name, target)
+        items = json.loads(wire)
+        if collection.key_definitions or not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+            raise ValueError('Expected lexical defaults for an unindexed list')
+        item_type = self._typed(collection.item, target, types, 'collection default')
+        arguments = ', '.join(self._default_argument(collection.item, types, item, item_type, target) for item in items)
+        return 'Collection', arguments
 
     def _constraint_decorators(self, value, types: Mapping[str, TypeNode], target: str):
         """Resolve canonical facets without guessing method names or losing references."""
@@ -628,7 +704,11 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 # do not reference an artificial collection DataObject.
                 return self._typed(declaration.structure, target, types, containing)
             symbol = self.output_names[reference]
-            return symbol.java_type if target == 'java' else symbol.python_type
+            if target == 'java':
+                return self._java_ref(reference)
+            if containing.startswith(reference + '/'):
+                return symbol.python_type
+            return self._python_ref(symbol)
         if isinstance(node, Scalar):
             if node.scalar_kind is ScalarKind.ANY:
                 raise ValueError(
@@ -738,12 +818,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 continue
             if not child.name:
                 raise ValueError(f'Unnamed object member in {node.identity}')
-            parts = re.findall(r'[A-Za-z0-9]+',
-                re.sub(r'([A-Z])([A-Z][a-z])', r'\1_\2',
-                       re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', child.name)))
-            if not parts:
-                raise ValueError(f'Invalid DataObject field name: {child.name!r}')
-            symbol = _identifier('FIELD_NAME__' + '_'.join(part.upper() for part in parts), target)
+            symbol = _identifier(self.naming.method_name('field_name_constant', child.name), target)
             register('__field__', child.name, symbol)
 
         for child in node.structure.children:
@@ -756,18 +831,12 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             else:
                 continue
             for owner_name, key_name, field_names in key_rows:
-                symbol = _key_constant_identifier(owner_name, key_name)
+                symbol = _identifier(self.naming.method_name('key_id_constant', key_name), target)
                 if (owner_name, key_name) in result:
                     raise ValueError(f'Duplicate key identifier in {node.identity}: {key_name}')
                 register(owner_name, key_name, symbol)
                 for field_name in field_names:
-                    parts = re.findall(r'[A-Za-z0-9]+',
-                        re.sub(r'([A-Z])([A-Z][a-z])', r'\1_\2',
-                               re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', field_name)))
-                    if not parts:
-                        raise ValueError(f'Invalid key field name: {field_name!r}')
-                    field_symbol = _identifier(
-                        'FIELD_NAME__' + '_'.join(part.upper() for part in parts), target)
+                    field_symbol = _identifier(self.naming.method_name('field_name_constant', field_name), target)
                     register('__field__', field_name, field_symbol)
         if not result:
             return '', result
@@ -798,17 +867,28 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         token = node.schema_version
         return int(token) if token and str(token).isdigit() and int(token) > 0 else -1
 
+    def _enum_reference_identities(self, node):
+        """Published schema references of a nominal enum, not its synthetic name."""
+        identities = set(self._alias_identities(node))
+        for kind in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
+            for binding in node.source_bindings.get(kind, ()):
+                url = self.schema_urls.get((kind, binding.source_resource), '')
+                if url:
+                    pointer = binding.source_pointer
+                    identities.add(url if pointer == '#' else url + pointer)
+        return sorted(identities)
+
     def _java_source(self, node: TypeNode, types: Mapping[str, TypeNode],
                      choice_parents: Mapping[str, str]) -> str:
         """Render one Java interface or exact-code enum with complete public documentation."""
         name = self.output_names[node.identity].java_type
-        header = f'package {self.package_name};\n\n'
+        header = f'package {self._package(self.output_names[node.identity])};\n\n'
         doc = _java_doc(node.description or f'Contract for {node.name}.')
         header += ('/**\n' + f' * {doc}\n' + ' *\n'
                    + f' * <p>Canonical identity: {_java_doc(node.identity)}; '
                    + f'version: {_java_doc(node.schema_version)}.</p>\n' + ' */\n')
         if isinstance(node.structure, ElementList) and node.structure.composition == Composition.CHOICE:
-            variants = [self.output_names[child.structure.identity].java_type
+            variants = [self._java_ref(child.structure.identity)
                         for child in node.structure.children]
             # The old format-specific wrapper was sealed while its shared
             # base was empty. With one nominal contract the shared type must
@@ -821,7 +901,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             return (header + f'public sealed interface {name}{parent} '
                     f'permits {", ".join(variants)} {{\n}}\n')
         if node.identity in choice_parents:
-            parent_type = self.output_names[choice_parents[node.identity]].java_type
+            parent_type = self._java_ref(choice_parents[node.identity])
             if node.inherited_from_types:
                 raise NotImplementedError(f'CHOICE variant inheritance unsupported: {node.identity}')
             if isinstance(node.structure, Scalar):
@@ -900,11 +980,16 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if code_type is None:
                 raise NotImplementedError(f'No wire-value type for enum: {node.identity}')
             members = []
+            constants = []
+            container = _identifier(self.naming.method_name('const_container_interface', node.name), 'java')
+            if container == name:
+                raise ValueError(f'Enum CONST container collides with enum type {name}')
             seen = set()
             used_identifiers = set()
+            constant_identifiers = set()
             for index, value in enumerate(node.structure.values):
                 wire = value.wire_value
-                literal = _enum_literal(wire, kind, 'java')
+                _enum_literal(wire, kind, 'java')  # validate lexical form
                 if wire in seen:
                     raise ValueError(f'Duplicate enum wire code in {node.identity}: {wire!r}')
                 seen.add(wire)
@@ -913,9 +998,27 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 if member in used_identifiers:
                     raise ValueError(f'Enum name collision {member!r} at {node.identity}')
                 used_identifiers.add(member)
-                members.append(f'    /** Exact wire value {_java_doc(wire)}. */\n'
-                               f'    {member}({literal})')
+                if member == container:
+                    raise ValueError(f'Enum CONST container collision at {node.identity}: {container}')
+                constant = _identifier(self.naming.method_name('enum_item_code_constant', member), 'java')
+                if constant in constant_identifiers:
+                    raise ValueError(f'Enum code constant collision: {constant}')
+                constant_identifiers.add(constant)
+                doc = _java_doc(value.description or '')
+                if doc: constants.append(f'        /** {doc} */\n')
+                constants.append(f'        String {constant} = {_java_string(wire)};\n')
+                reference = container + '.' + constant
+                expression = {ScalarKind.STRING: reference,
+                              ScalarKind.INTEGER: f'new java.math.BigInteger({reference})',
+                              ScalarKind.BOOLEAN: f'Boolean.valueOf({reference})'}[kind]
+                members.append(f'    /** {doc + " " if doc else ""}Exact wire value {_java_doc(wire)}. */\n'
+                               f'    {member}({expression})')
+            header = header.removesuffix(' */\n') + ''.join(
+                f' * <p>Equivalent schema identity: {_java_doc(alias)}; version: {self._schema_version_number(node)}.</p>\n'
+                for alias in self._enum_reference_identities(node) if alias.startswith('https://')) + ' */\n'
             return (header + f'public enum {name} implements eu.algites.lib.common.enums.AIiEnumItem<{code_type}> {{\n' + ',\n'.join(members) + ';\n\n'
+                    f'    /** Compile-time constants for exact schema wire codes. */\n'
+                    f'    public interface {container} {{\n' + ''.join(constants) + '    }\n\n'
                     f'    private final {code_type} wireCode;\n\n'
                     f'    /** @param aWireCode original typed schema code */\n'
                     f'    {name}({code_type} aWireCode) {{ wireCode = aWireCode; }}\n\n'
@@ -924,7 +1027,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if isinstance(node.structure, ListNode):
             raise ValueError('Collection aliases are not DataObjects; resolve their list value at the referencing field')
         fields = self._fields(node, types, 'java')
-        parent_types = [self.output_names[x].java_type if x in self.output_names
+        parent_types = [self._java_ref(x) if x in self.output_names
                         else self.external_parents[x]['java']
                         for x in node.inherited_from_types]
         if self.common_projection:
@@ -1018,7 +1121,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             annotation_fields = (["embedded = true"] if is_embedded else
                                  [f'dataFieldName = {_java_string(original)}']) + [
                 f'presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}',
-                'allowsNull = false', f'order = {position}',
+                'allowsNull = ' + str(isinstance(xml_member, Element) and xml_member.is_null_allowed).lower(), f'order = {position}',
                 f'minItemCount = {count_min}', f'maxItemCount = {count_max}',
             ]
             if isinstance(xml_member, Element):
@@ -1029,12 +1132,13 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 rows.append('    @eu.algites.lib.data.dataobject.AIaDataObjectField('
                             + ', '.join(annotation_fields) + ')\n')
                 if isinstance(xml_member, Element) and xml_member.default_kind:
+                    factory, arguments = self._default_factory_arguments(field_value, types, xml_member.default_value, typ, 'java')
                     rows.append('    @eu.algites.lib.data.dataobject.AIaDataObjectFieldDefault('
                         'kind = eu.algites.lib.data.dataobject.AInDataObjectFieldDefaultKind.'
                         + xml_member.default_kind
                         + ', defaultValueFactory = @eu.algites.lib.factory.cpdiscovery.AIaCategoryProviderFactoryDefinition('
-                        'factoryInterface = eu.algites.lib.data.dataobject.AIiFieldDefaultScalarValueFactory.class), '
-                        'defaultArguments = {' + _java_string(xml_member.default_value) + '})\n')
+                        f'factoryInterface = eu.algites.lib.data.dataobject.AIiFieldDefault{factory}ValueFactory.class), '
+                        'defaultArguments = {' + arguments + '})\n')
             documented = _java_doc(description or f'Value of schema field {original}.')
             required = 'required' if minimum else 'optional'
             rows.extend((
@@ -1069,8 +1173,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if nominal is None or not isinstance(nominal.structure, EnumNode):
                 continue
             symbol = self.output_names[target_id]
-            result[child.name] = (self.package_name + '.' + symbol.python_module
-                                  + ':' + symbol.python_type)
+            result[child.name] = (self._python_module(symbol) + ':' + symbol.python_type)
         return result
 
     @staticmethod
@@ -1131,8 +1234,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         result = {}
         for identity, symbol in self.output_names.items():
             if identity != node.identity and not isinstance(types[identity].structure, ListNode) and any(
-                    re.search(r'\b' + re.escape(symbol.python_type) + r'\b', field[3]) for field in fields):
-                result[symbol.python_type] = self.package_name + '.' + symbol.python_module + ':' + symbol.python_type
+                    re.search(r'\b' + re.escape(self._python_ref(symbol)) + r'\b', field[3]) for field in fields):
+                result[self._python_ref(symbol)] = self._python_module(symbol) + ':' + symbol.python_type
         for specification in self.external_parents.values():
             symbol = specification['python_type']
             if any(re.search(r'\b' + re.escape(symbol) + r'\b', field[3]) for field in fields):
@@ -1148,14 +1251,13 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             # A CHOICE is not a mutable SDO, but the XML runtime needs an
             # explicit variant registry. Python modules are imported lazily;
             # __subclasses__() alone would silently omit unloaded alternatives.
-            variants = tuple(self.package_name + '.'
-                             + self.output_names[child.structure.identity].python_module + ':'
+            variants = tuple(self._python_module(self.output_names[child.structure.identity]) + ':'
                              + self.output_names[child.structure.identity].python_type
                              for child in node.structure.children)
             common = self.common_output_names.get(node.identity)
-            import_common = (f'from .{common.python_module} import {common.python_type}\n'
+            import_common = (self._python_import(common)
                              if common else '')
-            base = common.python_type if common else 'ABC'
+            base = self._python_ref(common) if common else 'ABC'
             return (header + 'from abc import ABC\n' + import_common + '\n\n'
                     f'class {name}({base}):\n'
                     f'    """{_py_doc(node.description or "Exclusive canonical choice")}"""\n'
@@ -1172,9 +1274,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 constraint_imports = self._choice_constraint_imports()
                 return (header + 'from dataclasses import dataclass\nfrom typing import final\n'
                         + constraint_imports
-                        + f'from .{base.python_module} import {base.python_type}\n\n\n'
+                        + self._python_import(base) + '\n\n'
                         + '@final\n@dataclass(frozen=True)\n'
-                        + f'class {name}({base.python_type}):\n'
+                        + f'class {name}({self._python_ref(base)}):\n'
                         + f'    """{_py_doc(node.description or "Exclusive canonical variant")}"""\n'
                         + f'    value: {scalar_type}\n\n'
                         + constraints
@@ -1191,9 +1293,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                      'from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList\n'
                      'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n',
                      self._choice_constraint_imports(),
-                     f'from .{base.python_module} import {base.python_type}\n\n\n',
+                     self._python_import(base) + '\n\n',
                      '@final\n@dataclass(frozen=True)\n',
-                     f'class {name}({base.python_type}):\n',
+                     f'class {name}({self._python_ref(base)}):\n',
                      f'    """{_py_doc(node.description or "Exclusive canonical object variant")}"""\n',
                      f'    __xml_choice_component_names__ = '
                      f'{tuple(field[0] for field in fields)!r}\n',
@@ -1264,17 +1366,27 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 raise NotImplementedError(f'Enum inheritance is unsupported: {node.identity}')
             if kind not in (ScalarKind.STRING, ScalarKind.INTEGER, ScalarKind.BOOLEAN):
                 raise NotImplementedError(f'No wire-value type for enum: {node.identity}')
+            container = _identifier(self.naming.method_name('const_container_interface', node.name), 'python')
+            if container == name:
+                raise ValueError(f'Enum CONST container collides with enum type {name}')
             header += 'from enum import Enum\n\n\n'
+            constants = [f'class {container}:\n',
+                         '    """Exact schema wire codes."""\n']
             bases = 'str, Enum' if kind is ScalarKind.STRING else 'int, Enum' if kind is ScalarKind.INTEGER else 'Enum'
             code_type = {ScalarKind.STRING: 'str', ScalarKind.INTEGER: 'int', ScalarKind.BOOLEAN: 'bool'}[kind]
             body = [f'class {name}({bases}):\n',
                     f'    """{_py_doc(node.description or "Schema enum")}\n\n'
                     f'    Canonical identity: {_py_doc(node.identity)}; '
-                    f'version: {self._schema_version_number(node)}."""\n\n']
+                    f'version: {self._schema_version_number(node)}.'
+                    + ''.join(f'\n    Equivalent schema identity: {_py_doc(alias)}; '
+                              f'version: {self._schema_version_number(node)}.'
+                              for alias in self._enum_reference_identities(node))
+                    + '"""\n\n']
             seen = set()
             used_identifiers = set()
+            constant_identifiers = set()
             for index, val in enumerate(node.structure.values):
-                literal = _enum_literal(val.wire_value, kind, 'python')
+                _enum_literal(val.wire_value, kind, 'python')
                 if val.wire_value in seen:
                     raise ValueError(f'Duplicate enum wire code in {node.identity}: {val.wire_value!r}')
                 seen.add(val.wire_value)
@@ -1283,11 +1395,26 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 if member in used_identifiers:
                     raise ValueError(f'Enum name collision {member!r} at {node.identity}')
                 used_identifiers.add(member)
-                body.append(f'    {member} = {literal}\n')
+                if member == container:
+                    raise ValueError(f'Enum CONST container collision at {node.identity}: {container}')
+                constant = _identifier(self.naming.method_name('enum_item_code_constant', member), 'python')
+                if constant in constant_identifiers:
+                    raise ValueError(f'Enum code constant collision: {constant}')
+                constant_identifiers.add(constant)
+                if val.description:
+                    constants.extend(f'    # {line}\n' for line in val.description.splitlines())
+                    body.extend(f'    # {line}\n' for line in val.description.splitlines())
+                constants.append(f'    {constant} = {val.wire_value!r}\n')
+                reference = container + '.' + constant
+                expression = {ScalarKind.STRING: reference,
+                              ScalarKind.INTEGER: f'int({reference})',
+                              ScalarKind.BOOLEAN: f"({reference} == 'true')"}[kind]
+                body.append(f'    {member} = {expression}\n')
             body.extend((f'\n    def code(self) -> {code_type}:\n',
                          '        """Return the exact typed wire code."""\n',
                          '        return self.value\n'))
-            return header + ''.join(body)
+            return (header + ''.join(constants) + '\n\n' + ''.join(body)
+                    + f'\n\n{name}.{container} = {container}\n')
         if isinstance(node.structure, ListNode):
             raise ValueError('Collection aliases are not DataObjects; resolve their list value at the referencing field')
         fields = self._fields(node, types, 'python')
@@ -1302,8 +1429,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 parent_imports.append(f"from {specification['python_module']} import {specification['python_type']}\n")
             else:
                 symbols = self.output_names[parent]
-                parent_imports.append(f'from .{symbols.python_module} import {symbols.python_type}\n')
-        parent_names = [self.output_names[x].python_type if x in self.output_names
+                parent_imports.append(self._python_import(symbols))
+        parent_names = [self._python_ref(self.output_names[x]) if x in self.output_names
                         else self.external_parents[x]['python_type']
                         for x in node.inherited_from_types]
         if self.common_projection:
@@ -1319,11 +1446,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         header += ('from abc import ABC, abstractmethod\nfrom typing import TYPE_CHECKING\n'
                    'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'
                    'from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n'
-                   'from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n'
-                   'from eu.algites.lib.data.dataobject.aia_data_object_field_default import AIaDataObjectFieldDefault\n'
-                   'from eu.algites.lib.data.dataobject.ain_data_object_field_default_kind import AInDataObjectFieldDefaultKind\n'
-                   'from eu.algites.lib.data.dataobject.aii_field_default_scalar_value_factory import AIiFieldDefaultScalarValueFactory\n'
-                   'from eu.algites.lib.factory.cpdiscovery.aia_category_provider_factory_definition import AIaCategoryProviderFactoryDefinition\n')
+                   'from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n')
+        locDefaultFactories = set()
         if 'AIiDataObject' in parent_names:
             header += 'from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject\n'
         for kind, fmt in ((SourceKind.JSONDEFS, 'json'), (SourceKind.YAMLDEFS, 'yaml')):
@@ -1348,12 +1472,23 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         header += ''.join(parent_imports)
         typed_references = []
         all_imported = set(node.inherited_from_types)
+        # Enum declarations are leaf modules. Defaults need their actual type
+        # and constants during decorator execution, not just TYPE_CHECKING.
+        for member in node.structure.children:
+            if isinstance(member, Element) and member.default_kind:
+                collection = self._default_collection(member.structure, types)
+                enum_type = self._default_enum_type(collection.item if collection is not None else member.structure, types)
+                if enum_type is not None and enum_type.identity not in all_imported:
+                    header += self._python_import(self.output_names[enum_type.identity])
+                    all_imported.add(enum_type.identity)
         for _, _, _, value_type, _, _, _ in fields:
             for identity, symbols in self.output_names.items():
                 if (identity not in all_imported and identity != node.identity
                         and not isinstance(types[identity].structure, ListNode)
-                        and re.search(r'\b' + re.escape(symbols.python_type) + r'\b', value_type)):
-                    typed_references.append(f'    from .{symbols.python_module} import {symbols.python_type}\n')
+                        and re.search(r'\b' + re.escape(self._python_ref(symbols)) + r'\b', value_type)):
+                    statement = '    ' + self._python_import(symbols)
+                    if statement not in typed_references:
+                        typed_references.append(statement)
                     all_imported.add(identity)
         for identity, specification in self.external_parents.items():
             symbol = specification['python_type']
@@ -1408,8 +1543,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     target_identity = child.structure.target_identity or child.structure.identity
                     symbols = self.output_names.get(target_identity)
                     if symbols is not None:
-                        embedded_read_types[child.name] = (self.package_name + '.'
-                            + symbols.python_module + ':' + symbols.python_type)
+                        embedded_read_types[child.name] = (self._python_module(symbols) + ':' + symbols.python_type)
             if embedded_read_types:
                 rows.append(f'    __xml_embedded_read_types__ = {embedded_read_types!r}\n\n')
         if xml_members:
@@ -1509,6 +1643,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             field_value = field_member.structure if isinstance(field_member, Element) else field_member
             count_min, count_max = ((field_value.min_item_count, field_value.max_item_count)
                                     if isinstance(field_value, ListNode) else (minimum, maximum))
+            if metadata is not None and metadata.default_kind and (self._default_enum_type(field_value, types) is not None or self._default_collection(field_value, types) is not None):
+                runtime_type = typ
             if self.common_projection or not self.common_output_names:
                 rows.extend(self._constraint_decorators(field_value, types, 'python'))
             embedded = bool(metadata and metadata.element_kind is ElementKind.EMBEDDED)
@@ -1516,18 +1652,34 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 rows.append(f'    @AIaDataObjectField('
                          + ('embedded=True, ' if embedded else f'dataFieldName={original!r}, ')
                          + f'presence=AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}, '
-                         'allows_null=False'
+                         + f'allows_null={bool(metadata and metadata.is_null_allowed)!r}'
                          + (f', expected_type={runtime_type}' if runtime_type else '')
                          + f', order={field_order}, min_item_count={count_min}, max_item_count={count_max}'
                          + f', is_empty_allowed={bool(metadata and metadata.is_empty_allowed)!r}'
                          + default_expression + ')\n')
                 if metadata is not None and metadata.default_kind:
+                    factory, arguments = self._default_factory_arguments(field_value, types, metadata.default_value, typ, 'python')
+                    locDefaultFactories.add(factory)
                     rows.append('    @AIaDataObjectFieldDefault(kind=AInDataObjectFieldDefaultKind.'
                                 + metadata.default_kind
                                 + ', default_value_factory=AIaCategoryProviderFactoryDefinition('
-                                + 'AIiFieldDefaultScalarValueFactory), default_arguments=('
-                                + repr(metadata.default_value) + ',))\n')
+                                + f'AIiFieldDefault{factory}ValueFactory), default_arguments=('
+                                + arguments + (',' if arguments else '') + '))\n')
             rows.extend(('    @abstractmethod\n', f'    def {getter}(self) -> {typ}:\n',
                          f'        """Return {doc} ({required}, cardinality {minimum}..{maximum})."""\n',
                          '        raise NotImplementedError\n\n'))
+        if locDefaultFactories:
+            locImports = (
+                'from eu.algites.lib.data.dataobject.aia_data_object_field_default import AIaDataObjectFieldDefault\n'
+                'from eu.algites.lib.data.dataobject.ain_data_object_field_default_kind import AInDataObjectFieldDefaultKind\n'
+                'from eu.algites.lib.factory.cpdiscovery.aia_category_provider_factory_definition import AIaCategoryProviderFactoryDefinition\n'
+            )
+            for locFactory in sorted(locDefaultFactories):
+                locImports += (
+                    f'from eu.algites.lib.data.dataobject.aii_field_default_{locFactory.lower()}_value_factory '
+                    f'import AIiFieldDefault{locFactory}ValueFactory\n'
+                )
+            # Keep runtime imports outside any TYPE_CHECKING block.
+            locImportPosition = rows[0].index('from abc import ABC, abstractmethod')
+            rows[0] = rows[0][:locImportPosition] + locImports + rows[0][locImportPosition:]
         return ''.join(rows)

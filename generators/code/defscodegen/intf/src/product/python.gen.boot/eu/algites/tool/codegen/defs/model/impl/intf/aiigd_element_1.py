@@ -46,6 +46,7 @@ class AIigdElement_1(AIigElement_1, AIiSmartDataObject, Generic[TXmlWire, TKeyDe
         'DefaultKind': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_kind', value_kind=AInXmlValueKind.ELEMENT),
         'DefaultValue': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_value', value_kind=AInXmlValueKind.ELEMENT),
         'IsEmptyAllowed': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_empty_allowed', value_kind=AInXmlValueKind.ELEMENT),
+        'IsNullAllowed': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_null_allowed', value_kind=AInXmlValueKind.ELEMENT),
     }
     __field_labels__ = {**getattr(AIigElement_1, '__field_labels__', {}),
         'ElementKind': AIaFieldLabel(label='Element kind', roleCode='field.name', labels=()),
@@ -60,6 +61,7 @@ class AIigdElement_1(AIigElement_1, AIiSmartDataObject, Generic[TXmlWire, TKeyDe
         'DefaultKind': AIaFieldLabel(label='Default kind', roleCode='field.name', labels=()),
         'DefaultValue': AIaFieldLabel(label='Default value', roleCode='field.name', labels=()),
         'IsEmptyAllowed': AIaFieldLabel(label='Is empty allowed', roleCode='field.name', labels=()),
+        'IsNullAllowed': AIaFieldLabel(label='Is null allowed', roleCode='field.name', labels=()),
     }
 
     @abstractmethod
@@ -238,3 +240,15 @@ class AIigdElement_1(AIigElement_1, AIiSmartDataObject, Generic[TXmlWire, TKeyDe
 
     @abstractmethod
     def _unset_IsEmptyAllowed(self) -> None: ...
+
+    @abstractmethod
+    def setIsNullAllowed(self, a_value: object) -> None: ...
+
+    @abstractmethod
+    def _getRaw_IsNullAllowed(self) -> object: ...
+
+    @abstractmethod
+    def _isPresent_IsNullAllowed(self) -> bool: ...
+
+    @abstractmethod
+    def _unset_IsNullAllowed(self) -> None: ...

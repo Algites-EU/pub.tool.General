@@ -155,10 +155,13 @@ public final class AIcDefsCodegenCompiledContractReader {
         }
         Set<String> identities = new LinkedHashSet<>();
         Map<String, Object> xml = annotations.get("AIaDataObjectXmlSchema");
-        if (xml != null && "TYPE".equals(xml.getOrDefault("definitionKind", "TYPE"))) {
+        if (xml != null && Set.of("TYPE", "ELEMENT").contains(xml.getOrDefault("definitionKind", "TYPE"))) {
             String local = String.valueOf(xml.getOrDefault("namespaceLocalName", ""));
             if (!local.isBlank()) {
-                identities.add("{" + xml.getOrDefault("namespace", "") + "}" + local);
+                String locNs = String.valueOf(xml.getOrDefault("namespace", ""));
+                String locQName = (locNs.isEmpty() ? "" : "{" + locNs + "}") + local;
+                identities.add("ELEMENT".equals(xml.get("definitionKind")) ? "xml:element:" + locQName
+                        : "{" + locNs + "}" + local);
             }
         }
         for (String name : new String[] {"AIaDataObjectJsonSchema", "AIaDataObjectYamlSchema"}) {

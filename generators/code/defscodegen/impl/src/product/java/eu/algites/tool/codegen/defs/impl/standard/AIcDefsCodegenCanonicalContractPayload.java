@@ -50,7 +50,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
      * @return source-preserving ordered map
      * @throws IllegalArgumentException when the TYPE is not resolved
      */
-    private static Map<String, Object> typeFields(AIcDefsCanonicalType type) {
+    static Map<String, Object> typeFields(AIcDefsCanonicalType type) {
         if (type.resolutionState() != AIngResolutionState_1.RESOLVED) {
             throw new IllegalArgumentException("Unresolved canonical TYPE at " + type.identity()
                     + ": " + type.resolutionState() + "; resolve references before contract emission");
@@ -117,6 +117,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
                     AIcDefsCodegenCanonicalContractPayload::key).toList();
             Map<String, Object> fields = new LinkedHashMap<>();
             fields.put("name", element.name());
+            fields.put("element_kind", element.elementKind().name());
             fields.put("structure", structure(element.structure()));
             fields.put("key_definitions", keys);
             fields.put("source_bindings", bindings(element.sourceBindings()));
@@ -129,6 +130,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
             fields.put("default_kind", element.defaultKind());
             fields.put("default_value", element.defaultValue());
             fields.put("is_empty_allowed", element.isEmptyAllowed());
+            fields.put("is_null_allowed", element.isNullAllowed());
             return Map.of("Element", fields);
         }
         if (node instanceof AIcDefsCanonicalList list) {
@@ -165,7 +167,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
         if (node instanceof AIcDefsCanonicalEnum values) {
             return Map.of("Enum", Map.of("base_scalar_type", values.baseScalarType().name(),
                     "values", values.values().stream().map(item -> Map.of(
-                            "wire_value", item.wireValue(), "display_name", item.displayName())).toList()));
+                            "wire_value", item.wireValue(), "display_name", item.displayName(), "description", item.description())).toList()));
         }
         throw new IllegalArgumentException("Unknown canonical structure " + node.getClass());
     }
@@ -178,13 +180,20 @@ public final class AIcDefsCodegenCanonicalContractPayload {
      */
     private static Map<String, Object> bindings(
             Map<AIngSourceInputKind_1, List<AIcDefsCanonicalSourceBinding>> input) {
-        Map<String, Object> result = new LinkedHashMap<>();
+        List<Object> locGroups = new ArrayList<>();
         for (var entry : input.entrySet()) {
-            result.put(entry.getKey().name(), entry.getValue().stream().map(binding -> Map.of(
-                    "source_resource", binding.sourceResource(),
-                    "source_pointer", binding.sourcePointer(),
-                    "representation_kind", binding.representationKind())).toList());
+            if (entry.getValue().isEmpty()) continue;
+            locGroups.add(Map.of("InputKind", entry.getKey().name(), "Binding",
+                    entry.getValue().stream().map(binding -> {
+                        Map<String, Object> locBinding = new java.util.LinkedHashMap<>();
+                        locBinding.put("source_resource", binding.sourceResource());
+                        locBinding.put("source_pointer", binding.sourcePointer());
+                        locBinding.put("representation_kind", binding.representationKind());
+                        if (!binding.referenceIdentities().isEmpty())
+                            locBinding.put("reference_identities", binding.referenceIdentities());
+                        return Map.copyOf(locBinding);
+                    }).toList()));
         }
-        return result;
+        return locGroups.isEmpty() ? Map.of() : Map.of("SourceBindingGroup", List.copyOf(locGroups));
     }
 }

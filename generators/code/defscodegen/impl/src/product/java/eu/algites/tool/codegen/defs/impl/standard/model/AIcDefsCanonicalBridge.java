@@ -100,7 +100,7 @@ public final class AIcDefsCanonicalBridge {
             var group = new AIcgdSourceBindingGroup_1();
             group.setInputKind(kind);
             var bindingList = (eu.algites.lib.common.list.AIiBoundedList<
-                    eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1>)
+                    eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1<?>>)
                     (eu.algites.lib.common.list.AIiBoundedList<?>) group.getBindingList();
             bindingList.addAll(sourceEntries);
             groups.add(group);
@@ -130,7 +130,8 @@ public final class AIcDefsCanonicalBridge {
             var bindings = entry.getBindingList();
             if (bindings != null) for (var binding : bindings) {
                 items.add(new AIcDefsCanonicalSourceBinding(binding.getSourceResource(),
-                        binding.getSourcePointer(), binding.getRepresentationKind()));
+                        binding.getSourcePointer(), binding.getRepresentationKind(),
+                        binding.getReferenceIdentitiesList() == null ? List.of() : List.copyOf(binding.getReferenceIdentitiesList())));
             }
             if (out.putIfAbsent(kind, List.copyOf(items)) != null)
                 throw new IllegalStateException("Repeated provenance kind " + kind);

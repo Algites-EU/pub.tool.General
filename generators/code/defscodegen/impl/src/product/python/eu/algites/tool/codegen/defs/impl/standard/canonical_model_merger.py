@@ -94,7 +94,8 @@ def _combine(left, right, path: str, *, same_declared_identity=False):
         return replace(left, structure=_combine(left.structure, right.structure, path + '/' + left.name),
                        source_bindings=merge_bindings(left.source_bindings, right.source_bindings),
                        description=left.description or right.description,
-                       xml_wire=left.xml_wire or right.xml_wire)
+                       xml_wire=left.xml_wire or right.xml_wire,
+                       is_null_allowed=left.is_null_allowed or right.is_null_allowed)
     if isinstance(left, ListNode):
         if (left.name != right.name or left.min_item_count != right.min_item_count
                 or left.max_item_count != right.max_item_count

@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Exact XML field QName and attribute/element kind, independent of semantic schema ID.")
 public interface AIigXmlWireName_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTXmlWireName {
+    interface CONST {
         /** Source identifier namespace_uri. */
         String FIELD_NAME__NAMESPACE_URI = "namespace_uri";
         /** Source identifier local_name. */

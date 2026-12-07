@@ -38,7 +38,7 @@ Dependencies:
     Items:
       - ArtifactId: pytest
         Usages: [develop_implementation]
-        VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+        VersionRequirement: { Minimum: {"Version": "8.0", "Inclusive": true}, Maximum: {"Version": "10.0", "Inclusive": false}, MaximumStrict: true }
       - ArtifactId: pyyaml
         Usages: [develop_implementation]
-        VersionRequirement: { Minimum: ">=6.0", Maximum: "<7.0", MaximumStrict: true }
+        VersionRequirement: { Minimum: {"Version": "6.0", "Inclusive": true}, Maximum: {"Version": "7.0", "Inclusive": false}, MaximumStrict: true }

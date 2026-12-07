@@ -17,6 +17,13 @@ public class AIcgdEnumValue_1 extends eu.algites.lib.data.smartdataobject.impl.c
     public AIcgdEnumValue_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdEnumValue_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
+    @Override public java.lang.String getDescription() { return (java.lang.String) get_EffectiveField("Description"); }
+    @Override public void setDescription(java.lang.String aDescription) { set_RawField("Description", aDescription); }
+    @Override public java.lang.String _getRaw_Description() { return (java.lang.String) get_RawField("Description"); }
+    @Override public boolean _isPresent_Description() { return isPresent_Field("Description"); }
+    @Override public void _unset_Description() { unset_Field("Description"); }
+    @Override public void _setEmpty_Description() { set_EmptyField("Description"); }
+    @Override public boolean _isEmpty_Description() { return isEmpty_Field("Description"); }
     @Override public java.lang.String getDisplayName() { return (java.lang.String) get_EffectiveField("DisplayName"); }
     @Override public void setDisplayName(java.lang.String aDisplayName) { set_RawField("DisplayName", aDisplayName); }
     @Override public java.lang.String _getRaw_DisplayName() { return (java.lang.String) get_RawField("DisplayName"); }
@@ -37,6 +44,10 @@ public class AIcgdEnumValue_1 extends eu.algites.lib.data.smartdataobject.impl.c
          * @param aOwner non-null mutable SDO owning this proxy
          */
         private ROP(AIcgdEnumValue_1 aOwner) { super(aOwner); }
+        /** Read Description without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.String getDescription() { return (java.lang.String) getReadOnlyEffectiveField("Description"); }
         /** Read DisplayName without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

@@ -11,13 +11,15 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Exact source binding")
 public interface AIigSourceBinding_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTSourceBinding {
+    interface CONST {
         /** Source identifier source_resource. */
         String FIELD_NAME__SOURCE_RESOURCE = "source_resource";
         /** Source identifier source_pointer. */
         String FIELD_NAME__SOURCE_POINTER = "source_pointer";
         /** Source identifier representation_kind. */
         String FIELD_NAME__REPRESENTATION_KIND = "representation_kind";
+        /** Source identifier reference_identities. */
+        String FIELD_NAME__REFERENCE_IDENTITIES = "reference_identities";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "source_resource", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
@@ -40,5 +42,12 @@ public interface AIigSourceBinding_1 extends eu.algites.lib.data.dataobject.AIiD
      * @return field value in its canonical representation
      */
     String getRepresentationKind();
+
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "reference_identities", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "reference_identities", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 3, minItemCount = 0, maxItemCount = -1)
+    /** Value of schema field reference_identities. Field is optional; cardinality 0..-1.
+     * @return field value in its canonical representation
+     */
+    eu.algites.lib.common.list.AIiBoundedList<? extends String> getReferenceIdentitiesList();
 
 }

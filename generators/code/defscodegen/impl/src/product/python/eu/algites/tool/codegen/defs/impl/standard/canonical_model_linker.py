@@ -16,7 +16,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdType_1 as TypeNode,
     AIcgdElement_1 as Element, AIcgdElementList_1 as ElementList,
     AIcgdList_1 as ListNode, AIcgdMap_1 as MapNode,
-    AIngResolutionState_1 as State, normalize_structure,
+    AIngResolutionState_1 as State, AIngSourceInputKind_1 as SourceKind, normalize_structure,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload import (
     AIcDefsCodegenCanonicalContractPayload,
@@ -57,6 +57,7 @@ class AIcDefsCodegenCanonicalModelLinker:
         declarations: dict[str, TypeNode] = {}
         aliases: dict[str, set[str]] = {}
         problems: list[str] = []
+        explicit_aliases: dict[str, set[str]] = {}
         for root in candidates:
             if not isinstance(root, TypeNode) or root.resolution_state is not State.RESOLVED \
                     or root.structure is None or root.target_identity:
@@ -70,6 +71,9 @@ class AIcDefsCodegenCanonicalModelLinker:
             aliases.setdefault(root.name, set()).add(root.identity)
             for values in root.source_bindings.values():
                 for b in values:
+                    for locAlias in b.reference_identities:
+                        explicit_aliases.setdefault(locAlias, set()).add(root.identity)
+                        aliases.setdefault(b.source_resource + '::' + locAlias, set()).add(root.identity)
                     aliases.setdefault(b.source_resource + '::' + root.name, set()).add(root.identity)
                     if b.source_pointer.startswith('#'):
                         aliases.setdefault(b.source_resource + b.source_pointer, set()).add(root.identity)
@@ -81,6 +85,10 @@ class AIcDefsCodegenCanonicalModelLinker:
                             aliases.setdefault(qualified, set()).add(root.identity)
                         if b.source_pointer == '#':
                             aliases.setdefault(b.source_resource, set()).add(root.identity)
+        for locAlias, locTargets in explicit_aliases.items():
+            if len(locTargets) > 1 and not (locAlias.startswith(('xml:type:', 'xml:group:', 'xml:element:')) and '{' not in locAlias and all(t.startswith('local:') for t in locTargets)):
+                problems.append(f'Duplicate source reference identity {locAlias!r}: ' + ', '.join(sorted(locTargets)))
+            aliases.setdefault(locAlias, set()).update(locTargets)
         for resource, pointer in (document_aliases or {}).items():
             targets = aliases.get(resource + pointer, set())
             if len(targets) != 1:
@@ -99,8 +107,14 @@ class AIcDefsCodegenCanonicalModelLinker:
             resource = next((b.source_resource for values in bindings.values()
                              for b in values), '')
             names: list[str] = []
+            locXml = next(iter(bindings.get(SourceKind.XMLDEFS, ())), None)
+            if locXml is not None:
+                locKind = 'group' if locXml.representation_kind == 'xs:group/@ref' else 'type'
+                locAlias = identity if identity.startswith('xml:element:') else 'xml:' + locKind + ':' + identity
+                names.extend((resource + '::' + locAlias, locAlias))
             if identity.startswith('#') and resource:
                 names.append(resource + identity)
+                names.append(uris.get(resource, resource).rstrip('#') + identity)
             elif resource:
                 names.extend((resource + '::' + identity, urljoin(resource, identity),
                               urljoin(uris.get(resource, resource), identity)))

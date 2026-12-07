@@ -20,7 +20,11 @@ import java.util.Objects;
  * @author linhart1
  */
 public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
-        String resource, Object content, String rootName, String sourceVersion) {
+        String resource, Object content, String rootName, String sourceVersion, String semanticFolderPath) {
+    public AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind, String resource, Object content, String rootName, String sourceVersion) {
+        this(kind, resource, content, rootName, sourceVersion, "");
+    }
+
     /**
      * Create a source document for a direct frontend caller without a selected filename profile.
      * CLI production callers supply both parsed naming values explicitly.
@@ -44,6 +48,7 @@ public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
         Objects.requireNonNull(content, "content");
         Objects.requireNonNull(rootName, "rootName");
         Objects.requireNonNull(sourceVersion, "sourceVersion");
+        Objects.requireNonNull(semanticFolderPath, "semanticFolderPath");
         if (resource.isBlank()) throw new IllegalArgumentException("Source resource cannot be empty");
         if (kind == AIngSourceInputKind_1.XMLDEFS) {
             if (!(content instanceof String)) {

@@ -169,6 +169,9 @@ public final class AIcDefsCodegenStandardCli {
                             "catalog", catalog(catalogs, kind).toString(),
                             "profile", require(options, "input-schema-naming-convention:" + kind));
                     Map<String, Object> configs = new LinkedHashMap<>();
+                    for(String key:List.of("semantic-structure-identity-path-resolution-kind",
+                            "semantic-name-conflict-resolution-kind","synthetic-type-name-disambiguation-kind"))
+                        if(options.containsKey(key)) configs.put(key,options.get(key));
                     configs.put("repository_root", repository.toString());
                     List<Map<String, String>> files = new ArrayList<>();
                     for (Source source : group) files.add(Map.of("kind", source.kind(),

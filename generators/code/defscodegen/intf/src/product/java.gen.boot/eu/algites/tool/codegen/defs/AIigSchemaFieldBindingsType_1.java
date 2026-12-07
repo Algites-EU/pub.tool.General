@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Generator instructions identifying canonical JSON Schema resources and optional field-binding projections.")
 public interface AIigSchemaFieldBindingsType_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTSchemaFieldBindingsType {
+    interface CONST {
         /** Source identifier artifact. */
         String FIELD_NAME__ARTIFACT = "artifact";
         /** Source identifier implementation_artifact. */

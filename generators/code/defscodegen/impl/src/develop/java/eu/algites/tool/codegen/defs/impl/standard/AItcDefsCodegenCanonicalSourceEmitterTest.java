@@ -44,14 +44,31 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var constants = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "CONST")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))));
+        var fieldConstant = constantComposition("FIELD_NAME__");
+        var keyConstant = constantComposition("KEY_ID__");
+        var enumCodeConstant = constantComposition("ENUM_ITEM_CODE__");
+        var enumItem = constantComposition("");
+        var nonStringItem = constantComposition("VALUE_");
         return new AIcCodegenNamingProfileResolver.Profile("test",
                 Map.of("standard_getter", "test-get", "list_getter", "test-get", "standard_setter", "test-set",
                        "positional_item_synthetic_getter", "test-item",
-                       "const_container_interface", "test-const"),
+                       "const_container_interface", "test-const", "field_name_constant", "test-field-constant",
+                       "key_id_constant", "test-key-constant", "enum_item_code_constant", "test-enum-code"),
                 Map.of("synthetic_choice_variant_type", "test-choice",
-                       "synthetic_property_type", "test-property"), Map.of(), Map.of(), 1,
-                Map.of("test-get", getter, "test-set", setter, "test-choice", choice,
-                       "test-item", item, "test-property", property, "test-const", constants));
+                       "synthetic_property_type", "test-property", "string_enum_item", "test-enum-item",
+                       "non_string_enum_item", "test-non-string-item"), Map.of(), Map.of(), 1,
+                Map.ofEntries(Map.entry("test-get", getter), Map.entry("test-set", setter),
+                       Map.entry("test-choice", choice), Map.entry("test-item", item),
+                       Map.entry("test-property", property), Map.entry("test-const", constants),
+                       Map.entry("test-field-constant", fieldConstant), Map.entry("test-key-constant", keyConstant),
+                       Map.entry("test-enum-code", enumCodeConstant), Map.entry("test-enum-item", enumItem),
+                       Map.entry("test-non-string-item", nonStringItem)));
+    }
+
+    private static Map<String, Object> constantComposition(String aPrefix) {
+        return Map.of("Segments", List.of(
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", aPrefix)),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_snake_case_1"))));
     }
 
     /**
@@ -167,6 +184,12 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Assert.assertTrue(pythonText.contains("AIaDataObjectFieldListConstraints(min_items = 2, max_items = 5)"));
         Assert.assertTrue(pythonText.contains("AIaDataObjectFieldStringConstraints(min_length = 3)"));
         Assert.assertTrue(pythonText.contains("AIaDataObjectFieldStringConstraints(min_length = 2, max_length = 10)"));
+        var locScalarVariant = output.stream()
+                .filter(aItem -> aItem.language().equals("python"))
+                .filter(aItem -> aItem.sourceText().contains("return self.value"))
+                .findFirst().orElseThrow();
+        Assert.assertTrue(locScalarVariant.sourceText().stripTrailing().endsWith("return self.value"),
+                "Scalar CHOICE variant must not contain the enum constant attachment");
     }
 
     /**
@@ -445,9 +468,15 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     Assert.assertTrue(python.sourceText().contains("123456789012345678901234567890"));
                 } else {
                     Assert.assertTrue(java.sourceText().contains("Boolean code()"));
-                    Assert.assertTrue(python.sourceText().contains("VALUE_1 = True"));
+                    Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE__VALUE_TRUE = \"true\""));
                     Assert.assertTrue(python.sourceText().contains("def code(self) -> bool"));
                 }
+                Assert.assertTrue(java.sourceText().contains("ENUM_ITEM_CODE__"));
+                Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE__"));
+                String locContainer = profile().render("const_container_interface", declarations.get(0).name(), Map.of());
+                Assert.assertTrue(python.sourceText().stripTrailing().endsWith(
+                        "AIigCodes" + i + "." + locContainer + " = " + locContainer),
+                        "Enum must expose the constants on the enum type itself");
                 var file = root.resolve(java.relativePath());
                 Files.createDirectories(file.getParent());
                 Files.writeString(file, java.sourceText());
@@ -1032,5 +1061,107 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Assert.assertTrue(locPython.contains("[AIigNode_1]"), locPython);
         Assert.assertEquals(locJava.split("\\.AIaDataObjectField\\(", -1).length - 1, 3);
         Assert.assertEquals(locPython.split("@AIaDataObjectField\\(", -1).length - 1, 3);
+    }
+
+    @Test
+    public void collectionDefaultsUseEnumCodeConstants() {
+        var locSchema = Map.<String, Object>of("$id", "urn:collection-default", "$defs", Map.of(
+                "SourceKind", Map.of("type", "string", "enum", List.of("yamldefs", "jsondefs", "xmldefs")),
+                "Holder", Map.of("type", "object", "properties", Map.of(
+                        "SourceKinds", Map.of("type", "array", "uniqueItems", true,
+                                "items", Map.of("$ref", "#/$defs/SourceKind"),
+                                "default", List.of("yamldefs", "jsondefs", "xmldefs")),
+                        "Empty", Map.of("type", "array", "items", Map.of("type", "string"), "default", List.of())))));
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
+                    new AIcdDefsCodegenSourceDocument(locKind, "collection-default.json", locSchema))).types();
+            var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+            for (var locType : locTypes) locNames.put(locType.identity(),
+                    new AIcDefsCodegenCanonicalSourceEmitter.Names(locType.name(), locType.name(),
+                            locType.name().toLowerCase(java.util.Locale.ROOT)));
+            var locOutputs = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "test.output").render(locTypes);
+            String locJava = locOutputs.stream().filter(o -> o.relativePath().endsWith("/Holder.java"))
+                    .findFirst().orElseThrow().sourceText();
+            String locPython = locOutputs.stream().filter(o -> o.relativePath().endsWith("/holder.py"))
+                    .findFirst().orElseThrow().sourceText();
+            Assert.assertTrue(locJava.contains("AIiFieldDefaultCollectionValueFactory.class"), locJava);
+            Assert.assertTrue(locJava.contains("defaultArguments = {}"), locJava);
+            Assert.assertTrue(locPython.contains("AIiFieldDefaultCollectionValueFactory), default_arguments=()"), locPython);
+            Assert.assertTrue(locPython.contains("expected_type=AIiBoundedList[SourceKind]"), locPython);
+            for (String locCode : List.of("YAMLDEFS", "JSONDEFS", "XMLDEFS")) {
+                String locConstant = "SourceKind.CONSTSourceKind.ENUM_ITEM_CODE__" + locCode;
+                Assert.assertTrue(locJava.contains(locConstant), locJava);
+                Assert.assertTrue(locPython.contains(locConstant), locPython);
+            }
+        }
+    }
+    @Test
+    public void defaultFactoryImportsFollowEmittedAnnotations() {
+        var locSchema = Map.<String, Object>of("$id", "urn:default-imports", "$defs", Map.of(
+                "Plain", Map.of("type", "object", "properties", Map.of(
+                        "Names", Map.of("type", "array", "items", Map.of("type", "string")))),
+                "ScalarHolder", Map.of("type", "object", "properties", Map.of(
+                        "Name", Map.of("type", "string", "default", "test"))),
+                "CollectionHolder", Map.of("type", "object", "properties", Map.of(
+                        "Names", Map.of("type", "array", "items", Map.of("type", "string"), "default", List.of())))));
+        var locTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "default-imports.json", locSchema))).types();
+        var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+        for (var locType : locTypes) locNames.put(locType.identity(),
+                new AIcDefsCodegenCanonicalSourceEmitter.Names(locType.name(), locType.name(),
+                        locType.name().toLowerCase(java.util.Locale.ROOT)));
+        var locOutputs = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "test.output").render(locTypes);
+        for (String locName : List.of("plain", "scalarholder", "collectionholder")) {
+            String locSource = locOutputs.stream().filter(aOutput -> aOutput.relativePath().endsWith("/" + locName + ".py"))
+                    .findFirst().orElseThrow().sourceText();
+            Assert.assertEquals(locSource.contains("import AIiFieldDefaultScalarValueFactory"), locName.equals("scalarholder"), locSource);
+            Assert.assertEquals(locSource.contains("import AIiFieldDefaultCollectionValueFactory"), locName.equals("collectionholder"), locSource);
+            Assert.assertEquals(locSource.contains("import AIaDataObjectFieldDefault"), !locName.equals("plain"), locSource);
+        }
+    }
+
+    @Test
+    public void localXsdNamesAreResolvedBeforeLinking() {
+        String template = """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                  <xs:complexType name="Shared"><xs:sequence>
+                    <xs:element name="Value" type="xs:%s"/>
+                  </xs:sequence></xs:complexType>
+                  <xs:complexType name="Parent"><xs:sequence>
+                    <xs:element name="Child" type="Shared"/>
+                  </xs:sequence></xs:complexType>
+                </xs:schema>
+                """;
+        var docs = List.of(
+            new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS,"one.xsd",template.formatted("string")),
+            new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS,"two.xsd",template.formatted("int")));
+        var result = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> {}).process(docs);
+        var shared = result.types().stream().filter(t -> t.identity().endsWith(":Shared")).toList();
+        Assert.assertEquals(shared.size(),2);
+        Assert.assertEquals(shared.stream().map(AIcDefsCanonicalType::name).distinct().count(),2L);
+        Assert.assertEquals(shared.stream().map(t -> result.semanticDescriptions().get(t.identity()).structuralHash())
+                .distinct().count(),2L);
+        for (var parent : result.types().stream().filter(t->t.identity().endsWith(":Parent")).toList()) {
+            var resource = parent.sourceBindings().values().stream().flatMap(List::stream).findFirst().orElseThrow().sourceResource();
+            var target = shared.stream().filter(t->t.sourceBindings().values().stream().flatMap(List::stream)
+                    .anyMatch(b->b.sourceResource().equals(resource))).findFirst().orElseThrow();
+            var field = (AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)parent.structure()).children().get(0);
+            var linked = (AIcDefsCanonicalType)field.structure();
+            Assert.assertEquals(linked.targetIdentity(),target.identity());
+            Assert.assertEquals(linked.name(),target.name());
+        }
+    }
+
+    @Test
+    public void objectInheritanceOnlyAnchorIsNominal() {
+        var schema = Map.<String,Object>of("x-algites-schema-id","demo.doc","$defs",Map.of(
+                "DocumentContent",Map.of("type","object","properties",Map.of("Name",Map.of("type","string"))),
+                "EmbeddedContent",Map.of("$anchor","EmbeddedContent","allOf",List.of(Map.of("$ref","#/$defs/DocumentContent"))),
+                "Holder",Map.of("type","object","properties",Map.of("Content",Map.of("$ref","#EmbeddedContent")))));
+        var result = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> {}).process(List.of(
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,"doc.json",schema)));
+        var embedded = result.types().stream().filter(t->t.name().equals("EmbeddedContent")).findFirst().orElseThrow();
+        Assert.assertTrue(embedded.structure() instanceof AIcDefsCanonicalElementList);
+        Assert.assertEquals(embedded.inheritedFromTypes(),List.of("demo.doc#/$defs/DocumentContent"));
     }
 }

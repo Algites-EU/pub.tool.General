@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Maps a schema resource and JSON pointer to an optional generated field binding.")
 public interface AIigFieldBindingType_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTFieldBindingType {
+    interface CONST {
         /** Source identifier schema. */
         String FIELD_NAME__SCHEMA = "schema";
         /** Source identifier pointer. */

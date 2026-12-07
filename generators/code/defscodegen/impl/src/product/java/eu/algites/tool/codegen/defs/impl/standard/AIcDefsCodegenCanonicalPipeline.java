@@ -6,6 +6,7 @@ import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import java.util.ArrayList;
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -95,11 +96,24 @@ public final class AIcDefsCodegenCanonicalPipeline {
      */
     public AIcdDefsCodegenCanonicalPipelineResult process(List<AIcdDefsCodegenSourceDocument> documents,
             java.util.Set<String> externalParentIds) {
+        return process(documents,externalParentIds,IdentityKind.SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH,
+                ConflictKind.SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX,DisambiguationKind.ON_CONFLICT);
+    }
+    public AIcdDefsCodegenCanonicalPipelineResult process(List<AIcdDefsCodegenSourceDocument> documents,
+            java.util.Set<String> externalParentIds, IdentityKind identityKind, ConflictKind conflictKind,
+            DisambiguationKind mode) {
         Objects.requireNonNull(documents, "documents");
         Objects.requireNonNull(externalParentIds, "externalParentIds");
         List<AIcDefsCanonicalType> sourceTypes = new ArrayList<>();
         Map<String, String> documentUris = new java.util.LinkedHashMap<>();
         Map<String, String> documentAliases = new java.util.LinkedHashMap<>();
+        for (AIcdDefsCodegenSourceDocument document : documents) {
+            if (document != null && document.content() instanceof Map<?,?>) {
+                @SuppressWarnings("unchecked")
+                Map<String,Object> schema = (Map<String,Object>) document.content();
+                frontend.registerJsonSchema(schema, document.resource());
+            }
+        }
         for (AIcdDefsCodegenSourceDocument document : documents) {
             Objects.requireNonNull(document, "source document");
             try {
@@ -130,10 +144,12 @@ public final class AIcDefsCodegenCanonicalPipeline {
         if (sourceTypes.isEmpty()) {
             throw new IllegalArgumentException("No canonical TYPE declarations found in source documents");
         }
-        var merged = AIcDefsCodegenCanonicalModelMerger.merge(sourceTypes);
+        var scoped = prepareDeclarations(sourceTypes,documents,identityKind);
+        var merged = AIcDefsCodegenCanonicalModelMerger.merge(scoped);
+        var plan = planCanonicalNames(merged,documents,identityKind,conflictKind,mode);
         var linked = AIcDefsCodegenCanonicalModelLinker.link(
-                merged, validateContract, externalParentIds, documentUris, documentAliases);
+                plan.types(), validateContract, externalParentIds, documentUris, documentAliases);
         return new AIcdDefsCodegenCanonicalPipelineResult(linked,
-                AIcDefsCodegenCanonicalContractPayload.emit(linked));
+                AIcDefsCodegenCanonicalContractPayload.emit(linked),plan.descriptions(),plan.assignments());
     }
 }

@@ -6,10 +6,6 @@ from typing import TYPE_CHECKING
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
-from eu.algites.lib.data.dataobject.aia_data_object_field_default import AIaDataObjectFieldDefault
-from eu.algites.lib.data.dataobject.ain_data_object_field_default_kind import AInDataObjectFieldDefaultKind
-from eu.algites.lib.data.dataobject.aii_field_default_scalar_value_factory import AIiFieldDefaultScalarValueFactory
-from eu.algites.lib.factory.cpdiscovery.aia_category_provider_factory_definition import AIaCategoryProviderFactoryDefinition
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
@@ -35,12 +31,14 @@ class AIigEnumValue_1(AIiDataObject):
     __xml_schema_fields__ = {
         'WireValue': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='wire_value', value_kind=AInXmlValueKind.ELEMENT),
         'DisplayName': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='display_name', value_kind=AInXmlValueKind.ELEMENT),
+        'Description': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='description', value_kind=AInXmlValueKind.ELEMENT),
     }
 
-    class CONSTEnumValue:
+    class CONST:
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME__WIRE_VALUE = 'wire_value'
         FIELD_NAME__DISPLAY_NAME = 'display_name'
+        FIELD_NAME__DESCRIPTION = 'description'
 
     @AIaDataObjectField(dataFieldName='wire_value', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
@@ -52,5 +50,11 @@ class AIigEnumValue_1(AIiDataObject):
     @abstractmethod
     def getDisplayName(self) -> str:
         """Return Canonical field display_name. (optional, cardinality 0..1)."""
+        raise NotImplementedError
+
+    @AIaDataObjectField(dataFieldName='description', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=str, order=2, min_item_count=0, max_item_count=1, is_empty_allowed=True)
+    @abstractmethod
+    def getDescription(self) -> str:
+        """Return Canonical field description. (optional, cardinality 0..1)."""
         raise NotImplementedError
 

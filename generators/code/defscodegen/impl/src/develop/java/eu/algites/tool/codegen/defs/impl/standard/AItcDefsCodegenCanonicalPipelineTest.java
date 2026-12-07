@@ -268,4 +268,67 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
             Assert.expectThrows(IllegalArgumentException.class, () -> locPipeline.process(locDocuments));
         }
     }
+
+    /** Qualified anchor and pointer aliases refer to the same declaration, not a new type. */
+    @Test
+    public void anchorAliasesAreScopedToTheirDeclaringResource() {
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
+            var locTypes = new java.util.ArrayList<AIcDefsCanonicalType>();
+            for (String locName : List.of("A", "B")) {
+                String locUri = "https://example.org/" + locName;
+                String locOther = "A".equals(locName) ? "B" : "A";
+                Map<String, Object> locSchema = Map.of("$id", locUri, "x-algites-schema-id", "logical." + locName,
+                        "type", "object", "properties", Map.of(
+                                "anchor", Map.of("$ref", "#EmbeddedContent"),
+                                "pointer", Map.of("$ref", "#/$defs/Content"),
+                                "foreign", Map.of("$ref", "https://example.org/" + locOther + "#EmbeddedContent")),
+                        "$defs", Map.of("Content", Map.of("$anchor", "EmbeddedContent", "type", "object")));
+                locTypes.addAll(locFrontend.loadJsonOrYamlTypes(locSchema, locName + ".json", locKind));
+            }
+            var locLinked = AIcDefsCodegenCanonicalModelLinker.link(locTypes);
+            for (int locIndex = 0; locIndex < 2; locIndex++) {
+                String locName = locIndex == 0 ? "A" : "B";
+                String locOther = locIndex == 0 ? "B" : "A";
+                var locRoot = locLinked.get(locIndex * 2);
+                var locContent = locLinked.get(locIndex * 2 + 1);
+                Assert.assertTrue(locContent.sourceBindings().get(locKind).get(0).referenceIdentities()
+                        .contains("https://example.org/" + locName + "#EmbeddedContent"));
+                for (var locMember : ((AIcDefsCanonicalElementList) locRoot.structure()).children()) {
+                    var locElement = (AIcDefsCanonicalElement) locMember;
+                    Assert.assertEquals(((AIcDefsCanonicalType) locElement.structure()).targetIdentity(),
+                            "logical." + ("foreign".equals(locElement.name()) ? locOther : locName) + "#/$defs/Content");
+                }
+            }
+        }
+    }
+
+    @Test
+    public void duplicateAnchorInOneResourceIsRejected() {
+        var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
+        var locTypes = locFrontend.loadJsonOrYamlTypes(Map.of("$id", "urn:sample", "$defs", Map.of(
+                "One", Map.of("$anchor", "Duplicate", "type", "object"),
+                "Two", Map.of("$anchor", "Duplicate", "type", "object"))), "sample.json", AIngSourceInputKind_1.JSONDEFS);
+        var locError = Assert.expectThrows(IllegalArgumentException.class,
+                () -> AIcDefsCodegenCanonicalModelLinker.link(locTypes));
+        Assert.assertTrue(locError.getMessage().contains("Duplicate source reference identity"));
+    }
+
+    @Test
+    public void xmlTypeAndElementReferenceAliasesRemainDistinct() {
+        var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
+        var locTypes = AIcDefsCodegenCanonicalModelLinker.link(locFrontend.loadXsd("""
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:example"
+                           targetNamespace="urn:example">
+                  <xs:complexType name="Node"><xs:sequence><xs:element name="child" type="tns:Node"/>
+                    </xs:sequence></xs:complexType>
+                  <xs:element name="Node" type="tns:Node"/>
+                </xs:schema>""", "sample.xsd"));
+        var locType = locTypes.stream().filter(locNode -> locNode.identity().equals("{urn:example}Node")).findFirst().orElseThrow();
+        var locElement = locTypes.stream().filter(locNode -> locNode.identity().equals("{urn:example}Node#element")).findFirst().orElseThrow();
+        Assert.assertEquals(locType.sourceBindings().get(AIngSourceInputKind_1.XMLDEFS).get(0).referenceIdentities(),
+                List.of("xml:type:{urn:example}Node"));
+        Assert.assertEquals(locElement.sourceBindings().get(AIngSourceInputKind_1.XMLDEFS).get(0).referenceIdentities(),
+                List.of("xml:element:{urn:example}Node"));
+    }
 }

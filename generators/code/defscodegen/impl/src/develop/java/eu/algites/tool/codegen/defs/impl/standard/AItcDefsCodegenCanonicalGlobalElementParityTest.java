@@ -152,12 +152,21 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
                 Map.of("Kind", "constant_string", "Value", "Const"));
         return new AIcCodegenNamingProfileResolver.Profile("test",
                 Map.of("standard_getter", "get", "list_getter", "get-list",
-                        "standard_setter", "set", "const_container_interface", "const"),
+                        "standard_setter", "set", "const_container_interface", "const",
+                        "field_name_constant", "field-constant", "key_id_constant", "key-constant"),
                 Map.of(), Map.of(), Map.of(), 1,
                 Map.of("get", Map.of("Segments", List.of(get, identifier)),
                         "get-list", Map.of("Segments", List.of(get, identifier, list)),
                         "set", Map.of("Segments", List.of(set, identifier)),
-                        "const", Map.of("Segments", List.of(constant, identifier))));
+                        "const", Map.of("Segments", List.of(constant, identifier)),
+                        "field-constant", constantComposition("FIELD_NAME__"),
+                        "key-constant", constantComposition("KEY_ID__")));
+    }
+
+    private static Map<String, Object> constantComposition(String aPrefix) {
+        return Map.of("Segments", List.of(
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", aPrefix)),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_snake_case_1"))));
     }
 
     /**
@@ -189,4 +198,26 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         }
     }
 
+    @Test
+    public void externalElementRefPreservesQNameAndOccurrence() {
+        String locXsd = """
+            <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                xmlns:s="urn:security" targetNamespace="urn:builder">
+              <xs:import namespace="urn:security" schemaLocation="https://example.org/security.xsd"/>
+              <xs:complexType name="Holder"><xs:sequence>
+                <xs:element ref="s:CredentialProfiles" minOccurs="0"/>
+              </xs:sequence></xs:complexType>
+            </xs:schema>
+            """;
+        String locIdentity = "xml:element:{urn:security}CredentialProfiles";
+        var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile(), java.util.Set.of(locIdentity))
+                .loadXsd(locXsd, "holder.xsd", "1");
+        var locOccurrence = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList)
+                locTypes.get(0).structure()).children().get(0);
+        Assert.assertEquals(((AIcDefsCanonicalType) locOccurrence.structure()).identity(), locIdentity);
+        Assert.assertEquals(locOccurrence.xmlWire().namespaceUri(), "urn:security");
+        Assert.assertEquals(locOccurrence.minItemCount(), 0);
+        Assert.expectThrows(IllegalArgumentException.class, () ->
+                new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locXsd, "holder.xsd", "1"));
+    }
 }

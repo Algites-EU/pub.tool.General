@@ -225,6 +225,98 @@ Both native CLIs always resolve layered settings: a packaged language-specific
 then `--settings-file=PATH`, then explicit CLI arguments. Complete qualified setting keys are overlaid as a
 stable ordered map. An empty assignment removes the inherited entry.
 
+#### Semantic structure identity and name conflicts
+
+Semantic structure identity is derived from the logical schema identity plus the
+containment path of the declaration inside that schema (including collection roles
+and the synthetic type role). It is independent of the target language, checkout
+directory, repository name and artifact ID. Published logical schema identities
+and original source provenance are preserved. Unqualified local XSD declarations
+with the same raw identifier in distinct logical schema scopes receive distinct
+internal canonical identities; references in each scope retain their intended target. The alternative folder identity uses the path under the actual
+`src/product/{xml,json,yaml}defs` or `src/develop/{xml,json,yaml}defs` root and the
+catalog-recognized version-independent source filename identifier.
+
+Set `--semantic-structure-identity-path-resolution-kind` to one of:
+
+| Value | Meaning |
+| --- | --- |
+| `SCHEMA_NAMESPACE_ID_OR_FAILURE` | Require a logical schema ID/namespace. |
+| `SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH` (default) | Use the schema ID if declared; otherwise the source-relative path. |
+| `FOLDER_PATH` | Always use the source-relative path, ignoring the logical schema ID for naming identity. |
+
+JSONDEFS and YAMLDEFS use `x-algites-schema-id`; XMLDEFS uses its declared
+SchemaIdentifier or target namespace. A published JSON Schema retrieval URL is
+not a substitute for a missing logical ID.
+
+The source-to-output processing order is significant: fingerprints are computed
+before declarations with duplicate identifiers are compared or merged. Different
+structures with the same **global** declared identity are still an error. Distinct
+source-local declarations are not accidentally merged simply because their names
+match.
+
+```mermaid
+flowchart TD
+    A[Load all schemas] --> B[Derive semantic identities]
+    B --> C[Compute structural hashes]
+    C --> D{Duplicate identity?}
+    D -->|Compatible| E[Merge canonical declarations]
+    D -->|Incompatible global identity| X[Report conflict]
+    D -->|Distinct local identities| E
+    E --> F[Group equivalent same-name structures]
+    F --> G[Resolve semantic-name conflicts]
+    G --> H[Link and validate canonical model]
+    H --> I[Generate Java and Python sources]
+```
+
+Within an output package, equal same-name synthetic or source-local declarations
+with equivalent canonical structures share a single output symbol. The canonical
+graph retains their source identities and a representative assignment associates
+them with the common emitted symbol. References use the resolved symbol;
+explicitly globally named declarations and distinct exclusive-choice alternatives
+retain their nominal identity. Distinct structures with the same semantic name
+are disambiguated before final linking: postfixes are part of canonical type
+names and subpackages are recorded in the canonical naming plan. A final
+output-path check accounts for language-specific naming profiles and multiple
+generation batches without replacing early duplicate detection. Structural fingerprints include canonical field
+types, cardinalities and constraints and exclude documentation and physical
+source provenance. SHA-256 hashes are based on stable serialized data.
+
+Set `--semantic-name-conflict-resolution-kind` to one of:
+
+| Value | Meaning |
+| --- | --- |
+| `SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX` (default) | Keep the first deterministic name and append numbers to other conflicts. |
+| `SEMANTIC_NAME_IDENTITY_HASH_PART_POSTFIX` | Append a hash of the semantic identity before the version. |
+| `SEMANTIC_NAME_STRUCTURAL_HASH_PART_POSTFIX` | Append a hash of the canonical structure before the version. |
+| `IDENTITY_HASH_SUBPACKAGE` | Retain the type name and append a hash-derived package segment. |
+| `STRUCTURAL_HASH_SUBPACKAGE` | Retain the type name and append a structural-hash-derived package segment. |
+| `FAIL` | Reject distinct conflicting declarations. |
+
+Hash-based variants use twelve hexadecimal digits initially and extend the
+prefix if necessary. Package segments begin with `h`. Sealed CHOICE families
+must remain in the same Java package; for those types the subpackage strategies
+use a hash postfix instead. Java and Python apply the same semantic allocation
+rules through their independent native implementations.
+
+`--synthetic-type-name-disambiguation-kind=ON_CONFLICT` (default) retains
+unambiguous names; `ALWAYS` also disambiguates non-conflicting synthetic
+declarations. For a newly introduced collision, ON_CONFLICT may change an
+existing unqualified name. ALWAYS with an identity hash avoids that initial name
+change for distinct existing identities. Number allocation is deterministic for
+a fixed input set, but adding/removing declarations can change assigned numbers.
+Structural hashes change when the type structure changes. Equivalent synthetic
+groups use a deterministic representative; changing group membership can change
+the representative identity. No persisted registry is needed.
+
+Example:
+
+```text
+--semantic-structure-identity-path-resolution-kind=SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH
+--semantic-name-conflict-resolution-kind=SEMANTIC_NAME_IDENTITY_HASH_PART_POSTFIX
+--synthetic-type-name-disambiguation-kind=ALWAYS
+```
+
 #### Input and output mapping
 
 The current Defs CLI uses `--defs-input-artifacts:TECH`,
@@ -310,19 +402,36 @@ remain owned by the generator; their directory trees must not be manually
 patched. Generated-file ownership state protects unrelated files during
 regeneration and `--clean-only`. `--check` compares without writing.
 
-#### Schema-field constant naming
+#### Canonical constant naming
 
-Defs Codegen constructs a schema-field constant's semantic designation from
-`schema`, `field`, and `name` through the selected `constant_name` convention,
-then joins that designation and the rendered source-field identifier with an
-**empty separator component**. The built-in Algites uppercase snake-case
-profile therefore emits a constant such as
-`SCHEMA_FIELD_NAME__OPTIONAL_TEXT` (including its double underscore). The
-generic `constant-name_1` composition itself has no hard-coded
-`SCHEMA_FIELD_NAME__` prefix: a custom naming convention can instead produce,
-for example, `SchemaFieldName__OptionalText`. Java and Python emitters use the
-same semantic composition and never force an uppercase spelling contrary to
-the selected formatter.
+The shared Common naming profile defines four composition roles, used by
+both Java and Python canonical emitters:
+
+| Role | Built-in Algites composition |
+| --- | --- |
+| `const_container_interface` | `CONST` (configurable by the naming profile) |
+| `field_name_constant` | `FIELD_NAME__` + upper snake case field name or path |
+| `key_id_constant` | `KEY_ID__` + upper snake case collection index identifier |
+| `enum_item_code_constant` | `ENUM_ITEM_CODE__` + upper snake case generated enum item name |
+
+The emitter does not hard-code the prefixes. A custom profile may change any
+composition, including case and separators; definitions and references use
+the same naming rule. Name collisions are rejected. The three supplied
+profiles declare these compositions independently for Java and Python.
+
+Enum code constants contain the exact lexical schema code as a string,
+including numeric and boolean codes. The generated enum constructor or
+Python enum member takes its value from that constant and converts it to the
+declared code type (String/BigInteger/Boolean or str/int/bool). Consequently
+Java annotations can reference the compile-time constant directly, e.g.
+`Status.CONST.ENUM_ITEM_CODE__READY`; the corresponding Python
+decorator uses the same accessible constant. In Python the container is
+defined before and attached to the enum class after its construction so it
+is not accidentally treated as another enum member.
+
+The older generic `constant_name` / `constant-name_1` naming mechanism may
+still occur in compatibility profiles; it does not determine the canonical
+constant family names above.
 
 #### Layered settings
 
@@ -1005,6 +1114,47 @@ a schema-contract projection, and a final normalizer. Their sequence is:
    Java accepts a mandatory schema-validator callback).
 5. Normalize only after successful validation and linking.
 
+#### Source reference identities
+
+A source binding has an optional, getter-only `reference_identities` list
+(`getReferenceIdentitiesList()` on generated Java and Python contracts).
+It records the lookup aliases of the declaration represented by that binding,
+not new canonical types or semantic identities.
+
+| Source family | Reference identity examples |
+| --- | --- |
+| JSONDEFS / YAMLDEFS | Document URI or resource path, qualified JSON Pointer, and qualified `$anchor` |
+| XMLDEFS | `xml:type:{namespace}LocalName`, `xml:element:{namespace}LocalName`, `xml:group:{namespace}LocalName` |
+
+For JSONDEFS and YAMLDEFS, supported anchors on the document root or a named
+definition are qualified by their owning document URI (or resource path).
+Two documents may declare the same anchor text; references to them remain
+distinct. A pointer and an anchor on the same declaration resolve to the same
+canonical target. A duplicate qualified alias identifying two different
+declarations is rejected. In the native source-generation CLI, anchors
+referenced across selected package batches are registered before linking and
+bound to the final allocated Java/Python symbol before emission. A selected
+target does not require a previously generated or published interface.
+
+XMLDEFS uses kind-qualified QNames so that a named type, global element, and
+named group can be distinguished for lookup. An `xs:element/@ref` targeting a
+global DataObject element resolves through its `xml:element:` qualified identity,
+not through the named-type symbol space. Imported elements require a verified
+schema and an existing generated read-only contract when not declared in the
+current compilation. Both source and compiled external contract indexes recognize
+ELEMENT metadata independently of TYPE metadata. The occurrence preserves the
+referenced element's XML namespace, local name and occurrence bounds without
+copying the referenced declaration. References to scalar-only global elements,
+substitution groups are not implemented. Single-occurrence XSD nillability is supported.
+Arbitrary nested JSON Schema resource scopes and anchor discovery on anonymous
+subschemas are not introduced.
+
+Source reference identities are provenance: they do not change canonical
+`identity`, the semantic naming policy, the structural or identity hash,
+or the `REFERENCED` / `EMBEDDED` element classification. Existing rules for
+merging equivalent representations are unchanged. A use-site binding need
+not contain declaration aliases.
+
 The seven structural kinds are `TYPE`, `ELEMENTLIST`, `ELEMENT`, `LIST`,
 `MAP`, `SCALAR`, and `ENUM`. `REFERENCE` and `UNDEFINED` are temporary
 resolution states, not structural kinds. Integrated property maps are direct
@@ -1014,12 +1164,31 @@ by their namespace bindings; same-named XSD built-ins and declared types must
 not be confused.
 
 This frontend intentionally fails closed when it cannot represent an input
-without losing meaning (for example JSON Schema nullable/unions, mixed-scalar
+without losing meaning (for example JSON Schema incompatible non-null type unions, mixed-scalar
 enums, boolean `items`, `patternProperties`, external XSD imports, XML key
 constraints, or XML-to-MAP conversion). Some ordinary schema constraints are
 not yet enforced by the canonical structure model; do not use it as a general
 JSON Schema or XSD validator. Inputs with unsupported semantics must not be
 silently coerced to `ANY`.
+
+### Explicit null, absence and empty content
+
+Canonical `Element.is_null_allowed` is separate from `min_item_count` (presence)
+and `is_empty_allowed` (explicit SDO EMPTY_VALUE). Java and Python emit it
+as `allowsNull` / `allows_null` in the field metadata. Required nullable fields
+can be explicitly null, while optional non-nullable fields may be absent but
+cannot be explicitly set to null.
+
+JSONDEFS and YAMLDEFS project `null` admission from type declarations,
+enum/const membership, references and supported Boolean schema compositions.
+Only a provable prohibition becomes false; an unavailable reference or
+indeterminate constraint permits null. This does not implement full
+conditional schema validation. The non-null storage type must still be
+representable. XSD single elements follow `nillable` (default false), including
+the declaration of a referenced element when available. XSD attributes cannot
+be nil. Nillable repeated XML items need separate per-item metadata and are
+not supported by this change. A shared field merged across source formats
+permits null if any source representation permits it.
 
 The canonical pipeline comprises format frontends, merger, linker,
 canonical validation, normalization and output emitters. Schema constructs
@@ -1050,6 +1219,17 @@ The corresponding runtime policies are
 `CONSTRAINT_DEFAULT` for `fixed`. Java/Python emit these policies into the
 same getter-based metadata model; both raw state and effective evaluation
 must honor the distinction.
+
+JSONDEFS and YAMLDEFS `default` annotations use `DECLARATION_ONLY`.
+For unindexed arrays of scalar or enum items, the canonical lexical
+`default_value` stores a JSON array of lexical strings, including `[]`.
+Emission expands this into individual `defaultArguments` (Java) or
+`default_arguments` (Python) of `AIiFieldDefaultCollectionValueFactory`.
+Enum arguments use the generated code constants whenever the enum is part of
+the emitted graph. The runtime uses the actual generic item type and resolves
+the typed bounded list during metadata initialization; the shared metadata
+value is read-only. Nested/object defaults require a separate typed
+deserialization contract and are not silently converted to scalar strings.
 
 `xs:any` and `xs:anyAttribute` are not converted into arbitrary typed
 getters. Optional wildcard declarations cause source-located warnings with
@@ -2763,3 +2943,11 @@ computed from a monotonic clock, not by subtracting wall-clock timestamps.
 The events belong to the generator, not the bootstrap driver, and also appear
 in standalone CLI runs. CLI configuration failures before an output artifact
 can be determined are reported as ordinary configuration errors.
+
+### External nominal enum references
+
+Generated enums advertise their canonical identity and equivalent published schema identities. In source mode, the CLI can resolve JSONDEFS, YAMLDEFS and XMLDEFS references to an enum generated by another artifact, including its bootstrap source snapshot. A live generated contract takes precedence over its seed.
+
+### Enumeration item documentation
+
+For JSONDEFS/YAMLDEFS, an explicit enum may document individual wire values using matching `oneOf` branches containing `const` and `description`. XMLDEFS uses `xs:enumeration/xs:annotation/xs:documentation`. The canonical EnumValue retains the description separately from the wire value and display name. The Java emitter generates Javadoc on both the enum member and its compile-time CONST code; the Python emitter generates comments on both. Documentation does not participate in structural identity.

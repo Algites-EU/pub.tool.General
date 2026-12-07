@@ -10,7 +10,7 @@ package eu.algites.tool.codegen.defs.naming;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "New defs naming profiles; other-domain roles forbidden.")
 public interface AIigDefscodegenNamingConventions_1 extends eu.algites.lib.naming.convention.AIigCommonNamingConventions_1 {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTDefscodegenNamingConventions {
+    interface CONST {
         /** Source identifier DefsCodegenNameConventions. */
         String FIELD_NAME__DEFS_CODEGEN_NAME_CONVENTIONS = "DefsCodegenNameConventions";
     }

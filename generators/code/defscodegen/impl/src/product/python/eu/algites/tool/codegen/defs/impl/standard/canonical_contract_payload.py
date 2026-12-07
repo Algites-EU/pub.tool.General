@@ -17,7 +17,7 @@ from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object impor
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdCanonicalModel_1, AIcgdType_1, AIcgdElementList_1,
     AIcgdElement_1, AIcgdList_1, AIcgdMap_1,
-    AIngResolutionState_1,
+    AIngResolutionState_1, AIcgdSourceBinding_1,
 )
 
 
@@ -74,6 +74,8 @@ def _generated_data_tree(value: Any) -> Any:
             # an empty lazy collection is absent from the SDO raw-value map.
             # Java's canonical payload always emits the corresponding empty list.
             encoded.setdefault('children', [])
+        if isinstance(value, AIcgdSourceBinding_1) and not encoded.get('reference_identities'):
+            encoded.pop('reference_identities', None)
         return encoded
     if is_dataclass(value) and hasattr(value, '__xml_choice_component_names__'):
         result = {}

@@ -114,6 +114,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
         Map<String, AIcDefsCanonicalType> types = new LinkedHashMap<>();
         Map<String, Set<String>> aliases = new LinkedHashMap<>();
         List<String> errors = new ArrayList<>();
+        Map<String, Set<String>> locExplicitAliases = new LinkedHashMap<>();
         for (AIcDefsCanonicalType type : declarations) {
             Objects.requireNonNull(type, "declaration");
             if (type.resolutionState() != AIngResolutionState_1.RESOLVED
@@ -129,6 +130,10 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             alias(aliases, type.name(), type.identity());
             for (var entries : type.sourceBindings().entrySet()) {
                 for (AIcDefsCanonicalSourceBinding binding : entries.getValue()) {
+                    for (String locIdentity : binding.referenceIdentities()) {
+                        alias(locExplicitAliases, locIdentity, type.identity());
+                        alias(aliases, binding.sourceResource()+"::"+locIdentity, type.identity());
+                    }
                     String resource = binding.sourceResource();
                     alias(aliases, resource + "::" + type.name(), type.identity());
                     if (binding.sourcePointer().startsWith("#")) {
@@ -146,6 +151,12 @@ public final class AIcDefsCodegenCanonicalModelLinker {
                     }
                 }
             }
+        }
+        for (var locEntry : locExplicitAliases.entrySet()) {
+            if (locEntry.getValue().size() > 1 && !(locEntry.getKey().startsWith("xml:") && !locEntry.getKey().contains("{") && locEntry.getValue().stream().allMatch(t->t.startsWith("local:")))) {
+                errors.add("Duplicate source reference identity " + locEntry.getKey() + ": " + locEntry.getValue());
+            }
+            aliases.computeIfAbsent(locEntry.getKey(), locKey -> new LinkedHashSet<>()).addAll(locEntry.getValue());
         }
         for (var locEntry : documentAliases.entrySet()) {
             String locResource = locEntry.getKey();
@@ -218,8 +229,18 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             }
         }
         List<String> names = new ArrayList<>();
+        var locXmlBindings = bindings.get(AIngSourceInputKind_1.XMLDEFS);
+        if (locXmlBindings != null && !locXmlBindings.isEmpty()) {
+            String locKind = "xs:group/@ref".equals(locXmlBindings.get(0).representationKind()) ? "group" : "type";
+            String locAlias=reference.startsWith("xml:element:")?reference:"xml:"+locKind+":"+reference;
+            names.add(resource+"::"+locAlias);
+            names.add(locAlias);
+        }
         if (reference.startsWith("#") && !resource.isEmpty()) {
             names.add(resource + reference);
+            String locBase = documentUris.getOrDefault(resource, resource);
+            if (locBase.endsWith("#")) locBase = locBase.substring(0, locBase.length() - 1);
+            names.add(locBase + reference);
         } else if (!resource.isEmpty()) {
             names.add(resource + "::" + reference);
             try {
@@ -303,7 +324,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
                     element.keyDefinitions(), element.sourceBindings(),
                     element.minItemCount(), element.maxItemCount(), element.description(), element.xmlWire(),
                     element.defaultKind(), element.defaultValue(), element.isEmptyAllowed(),
-                    element.elementKind());
+                    element.elementKind(), element.isNullAllowed());
         }
         if (node instanceof AIcDefsCanonicalList list) {
             return new AIcDefsCanonicalList(list.name(),

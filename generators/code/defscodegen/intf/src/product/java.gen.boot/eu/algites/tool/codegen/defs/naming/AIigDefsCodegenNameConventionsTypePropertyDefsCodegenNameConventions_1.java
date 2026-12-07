@@ -9,7 +9,7 @@ package eu.algites.tool.codegen.defs.naming;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "DefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions")
 public interface AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions {
+    interface CONST {
         /** Source identifier NameConventions. */
         String FIELD_NAME__NAME_CONVENTIONS = "NameConventions";
         /** Source identifier UniqueProfileIds. */
@@ -19,7 +19,7 @@ public interface AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConven
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONSTDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions.KEY_ID__UNIQUE_PROFILE_IDS, selector = "NameConvention", fields = {CONSTDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions.FIELD_NAME__NAME}, required = true)
+    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID__UNIQUE_PROFILE_IDS, selector = "NameConvention", fields = {CONST.FIELD_NAME__NAME}, required = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field NameConventions. Field is required; cardinality 1..1.
      * @return field value in its canonical representation

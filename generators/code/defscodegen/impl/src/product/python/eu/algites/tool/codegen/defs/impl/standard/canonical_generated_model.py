@@ -124,11 +124,11 @@ _FIELDS = {
     AIcgdElement_1: (
         ('name', 'structure', 'key_definitions', 'source_bindings', 'min_item_count',
          'max_item_count', 'description', 'xml_wire', 'default_kind', 'default_value',
-         'is_empty_allowed', 'element_kind'),
+         'is_empty_allowed', 'element_kind', 'is_null_allowed'),
         {'key_definitions': (), 'source_bindings': {}, 'min_item_count': 0,
          'max_item_count': 1, 'description': '', 'xml_wire': None,
          'default_kind': '', 'default_value': '', 'is_empty_allowed': False,
-         'element_kind': AIngElementKind_1.REFERENCED}),
+         'element_kind': AIngElementKind_1.REFERENCED, 'is_null_allowed': False}),
     AIcgdList_1: (
         ('name', 'item', 'min_item_count', 'max_item_count', 'key_definitions', 'xml_wire', 'unique_items'),
         {'min_item_count': 0, 'max_item_count': -1, 'key_definitions': (), 'xml_wire': None, 'unique_items': False}),
@@ -141,8 +141,9 @@ _FIELDS = {
                              'minimum': '', 'maximum': '', 'exclusive_minimum': False,
                              'exclusive_maximum': False, 'multiple_of': ''}),
     AIcgdEnum_1: (('base_scalar_type', 'values'), {}),
-    AIcgdEnumValue_1: (('wire_value', 'display_name'), {'display_name': ''}),
-    AIcgdSourceBinding_1: (('source_resource', 'source_pointer', 'representation_kind'), {}),
+    AIcgdEnumValue_1: (('wire_value', 'display_name', 'description'), {'display_name': '', 'description': ''}),
+    AIcgdSourceBinding_1: (('source_resource', 'source_pointer', 'representation_kind', 'reference_identities'),
+                           {'reference_identities': ()}),
     AIcgdKeyDefinition_1: (('identifier', 'selector', 'source_pointer', 'fields', 'required'),
                                   {'fields': (), 'required': True}),
     AIcgdXmlWireName_1: (('namespace_uri', 'local_name', 'value_kind'),
@@ -471,6 +472,8 @@ def _validate(cls, values):
             raise ValueError('Unknown default kind in canonical ELEMENT: ' + repr(values['default_kind']))
         if values['default_kind'] == '' and values['default_value'] != '':
             raise ValueError('Canonical default value requires a declared default kind')
+        if not isinstance(values['is_null_allowed'], bool):
+            raise TypeError('Canonical is_null_allowed must be boolean')
         if not isinstance(values['is_empty_allowed'], bool):
             raise TypeError('Canonical is_empty_allowed must be boolean')
         wire = values['xml_wire']
@@ -543,6 +546,8 @@ def _validate(cls, values):
                 values[name] for name in ('minimum', 'maximum', 'multiple_of')):
             raise ValueError('Numeric facets require numeric scalar')
     elif cls == AIcgdSourceBinding_1:
+        if any(not isinstance(item, str) or not item.strip() for item in values['reference_identities']):
+            raise ValueError('Reference identities must be nonempty strings')
         if not values['source_resource']:
             raise ValueError('source_resource must not be empty')
     elif cls == AIcgdXmlWireName_1:
@@ -595,12 +600,13 @@ def _install(cls, fields, defaults):
                 value = _selected(value)
             elif field == 'children':
                 value = [_selected(node, child=True) for node in value]
-            elif field in ('path_segments', 'inherited_from_types', 'values', 'fields', 'key_definitions'):
+            elif field in ('path_segments', 'inherited_from_types', 'values', 'fields', 'key_definitions', 'reference_identities'):
                 value = list(value)
             method_suffix = ''.join(p.title() for p in field.split('_'))
             if field in ('children', 'values', 'fields', 'path_segments',
-                         'inherited_from_types', 'key_definitions'):
-                _set_collection(self, method_suffix, value)
+                         'inherited_from_types', 'key_definitions', 'reference_identities'):
+                if field != 'reference_identities' or value:
+                    _set_collection(self, method_suffix, value)
             else:
                 # SourceBindings is a nominal SDO value, not a list. Its
                 # generated setter must be used directly.
@@ -641,7 +647,7 @@ def _install(cls, fields, defaults):
             stem = ''.join(p.title() for p in field.split('_'))
             raw = (_collection(self, stem) if field in
                    ('children', 'values', 'fields', 'path_segments',
-                    'inherited_from_types', 'key_definitions') else
+                    'inherited_from_types', 'key_definitions', 'reference_identities') else
                    getattr(self, 'get' + stem)())
             if field == 'source_bindings':
                 return _bindings_mapping(raw)
@@ -649,7 +655,7 @@ def _install(cls, fields, defaults):
                 return _unselected(raw)
             if field == 'children':
                 return tuple(_unselected(entry) for entry in (raw or ()))
-            if field in ('values', 'fields', 'path_segments', 'inherited_from_types', 'key_definitions'):
+            if field in ('values', 'fields', 'path_segments', 'inherited_from_types', 'key_definitions', 'reference_identities'):
                 return tuple(raw or ())
             if raw is None:
                 return defaults.get(field)

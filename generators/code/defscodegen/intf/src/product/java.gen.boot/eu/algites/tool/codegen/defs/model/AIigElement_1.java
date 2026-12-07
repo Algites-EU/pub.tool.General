@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Member of an ELEMENTLIST: referenced serialized member or unnamed embedded structural group.")
 public interface AIigElement_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTElement {
+    interface CONST {
         /** Source identifier element_kind. */
         String FIELD_NAME__ELEMENT_KIND = "element_kind";
         /** Source identifier name. */
@@ -36,6 +36,8 @@ public interface AIigElement_1 extends eu.algites.lib.data.dataobject.AIiDataObj
         String FIELD_NAME__DEFAULT_VALUE = "default_value";
         /** Source identifier is_empty_allowed. */
         String FIELD_NAME__IS_EMPTY_ALLOWED = "is_empty_allowed";
+        /** Source identifier is_null_allowed. */
+        String FIELD_NAME__IS_NULL_ALLOWED = "is_null_allowed";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "element_kind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
@@ -121,5 +123,12 @@ public interface AIigElement_1 extends eu.algites.lib.data.dataobject.AIiDataObj
      * @return field value in its canonical representation
      */
     Boolean getIsEmptyAllowed();
+
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "is_null_allowed", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "is_null_allowed", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 12, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false)
+    /** Value of schema field is_null_allowed. Field is optional; cardinality 0..1.
+     * @return field value in its canonical representation
+     */
+    Boolean getIsNullAllowed();
 
 }

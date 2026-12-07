@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "One source technology and all ordered bindings from that technology.")
 public interface AIigSourceBindingGroup_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTSourceBindingGroup {
+    interface CONST {
         /** Source identifier InputKind. */
         String FIELD_NAME__INPUT_KIND = "InputKind";
         /** Source identifier Binding. */

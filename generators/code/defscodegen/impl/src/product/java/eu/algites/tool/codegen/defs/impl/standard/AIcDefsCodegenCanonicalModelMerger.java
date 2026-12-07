@@ -145,7 +145,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                     left.xmlWire() == null ? right.xmlWire() : left.xmlWire(),
                     left.defaultKind().isEmpty() ? right.defaultKind() : left.defaultKind(),
                     left.defaultKind().isEmpty() ? right.defaultValue() : left.defaultValue(),
-                    left.isEmptyAllowed() || right.isEmptyAllowed(), left.elementKind());
+                    left.isEmptyAllowed() || right.isEmptyAllowed(), left.elementKind(), left.isNullAllowed() || right.isNullAllowed());
         }
         if (a instanceof AIcDefsCanonicalList left && b instanceof AIcDefsCanonicalList right) {
             if (!left.name().equals(right.name()) || left.minItemCount() != right.minItemCount()

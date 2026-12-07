@@ -169,3 +169,40 @@ def test_verified_external_field_reference_is_symbolic(kind):
     assert locFields[1].structure.item.target_identity == locExternal
     with pytest.raises(ValueError, match='unresolved reference'):
         pipeline().process((locDoc,))
+
+
+def test_xsd_element_reference_resolves_element_not_same_named_type():
+    xsd = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+         xmlns:t="urn:example" targetNamespace="urn:example">
+      <xs:complexType name="Shared"/>
+      <xs:element name="Shared" type="t:Shared"/>
+      <xs:complexType name="Holder"><xs:sequence>
+        <xs:element ref="t:Shared" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence></xs:complexType></xs:schema>"""
+    result = pipeline().process((AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'shared.xsd', xsd),))
+    holder = next(t for t in result.types if t.name == 'Holder')
+    occurrence = holder.structure.children[0]
+    assert occurrence.item.target_identity == '{urn:example}Shared#element'
+    assert occurrence.xml_wire.namespace_uri == 'urn:example'
+    assert (occurrence.min_item_count, occurrence.max_item_count) == (0, -1)
+
+
+def test_xsd_external_element_reference_preserves_verified_contract_and_wire():
+    source = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+       xmlns:s="urn:security" targetNamespace="urn:builder">
+      <xs:import namespace="urn:security" schemaLocation="https://example.org/security.xsd"/>
+      <xs:complexType name="Holder"><xs:sequence>
+        <xs:element ref="s:CredentialProfiles" minOccurs="0"/>
+      </xs:sequence></xs:complexType></xs:schema>"""
+    identity = 'xml:element:{urn:security}CredentialProfiles'
+    existing = pipeline()
+    external = AIcDefsCodegenCanonicalPipeline(existing.frontend.naming, existing.schema,
+        external_xsd_types=frozenset((identity,)))
+    document = AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'holder.xsd', source)
+    result = external.process((document,), external_parents=(identity,))
+    occurrence = result.types[0].structure.children[0]
+    assert occurrence.structure.target_identity == identity
+    assert occurrence.xml_wire.namespace_uri == 'urn:security'
+    assert occurrence.min_item_count == 0
+    with pytest.raises(ValueError, match='Unresolved XSD element reference'):
+        pipeline().process((document,))

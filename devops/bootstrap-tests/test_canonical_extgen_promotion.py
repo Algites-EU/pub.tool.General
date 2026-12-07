@@ -77,6 +77,22 @@ class CanonicalPromotionTests(unittest.TestCase):
                    'from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_widget_1 import AIigdWidget_1\n'
                    'class AIcgdWidget_1(AIigdWidget_1):\n    pass\n')
 
+    def test_enum_helpers_are_not_package_level_contracts(self):
+        self.populate()
+        for name, module_name, container in (
+                ('AIngFirst_1', 'aing_first_1', 'CONST'),
+                ('AIngSecond_1', 'aing_second_1', 'CONST'),
+                ('AIngCustom_1', 'aing_custom_1', 'CustomConstants')):
+            self.write('java', name + '.java',
+                       f'public enum {name} {{ ONE; public interface {container} {{}} }}')
+            self.write('python', module_name + '.py',
+                       f'class {container}:\n    ONE = "one"\n'
+                       f'class {name}(str, Enum):\n    ONE = {container}.ONE\n'
+                       f'{name}.{container} = {container}\n')
+        module.refresh()
+        module.check()
+        self.assertEqual(len(module.collect_existing()), 16)
+
     def test_refresh_reads_both_generated_roles_from_intf_and_replaces_old_seeds(self):
         self.populate()
         for _, _, output in module.OUTPUTS:

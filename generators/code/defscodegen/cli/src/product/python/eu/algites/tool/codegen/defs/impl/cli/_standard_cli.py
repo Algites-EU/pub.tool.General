@@ -66,7 +66,10 @@ def _effective(arguments: list[str]) -> dict[str, str]:
                              'codegen-validate-one-input-at-a-time-only',
                              'check', 'clean-only', 'allow-unversioned-schemas',
                              'cleanup-output-folder-before-generation',
-                             'schema-locations-property-file'}
+                             'schema-locations-property-file',
+                             'semantic-structure-identity-path-resolution-kind',
+                             'semantic-name-conflict-resolution-kind',
+                             'synthetic-type-name-disambiguation-kind'}
     supported_qualified = {'naming-conventions-file', 'input-schema-naming-convention',
                            'technology-dointf-output-dir',
                            'dointf-naming-convention',
@@ -334,6 +337,9 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
         configurations.append({
             **({'schema_locations_property_file': str((repository / options['schema-locations-property-file']).resolve())}
                if options.get('schema-locations-property-file') else {}),
+            **{key: options[key] for key in ('semantic-structure-identity-path-resolution-kind',
+                  'semantic-name-conflict-resolution-kind', 'synthetic-type-name-disambiguation-kind')
+               if key in options},
             'repository_root': str(repository),
             'inputs': inputs,
             'input_naming': {kind: catalog_input[kind]},

@@ -83,13 +83,13 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
     java_code = '\n'.join(file.content for file in emitted if file.language == 'java')
     python_code = '\n'.join(file.content for file in emitted if file.language == 'python')
     assert 'AIiMultiMappedList<? extends AIigT' in java_code
-    assert 'selector = "employee", fields = {CONSTOrganization.FIELD_NAME__DEPARTMENT, CONSTOrganization.FIELD_NAME__IDENTITY_CODE}, required = true' in java_code
-    assert 'selector = "employee", fields = {CONSTOrganization.FIELD_NAME__DEPARTMENT}, required = false' in java_code
+    assert 'selector = "employee", fields = {CONST.FIELD_NAME__DEPARTMENT, CONST.FIELD_NAME__IDENTITY_CODE}, required = true' in java_code
+    assert 'selector = "employee", fields = {CONST.FIELD_NAME__DEPARTMENT}, required = false' in java_code
     assert "__scoped_key_definitions__ = {" in python_code
     assert 'KEY_ID__BY_DEPARTMENT_AND_CODE = "ByDepartmentAndCode"' in java_code
     assert 'KEY_ID__UNIQUE_DEPARTMENT = "UniqueDepartment"' in java_code
-    assert 'name = CONSTOrganization.KEY_ID__BY_DEPARTMENT_AND_CODE' in java_code
-    assert 'name = CONSTOrganization.KEY_ID__UNIQUE_DEPARTMENT' in java_code
+    assert 'name = CONST.KEY_ID__BY_DEPARTMENT_AND_CODE' in java_code
+    assert 'name = CONST.KEY_ID__UNIQUE_DEPARTMENT' in java_code
     assert "KEY_ID__BY_DEPARTMENT_AND_CODE = 'ByDepartmentAndCode'" in python_code
     assert 'ByDepartmentAndCode' in python_code
     # Check the generated metadata resolves back to the exact original XSD strings.

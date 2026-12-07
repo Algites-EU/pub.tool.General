@@ -6,10 +6,6 @@ from typing import TYPE_CHECKING
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
-from eu.algites.lib.data.dataobject.aia_data_object_field_default import AIaDataObjectFieldDefault
-from eu.algites.lib.data.dataobject.ain_data_object_field_default_kind import AInDataObjectFieldDefaultKind
-from eu.algites.lib.data.dataobject.aii_field_default_scalar_value_factory import AIiFieldDefaultScalarValueFactory
-from eu.algites.lib.factory.cpdiscovery.aia_category_provider_factory_definition import AIaCategoryProviderFactoryDefinition
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
@@ -57,11 +53,12 @@ class AIigElement_1(AIiDataObject):
         'DefaultKind': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_kind', value_kind=AInXmlValueKind.ELEMENT),
         'DefaultValue': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_value', value_kind=AInXmlValueKind.ELEMENT),
         'IsEmptyAllowed': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_empty_allowed', value_kind=AInXmlValueKind.ELEMENT),
+        'IsNullAllowed': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_null_allowed', value_kind=AInXmlValueKind.ELEMENT),
     }
 
     __xml_repeated_fields__ = ('KeyDefinitionsList',)
 
-    class CONSTElement:
+    class CONST:
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME__ELEMENT_KIND = 'element_kind'
         FIELD_NAME__NAME = 'name'
@@ -75,6 +72,7 @@ class AIigElement_1(AIiDataObject):
         FIELD_NAME__DEFAULT_KIND = 'default_kind'
         FIELD_NAME__DEFAULT_VALUE = 'default_value'
         FIELD_NAME__IS_EMPTY_ALLOWED = 'is_empty_allowed'
+        FIELD_NAME__IS_NULL_ALLOWED = 'is_null_allowed'
 
     @AIaDataObjectField(dataFieldName='element_kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
@@ -146,5 +144,11 @@ class AIigElement_1(AIiDataObject):
     @abstractmethod
     def getIsEmptyAllowed(self) -> bool:
         """Return Canonical field is_empty_allowed. (optional, cardinality 0..1)."""
+        raise NotImplementedError
+
+    @AIaDataObjectField(dataFieldName='is_null_allowed', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=bool, order=12, min_item_count=0, max_item_count=1, is_empty_allowed=False)
+    @abstractmethod
+    def getIsNullAllowed(self) -> bool:
+        """Return Canonical field is_null_allowed. (optional, cardinality 0..1)."""
         raise NotImplementedError
 

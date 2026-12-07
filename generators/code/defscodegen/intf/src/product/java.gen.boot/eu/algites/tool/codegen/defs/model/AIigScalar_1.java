@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Canonical scalar value")
 public interface AIigScalar_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTScalar {
+    interface CONST {
         /** Source identifier scalar_kind. */
         String FIELD_NAME__SCALAR_KIND = "scalar_kind";
         /** Source identifier format. */

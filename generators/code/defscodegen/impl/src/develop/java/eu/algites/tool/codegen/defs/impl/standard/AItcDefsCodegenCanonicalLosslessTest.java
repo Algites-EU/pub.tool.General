@@ -46,13 +46,13 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
         }
     }
 
-    /** XSD list, wildcard and nillable semantics require explicit support. */
+    /** XSD list and wildcard semantics require explicit support. */
     @Test
     public void AIcUnsupportedXsdIsNotRewrittenToAny() {
         for (var fragment : List.of(
                 "<xs:simpleType name='Tokens'><xs:list itemType='xs:string'/></xs:simpleType>",
                 "<xs:complexType name='Any'><xs:sequence><xs:any/></xs:sequence></xs:complexType>",
-                "<xs:complexType name='N'><xs:sequence><xs:element name='A' nillable='true' type='xs:string'/></xs:sequence></xs:complexType>")) {
+                "<xs:complexType name='N'><xs:sequence><xs:element name='A' nillable='true' maxOccurs='unbounded' type='xs:string'/></xs:sequence></xs:complexType>")) {
             String xml = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>"
                     + fragment + "</xs:schema>";
             boolean rejected = false;
@@ -104,5 +104,41 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
                     Map.of("$defs", Map.of("Content", Map.of("type", "string")),
                            "allOf", List.of(locMetadata, locReference)), "document.json", locKind));
         }
+    }
+
+    /** Nullability is independent of field presence, and propagated by all frontends. */
+    @Test
+    public void AIcNullableFields() {
+        var frontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
+        for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var properties = new java.util.LinkedHashMap<String,Object>();
+            properties.put("nullable", Map.of("type", List.of("string", "null")));
+            properties.put("strict", Map.of("type", "string"));
+            properties.put("optional", Map.of("type", List.of("integer", "null")));
+            properties.put("alternative", Map.of("anyOf", List.of(Map.of("type", "string"), Map.of("type", "null"))));
+            properties.put("intersection", Map.of("allOf", List.of(Map.of("type", List.of("string", "null")), Map.of("type", "string"))));
+            properties.put("negated", Map.of("type", List.of("string", "null"), "not", Map.of("type", "null")));
+            properties.put("unknown", Map.of("type", List.of("string", "null"), "not", Map.of("$ref", "missing")));
+            var root = frontend.loadJsonOrYaml(Map.of("type", "object", "properties", properties,
+                    "required", List.of("nullable", "strict")), "schema.json", kind);
+            var fields = ((AIcDefsCanonicalElementList) root.structure()).children();
+            Assert.assertTrue(((AIcDefsCanonicalElement)fields.get(0)).isNullAllowed());
+            Assert.assertFalse(((AIcDefsCanonicalElement)fields.get(1)).isNullAllowed());
+            Assert.assertTrue(((AIcDefsCanonicalElement)fields.get(2)).isNullAllowed());
+            Assert.assertTrue(((AIcDefsCanonicalElement)fields.get(3)).isNullAllowed());
+            Assert.assertFalse(((AIcDefsCanonicalElement)fields.get(4)).isNullAllowed());
+            Assert.assertFalse(((AIcDefsCanonicalElement)fields.get(5)).isNullAllowed());
+            Assert.assertTrue(((AIcDefsCanonicalElement)fields.get(6)).isNullAllowed());
+            Assert.assertEquals(((AIcDefsCanonicalElement)fields.get(0)).minItemCount(), 1);
+            Assert.assertEquals(((AIcDefsCanonicalElement)fields.get(2)).minItemCount(), 0);
+        }
+        var root = frontend.loadXsd("<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'>"
+                + "<xs:complexType name='Doc'><xs:sequence>"
+                + "<xs:element name='A' type='xs:string' nillable='true'/>"
+                + "<xs:element name='B' type='xs:string' nillable='0' minOccurs='0'/>"
+                + "</xs:sequence></xs:complexType></xs:schema>", "source.xsd").get(0);
+        var fields = ((AIcDefsCanonicalElementList) root.structure()).children();
+        Assert.assertTrue(((AIcDefsCanonicalElement)fields.get(0)).isNullAllowed());
+        Assert.assertFalse(((AIcDefsCanonicalElement)fields.get(1)).isNullAllowed());
     }
 }

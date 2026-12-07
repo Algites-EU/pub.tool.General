@@ -144,10 +144,13 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
     # all three formats. Never select only XML because its annotation appears.
     identities: set[str] = set()
     xml = attributes.get('AIaDataObjectXmlSchema')
-    if xml and xml.get('definitionKind', 'TYPE') == 'TYPE':
+    if xml and xml.get('definitionKind', 'TYPE') in ('TYPE', 'ELEMENT'):
         local = xml.get('namespaceLocalName', '')
         if local:
-            identities.add('{' + str(xml.get('namespace', '')) + '}' + str(local))
+            namespace = str(xml.get('namespace', ''))
+            qname = ('{' + namespace + '}' if namespace else '') + str(local)
+            identities.add('xml:element:' + qname if xml.get('definitionKind') == 'ELEMENT'
+                           else '{' + namespace + '}' + str(local))
     for name in ('AIaDataObjectJsonSchema', 'AIaDataObjectYamlSchema'):
         form = attributes.get(name)
         if form and form.get('schemaId') and str(form.get('schemaUrl', '')).startswith('https://'):

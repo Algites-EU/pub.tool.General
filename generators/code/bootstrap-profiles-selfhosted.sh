@@ -94,8 +94,13 @@ subprojects {
 GRADLE_BUILD
 locGradle=(bash "$locRepo/gradlew")
 if [[ -n "${MODUSTRO_GRADLE_EXECUTABLE:-}" ]]; then locGradle=("$MODUSTRO_GRADLE_EXECUTABLE"); fi
-locGradleArgs=(--no-daemon --project-dir "$locWork/gradle")
-if [[ "${MODUSTRO_BOOTSTRAP_REFRESH_DEPENDENCIES:-$([[ "$locDependencyMode" == remote ]] && echo 1 || echo 0)}" == 1 ]]; then
+locGradleArgs=(--project-dir "$locWork/gradle")
+case "${MODUSTRO_BOOTSTRAP_GRADLE_DAEMON:-1}" in
+    1) locGradleArgs+=(--daemon) ;;
+    0) locGradleArgs+=(--no-daemon) ;;
+    *) echo 'Invalid MODUSTRO_BOOTSTRAP_GRADLE_DAEMON (0|1)' >&2; exit 2 ;;
+esac
+if [[ "${MODUSTRO_BOOTSTRAP_REFRESH_DEPENDENCIES:-0}" == 1 ]]; then
     locGradleArgs+=(--refresh-dependencies)
 fi
 MODUSTRO_PROFILE_CODE_ROOT="$locCode" \

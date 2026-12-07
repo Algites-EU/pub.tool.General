@@ -60,6 +60,15 @@ public final class AIcDefsCanonicalElement extends AIcgdElement_1 implements AIi
             Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,
             int minItemCount, int maxItemCount, String description, AIcDefsCanonicalXmlWireName xmlWire,
             String defaultKind, String defaultValue, boolean emptyAllowed, AIngElementKind_1 elementKind) {
+        this(name, structure, keyDefinitions, sourceBindings, minItemCount, maxItemCount, description,
+                xmlWire, defaultKind, defaultValue, emptyAllowed, elementKind, false);
+    }
+    public AIcDefsCanonicalElement(String name, AIiDefsCanonicalStructure structure,
+            List<AIcDefsCanonicalKeyDefinition> keyDefinitions,
+            Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,
+            int minItemCount, int maxItemCount, String description, AIcDefsCanonicalXmlWireName xmlWire,
+            String defaultKind, String defaultValue, boolean emptyAllowed, AIngElementKind_1 elementKind,
+            boolean nullAllowed) {
         if (Objects.requireNonNull(elementKind, "elementKind") == AIngElementKind_1.EMBEDDED
                 && (xmlWire != null || !defaultKind.isEmpty() || !defaultValue.isEmpty()
                     || emptyAllowed || !(structure instanceof AIcDefsCanonicalType
@@ -84,7 +93,7 @@ public final class AIcDefsCanonicalElement extends AIcgdElement_1 implements AIi
         setMinItemCount(AIcDefsCanonicalBridge.number(minItemCount));setMaxItemCount(AIcDefsCanonicalBridge.number(maxItemCount));
         setDescription(Objects.requireNonNull(description,"description"));
         if(xmlWire!=null)setXmlWire(xmlWire);
-        setDefaultKind(defaultKind);setDefaultValue(defaultValue);setIsEmptyAllowed(emptyAllowed);
+        setDefaultKind(defaultKind);setDefaultValue(defaultValue);setIsEmptyAllowed(emptyAllowed);setIsNullAllowed(nullAllowed);
         setElementKind(elementKind);
     }
     /** @return whether this occurrence has its own wire name */
@@ -104,5 +113,7 @@ public final class AIcDefsCanonicalElement extends AIcgdElement_1 implements AIi
     public String defaultValue(){return getDefaultValue()==null?"":getDefaultValue();}
     /** @return true if this field admits the explicit EMPTY_VALUE state */
     public boolean isEmptyAllowed(){return Boolean.TRUE.equals(getIsEmptyAllowed());}
+    /** @return whether an explicitly null field value is permitted */
+    public boolean isNullAllowed(){return Boolean.TRUE.equals(getIsNullAllowed());}
     /** @return canonical kind */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.ELEMENT;}
 }

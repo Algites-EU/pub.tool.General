@@ -227,6 +227,21 @@ class AIcgdElement_1(AIcSmartDataObject, AIigdElement_1['AIigdXmlWireName_1', 'A
     def _unset_IsEmptyAllowed(self):
         self.unset_Field('IsEmptyAllowed')
 
+    def getIsNullAllowed(self):
+        return self.get_EffectiveField('IsNullAllowed')
+
+    def setIsNullAllowed(self, a_value):
+        self.set_RawField('IsNullAllowed', a_value)
+
+    def _getRaw_IsNullAllowed(self):
+        return self.get_RawField('IsNullAllowed')
+
+    def _isPresent_IsNullAllowed(self):
+        return self.isPresent_Field('IsNullAllowed')
+
+    def _unset_IsNullAllowed(self):
+        self.unset_Field('IsNullAllowed')
+
     def __init__(self, aMapping=None):
         """Initialize writable semantic fields and one stable read-only proxy."""
         super().__init__(aMapping)
@@ -289,3 +304,7 @@ class AIcgdElement_1(AIcSmartDataObject, AIigdElement_1['AIigdXmlWireName_1', 'A
         def getIsEmptyAllowed(self):
             """Return a non-mutating read-only view of IsEmptyAllowed."""
             return self._getReadOnlyEffectiveField('IsEmptyAllowed')
+
+        def getIsNullAllowed(self):
+            """Return a non-mutating read-only view of IsNullAllowed."""
+            return self._getReadOnlyEffectiveField('IsNullAllowed')

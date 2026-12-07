@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.naming;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "DefsCodegenStructureNamingRule")
 public interface AIigDefsCodegenStructureNamingRule_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTDefsCodegenStructureNamingRule {
+    interface CONST {
         /** Source identifier Value. */
         String FIELD_NAME__VALUE = "Value";
         /** Source identifier kind. */

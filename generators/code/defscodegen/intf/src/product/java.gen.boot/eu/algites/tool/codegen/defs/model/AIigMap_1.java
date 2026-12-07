@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Ordinary or integrated property map")
 public interface AIigMap_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTMap {
+    interface CONST {
         /** Source identifier name. */
         String FIELD_NAME__NAME = "name";
         /** Source identifier map_kind. */

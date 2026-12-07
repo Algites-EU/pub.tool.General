@@ -35,10 +35,36 @@ NameCompositions:
             Kind: constant_string
             Content:
               Value: CONST
+    - name: standardpostfix-java-field_name_constant_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: FIELD_NAME__
         - NameFragmentsSegmentValue:
             Kind: identifier
             Content:
-              Convention: upper_camel_case_1
+              Convention: upper_snake_case_1
+    - name: standardpostfix-java-key_id_constant_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: KEY_ID__
+        - NameFragmentsSegmentValue:
+            Kind: identifier
+            Content:
+              Convention: upper_snake_case_1
+    - name: standardpostfix-java-enum_item_code_constant_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: ENUM_ITEM_CODE__
+        - NameFragmentsSegmentValue:
+            Kind: identifier
+            Content:
+              Convention: upper_snake_case_1
 CommonCodegenNameConventions:
   NameConventions:
     NameConvention:
@@ -59,6 +85,12 @@ CommonCodegenNameConventions:
               Value: standardpostfix-java-positional-getter_1
             - kind: const_container_interface
               Value: standardpostfix-java-const_container_interface_1
+            - kind: field_name_constant
+              Value: standardpostfix-java-field_name_constant_1
+            - kind: key_id_constant
+              Value: standardpostfix-java-key_id_constant_1
+            - kind: enum_item_code_constant
+              Value: standardpostfix-java-enum_item_code_constant_1
         SchemaMetadataNaming:
           Rule:
             - kind: schema_source_schema_url

@@ -4,16 +4,28 @@ from typing import Any
 from enum import Enum
 
 
+class CONST:
+    """Exact schema wire codes."""
+    ENUM_ITEM_CODE__RESOLVED = 'RESOLVED'
+    ENUM_ITEM_CODE__REFERENCE = 'REFERENCE'
+    ENUM_ITEM_CODE__UNDEFINED = 'UNDEFINED'
+
+
 class AIngResolutionState_1(str, Enum):
     """Temporary resolution state on TYPE; only RESOLVED survives finalization
 
     Canonical identity: eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ResolutionState; version: 1.
+    Equivalent schema identity: https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json#/$defs/ResolutionState; version: 1.
+    Equivalent schema identity: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.yamldef.schema.json#/$defs/ResolutionState; version: 1.
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}ResolutionState; version: 1."""
 
-    RESOLVED = 'RESOLVED'
-    REFERENCE = 'REFERENCE'
-    UNDEFINED = 'UNDEFINED'
+    RESOLVED = CONST.ENUM_ITEM_CODE__RESOLVED
+    REFERENCE = CONST.ENUM_ITEM_CODE__REFERENCE
+    UNDEFINED = CONST.ENUM_ITEM_CODE__UNDEFINED
 
     def code(self) -> str:
         """Return the exact typed wire code."""
         return self.value
+
+
+AIngResolutionState_1.CONST = CONST

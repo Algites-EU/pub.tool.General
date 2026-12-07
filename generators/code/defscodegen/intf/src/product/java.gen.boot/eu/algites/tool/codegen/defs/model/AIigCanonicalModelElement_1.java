@@ -9,7 +9,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "CanonicalModelElement")
 public interface AIigCanonicalModelElement_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTCanonicalModelElement {
+    interface CONST {
         /** Source identifier types. */
         String FIELD_NAME__TYPES = "types";
     }

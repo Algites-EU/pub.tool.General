@@ -9,20 +9,37 @@ Artifact:
   Name: Shared DO and SDO code generation naming definitions
   Description: Shared configuration schemas and standard generated-method naming profiles.
 Dependencies:
+  - DependencyKind: modustro
+    Items:
+      - GroupId: eu.algites.lib.naming
+        ArtifactId: pub.lib.General_naming.convention.impl
+        Usages: [develop_implementation]
+      - GroupId: eu.algites.tool.codegen
+        ArtifactId: pub.tool.General_generators.code.defscodegen.impl
+        Usages: [develop_implementation]
   - DependencyKind: java
     Items:
       - GroupId: org.testng
         ArtifactId: testng
         Usages: [develop_implementation]
-        VersionRequirement: { Minimum: ">=7.0.0", Maximum: "<8.0.0", MaximumStrict: true }
+        VersionRequirement: { Minimum: {"Version": "7.0.0", "Inclusive": true}, Maximum: {"Version": "8.0.0", "Inclusive": false}, MaximumStrict: true }
   - DependencyKind: python
     Items:
       - ArtifactId: pytest
         Usages: [develop_implementation]
-        VersionRequirement: { Minimum: ">=8.0", Maximum: "<10.0", MaximumStrict: true }
+        VersionRequirement: { Minimum: {"Version": "8.0", "Inclusive": true}, Maximum: {"Version": "10.0", "Inclusive": false}, MaximumStrict: true }
       - ArtifactId: packaging
         Usages: [product_implementation]
         VersionRequirement:
-          Minimum: ">=24.0"
-          Maximum: "<27.0"
+          Minimum: {"Version": "24.0", "Inclusive": true}
+          Maximum: {"Version": "27.0", "Inclusive": false}
           MaximumStrict: true
+      - ArtifactId: jsonschema
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "4.20", "Inclusive": true}, Maximum: {"Version": "5.0", "Inclusive": false}, MaximumStrict: true }
+      - ArtifactId: referencing
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "0.30", "Inclusive": true} }
+      - ArtifactId: pyyaml
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "6.0", "Inclusive": true}, Maximum: {"Version": "7.0", "Inclusive": false}, MaximumStrict: true }

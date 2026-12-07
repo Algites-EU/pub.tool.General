@@ -59,8 +59,8 @@ def test_keyed_json_map_uses_enum_list_and_constants_without_map_getter(kind, tm
     assert 'FIELD_NAME__STRUCTURE_NAMING = "structureNaming"' in root_java
     assert 'KEY_ID__UNIQUE_STRUCTURE_ROLES = "UniqueStructureRoles"' in root_java
     assert 'FIELD_NAME__KIND = "kind"' in root_java
-    assert 'name = CONSTRoot.KEY_ID__UNIQUE_STRUCTURE_ROLES' in root_java
-    assert 'fields = {CONSTRoot.FIELD_NAME__KIND}' in root_java
+    assert 'name = CONST.KEY_ID__UNIQUE_STRUCTURE_ROLES' in root_java
+    assert 'fields = {CONST.FIELD_NAME__KIND}' in root_java
     assert 'AIiMultiMappedList<? extends AIigT1> getStructureNamingList()' in root_java
     assert 'Map<String, String> getStructureNaming()' not in root_java
     assert 'AIigT2 _getKey()' in item_java

@@ -116,7 +116,7 @@ def test_shared_bootstrap_uses_configuration_only(tmp_path):
     if not lib.is_dir() or not tool.is_dir():
         pytest.skip('Both source checkouts are needed for universal bootstrap check')
     for filename in ('bootstrap.sh', 'build.sh', 'generate.sh', 'prepare.py',
-                     'schema-locations.py', 'source-dependencies.py',
+                     'schema-locations.py', 'source-dependencies.py', 'version_bounds.py',
                      'generate_sources.py', 'sdo-java.gradle', 'selfhosting.py'):
         assert (lib / 'devops/bootstrap' / filename).read_bytes() == (
             tool / 'devops/bootstrap' / filename).read_bytes(), filename

@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBinding", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "SourceBinding")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigSourceBinding_1.class})
-public class AIcgdSourceBinding_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdSourceBinding_1, AIcgdSourceBinding_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1 {
+public class AIcgdSourceBinding_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdSourceBinding_1, AIcgdSourceBinding_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBinding_1<java.lang.String> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.
@@ -17,6 +17,10 @@ public class AIcgdSourceBinding_1 extends eu.algites.lib.data.smartdataobject.im
     public AIcgdSourceBinding_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdSourceBinding_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> getReferenceIdentitiesList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_OrCreateCollectionField("ReferenceIdentitiesList", false); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> _getRaw_ReferenceIdentitiesList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_RawField("ReferenceIdentitiesList"); }
+    @Override public boolean _isPresent_ReferenceIdentitiesList() { return isPresent_Field("ReferenceIdentitiesList"); }
+    @Override public void _unset_ReferenceIdentitiesList() { unset_Field("ReferenceIdentitiesList"); }
     @Override public java.lang.String getRepresentationKind() { return (java.lang.String) get_EffectiveField("RepresentationKind"); }
     @Override public void setRepresentationKind(java.lang.String aRepresentationKind) { set_RawField("RepresentationKind", aRepresentationKind); }
     @Override public java.lang.String _getRaw_RepresentationKind() { return (java.lang.String) get_RawField("RepresentationKind"); }
@@ -44,6 +48,10 @@ public class AIcgdSourceBinding_1 extends eu.algites.lib.data.smartdataobject.im
          * @param aOwner non-null mutable SDO owning this proxy
          */
         private ROP(AIcgdSourceBinding_1 aOwner) { super(aOwner); }
+        /** Read ReferenceIdentitiesList without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String> getReferenceIdentitiesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String>) getReadOnlyCollectionField("ReferenceIdentitiesList", false); }
         /** Read RepresentationKind without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.naming;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "DefsCodegenNameConventionPropertyStructureNaming")
 public interface AIigDefsCodegenNameConventionPropertyStructureNaming_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTDefsCodegenNameConventionPropertyStructureNaming {
+    interface CONST {
         /** Source identifier Rule. */
         String FIELD_NAME__RULE = "Rule";
     }

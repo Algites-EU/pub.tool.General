@@ -11,10 +11,16 @@ import java.util.*;
  * @author linhart1
  */
 public final class AIcDefsCanonicalEnumValue extends AIcgdEnumValue_1 {
-    /** Build a schema-generated enumerator. @param wireValue wire value @param displayName optional label */
-    public AIcDefsCanonicalEnumValue(String wireValue,String displayName) {
-        setWireValue(Objects.requireNonNull(wireValue,"wireValue")); setDisplayName(displayName == null? "":displayName);
+    /** Build a schema-generated enumerator. */
+    public AIcDefsCanonicalEnumValue(String aWireValue, String aDisplayName) {
+        this(aWireValue, aDisplayName, "");
+    }
+    public AIcDefsCanonicalEnumValue(String aWireValue, String aDisplayName, String aDescription) {
+        setWireValue(Objects.requireNonNull(aWireValue, "wireValue"));
+        setDisplayName(aDisplayName == null ? "" : aDisplayName);
+        setDescription(aDescription == null ? "" : aDescription);
     }
     /** @return exact wire representation */ public String wireValue(){return getWireValue();}
     /** @return human label */ public String displayName(){return getDisplayName();}
+    /** @return documentation */ public String description(){return getDescription();}
 }

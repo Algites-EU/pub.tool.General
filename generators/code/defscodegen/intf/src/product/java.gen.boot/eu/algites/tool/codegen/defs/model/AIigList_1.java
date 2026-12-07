@@ -11,7 +11,7 @@ package eu.algites.tool.codegen.defs.model;
 @eu.algites.lib.data.dataobject.AIaDataObject(description = "Homogeneous collection")
 public interface AIigList_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
     /** Canonical key IDs and field names for this DataObject. */
-    interface CONSTList {
+    interface CONST {
         /** Source identifier name. */
         String FIELD_NAME__NAME = "name";
         /** Source identifier item. */

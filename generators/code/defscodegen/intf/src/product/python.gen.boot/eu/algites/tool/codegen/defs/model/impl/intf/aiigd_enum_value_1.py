@@ -23,10 +23,12 @@ class AIigdEnumValue_1(AIigEnumValue_1, AIiSmartDataObject):
     __xml_schema_fields__ = {
         'WireValue': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='wire_value', value_kind=AInXmlValueKind.ELEMENT),
         'DisplayName': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='display_name', value_kind=AInXmlValueKind.ELEMENT),
+        'Description': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='description', value_kind=AInXmlValueKind.ELEMENT),
     }
     __field_labels__ = {**getattr(AIigEnumValue_1, '__field_labels__', {}),
         'WireValue': AIaFieldLabel(label='Wire value', roleCode='field.name', labels=()),
         'DisplayName': AIaFieldLabel(label='Display name', roleCode='field.name', labels=()),
+        'Description': AIaFieldLabel(label='Description', roleCode='field.name', labels=()),
     }
 
     @abstractmethod
@@ -64,3 +66,21 @@ class AIigdEnumValue_1(AIigEnumValue_1, AIiSmartDataObject):
 
     @abstractmethod
     def _isEmpty_DisplayName(self) -> bool: ...
+
+    @abstractmethod
+    def setDescription(self, a_value: object) -> None: ...
+
+    @abstractmethod
+    def _getRaw_Description(self) -> object: ...
+
+    @abstractmethod
+    def _isPresent_Description(self) -> bool: ...
+
+    @abstractmethod
+    def _unset_Description(self) -> None: ...
+
+    @abstractmethod
+    def _setEmpty_Description(self) -> None: ...
+
+    @abstractmethod
+    def _isEmpty_Description(self) -> bool: ...

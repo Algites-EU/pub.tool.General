@@ -778,3 +778,114 @@ def test_merged_representations_emit_one_semantic_read_contract():
     assert 'AIiBoundedList<? extends AIigNode_1>' in java
     assert 'AIiBoundedList[AIigNode_1]' in python
     assert java.count('.AIaDataObjectField(') == python.count('@AIaDataObjectField(') == 3
+
+
+def test_enum_code_constants_and_default_annotations_use_configured_naming():
+    source = {'$id': 'urn:enum-default', '$defs': {
+        'Status': {'type': 'string', 'enum': ['ready', 'on-hold']},
+        'Holder': {'type': 'object', 'properties': {
+            'status': {'$ref': '#/$defs/Status', 'default': 'ready'}}}}}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'enum-default.json', source),))
+    names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower())
+             for node in result.types}
+    emitted = _emitter(result.types, names).render(result.types)
+    java = next(item.content for item in emitted if item.language == 'java' and item.relative_path.endswith('/Status.java'))
+    python = next(item.content for item in emitted if item.language == 'python' and item.relative_path.endswith('/status.py'))
+    assert 'READY(CONST.ENUM_ITEM_CODE__READY)' in java
+    assert 'String ENUM_ITEM_CODE__READY = "ready";' in java
+    namespace = {'__name__': 'generated_status'}
+    exec(compile(python, '<status>', 'exec'), namespace)
+    enum_type = namespace['Status']
+    assert enum_type.READY.code() == enum_type.CONST.ENUM_ITEM_CODE__READY
+    assert len(list(enum_type)) == 2
+    for item in emitted:
+        if item.relative_path.endswith(('/Holder.java', '/holder.py')):
+            assert 'Status.CONST.ENUM_ITEM_CODE__READY' in item.content
+
+
+def test_collection_defaults_emit_typed_enum_constants_and_empty_tuple():
+    source = {'$id': 'urn:collection-default', '$defs': {
+        'SourceKind': {'type': 'string', 'enum': ['yamldefs', 'jsondefs', 'xmldefs']},
+        'Holder': {'type': 'object', 'properties': {
+            'SourceKinds': {'type': 'array', 'uniqueItems': True,
+                            'items': {'$ref': '#/$defs/SourceKind'},
+                            'default': ['yamldefs', 'jsondefs', 'xmldefs']},
+            'Empty': {'type': 'array', 'items': {'type': 'string'}, 'default': []}}}}}
+    for kind in (Kind.JSONDEFS, Kind.YAMLDEFS):
+        result = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'collection-default.json', source),))
+        names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower())
+                 for node in result.types}
+        emitted = _emitter(result.types, names).render(result.types)
+        java = next(item.content for item in emitted if item.relative_path.endswith('/Holder.java'))
+        python = next(item.content for item in emitted if item.relative_path.endswith('/holder.py'))
+        assert 'AIiFieldDefaultCollectionValueFactory.class' in java
+        assert 'defaultArguments = {}' in java
+        assert 'AIiFieldDefaultCollectionValueFactory), default_arguments=()' in python
+        assert 'expected_type=AIiBoundedList[SourceKind]' in python
+        for code in ('YAMLDEFS', 'JSONDEFS', 'XMLDEFS'):
+            assert 'SourceKind.CONST.ENUM_ITEM_CODE__' + code in java
+            assert 'SourceKind.CONST.ENUM_ITEM_CODE__' + code in python
+        compile(python, '<holder>', 'exec')
+
+
+def test_inline_enum_collection_default_imports_runtime_item_type():
+    source = {'type': 'object', 'properties': {
+        'SourceKinds': {'type': 'array', 'uniqueItems': True,
+                        'items': {'type': 'string', 'enum': ['yamldefs', 'jsondefs', 'xmldefs']},
+                        'default': ['yamldefs', 'jsondefs', 'xmldefs']}}}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'SourceConfiguration.json', source),))
+    declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(result.types)
+    names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower())
+             for node in declarations}
+    emitted = _emitter(result.types, names).render(result.types)
+    holder = next(item.content for item in emitted if item.language == 'python' and 'default_arguments=(' in item.content)
+    enum_type = next(node.name for node in declarations if node.name != 'SourceConfiguration')
+    assert f'import {enum_type}' in holder
+    assert f'expected_type=AIiBoundedList[{enum_type}]' in holder
+    assert f'{enum_type}.CONST.ENUM_ITEM_CODE__YAMLDEFS' in holder
+    compile(holder, '<holder>', 'exec')
+
+
+
+def test_default_factory_imports_follow_emitted_annotations():
+    """A plain collection must not require the collection default factory."""
+    source = {'$id': 'urn:default-imports', '$defs': {
+        'Plain': {'type': 'object', 'properties': {
+            'Names': {'type': 'array', 'items': {'type': 'string'}}}},
+        'ScalarHolder': {'type': 'object', 'properties': {
+            'Name': {'type': 'string', 'default': 'test'}}},
+        'CollectionHolder': {'type': 'object', 'properties': {
+            'Names': {'type': 'array', 'items': {'type': 'string'}, 'default': []}}}}}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'default-imports.json', source),))
+    names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower())
+             for node in result.types}
+    emitted = _emitter(result.types, names).render(result.types)
+    for locName, locScalar, locCollection in (
+            ('plain', False, False), ('scalarholder', True, False), ('collectionholder', False, True)):
+        locSource = next(item.content for item in emitted if item.relative_path.endswith('/' + locName + '.py'))
+        assert ('import AIiFieldDefaultScalarValueFactory' in locSource) == locScalar
+        assert ('import AIiFieldDefaultCollectionValueFactory' in locSource) == locCollection
+        assert ('import AIaDataObjectFieldDefault' in locSource) == (locScalar or locCollection)
+        compile(locSource, '<generated>', 'exec')
+
+
+def test_nullable_metadata_reaches_both_source_emitters():
+    schema = {'type': 'object', 'required': ['nullable'], 'properties': {
+        'nullable': {'type': ['string', 'null']},
+        'strict': {'type': 'string'},
+        'alternative': {'anyOf': [{'type':'string'}, {'type':'null'}]},
+        'intersection': {'allOf': [{'type':['string','null']}, {'type':'string'}]},
+    }}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'nullable.json', schema),))
+    names = {item.identity: AIcdDefsCodegenEmissionName('AIig' + item.name, 'AIig' + item.name,
+             'aiig_' + item.name.lower())
+             for item in AIcDefsCodegenCanonicalSourceEmitter.declarations(result.types)}
+    output = _emitter(result.types, names).render(result.types)
+    java = next(file.content for file in output if file.language == 'java' and 'getNullable' in file.content)
+    python = next(file.content for file in output if file.language == 'python' and 'getNullable' in file.content)
+    for name, allows in [('nullable', True), ('strict', False), ('alternative', True), ('intersection', False)]:
+        jline = next(line for line in java.splitlines() if 'AIaDataObjectField(' in line and f'dataFieldName = "{name}"' in line)
+        pline = next(line for line in python.splitlines() if 'AIaDataObjectField(' in line and f"dataFieldName='{name}'" in line)
+        assert f'allowsNull = {str(allows).lower()}' in jline
+        assert f'allows_null={allows}' in pline
+    compile(python, 'nullable.py', 'exec')

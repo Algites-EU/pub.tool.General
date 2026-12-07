@@ -18,7 +18,7 @@ ROLES = {
     'common': {'standard_getter', 'standard_setter', 'list_getter',
                'positional_item_synthetic_getter',
                'multi_mapped_list_key_synthetic_getter',
-               'multi_mapped_list_value_synthetic_getter', 'const_container_interface'},
+               'multi_mapped_list_value_synthetic_getter', 'const_container_interface', 'field_name_constant', 'key_id_constant', 'enum_item_code_constant'},
     'defs': {'synthetic_property_type', 'synthetic_inline_enum_type', 'synthetic_list_item_type',
              'synthetic_map_value_type', 'synthetic_positional_item_type',
              'synthetic_choice_variant_type', 'synthetic_group_type',

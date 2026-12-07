@@ -16,7 +16,9 @@ import java.util.Objects;
  * @param payload JSON-compatible generated-contract representation for downstream codegen
  */
 public record AIcdDefsCodegenCanonicalPipelineResult(List<AIcDefsCanonicalType> types,
-        Map<String, Object> payload) {
+        Map<String, Object> payload,
+        Map<String,AIcDefsCodegenSemanticIdentity.Description> semanticDescriptions,
+        Map<String,AIcDefsCodegenSemanticIdentity.Assignment> nameAssignments) {
     /**
      * Requires complete non-null results and copies the outer declaration list.
      *
@@ -25,5 +27,7 @@ public record AIcdDefsCodegenCanonicalPipelineResult(List<AIcDefsCanonicalType> 
     public AIcdDefsCodegenCanonicalPipelineResult {
         types = List.copyOf(Objects.requireNonNull(types, "types"));
         payload = Map.copyOf(Objects.requireNonNull(payload, "payload"));
+        semanticDescriptions=Map.copyOf(semanticDescriptions);
+        nameAssignments=Map.copyOf(nameAssignments);
     }
 }
