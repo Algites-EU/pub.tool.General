@@ -108,7 +108,8 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
                     raise ValueError('Unrelated inherited contracts disagree on ' + name)
             # An omitted data name on a derived annotated getter inherits its
             # parent's canonical data identity; names never drive semantic IDs.
-            data_name = declared.field_name or (previous.field_name if previous else name)
+            data_name = '' if declared.embedded else (
+                declared.field_name or (previous.field_name if previous else name))
             constraints = {
                 key: getattr(previous, key) for key in (
                     'string_constraints', 'numeric_constraints',

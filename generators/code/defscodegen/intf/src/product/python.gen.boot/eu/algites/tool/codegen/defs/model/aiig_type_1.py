@@ -56,16 +56,16 @@ class AIigType_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__IDENTITY = 'identity'
-        FIELD_NAME__NAME = 'name'
-        FIELD_NAME__ORIGIN = 'origin'
-        FIELD_NAME__SCHEMA_VERSION = 'schema_version'
-        FIELD_NAME__DESCRIPTION = 'description'
-        FIELD_NAME__PATH_SEGMENTS = 'path_segments'
-        FIELD_NAME__INHERITED_FROM_TYPES = 'inherited_from_types'
-        FIELD_NAME__CONTENT = 'content'
-        FIELD_NAME__RESOLUTION_STATE = 'resolution_state'
-        FIELD_NAME__SOURCE_BINDINGS = 'source_bindings'
+        FIELD_NAME___IDENTITY = 'identity'
+        FIELD_NAME___NAME = 'name'
+        FIELD_NAME___ORIGIN = 'origin'
+        FIELD_NAME___SCHEMA_VERSION = 'schema_version'
+        FIELD_NAME___DESCRIPTION = 'description'
+        FIELD_NAME___PATH_SEGMENTS = 'path_segments'
+        FIELD_NAME___INHERITED_FROM_TYPES = 'inherited_from_types'
+        FIELD_NAME___CONTENT = 'content'
+        FIELD_NAME___RESOLUTION_STATE = 'resolution_state'
+        FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
 
     @AIaDataObjectField(dataFieldName='identity', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

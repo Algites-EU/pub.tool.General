@@ -11,7 +11,7 @@ public interface AIigCanonicalModelElement_1 extends eu.algites.lib.data.dataobj
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier types. */
-        String FIELD_NAME__TYPES = "types";
+        String FIELD_NAME___TYPES = "types";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "types", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

@@ -43,9 +43,9 @@ class AIigXmlWireName_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__NAMESPACE_URI = 'namespace_uri'
-        FIELD_NAME__LOCAL_NAME = 'local_name'
-        FIELD_NAME__VALUE_KIND = 'value_kind'
+        FIELD_NAME___NAMESPACE_URI = 'namespace_uri'
+        FIELD_NAME___LOCAL_NAME = 'local_name'
+        FIELD_NAME___VALUE_KIND = 'value_kind'
 
     @AIaDataObjectField(dataFieldName='namespace_uri', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

@@ -7,11 +7,11 @@ from enum import Enum
 class CONST:
     """Exact schema wire codes."""
     # Selects the yamldefs option in the corresponding enumeration.
-    ENUM_ITEM_CODE__YAMLDEFS = 'yamldefs'
+    ENUM_ITEM_CODE___YAMLDEFS = 'yamldefs'
     # Selects the jsondefs option in the corresponding enumeration.
-    ENUM_ITEM_CODE__JSONDEFS = 'jsondefs'
+    ENUM_ITEM_CODE___JSONDEFS = 'jsondefs'
     # Selects the xmldefs option in the corresponding enumeration.
-    ENUM_ITEM_CODE__XMLDEFS = 'xmldefs'
+    ENUM_ITEM_CODE___XMLDEFS = 'xmldefs'
 
 
 class AIngSourceKindType_1(str, Enum):
@@ -23,11 +23,11 @@ class AIngSourceKindType_1(str, Enum):
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd}SourceKindType; version: 1."""
 
     # Selects the yamldefs option in the corresponding enumeration.
-    YAMLDEFS = CONST.ENUM_ITEM_CODE__YAMLDEFS
+    YAMLDEFS = CONST.ENUM_ITEM_CODE___YAMLDEFS
     # Selects the jsondefs option in the corresponding enumeration.
-    JSONDEFS = CONST.ENUM_ITEM_CODE__JSONDEFS
+    JSONDEFS = CONST.ENUM_ITEM_CODE___JSONDEFS
     # Selects the xmldefs option in the corresponding enumeration.
-    XMLDEFS = CONST.ENUM_ITEM_CODE__XMLDEFS
+    XMLDEFS = CONST.ENUM_ITEM_CODE___XMLDEFS
 
     def code(self) -> str:
         """Return the exact typed wire code."""

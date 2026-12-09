@@ -25,6 +25,8 @@ def test_embedded_choice_storage(kind):
     assert group.element_kind is ElementKind.EMBEDDED
     assert (group.min_item_count, group.max_item_count) == (0, 1)
     choice = group.structure.structure
+    assert group.structure.name == "TechnologyKindsSelection"
+    assert group.structure.origin.name == "DECLARED"
     assert choice.composition is Composition.CHOICE
     assert [field.name for field in choice.children] == ['TechnologyKinds', 'TechnologyKindIds']
     for variant in choice.children:
@@ -95,7 +97,7 @@ def test_shared_enum_is_nominal_for_both_payloads():
     types = {node.identity:node for node in Emitter.declarations(result.types)}
     enum = next(node for node in types.values() if node.name == 'TechnologyKind')
     complex_type = next(node for node in types.values() if node.name == 'TechnologyKinds')
-    group = next(node for node in types.values() if node.name.endswith('GroupTechnologyKindsSelection'))
+    group = next(node for node in types.values() if node.name == 'TechnologyKindsSelection')
     short = group.structure.children[1].structure
     short = types[short.target_identity or short.identity]
     short_item = short.structure.children[0].structure.item
@@ -158,3 +160,23 @@ def test_generated_choice_runtime_roundtrip(tmp_path, monkeypatch):
         if 'TechnologyKindIds' in data:
             assert all(isinstance(item,enum) for item in selection.getTechnologyKindIdsList())
         assert AIsSmartDataObjectDataTree.toData(obj,registry)==data
+
+
+def test_explicit_choice_group_name_matches_named_xml_group():
+    xml = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <xs:group name="TechnologyKindsSelection"><xs:choice>
+        <xs:element name="TechnologyKinds" type="xs:string"/>
+        <xs:element name="TechnologyKindIds" type="xs:string"/>
+      </xs:choice></xs:group>
+      <xs:complexType name="Owner"><xs:sequence>
+        <xs:group ref="TechnologyKindsSelection"/>
+      </xs:sequence></xs:complexType>
+    </xs:schema>"""
+    xml_group = next(t for t in frontend().load_xsd(xml, 'named-choice.xsd')
+                     if t.name == 'TechnologyKindsSelection')
+    assert xml_group.origin.name == 'DECLARED'
+    for kind in (Source.JSONDEFS, Source.YAMLDEFS):
+        root = frontend().load_json_or_yaml(SCHEMA, 'artifact.schema.json', kind)
+        group = root.structure.children[1].structure
+        assert group.name == xml_group.name
+        assert group.origin == xml_group.origin

@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+    from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
+    from eu.algites.tool.codegen.defs.aing_language_type_1 import AIngLanguageType_1
     from eu.algites.tool.codegen.defs.impl.intf.aiigd_field_binding_type_1 import AIigdFieldBindingType_1
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
@@ -78,7 +80,10 @@ class AIigdSchemaFieldBindings_1(AIigSchemaFieldBindings_1, AIiSmartDataObject, 
     def _isEmpty_ImplementationArtifact(self) -> bool: ...
 
     @abstractmethod
-    def _getRaw_LanguagesList(self) -> object: ...
+    def getLanguagesList(self) -> AIiBoundedSet[AIngLanguageType_1]: ...
+
+    @abstractmethod
+    def _getRaw_LanguagesList(self) -> AIiBoundedSet[AIngLanguageType_1]: ...
 
     @abstractmethod
     def _isPresent_LanguagesList(self) -> bool: ...

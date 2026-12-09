@@ -9,6 +9,8 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
+from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
+from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet
 from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints import AIaDataObjectFieldStringConstraints
 from eu.algites.lib.data.dataobject.aia_data_object_field_numeric_constraints import AIaDataObjectFieldNumericConstraints
 from eu.algites.lib.data.dataobject.aia_data_object_field_list_constraints import AIaDataObjectFieldListConstraints
@@ -24,7 +26,7 @@ class AIigElementListChildVariantElementList2_1(AIigElementListChild_1):
     __data_object_type_imports__ = {'AIigElementList_1': 'eu.algites.tool.codegen.defs.model.aiig_element_list_1:AIigElementList_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}ElementList',)
     __xml_schema_fields__ = {
-        'ElementList': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='ElementList', value_kind=AInXmlValueKind.ELEMENT, ),
+        'ElementList': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='ElementList', value_kind=AInXmlValueKind.ELEMENT),
     }
 
     field1: AIigElementList_1

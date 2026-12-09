@@ -10,26 +10,26 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngScalarKind_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value ANY. */
-    ANY(CONST.ENUM_ITEM_CODE__ANY),
+    ANY(CONST.ENUM_ITEM_CODE___ANY),
     /** Exact wire value STRING. */
-    STRING(CONST.ENUM_ITEM_CODE__STRING),
+    STRING(CONST.ENUM_ITEM_CODE___STRING),
     /** Exact wire value INTEGER. */
-    INTEGER(CONST.ENUM_ITEM_CODE__INTEGER),
+    INTEGER(CONST.ENUM_ITEM_CODE___INTEGER),
     /** Exact wire value NUMBER. */
-    NUMBER(CONST.ENUM_ITEM_CODE__NUMBER),
+    NUMBER(CONST.ENUM_ITEM_CODE___NUMBER),
     /** Exact wire value BOOLEAN. */
-    BOOLEAN(CONST.ENUM_ITEM_CODE__BOOLEAN),
+    BOOLEAN(CONST.ENUM_ITEM_CODE___BOOLEAN),
     /** Exact wire value NULL. */
-    NULL(CONST.ENUM_ITEM_CODE__NULL);
+    NULL(CONST.ENUM_ITEM_CODE___NULL);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__ANY = "ANY";
-        String ENUM_ITEM_CODE__STRING = "STRING";
-        String ENUM_ITEM_CODE__INTEGER = "INTEGER";
-        String ENUM_ITEM_CODE__NUMBER = "NUMBER";
-        String ENUM_ITEM_CODE__BOOLEAN = "BOOLEAN";
-        String ENUM_ITEM_CODE__NULL = "NULL";
+        String ENUM_ITEM_CODE___ANY = "ANY";
+        String ENUM_ITEM_CODE___STRING = "STRING";
+        String ENUM_ITEM_CODE___INTEGER = "INTEGER";
+        String ENUM_ITEM_CODE___NUMBER = "NUMBER";
+        String ENUM_ITEM_CODE___BOOLEAN = "BOOLEAN";
+        String ENUM_ITEM_CODE___NULL = "NULL";
     }
 
     private final String wireCode;

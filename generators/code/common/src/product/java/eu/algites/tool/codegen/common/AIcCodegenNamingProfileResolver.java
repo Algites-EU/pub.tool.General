@@ -396,6 +396,11 @@ public final class AIcCodegenNamingProfileResolver {
     }
 
     private static String formatIdentifier(String original, String convention) {
+        if (convention.contains("upper_snake")) {
+            if (original.matches("[A-Z][A-Z0-9]*(?:_{1,3}[A-Z][A-Z0-9]*)*")) return original;
+            if (original.matches("[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?::[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*)+"))
+                return original.replace(":", "__").toUpperCase(java.util.Locale.ROOT);
+        }
         String text = original.replaceAll("([a-z0-9])([A-Z])", "$1 $2")
                 .replaceAll("([A-Z])([A-Z][a-z])", "$1 $2");
         String[] parts = text.split("[^A-Za-z0-9]+");

@@ -13,25 +13,25 @@ public interface AIigType_1 extends eu.algites.lib.data.dataobject.AIiDataObject
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier identity. */
-        String FIELD_NAME__IDENTITY = "identity";
+        String FIELD_NAME___IDENTITY = "identity";
         /** Source identifier name. */
-        String FIELD_NAME__NAME = "name";
+        String FIELD_NAME___NAME = "name";
         /** Source identifier origin. */
-        String FIELD_NAME__ORIGIN = "origin";
+        String FIELD_NAME___ORIGIN = "origin";
         /** Source identifier schema_version. */
-        String FIELD_NAME__SCHEMA_VERSION = "schema_version";
+        String FIELD_NAME___SCHEMA_VERSION = "schema_version";
         /** Source identifier description. */
-        String FIELD_NAME__DESCRIPTION = "description";
+        String FIELD_NAME___DESCRIPTION = "description";
         /** Source identifier path_segments. */
-        String FIELD_NAME__PATH_SEGMENTS = "path_segments";
+        String FIELD_NAME___PATH_SEGMENTS = "path_segments";
         /** Source identifier inherited_from_types. */
-        String FIELD_NAME__INHERITED_FROM_TYPES = "inherited_from_types";
+        String FIELD_NAME___INHERITED_FROM_TYPES = "inherited_from_types";
         /** Source identifier content. */
-        String FIELD_NAME__CONTENT = "content";
+        String FIELD_NAME___CONTENT = "content";
         /** Source identifier resolution_state. */
-        String FIELD_NAME__RESOLUTION_STATE = "resolution_state";
+        String FIELD_NAME___RESOLUTION_STATE = "resolution_state";
         /** Source identifier source_bindings. */
-        String FIELD_NAME__SOURCE_BINDINGS = "source_bindings";
+        String FIELD_NAME___SOURCE_BINDINGS = "source_bindings";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "identity", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

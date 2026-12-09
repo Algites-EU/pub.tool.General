@@ -42,7 +42,7 @@ class AIigCanonicalModel_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__TYPES = 'types'
+        FIELD_NAME___TYPES = 'types'
 
     @AIaDataObjectFieldListConstraints(min_items=1)
     @AIaDataObjectField(dataFieldName='types', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=AIiBoundedList, order=0, min_item_count=1, max_item_count=-1, is_empty_allowed=False)

@@ -10,35 +10,35 @@ package eu.algites.tool.codegen.defs.naming;
  */
 public enum AIngDefscodegenStructureKind_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value synthetic_property_type. */
-    SYNTHETIC_PROPERTY_TYPE(CONST.ENUM_ITEM_CODE__SYNTHETIC_PROPERTY_TYPE),
+    SYNTHETIC_PROPERTY_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_PROPERTY_TYPE),
     /** Exact wire value synthetic_inline_enum_type. */
-    SYNTHETIC_INLINE_ENUM_TYPE(CONST.ENUM_ITEM_CODE__SYNTHETIC_INLINE_ENUM_TYPE),
+    SYNTHETIC_INLINE_ENUM_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_INLINE_ENUM_TYPE),
     /** Exact wire value synthetic_list_item_type. */
-    SYNTHETIC_LIST_ITEM_TYPE(CONST.ENUM_ITEM_CODE__SYNTHETIC_LIST_ITEM_TYPE),
+    SYNTHETIC_LIST_ITEM_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_LIST_ITEM_TYPE),
     /** Exact wire value synthetic_map_value_type. */
-    SYNTHETIC_MAP_VALUE_TYPE(CONST.ENUM_ITEM_CODE__SYNTHETIC_MAP_VALUE_TYPE),
+    SYNTHETIC_MAP_VALUE_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_MAP_VALUE_TYPE),
     /** Exact wire value synthetic_positional_item_type. */
-    SYNTHETIC_POSITIONAL_ITEM_TYPE(CONST.ENUM_ITEM_CODE__SYNTHETIC_POSITIONAL_ITEM_TYPE),
+    SYNTHETIC_POSITIONAL_ITEM_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_POSITIONAL_ITEM_TYPE),
     /** Exact wire value synthetic_choice_variant_type. */
-    SYNTHETIC_CHOICE_VARIANT_TYPE(CONST.ENUM_ITEM_CODE__SYNTHETIC_CHOICE_VARIANT_TYPE),
+    SYNTHETIC_CHOICE_VARIANT_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_CHOICE_VARIANT_TYPE),
     /** Exact wire value synthetic_group_type. */
-    SYNTHETIC_GROUP_TYPE(CONST.ENUM_ITEM_CODE__SYNTHETIC_GROUP_TYPE),
+    SYNTHETIC_GROUP_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_GROUP_TYPE),
     /** Exact wire value string_enum_item. */
-    STRING_ENUM_ITEM(CONST.ENUM_ITEM_CODE__STRING_ENUM_ITEM),
+    STRING_ENUM_ITEM(CONST.ENUM_ITEM_CODE___STRING_ENUM_ITEM),
     /** Exact wire value non_string_enum_item. */
-    NON_STRING_ENUM_ITEM(CONST.ENUM_ITEM_CODE__NON_STRING_ENUM_ITEM);
+    NON_STRING_ENUM_ITEM(CONST.ENUM_ITEM_CODE___NON_STRING_ENUM_ITEM);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__SYNTHETIC_PROPERTY_TYPE = "synthetic_property_type";
-        String ENUM_ITEM_CODE__SYNTHETIC_INLINE_ENUM_TYPE = "synthetic_inline_enum_type";
-        String ENUM_ITEM_CODE__SYNTHETIC_LIST_ITEM_TYPE = "synthetic_list_item_type";
-        String ENUM_ITEM_CODE__SYNTHETIC_MAP_VALUE_TYPE = "synthetic_map_value_type";
-        String ENUM_ITEM_CODE__SYNTHETIC_POSITIONAL_ITEM_TYPE = "synthetic_positional_item_type";
-        String ENUM_ITEM_CODE__SYNTHETIC_CHOICE_VARIANT_TYPE = "synthetic_choice_variant_type";
-        String ENUM_ITEM_CODE__SYNTHETIC_GROUP_TYPE = "synthetic_group_type";
-        String ENUM_ITEM_CODE__STRING_ENUM_ITEM = "string_enum_item";
-        String ENUM_ITEM_CODE__NON_STRING_ENUM_ITEM = "non_string_enum_item";
+        String ENUM_ITEM_CODE___SYNTHETIC_PROPERTY_TYPE = "synthetic_property_type";
+        String ENUM_ITEM_CODE___SYNTHETIC_INLINE_ENUM_TYPE = "synthetic_inline_enum_type";
+        String ENUM_ITEM_CODE___SYNTHETIC_LIST_ITEM_TYPE = "synthetic_list_item_type";
+        String ENUM_ITEM_CODE___SYNTHETIC_MAP_VALUE_TYPE = "synthetic_map_value_type";
+        String ENUM_ITEM_CODE___SYNTHETIC_POSITIONAL_ITEM_TYPE = "synthetic_positional_item_type";
+        String ENUM_ITEM_CODE___SYNTHETIC_CHOICE_VARIANT_TYPE = "synthetic_choice_variant_type";
+        String ENUM_ITEM_CODE___SYNTHETIC_GROUP_TYPE = "synthetic_group_type";
+        String ENUM_ITEM_CODE___STRING_ENUM_ITEM = "string_enum_item";
+        String ENUM_ITEM_CODE___NON_STRING_ENUM_ITEM = "non_string_enum_item";
     }
 
     private final String wireCode;

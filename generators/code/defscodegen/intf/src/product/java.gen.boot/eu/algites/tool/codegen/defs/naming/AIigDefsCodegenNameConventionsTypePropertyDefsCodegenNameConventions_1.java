@@ -11,15 +11,15 @@ public interface AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConven
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier NameConventions. */
-        String FIELD_NAME__NAME_CONVENTIONS = "NameConventions";
+        String FIELD_NAME___NAME_CONVENTIONS = "NameConventions";
         /** Source identifier UniqueProfileIds. */
-        String KEY_ID__UNIQUE_PROFILE_IDS = "UniqueProfileIds";
+        String KEY_ID___UNIQUE_PROFILE_IDS = "UniqueProfileIds";
         /** Source identifier name. */
-        String FIELD_NAME__NAME = "name";
+        String FIELD_NAME___NAME = "name";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID__UNIQUE_PROFILE_IDS, selector = "NameConvention", fields = {CONST.FIELD_NAME__NAME}, required = true)
+    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID___UNIQUE_PROFILE_IDS, selector = "NameConvention", fields = {CONST.FIELD_NAME___NAME}, required = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field NameConventions. Field is required; cardinality 1..1.
      * @return field value in its canonical representation

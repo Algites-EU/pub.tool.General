@@ -86,11 +86,22 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
                         "allOf", locParts, "unevaluatedProperties", false);
                 var locTypes = locFrontend.loadJsonOrYamlTypes(locSource, "document.json", locKind);
                 Assert.assertTrue(locTypes.get(0).structure() instanceof AIcDefsCanonicalElementList);
-                Assert.assertTrue(((AIcDefsCanonicalElementList) locTypes.get(0).structure()).children().isEmpty());
-                Assert.assertEquals(locTypes.get(0).inheritedFromTypes(), List.of("#/$defs/Content"));
+                Assert.assertEquals(((AIcDefsCanonicalElementList) locTypes.get(0).structure()).children().size(), 1);
+                Assert.assertTrue(locTypes.get(0).inheritedFromTypes().isEmpty());
                 Assert.assertEquals(((AIcDefsCanonicalElementList) locTypes.get(1).structure()).children().size(), 1);
                 Assert.assertEquals(locTypes.get(1).name(), "DocumentContent");
                 Assert.assertEquals(locSource.get("allOf"), locParts);
+                Map<String, Object> locNamed = Map.of("$defs", Map.of(
+                        "Content", Map.of("type", "object", "properties",
+                                Map.of("value", Map.of("type", "string"))),
+                        "DocumentValueType", Map.of("$anchor", "EmbeddedContent",
+                                "allOf", List.of(locReference), "unevaluatedProperties", false)),
+                        "allOf", locParts, "unevaluatedProperties", false);
+                var locNamedTypes = locFrontend.loadJsonOrYamlTypes(locNamed, "document.json", locKind);
+                var locEmbedded = locNamedTypes.stream()
+                        .filter(aType -> aType.name().equals("DocumentValueType")).findFirst().orElseThrow();
+                Assert.assertTrue(locEmbedded.inheritedFromTypes().isEmpty());
+                Assert.assertEquals(((AIcDefsCanonicalElementList) locEmbedded.structure()).children().size(), 1);
             }
             for (Map<String, Object> locBad : List.<Map<String, Object>>of(
                     Map.of("type", "object", "properties", Map.of("business", Map.of("type", "string"))),

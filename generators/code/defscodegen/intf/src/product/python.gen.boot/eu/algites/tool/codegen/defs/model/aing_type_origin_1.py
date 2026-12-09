@@ -6,8 +6,8 @@ from enum import Enum
 
 class CONST:
     """Exact schema wire codes."""
-    ENUM_ITEM_CODE__DECLARED = 'DECLARED'
-    ENUM_ITEM_CODE__SYNTHETIC = 'SYNTHETIC'
+    ENUM_ITEM_CODE___DECLARED = 'DECLARED'
+    ENUM_ITEM_CODE___SYNTHETIC = 'SYNTHETIC'
 
 
 class AIngTypeOrigin_1(str, Enum):
@@ -18,8 +18,8 @@ class AIngTypeOrigin_1(str, Enum):
     Equivalent schema identity: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.yamldef.schema.json#/$defs/TypeOrigin; version: 1.
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}TypeOrigin; version: 1."""
 
-    DECLARED = CONST.ENUM_ITEM_CODE__DECLARED
-    SYNTHETIC = CONST.ENUM_ITEM_CODE__SYNTHETIC
+    DECLARED = CONST.ENUM_ITEM_CODE___DECLARED
+    SYNTHETIC = CONST.ENUM_ITEM_CODE___SYNTHETIC
 
     def code(self) -> str:
         """Return the exact typed wire code."""

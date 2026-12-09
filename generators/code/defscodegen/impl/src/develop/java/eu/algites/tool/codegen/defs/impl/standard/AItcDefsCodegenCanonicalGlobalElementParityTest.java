@@ -159,8 +159,8 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
                         "get-list", Map.of("Segments", List.of(get, identifier, list)),
                         "set", Map.of("Segments", List.of(set, identifier)),
                         "const", Map.of("Segments", List.of(constant, identifier)),
-                        "field-constant", constantComposition("FIELD_NAME__"),
-                        "key-constant", constantComposition("KEY_ID__")));
+                        "field-constant", constantComposition("FIELD_NAME___"),
+                        "key-constant", constantComposition("KEY_ID___")));
     }
 
     private static Map<String, Object> constantComposition(String aPrefix) {

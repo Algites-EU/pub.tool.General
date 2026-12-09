@@ -410,9 +410,9 @@ both Java and Python canonical emitters:
 | Role | Built-in Algites composition |
 | --- | --- |
 | `const_container_interface` | `CONST` (configurable by the naming profile) |
-| `field_name_constant` | `FIELD_NAME__` + upper snake case field name or path |
-| `key_id_constant` | `KEY_ID__` + upper snake case collection index identifier |
-| `enum_item_code_constant` | `ENUM_ITEM_CODE__` + upper snake case generated enum item name |
+| `field_name_constant` | `FIELD_NAME___` + upper snake case field name or path |
+| `key_id_constant` | `KEY_ID___` + upper snake case collection index identifier |
+| `enum_item_code_constant` | `ENUM_ITEM_CODE___` + upper snake case generated enum item name |
 
 The emitter does not hard-code the prefixes. A custom profile may change any
 composition, including case and separators; definitions and references use
@@ -424,7 +424,7 @@ including numeric and boolean codes. The generated enum constructor or
 Python enum member takes its value from that constant and converts it to the
 declared code type (String/BigInteger/Boolean or str/int/bool). Consequently
 Java annotations can reference the compile-time constant directly, e.g.
-`Status.CONST.ENUM_ITEM_CODE__READY`; the corresponding Python
+`Status.CONST.ENUM_ITEM_CODE___READY`; the corresponding Python
 decorator uses the same accessible constant. In Python the container is
 defined before and attached to the enum class after its construction so it
 is not accidentally treated as another enum member.
@@ -848,12 +848,33 @@ canonical frontend. A parity fixture verifies that equivalent JSON, YAML and XSD
 object contracts merge into the same generated type, and imported XSD definitions
 and enums are discovered together.
 
+A property referring to a named array has the same collection getter naming
+role (`list_getter`) and schema-neutral item count metadata as an inline array.
+The property's own presence constraint remains independent of the referenced
+array's `minItems`/`maxItems`. A named array is not a separate DataObject.
+A format constraint (such as `uri`) does not change scalar storage kind. The
+common interface retains this constraint only if all representations declare
+the same format; the per-source schemas retain their original validation.
+
 For JSON/YAML object schemas, a single explicit `allOf` `$ref` to an emitted
 object contract creates a *real interface inheritance edge*; only the new fields
 are declared on the child. Inherited fields are validated against their parent;
 contradictory metadata or an unresolved parent fails generation. Parent references
 may be file-relative or local JSON Pointers. Equivalent JSON/YAML representations
-may merge while preserving the same parent relationship. Arbitrary multiple-base
+may merge while preserving the same parent relationship. A document wrapper
+consisting solely of a reserved
+schema-metadata conjunct and a reference to a local object definition is the
+exception: it projects the actual object's fields and preserves that object's
+genuine parents and nested type identities. The wrapper does not introduce an
+artificial inheritance edge. The named local content and any embedded anchors
+remain independently referenceable. An explicitly named closed embedded content view (the
+`EmbeddedContent` anchor, `allOf` reference to the same content, and
+`unevaluatedProperties: false`) likewise projects the content members. An
+explicit business name such as `CapabilityDefinitionType` remains unchanged;
+generic local helper names are scoped by their document owner and retain
+their inheritance relationship. The original
+wire schema is unchanged.
+Arbitrary multiple-base
 `allOf` is not supported. XSD direct attributes are projected into canonical
 fields, including `use="prohibited"`. A limited **same-XSD** `complexContent`
 `xs:extension` retains both inherited and appended fields by flattening their
@@ -1995,8 +2016,8 @@ but `ByName` is defined only for an occurrence beneath `Keyed`:
 - The canonical model retains one shared `TYPE`, two element references,
   and the scoped key declaration on `ELEMENT.key_definitions`.
 - The Java read-only `getKeyed()` contract carries
-  `@AIaDataObjectListKeyDefinition(name = CONST.KEY_ID__BY_NAME,
-  selector = "Entry", fields = {CONST.FIELD_NAME__NAME})`;
+  `@AIaDataObjectListKeyDefinition(name = CONST.KEY_ID___BY_NAME,
+  selector = "Entry", fields = {CONST.FIELD_NAME___NAME})`;
   Python stores the same scope under `__scoped_key_definitions__['Keyed']`.
 - The shared `Entries.getEntryList()` returns
   `AIiMultiMappedList<? extends Entry>`. For `Unkeyed`, the effective key
@@ -2163,6 +2184,11 @@ Each group projects to an optional `EMBEDDED` field of a nominal `CHOICE` type.
 For example, `{"TechnologyKindsSelection": ["TechnologyKinds", "TechnologyKindIds"]}`
 keeps both wire property names at the containing object's level. The group name
 is used only in the object model; standard validation rules remain independent.
+An explicitly named embedded group uses that name as its nominal type name,
+just as a named XSD group does. Anonymous groups and individual anonymous
+choice variants continue to use the configured synthetic naming conventions.
+Conflicting explicit names retain scope-specific identities and are resolved by
+the semantic name conflict policy.
 See the vocabulary specification for cross-property restrictions and examples.
 
 
@@ -2693,8 +2719,8 @@ the named enum schema: this establishes the key's **type** independently of
 its source-format representation as a JSON object-property name. XML identity
 constraints and JSON/YAML map metadata both use the generic Java annotations
 `AIaDataObjectListKeyDefinition` / `AIaDataObjectListKeyDefinitions` in `eu.algites.lib.data.dataobject`.
-Their Java constant references are `CONST.KEY_ID__<NAME>` and
-`CONST.FIELD_NAME__<FIELD>` (with normalization through the naming catalog).
+Their Java constant references are `CONST.KEY_ID___<NAME>` and
+`CONST.FIELD_NAME___<FIELD>` (with normalization through the naming catalog).
 The canonical emitter for indexed XML LISTs emits both constant families.
 
 **New canonical backend (supported subset).** Both the native Java and Python
@@ -2707,9 +2733,9 @@ object with a typed key field (name from `field-name`, type from
 `propertyNames`, including a referenced *string* enum) and a synthetic value
 field (from `additionalProperties`). Both language emitters provide an
 `AIiMultiMappedList<? extends Item>` accessor and `AIaDataObjectListKeyDefinition` / Python
-`__key_definitions__` metadata. The item declares `FIELD_NAME__<FIELD>` and
-`FIELD_NAME__VALUE`; the list owner declares `KEY_ID__<ID>`,
-`FIELD_NAME__<FIELD>` for the index path, and constants for **all** its other
+`__key_definitions__` metadata. The item declares `FIELD_NAME___<FIELD>` and
+`FIELD_NAME___VALUE`; the list owner declares `KEY_ID___<ID>`,
+`FIELD_NAME___<FIELD>` for the index path, and constants for **all** its other
 direct members, whether keyed or not. `CONST` is the naming-convention role;
 the concrete nested container name is resolved from the active naming profile.
 A JSON/YAML map without the explicit keyword retains its previous MAP/object
@@ -2951,3 +2977,55 @@ Generated enums advertise their canonical identity and equivalent published sche
 ### Enumeration item documentation
 
 For JSONDEFS/YAMLDEFS, an explicit enum may document individual wire values using matching `oneOf` branches containing `const` and `description`. XMLDEFS uses `xs:enumeration/xs:annotation/xs:documentation`. The canonical EnumValue retains the description separately from the wire value and display name. The Java emitter generates Javadoc on both the enum member and its compile-time CONST code; the Python emitter generates comments on both. Documentation does not participate in structural identity.
+
+### Explicit XML collection wrappers
+
+An XML complex type can be a wire-only collection wrapper rather than a
+semantic DataObject. Opt in using the dialect annotation
+`x-algites-defscodegen-collection-wrapper`:
+
+```xml
+<xs:complexType name="BuildOutputTypeIds">
+  <xs:annotation>
+    <xs:appinfo>
+      <dcg:x-algites-defscodegen-collection-wrapper>true</dcg:x-algites-defscodegen-collection-wrapper>
+    </xs:appinfo>
+  </xs:annotation>
+  <xs:sequence>
+    <xs:element name="Item" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+  </xs:sequence>
+</xs:complexType>
+```
+
+Bind `dcg` to
+`https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd`.
+The annotation belongs to the complex type (named or inline). It must contain
+one unit sequence with exactly one element declaration; attributes, mixed
+content, additional particles and unsupported item defaults or nullability
+are rejected. A false annotation leaves the ordinary object projection intact.
+An unannotated single-element object is never implicitly flattened.
+
+An optional field of this type remains optional, independently of its list's
+item bounds. The generated getter returns the bounded list directly, including
+when it is a CHOICE alternative. No wrapper DataObject is emitted. The XML
+field metadata retains both the outer QName and the inner item QName using
+`collectionItemElementName` and `collectionItemElementNamespace` (Python:
+`collection_item_element_name` and `collection_item_element_namespace`).
+An empty item namespace means unqualified, not the outer namespace.
+The XML document still contains the wrapper, for example
+`<BuildOutputTypeIds><Item>jar</Item></BuildOutputTypeIds>`, and an empty
+wrapper can be distinct from an absent field.
+
+Named collection wrappers are structural aliases, not public nominal type
+contracts. During multi-package generation the Python CLI excludes them from
+the selected nominal-contract registry. The native Java CLI excludes them from
+external nominal bindings, including stale generated contracts. An imported wrapper is projected from
+its declaring XSD, preserving its item type, occurrence limits and item
+namespace (including the declaring schema's form defaults). The consuming
+element retains its own name, namespace and occurrence limits. This does
+not require a previously generated wrapper interface; ordinary named object
+types continue to resolve through their actual generated contracts.
+
+### Structured constant identifiers
+
+For upper-snake source identifiers, a single underscore separates words, two underscores preserve a colon between qualified enum-code segments, and three underscores separate a configured structural constant prefix from the identifier. For example, `java:gradle:plugin_development` generates `JAVA__GRADLE__PLUGIN_DEVELOPMENT` and `CONST.ENUM_ITEM_CODE___JAVA__GRADLE__PLUGIN_DEVELOPMENT`; the code remains `java:gradle:plugin_development`. Common naming profiles are shared by Defs and SDO code generation.

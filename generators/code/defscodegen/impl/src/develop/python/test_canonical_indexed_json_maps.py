@@ -55,22 +55,22 @@ def test_keyed_json_map_uses_enum_list_and_constants_without_map_getter(kind, tm
     root_python = outputs['regression/output/aiig_t0.py']
     item_python = outputs['regression/output/aiig_t1.py']
 
-    assert 'FIELD_NAME__STANDARD_FIELD = "standardField"' in root_java
-    assert 'FIELD_NAME__STRUCTURE_NAMING = "structureNaming"' in root_java
-    assert 'KEY_ID__UNIQUE_STRUCTURE_ROLES = "UniqueStructureRoles"' in root_java
-    assert 'FIELD_NAME__KIND = "kind"' in root_java
-    assert 'name = CONST.KEY_ID__UNIQUE_STRUCTURE_ROLES' in root_java
-    assert 'fields = {CONST.FIELD_NAME__KIND}' in root_java
+    assert 'FIELD_NAME___STANDARD_FIELD = "standardField"' in root_java
+    assert 'FIELD_NAME___STRUCTURE_NAMING = "structureNaming"' in root_java
+    assert 'KEY_ID___UNIQUE_STRUCTURE_ROLES = "UniqueStructureRoles"' in root_java
+    assert 'FIELD_NAME___KIND = "kind"' in root_java
+    assert 'name = CONST.KEY_ID___UNIQUE_STRUCTURE_ROLES' in root_java
+    assert 'fields = {CONST.FIELD_NAME___KIND}' in root_java
     assert 'AIiMultiMappedList<? extends AIigT1> getStructureNamingList()' in root_java
     assert 'Map<String, String> getStructureNaming()' not in root_java
     assert 'AIigT2 _getKey()' in item_java
     assert 'String _getValue()' in item_java
     assert '@AIaDataObjectField(fieldName = \"kind\"' not in item_java
     assert '@AIaDataObjectField(fieldName = \"value\"' not in item_java
-    assert 'FIELD_NAME__KIND = "kind"' in item_java
-    assert 'FIELD_NAME__VALUE = "value"' in item_java
-    assert 'KEY_ID__UNIQUE_STRUCTURE_ROLES' in root_python
-    assert 'FIELD_NAME__STANDARD_FIELD' in root_python
+    assert 'FIELD_NAME___KIND = "kind"' in item_java
+    assert 'FIELD_NAME___VALUE = "value"' in item_java
+    assert 'KEY_ID___UNIQUE_STRUCTURE_ROLES' in root_python
+    assert 'FIELD_NAME___STANDARD_FIELD' in root_python
     assert 'AIiMultiMappedList[AIigT1]' in root_python
     assert 'def _getKey(self) -> AIigT2:' in item_python
     assert 'def _getValue(self) -> str:' in item_python
@@ -102,8 +102,8 @@ def test_unindexed_map_keeps_old_form_and_all_field_constants(kind):
     root = outputs['regression/output/AIigT0.java']
     assert 'AIigT1 getStructureNaming()' in root
     assert 'AIiMultiMappedList' not in root
-    assert 'FIELD_NAME__STANDARD_FIELD' in root
-    assert 'KEY_ID__UNIQUE_STRUCTURE_ROLES' not in root
+    assert 'FIELD_NAME___STANDARD_FIELD' in root
+    assert 'KEY_ID___UNIQUE_STRUCTURE_ROLES' not in root
 
 
 @pytest.mark.parametrize('kind', [Kind.JSONDEFS, Kind.YAMLDEFS])

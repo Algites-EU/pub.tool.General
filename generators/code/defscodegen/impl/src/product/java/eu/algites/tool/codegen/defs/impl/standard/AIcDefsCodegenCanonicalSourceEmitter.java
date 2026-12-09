@@ -922,7 +922,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
      *
      * @param field XML repeated child element name
      * @param key local XSD identity constraint name
-     * @return normalized KEY_ID__ constant identifier
+     * @return normalized KEY_ID___ constant identifier
      * @throws IllegalArgumentException when either name has no usable lexical words
      */
     private String keyConstant(String field, String key, boolean aJava) {
@@ -1059,19 +1059,20 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             boolean virtualValue = entry instanceof AIcDefsCanonicalElement element
                     && element.sourceBindings().values().stream().flatMap(List::stream)
                     .anyMatch(binding -> "synthetic_map_value".equals(binding.representationKind()));
+            var locCollection = defaultCollection(structure, types);
             String getterRole = virtualKey ? "multi_mapped_list_key_synthetic_getter"
                     : virtualValue ? "multi_mapped_list_value_synthetic_getter"
-                    : structure instanceof AIcDefsCanonicalList ? "list_getter" : "standard_getter";
+                    : locCollection != null ? "list_getter" : "standard_getter";
             String getter = identifier(naming.render(getterRole, field, Map.of()), javaTarget);
             String setter = identifier(naming.render("standard_setter", field, Map.of()), javaTarget);
             if (getter.equals(setter) || !methods.add(getter) || !methods.add(setter)) {
                 throw new IllegalArgumentException("Duplicate getter/setter in " + type.identity() + '/' + field);
             }
             String resolvedType = typed(structure, types, javaTarget, type.identity() + '/' + field);
-            if (structure instanceof AIcDefsCanonicalList list
+            if (locCollection != null
                     && scopedIndexedMembers.contains(type.identity() + "#" + field)) {
-                String itemType = typed(list.item(), types, javaTarget, type.identity() + '/' + field + "/items");
-                resolvedType = javaTarget ? "eu.algites.lib.common.list.AIiMultiMappedList<"
+                String itemType = typed(locCollection.item(), types, javaTarget, type.identity() + '/' + field + "/items");
+                resolvedType = locCollection.uniqueItems() ? (javaTarget ? "eu.algites.lib.common.set.AIiMultiMappedSet<? extends " + itemType + ">" : "AIiMultiMappedSet[" + itemType + "]") : javaTarget ? "eu.algites.lib.common.list.AIiMultiMappedList<"
                         + "? extends " + itemType + ">"
                         : "AIiMultiMappedList[" + itemType + "]";
             }
@@ -1131,6 +1132,10 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             // containing property. Both emitted field metadata and the list
             // constraints annotation preserve them independently.
             String value = typed(list.item(), types, javaTarget, context + "/items");
+            if (list.uniqueItems()) {
+                String locKind = list.keyDefinitions().isEmpty() ? "AIiBoundedSet" : "AIiMultiMappedSet";
+                return javaTarget ? "eu.algites.lib.common.set." + locKind + "<? extends " + value + ">" : locKind + "[" + value + "]";
+            }
             if (!list.keyDefinitions().isEmpty()) {
                 return javaTarget ? "eu.algites.lib.common.list.AIiMultiMappedList<"
                         + "? extends " + value + ">"
@@ -1208,6 +1213,19 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             return aTypeName + "." + locContainer + "." + identifier(naming.render("enum_item_code_constant", locSymbol, Map.of()), aJava);
         }
         return aJava ? javaString(aWire) : pyString(aWire);
+    }
+
+    private String xmlCollectionArguments(AIiDefsCanonicalStructure aMember,
+            Map<String, AIcDefsCanonicalType> aTypes, boolean aJava) {
+        var locCollection = aMember instanceof AIcDefsCanonicalElement locField
+                ? defaultCollection(locField.structure(), aTypes) : null;
+        var locWire = locCollection == null ? null : locCollection.xmlWire();
+        if (locWire == null) return "";
+        return aJava
+                ? ", collectionItemElementName = " + javaString(locWire.localName())
+                    + ", collectionItemElementNamespace = " + javaString(locWire.namespaceUri())
+                : ", collection_item_element_name=" + pyString(locWire.localName())
+                    + ", collection_item_element_namespace=" + pyString(locWire.namespaceUri());
     }
 
     private AIcDefsCanonicalList defaultCollection(AIiDefsCanonicalStructure aValue, Map<String, AIcDefsCanonicalType> aTypes) {
@@ -1400,13 +1418,18 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     result.append("    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = ")
                             .append(javaString(locWire.namespaceUri())).append(", namespaceLocalName = ")
                             .append(javaString(locWire.localName())).append(", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.")
-                            .append(locWire.valueKind().name()).append(")\n");
+                            .append(locWire.valueKind().name()).append(xmlCollectionArguments(locMember, types, true)).append(")\n");
                 }
                 result.append("    @eu.algites.lib.data.dataobject.AIaDataObjectField(")
                         .append(locMember instanceof AIcDefsCanonicalElement locElement && locElement.elementKind() == AIngElementKind_1.EMBEDDED
                                 ? "embedded = true" : "dataFieldName = " + javaString(field.sourceName()))
                         .append(", order = ").append(index).append(", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.")
-                        .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED").append(")\n");
+                        .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED");
+                var locBounds = defaultCollection(locMember instanceof AIcDefsCanonicalElement locField
+                        ? locField.structure() : locMember, types);
+                if (locBounds != null) result.append(", minItemCount = ").append(locBounds.minItemCount())
+                        .append(", maxItemCount = ").append(locBounds.maxItemCount());
+                result.append(")\n");
                 result.append(constraintAnnotations(
                         constrainedValue(type, field.sourceName(), types), true));
                 result.append("    /** @return ").append(doc)
@@ -1580,7 +1603,10 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                         .append(javaString(xmlWire.namespaceUri()))
                         .append(", namespaceLocalName = ").append(javaString(xmlWire.localName()))
                         .append(", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.")
-                        .append(xmlWire.valueKind().name()).append(")\n");
+                        .append(xmlWire.valueKind().name()).append(xmlCollectionArguments(
+                                ((AIcDefsCanonicalElementList) type.structure()).children().stream()
+                                    .filter(aChild -> aChild instanceof AIcDefsCanonicalElement aField && aField.name().equals(field.sourceName()))
+                                    .findFirst().orElse(null), types, true)).append(")\n");
             }
             var metadata = type.structure() instanceof AIcDefsCanonicalElementList fieldsGroup
                     ? fieldsGroup.children().stream().filter(child ->
@@ -1718,7 +1744,9 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .append("from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n")
                     .append("from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n")
                     .append("from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList\n")
-                    .append("from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n");
+                    .append("from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n")
+                    .append("from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet\n")
+                    .append("from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet\n");
             for (String category : List.of("string", "numeric", "list", "object")) {
                 String symbol = Character.toUpperCase(category.charAt(0)) + category.substring(1);
                 result.append("from eu.algites.lib.data.dataobject.aia_data_object_field_")
@@ -1884,11 +1912,17 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (hasIndexedList || fields.stream().anyMatch(field -> field.type().contains("AIiMultiMappedList["))
                 || scopedIndexedMembers.stream().anyMatch(member ->
                 member.startsWith(type.identity() + "#"))) {
-            result.append("from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n");
+            result.append("from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n")
+                    .append("from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet\n")
+                    .append("from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet\n");
         }
         if (fields.stream().anyMatch(field -> field.type().contains("AIiBoundedList["))) {
             result.append("from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList\n");
         }
+        if (fields.stream().anyMatch(field -> field.type().contains("AIiBoundedSet[")))
+            result.append("from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet\n");
+        if (fields.stream().anyMatch(field -> field.type().contains("AIiMultiMappedSet[")))
+            result.append("from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet\n");
         boolean hasXmlWires = type.structure() instanceof AIcDefsCanonicalElementList group
                 && group.children().stream().anyMatch(child ->
                         child instanceof AIcDefsCanonicalElement element && element.xmlWire() != null
@@ -2012,7 +2046,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                         .append(": AIaDataObjectFieldXmlSchema(namespace=").append(pyString(wire.namespaceUri()))
                         .append(", namespace_local_name=").append(pyString(wire.localName()))
                         .append(", value_kind=AInXmlValueKind.").append(wire.valueKind().name())
-                        .append("),\n");
+                        .append(xmlCollectionArguments(child, types, false)).append("),\n");
             }
             result.append("    }\n\n");
             result.append("    __xml_repeated_fields__ = (");

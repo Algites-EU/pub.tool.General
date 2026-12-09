@@ -7,9 +7,9 @@ from enum import Enum
 class CONST:
     """Exact schema wire codes."""
     # Selects the java option in the corresponding enumeration.
-    ENUM_ITEM_CODE__JAVA = 'java'
+    ENUM_ITEM_CODE___JAVA = 'java'
     # Selects the python option in the corresponding enumeration.
-    ENUM_ITEM_CODE__PYTHON = 'python'
+    ENUM_ITEM_CODE___PYTHON = 'python'
 
 
 class AIngLanguageType_1(str, Enum):
@@ -21,9 +21,9 @@ class AIngLanguageType_1(str, Enum):
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd}LanguageType; version: 1."""
 
     # Selects the java option in the corresponding enumeration.
-    JAVA = CONST.ENUM_ITEM_CODE__JAVA
+    JAVA = CONST.ENUM_ITEM_CODE___JAVA
     # Selects the python option in the corresponding enumeration.
-    PYTHON = CONST.ENUM_ITEM_CODE__PYTHON
+    PYTHON = CONST.ENUM_ITEM_CODE___PYTHON
 
     def code(self) -> str:
         """Return the exact typed wire code."""

@@ -37,10 +37,10 @@ class AIigFieldBindingType_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__SCHEMA = 'schema'
-        FIELD_NAME__POINTER = 'pointer'
-        FIELD_NAME__NAME = 'name'
-        FIELD_NAME__COMMON_ONE_OF_FIELDS = 'common_one_of_fields'
+        FIELD_NAME___SCHEMA = 'schema'
+        FIELD_NAME___POINTER = 'pointer'
+        FIELD_NAME___NAME = 'name'
+        FIELD_NAME___COMMON_ONE_OF_FIELDS = 'common_one_of_fields'
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
     @AIaDataObjectField(dataFieldName='schema', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)

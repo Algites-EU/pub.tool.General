@@ -6,12 +6,12 @@ from enum import Enum
 
 class CONST:
     """Exact schema wire codes."""
-    ENUM_ITEM_CODE__ANY = 'ANY'
-    ENUM_ITEM_CODE__STRING = 'STRING'
-    ENUM_ITEM_CODE__INTEGER = 'INTEGER'
-    ENUM_ITEM_CODE__NUMBER = 'NUMBER'
-    ENUM_ITEM_CODE__BOOLEAN = 'BOOLEAN'
-    ENUM_ITEM_CODE__NULL = 'NULL'
+    ENUM_ITEM_CODE___ANY = 'ANY'
+    ENUM_ITEM_CODE___STRING = 'STRING'
+    ENUM_ITEM_CODE___INTEGER = 'INTEGER'
+    ENUM_ITEM_CODE___NUMBER = 'NUMBER'
+    ENUM_ITEM_CODE___BOOLEAN = 'BOOLEAN'
+    ENUM_ITEM_CODE___NULL = 'NULL'
 
 
 class AIngScalarKind_1(str, Enum):
@@ -22,12 +22,12 @@ class AIngScalarKind_1(str, Enum):
     Equivalent schema identity: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.yamldef.schema.json#/$defs/ScalarKind; version: 1.
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}ScalarKind; version: 1."""
 
-    ANY = CONST.ENUM_ITEM_CODE__ANY
-    STRING = CONST.ENUM_ITEM_CODE__STRING
-    INTEGER = CONST.ENUM_ITEM_CODE__INTEGER
-    NUMBER = CONST.ENUM_ITEM_CODE__NUMBER
-    BOOLEAN = CONST.ENUM_ITEM_CODE__BOOLEAN
-    NULL = CONST.ENUM_ITEM_CODE__NULL
+    ANY = CONST.ENUM_ITEM_CODE___ANY
+    STRING = CONST.ENUM_ITEM_CODE___STRING
+    INTEGER = CONST.ENUM_ITEM_CODE___INTEGER
+    NUMBER = CONST.ENUM_ITEM_CODE___NUMBER
+    BOOLEAN = CONST.ENUM_ITEM_CODE___BOOLEAN
+    NULL = CONST.ENUM_ITEM_CODE___NULL
 
     def code(self) -> str:
         """Return the exact typed wire code."""

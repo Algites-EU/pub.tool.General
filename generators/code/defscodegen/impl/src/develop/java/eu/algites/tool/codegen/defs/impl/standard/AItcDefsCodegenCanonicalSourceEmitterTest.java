@@ -44,9 +44,9 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var constants = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "CONST")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))));
-        var fieldConstant = constantComposition("FIELD_NAME__");
-        var keyConstant = constantComposition("KEY_ID__");
-        var enumCodeConstant = constantComposition("ENUM_ITEM_CODE__");
+        var fieldConstant = constantComposition("FIELD_NAME___");
+        var keyConstant = constantComposition("KEY_ID___");
+        var enumCodeConstant = constantComposition("ENUM_ITEM_CODE___");
         var enumItem = constantComposition("");
         var nonStringItem = constantComposition("VALUE_");
         return new AIcCodegenNamingProfileResolver.Profile("test",
@@ -468,11 +468,11 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     Assert.assertTrue(python.sourceText().contains("123456789012345678901234567890"));
                 } else {
                     Assert.assertTrue(java.sourceText().contains("Boolean code()"));
-                    Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE__VALUE_TRUE = \"true\""));
+                    Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE___VALUE_TRUE = \"true\""));
                     Assert.assertTrue(python.sourceText().contains("def code(self) -> bool"));
                 }
-                Assert.assertTrue(java.sourceText().contains("ENUM_ITEM_CODE__"));
-                Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE__"));
+                Assert.assertTrue(java.sourceText().contains("ENUM_ITEM_CODE___"));
+                Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE___"));
                 String locContainer = profile().render("const_container_interface", declarations.get(0).name(), Map.of());
                 Assert.assertTrue(python.sourceText().stripTrailing().endsWith(
                         "AIigCodes" + i + "." + locContainer + " = " + locContainer),
@@ -789,14 +789,14 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 .map(AIcDefsCodegenCanonicalSourceEmitter.Output::sourceText)
                 .reduce("", String::concat);
         Assert.assertTrue(allJava.contains("AIiMultiMappedList<? extends AIigIndex"));
-        Assert.assertTrue(allJava.contains("String KEY_ID__BY_DEPARTMENT_AND_CODE = \"ByDepartmentAndCode\";"));
-        Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID__BY_DEPARTMENT_AND_CODE"));
-        Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID__UNIQUE_DEPARTMENT"));
+        Assert.assertTrue(allJava.contains("String KEY_ID___BY_DEPARTMENT_AND_CODE = \"ByDepartmentAndCode\";"));
+        Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID___BY_DEPARTMENT_AND_CODE"));
+        Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID___UNIQUE_DEPARTMENT"));
         Assert.assertTrue(allJava.contains("selector = \"employee\""));
-        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.FIELD_NAME__DEPARTMENT, CONSTOrganization.FIELD_NAME__IDENTITY_CODE}, required = true"));
-        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.FIELD_NAME__DEPARTMENT}, required = false"));
+        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.FIELD_NAME___DEPARTMENT, CONSTOrganization.FIELD_NAME___IDENTITY_CODE}, required = true"));
+        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.FIELD_NAME___DEPARTMENT}, required = false"));
         Assert.assertTrue(allPython.contains("__scoped_key_definitions__"));
-        Assert.assertTrue(allPython.contains("KEY_ID__BY_DEPARTMENT_AND_CODE = \"ByDepartmentAndCode\""));
+        Assert.assertTrue(allPython.contains("KEY_ID___BY_DEPARTMENT_AND_CODE = \"ByDepartmentAndCode\""));
         Assert.assertTrue(allPython.contains("(\"employee\", \"ByDepartmentAndCode\", (\"department\", \"identity.code\""));
         Assert.assertTrue(allPython.contains("(\"employee\", \"UniqueDepartment\", (\"department\""));
         String colliding = xsd.replace("name=\"UniqueDepartment\"",
@@ -1089,7 +1089,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             Assert.assertTrue(locPython.contains("AIiFieldDefaultCollectionValueFactory), default_arguments=()"), locPython);
             Assert.assertTrue(locPython.contains("expected_type=AIiBoundedList[SourceKind]"), locPython);
             for (String locCode : List.of("YAMLDEFS", "JSONDEFS", "XMLDEFS")) {
-                String locConstant = "SourceKind.CONSTSourceKind.ENUM_ITEM_CODE__" + locCode;
+                String locConstant = "SourceKind.CONSTSourceKind.ENUM_ITEM_CODE___" + locCode;
                 Assert.assertTrue(locJava.contains(locConstant), locJava);
                 Assert.assertTrue(locPython.contains(locConstant), locPython);
             }
@@ -1163,5 +1163,60 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var embedded = result.types().stream().filter(t->t.name().equals("EmbeddedContent")).findFirst().orElseThrow();
         Assert.assertTrue(embedded.structure() instanceof AIcDefsCanonicalElementList);
         Assert.assertEquals(embedded.inheritedFromTypes(),List.of("demo.doc#/$defs/DocumentContent"));
+    }
+    /** References to named arrays use the list getter convention and item bounds. */
+    @Test
+    public void AIcNamedArrayAliasUsesListGetter() {
+        var locBase = profile();
+        var locRoles = new LinkedHashMap<>(locBase.commonRoles());
+        locRoles.put("list_getter", "test-list-get");
+        var locCompositions = new LinkedHashMap<>(locBase.nameCompositions());
+        locCompositions.put("test-list-get", Map.of("Segments", List.of(
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "get")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "List")))));
+        var locProfile = new AIcCodegenNamingProfileResolver.Profile(locBase.commonProfileId(),
+                locRoles, locBase.defsRoles(), locBase.sdoRoles(), locBase.schemaMetadata(),
+                locBase.indexesStartingFrom(), locCompositions);
+        Map<String, Object> locSchema = Map.of("type", "object", "properties",
+                Map.of("Items", Map.of("$ref", "#/$defs/Items")),
+                "$defs", Map.of("Items", Map.of("type", "array", "minItems", 2, "maxItems", 4,
+                        "items", Map.of("type", "string"))));
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locTypes = new AIcDefsCodegenCanonicalPipeline(locProfile, ignored -> { }).process(List.of(
+                    new AIcdDefsCodegenSourceDocument(locKind, "container.json", locSchema))).types();
+            var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+            for (var locType : AIcDefsCodegenCanonicalSourceEmitter.declarations(locTypes)) {
+                locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                        "AIigContainer", "AIigContainer", "aiig_container"));
+            }
+            var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(locProfile, locNames, "test.output")
+                    .render(locTypes);
+            var locJava = locOutput.stream().filter(aItem -> aItem.language().equals("java"))
+                    .findFirst().orElseThrow().sourceText();
+            var locPython = locOutput.stream().filter(aItem -> aItem.language().equals("python"))
+                    .findFirst().orElseThrow().sourceText();
+            Assert.assertTrue(locJava.contains("getItemsList()"));
+            Assert.assertTrue(locPython.contains("def getItemsList("));
+            Assert.assertTrue(locJava.contains("minItemCount = 2, maxItemCount = 4"));
+            Assert.assertTrue(locPython.contains("min_item_count=2, max_item_count=4"));
+        }
+    }
+    @Test
+    public void AIcQualifiedEnumCodesRemainExact() {
+        var locSource = Map.<String, Object>of("$id", "urn:qualified", "type", "string",
+                "enum", List.of("java:kotlin_compilation", "java_kotlin_compilation", "java:gradle:plugin_development", "ready"));
+        var locTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,
+                        "qualified.json", locSource))).types();
+        var locSymbols = Map.of(locTypes.get(0).identity(),
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("Capability", "Capability", "capability"));
+        var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locSymbols, "test.output").render(locTypes);
+        for (var locItem : locOutput) {
+            Assert.assertTrue(locItem.sourceText().contains("ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION"));
+            Assert.assertTrue(locItem.sourceText().contains("java:kotlin_compilation"));
+            Assert.assertTrue(locItem.sourceText().contains("ENUM_ITEM_CODE___JAVA_KOTLIN_COMPILATION"));
+            Assert.assertTrue(locItem.sourceText().contains("ENUM_ITEM_CODE___JAVA__GRADLE__PLUGIN_DEVELOPMENT"));
+        }
     }
 }

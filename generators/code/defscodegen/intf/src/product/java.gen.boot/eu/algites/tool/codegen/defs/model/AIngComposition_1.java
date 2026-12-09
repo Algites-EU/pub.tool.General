@@ -10,17 +10,17 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngComposition_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value SEQUENCE. */
-    SEQUENCE(CONST.ENUM_ITEM_CODE__SEQUENCE),
+    SEQUENCE(CONST.ENUM_ITEM_CODE___SEQUENCE),
     /** Exact wire value ALL. */
-    ALL(CONST.ENUM_ITEM_CODE__ALL),
+    ALL(CONST.ENUM_ITEM_CODE___ALL),
     /** Exact wire value CHOICE. */
-    CHOICE(CONST.ENUM_ITEM_CODE__CHOICE);
+    CHOICE(CONST.ENUM_ITEM_CODE___CHOICE);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__SEQUENCE = "SEQUENCE";
-        String ENUM_ITEM_CODE__ALL = "ALL";
-        String ENUM_ITEM_CODE__CHOICE = "CHOICE";
+        String ENUM_ITEM_CODE___SEQUENCE = "SEQUENCE";
+        String ENUM_ITEM_CODE___ALL = "ALL";
+        String ENUM_ITEM_CODE___CHOICE = "CHOICE";
     }
 
     private final String wireCode;

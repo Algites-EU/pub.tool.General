@@ -6,15 +6,15 @@ from enum import Enum
 
 class CONST:
     """Exact schema wire codes."""
-    ENUM_ITEM_CODE__SYNTHETIC_PROPERTY_TYPE = 'synthetic_property_type'
-    ENUM_ITEM_CODE__SYNTHETIC_INLINE_ENUM_TYPE = 'synthetic_inline_enum_type'
-    ENUM_ITEM_CODE__SYNTHETIC_LIST_ITEM_TYPE = 'synthetic_list_item_type'
-    ENUM_ITEM_CODE__SYNTHETIC_MAP_VALUE_TYPE = 'synthetic_map_value_type'
-    ENUM_ITEM_CODE__SYNTHETIC_POSITIONAL_ITEM_TYPE = 'synthetic_positional_item_type'
-    ENUM_ITEM_CODE__SYNTHETIC_CHOICE_VARIANT_TYPE = 'synthetic_choice_variant_type'
-    ENUM_ITEM_CODE__SYNTHETIC_GROUP_TYPE = 'synthetic_group_type'
-    ENUM_ITEM_CODE__STRING_ENUM_ITEM = 'string_enum_item'
-    ENUM_ITEM_CODE__NON_STRING_ENUM_ITEM = 'non_string_enum_item'
+    ENUM_ITEM_CODE___SYNTHETIC_PROPERTY_TYPE = 'synthetic_property_type'
+    ENUM_ITEM_CODE___SYNTHETIC_INLINE_ENUM_TYPE = 'synthetic_inline_enum_type'
+    ENUM_ITEM_CODE___SYNTHETIC_LIST_ITEM_TYPE = 'synthetic_list_item_type'
+    ENUM_ITEM_CODE___SYNTHETIC_MAP_VALUE_TYPE = 'synthetic_map_value_type'
+    ENUM_ITEM_CODE___SYNTHETIC_POSITIONAL_ITEM_TYPE = 'synthetic_positional_item_type'
+    ENUM_ITEM_CODE___SYNTHETIC_CHOICE_VARIANT_TYPE = 'synthetic_choice_variant_type'
+    ENUM_ITEM_CODE___SYNTHETIC_GROUP_TYPE = 'synthetic_group_type'
+    ENUM_ITEM_CODE___STRING_ENUM_ITEM = 'string_enum_item'
+    ENUM_ITEM_CODE___NON_STRING_ENUM_ITEM = 'non_string_enum_item'
 
 
 class AIngDefscodegenStructureKind_1(str, Enum):
@@ -25,15 +25,15 @@ class AIngDefscodegenStructureKind_1(str, Enum):
     Equivalent schema identity: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/naming/defscodegen-structure-kind_1.yamldef.schema.json; version: 1.
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-structure-kind_1.xsd}DefscodegenStructureKind; version: 1."""
 
-    SYNTHETIC_PROPERTY_TYPE = CONST.ENUM_ITEM_CODE__SYNTHETIC_PROPERTY_TYPE
-    SYNTHETIC_INLINE_ENUM_TYPE = CONST.ENUM_ITEM_CODE__SYNTHETIC_INLINE_ENUM_TYPE
-    SYNTHETIC_LIST_ITEM_TYPE = CONST.ENUM_ITEM_CODE__SYNTHETIC_LIST_ITEM_TYPE
-    SYNTHETIC_MAP_VALUE_TYPE = CONST.ENUM_ITEM_CODE__SYNTHETIC_MAP_VALUE_TYPE
-    SYNTHETIC_POSITIONAL_ITEM_TYPE = CONST.ENUM_ITEM_CODE__SYNTHETIC_POSITIONAL_ITEM_TYPE
-    SYNTHETIC_CHOICE_VARIANT_TYPE = CONST.ENUM_ITEM_CODE__SYNTHETIC_CHOICE_VARIANT_TYPE
-    SYNTHETIC_GROUP_TYPE = CONST.ENUM_ITEM_CODE__SYNTHETIC_GROUP_TYPE
-    STRING_ENUM_ITEM = CONST.ENUM_ITEM_CODE__STRING_ENUM_ITEM
-    NON_STRING_ENUM_ITEM = CONST.ENUM_ITEM_CODE__NON_STRING_ENUM_ITEM
+    SYNTHETIC_PROPERTY_TYPE = CONST.ENUM_ITEM_CODE___SYNTHETIC_PROPERTY_TYPE
+    SYNTHETIC_INLINE_ENUM_TYPE = CONST.ENUM_ITEM_CODE___SYNTHETIC_INLINE_ENUM_TYPE
+    SYNTHETIC_LIST_ITEM_TYPE = CONST.ENUM_ITEM_CODE___SYNTHETIC_LIST_ITEM_TYPE
+    SYNTHETIC_MAP_VALUE_TYPE = CONST.ENUM_ITEM_CODE___SYNTHETIC_MAP_VALUE_TYPE
+    SYNTHETIC_POSITIONAL_ITEM_TYPE = CONST.ENUM_ITEM_CODE___SYNTHETIC_POSITIONAL_ITEM_TYPE
+    SYNTHETIC_CHOICE_VARIANT_TYPE = CONST.ENUM_ITEM_CODE___SYNTHETIC_CHOICE_VARIANT_TYPE
+    SYNTHETIC_GROUP_TYPE = CONST.ENUM_ITEM_CODE___SYNTHETIC_GROUP_TYPE
+    STRING_ENUM_ITEM = CONST.ENUM_ITEM_CODE___STRING_ENUM_ITEM
+    NON_STRING_ENUM_ITEM = CONST.ENUM_ITEM_CODE___NON_STRING_ENUM_ITEM
 
     def code(self) -> str:
         """Return the exact typed wire code."""

@@ -42,8 +42,8 @@ class AIigDefsCodegenStructureNamingRule_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__VALUE = 'Value'
-        FIELD_NAME__KIND = 'kind'
+        FIELD_NAME___VALUE = 'Value'
+        FIELD_NAME___KIND = 'kind'
 
     @AIaDataObjectField(dataFieldName='Value', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

@@ -35,8 +35,8 @@ public class AIcgdSchemaFieldBindingsType_1 extends eu.algites.lib.data.smartdat
     @Override public void _unset_ImplementationArtifact() { unset_Field("ImplementationArtifact"); }
     @Override public void _setEmpty_ImplementationArtifact() { set_EmptyField("ImplementationArtifact"); }
     @Override public boolean _isEmpty_ImplementationArtifact() { return isEmpty_Field("ImplementationArtifact"); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_OrCreateCollectionField("LanguagesList", false); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1> _getRaw_LanguagesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_RawField("LanguagesList"); }
+    @Override public eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_OrCreateCollectionField("LanguagesList", false); }
+    @Override public eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1> _getRaw_LanguagesList() { return (eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_RawField("LanguagesList"); }
     @Override public boolean _isPresent_LanguagesList() { return isPresent_Field("LanguagesList"); }
     @Override public void _unset_LanguagesList() { unset_Field("LanguagesList"); }
     /** Live, non-writable projection of AIigSchemaFieldBindingsType_1. Nested SDO values are returned as their own stable read-only proxies. */
@@ -60,6 +60,6 @@ public class AIcgdSchemaFieldBindingsType_1 extends eu.algites.lib.data.smartdat
         /** Read LanguagesList without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1>) getReadOnlyCollectionField("LanguagesList", false); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.set.AIiBoundedSet<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.set.AIiBoundedSet<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1>) getReadOnlyCollectionField("LanguagesList", false); }
     }
 }

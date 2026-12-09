@@ -60,19 +60,19 @@ class AIigElement_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__ELEMENT_KIND = 'element_kind'
-        FIELD_NAME__NAME = 'name'
-        FIELD_NAME__STRUCTURE = 'structure'
-        FIELD_NAME__DESCRIPTION = 'description'
-        FIELD_NAME__XML_WIRE = 'xml_wire'
-        FIELD_NAME__KEY_DEFINITIONS = 'key_definitions'
-        FIELD_NAME__SOURCE_BINDINGS = 'source_bindings'
-        FIELD_NAME__MIN_ITEM_COUNT = 'min_item_count'
-        FIELD_NAME__MAX_ITEM_COUNT = 'max_item_count'
-        FIELD_NAME__DEFAULT_KIND = 'default_kind'
-        FIELD_NAME__DEFAULT_VALUE = 'default_value'
-        FIELD_NAME__IS_EMPTY_ALLOWED = 'is_empty_allowed'
-        FIELD_NAME__IS_NULL_ALLOWED = 'is_null_allowed'
+        FIELD_NAME___ELEMENT_KIND = 'element_kind'
+        FIELD_NAME___NAME = 'name'
+        FIELD_NAME___STRUCTURE = 'structure'
+        FIELD_NAME___DESCRIPTION = 'description'
+        FIELD_NAME___XML_WIRE = 'xml_wire'
+        FIELD_NAME___KEY_DEFINITIONS = 'key_definitions'
+        FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
+        FIELD_NAME___MIN_ITEM_COUNT = 'min_item_count'
+        FIELD_NAME___MAX_ITEM_COUNT = 'max_item_count'
+        FIELD_NAME___DEFAULT_KIND = 'default_kind'
+        FIELD_NAME___DEFAULT_VALUE = 'default_value'
+        FIELD_NAME___IS_EMPTY_ALLOWED = 'is_empty_allowed'
+        FIELD_NAME___IS_NULL_ALLOWED = 'is_null_allowed'
 
     @AIaDataObjectField(dataFieldName='element_kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

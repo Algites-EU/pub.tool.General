@@ -13,15 +13,15 @@ public interface AIigDefsCodegenNameConvention_1 extends eu.algites.lib.data.dat
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier CommonNamingConvention. */
-        String FIELD_NAME__COMMON_NAMING_CONVENTION = "CommonNamingConvention";
+        String FIELD_NAME___COMMON_NAMING_CONVENTION = "CommonNamingConvention";
         /** Source identifier StructureNaming. */
-        String FIELD_NAME__STRUCTURE_NAMING = "StructureNaming";
+        String FIELD_NAME___STRUCTURE_NAMING = "StructureNaming";
         /** Source identifier name. */
-        String FIELD_NAME__NAME = "name";
+        String FIELD_NAME___NAME = "name";
         /** Source identifier UniqueStructureRoles. */
-        String KEY_ID__UNIQUE_STRUCTURE_ROLES = "UniqueStructureRoles";
+        String KEY_ID___UNIQUE_STRUCTURE_ROLES = "UniqueStructureRoles";
         /** Source identifier kind. */
-        String FIELD_NAME__KIND = "kind";
+        String FIELD_NAME___KIND = "kind";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "CommonNamingConvention", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
@@ -32,7 +32,7 @@ public interface AIigDefsCodegenNameConvention_1 extends eu.algites.lib.data.dat
     String getCommonNamingConvention();
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StructureNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID__UNIQUE_STRUCTURE_ROLES, selector = "Rule", fields = {CONST.FIELD_NAME__KIND}, required = true)
+    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID___UNIQUE_STRUCTURE_ROLES, selector = "Rule", fields = {CONST.FIELD_NAME___KIND}, required = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "StructureNaming", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field StructureNaming. Field is required; cardinality 1..1.
      * @return field value in its canonical representation

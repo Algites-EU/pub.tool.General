@@ -13,13 +13,13 @@ public interface AIigInputProfileType_1 extends eu.algites.lib.data.dataobject.A
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier SourceKind. */
-        String FIELD_NAME__SOURCE_KIND = "SourceKind";
+        String FIELD_NAME___SOURCE_KIND = "SourceKind";
         /** Source identifier NamingProfile. */
-        String FIELD_NAME__NAMING_PROFILE = "NamingProfile";
+        String FIELD_NAME___NAMING_PROFILE = "NamingProfile";
         /** Source identifier RequireCanonicalIdentity. */
-        String FIELD_NAME__REQUIRE_CANONICAL_IDENTITY = "RequireCanonicalIdentity";
+        String FIELD_NAME___REQUIRE_CANONICAL_IDENTITY = "RequireCanonicalIdentity";
         /** Source identifier RequireDefinitionVersion. */
-        String FIELD_NAME__REQUIRE_DEFINITION_VERSION = "RequireDefinitionVersion";
+        String FIELD_NAME___REQUIRE_DEFINITION_VERSION = "RequireDefinitionVersion";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd", namespaceLocalName = "SourceKind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

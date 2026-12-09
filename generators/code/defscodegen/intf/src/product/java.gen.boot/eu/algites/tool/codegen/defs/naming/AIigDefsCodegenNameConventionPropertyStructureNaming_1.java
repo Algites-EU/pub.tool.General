@@ -13,7 +13,7 @@ public interface AIigDefsCodegenNameConventionPropertyStructureNaming_1 extends 
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier Rule. */
-        String FIELD_NAME__RULE = "Rule";
+        String FIELD_NAME___RULE = "Rule";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "Rule", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

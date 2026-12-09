@@ -12,7 +12,7 @@ public interface AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventi
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier NameConventions. */
-        String FIELD_NAME__NAME_CONVENTIONS = "NameConventions";
+        String FIELD_NAME___NAME_CONVENTIONS = "NameConventions";
     }
 
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)

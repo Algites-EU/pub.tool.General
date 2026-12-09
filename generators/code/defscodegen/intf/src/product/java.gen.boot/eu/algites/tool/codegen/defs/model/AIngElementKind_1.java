@@ -10,14 +10,14 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngElementKind_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value REFERENCED. */
-    REFERENCED(CONST.ENUM_ITEM_CODE__REFERENCED),
+    REFERENCED(CONST.ENUM_ITEM_CODE___REFERENCED),
     /** Exact wire value EMBEDDED. */
-    EMBEDDED(CONST.ENUM_ITEM_CODE__EMBEDDED);
+    EMBEDDED(CONST.ENUM_ITEM_CODE___EMBEDDED);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__REFERENCED = "REFERENCED";
-        String ENUM_ITEM_CODE__EMBEDDED = "EMBEDDED";
+        String ENUM_ITEM_CODE___REFERENCED = "REFERENCED";
+        String ENUM_ITEM_CODE___EMBEDDED = "EMBEDDED";
     }
 
     private final String wireCode;

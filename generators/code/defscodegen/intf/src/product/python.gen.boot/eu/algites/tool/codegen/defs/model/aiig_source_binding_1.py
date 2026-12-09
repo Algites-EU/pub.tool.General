@@ -40,10 +40,10 @@ class AIigSourceBinding_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__SOURCE_RESOURCE = 'source_resource'
-        FIELD_NAME__SOURCE_POINTER = 'source_pointer'
-        FIELD_NAME__REPRESENTATION_KIND = 'representation_kind'
-        FIELD_NAME__REFERENCE_IDENTITIES = 'reference_identities'
+        FIELD_NAME___SOURCE_RESOURCE = 'source_resource'
+        FIELD_NAME___SOURCE_POINTER = 'source_pointer'
+        FIELD_NAME___REPRESENTATION_KIND = 'representation_kind'
+        FIELD_NAME___REFERENCE_IDENTITIES = 'reference_identities'
 
     @AIaDataObjectField(dataFieldName='source_resource', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

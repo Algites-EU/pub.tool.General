@@ -50,12 +50,12 @@ class AIigElementList_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__COMPOSITION = 'composition'
-        FIELD_NAME__CHILDREN = 'children'
-        FIELD_NAME__MIN_ITEM_COUNT = 'min_item_count'
-        FIELD_NAME__MAX_ITEM_COUNT = 'max_item_count'
-        FIELD_NAME__MIN_PROPERTIES = 'min_properties'
-        FIELD_NAME__MAX_PROPERTIES = 'max_properties'
+        FIELD_NAME___COMPOSITION = 'composition'
+        FIELD_NAME___CHILDREN = 'children'
+        FIELD_NAME___MIN_ITEM_COUNT = 'min_item_count'
+        FIELD_NAME___MAX_ITEM_COUNT = 'max_item_count'
+        FIELD_NAME___MIN_PROPERTIES = 'min_properties'
+        FIELD_NAME___MAX_PROPERTIES = 'max_properties'
 
     @AIaDataObjectField(dataFieldName='composition', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

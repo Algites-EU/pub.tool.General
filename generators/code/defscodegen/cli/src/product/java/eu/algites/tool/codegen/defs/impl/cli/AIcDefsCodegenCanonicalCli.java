@@ -7,6 +7,7 @@ import eu.algites.tool.codegen.common.AIcCodegenWorkspace;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalCompiler;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSchemaFrontend;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.*;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSourceEmitter;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSchemaValidator;
@@ -346,11 +347,12 @@ public final class AIcDefsCodegenCanonicalCli {
         // Resolve the parent schema, then bind it to the previously generated
         // compiled interface. Availability of HTTPS content alone is not enough.
         var importedXsdTypes = new java.util.LinkedHashSet<String>();
+        Map<String, String> locImportedXsdDocuments = new LinkedHashMap<>();
         Map<String, Map<String, Object>> locScalarSchemas = new LinkedHashMap<>();
         for (var input : documents) {
             if (input.kind() == AIngSourceInputKind_1.XMLDEFS) {
                 for (var imported : xsdImports((String) input.content(), input.resource(), root,
-                        resolver, discovered, external)) {
+                        resolver, discovered, external, locImportedXsdDocuments)) {
                     importedXsdTypes.add(imported);
                 }
                 continue;
@@ -393,7 +395,7 @@ public final class AIcDefsCodegenCanonicalCli {
             }
         }
         return new PreparedManifest(root,options,
-                compiler.prepare(documents,external,Set.copyOf(importedXsdTypes),locScalarSchemas));
+                compiler.prepare(documents,external,Set.copyOf(importedXsdTypes),locScalarSchemas,locImportedXsdDocuments));
     }
     private static ManifestOutput materialize(Path root,Map<String,Object> options,
             AIcDefsCodegenCanonicalCompiler.Compilation compiled) throws Exception {
@@ -533,7 +535,7 @@ public final class AIcDefsCodegenCanonicalCli {
     private static Set<String> xsdImports(String source, String resource, Path root,
             AIcDefsCodegenSchemaReferenceResolver resolver,
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> discovered,
-            Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> external) throws Exception {
+            Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> external, Map<String, String> aImportedDocuments) throws Exception {
         var factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
@@ -551,6 +553,7 @@ public final class AIcDefsCodegenCanonicalCli {
             String namespace = element.getAttribute("namespace");
             if (location.isBlank()) throw new IllegalArgumentException("XSD import requires schemaLocation");
             String content;
+            String locDocumentKey = location;
             if (location.startsWith("https://")) {
                 content = new String(resolver.resolve(location, namespace).content(), StandardCharsets.UTF_8);
             } else {
@@ -558,23 +561,30 @@ public final class AIcDefsCodegenCanonicalCli {
                 Path local = parent.resolve(location).normalize();
                 if (!local.startsWith(root)) throw new IllegalArgumentException("XSD import escapes repository");
                 content = Files.readString(local);
+                locDocumentKey = local.toString();
             }
             var imported = factory.newDocumentBuilder().parse(
                     new InputSource(new StringReader(content))).getDocumentElement();
             if (!namespace.equals(imported.getAttribute("targetNamespace"))) {
                 throw new IllegalArgumentException("XSD import namespace mismatch: " + location);
             }
+            aImportedDocuments.put(locDocumentKey, content);
             for (int n = 0; n < imported.getChildNodes().getLength(); n++) {
                 Node child = imported.getChildNodes().item(n);
                 if (!(child instanceof Element declaration) ||
                         !XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(declaration.getNamespaceURI()) ||
                         !Set.of("complexType", "simpleType", "element").contains(declaration.getLocalName()) ||
                         declaration.getAttribute("name").isBlank()) continue;
-                String key = "{" + namespace + "}" + declaration.getAttribute("name");
+                String key = (namespace.isEmpty() ? "" : "{" + namespace + "}") + declaration.getAttribute("name");
                 if ("element".equals(declaration.getLocalName())) {
                     key = "xml:element:" + (namespace.isEmpty() ? declaration.getAttribute("name") : key);
                 }
                 result.add(key);
+                if ("complexType".equals(declaration.getLocalName())
+                        && AIcDefsCodegenCanonicalSchemaFrontend.isXmlCollectionWrapper(declaration, location + "#" + key)) {
+                    external.remove(key);
+                    continue;
+                }
                 if (discovered.containsKey(key)) external.put(key, discovered.get(key));
             }
         }

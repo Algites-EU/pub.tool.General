@@ -40,7 +40,7 @@ NameCompositions:
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
-              Value: FIELD_NAME__
+              Value: FIELD_NAME___
         - NameFragmentsSegmentValue:
             Kind: identifier
             Content:
@@ -50,7 +50,7 @@ NameCompositions:
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
-              Value: KEY_ID__
+              Value: KEY_ID___
         - NameFragmentsSegmentValue:
             Kind: identifier
             Content:
@@ -60,7 +60,7 @@ NameCompositions:
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
-              Value: ENUM_ITEM_CODE__
+              Value: ENUM_ITEM_CODE___
         - NameFragmentsSegmentValue:
             Kind: identifier
             Content:

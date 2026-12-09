@@ -83,13 +83,13 @@ public final class AItcSchemaParityTest {
             var model = load("parity-supported", format);
             var javaSource = service.generate(new AIcdCodeGenerationRequest(
                     model, AInCodeGenerationTarget.JAVA, "parity_generated", AItcConfiguredNamingProfiles.javaProfile())).source();
-            Assert.assertTrue(javaSource.contains("public static final String SCHEMA_FIELD_NAME__OPTIONAL_TEXT = \"optionalText\";"));
+            Assert.assertTrue(javaSource.contains("public static final String SCHEMA_FIELD_NAME___OPTIONAL_TEXT = \"optionalText\";"));
             Assert.assertTrue(javaSource.contains("<strong>Field Name:</strong> {@code optionalText}<br/>"));
             Assert.assertTrue(javaSource.contains("<strong>Field Description:</strong> Optional text value."));
 
             var pythonSource = service.generate(new AIcdCodeGenerationRequest(
                     model, AInCodeGenerationTarget.PYTHON, "parity_generated", AItcConfiguredNamingProfiles.pythonProfile())).source();
-            Assert.assertTrue(pythonSource.contains("SCHEMA_FIELD_NAME__OPTIONAL_TEXT = \"optionalText\""));
+            Assert.assertTrue(pythonSource.contains("SCHEMA_FIELD_NAME___OPTIONAL_TEXT = \"optionalText\""));
             Assert.assertTrue(pythonSource.contains("**Field Name:** ``optionalText``"));
             Assert.assertTrue(pythonSource.contains("**Field Description:** Optional text value."));
         }
@@ -103,7 +103,7 @@ public final class AItcSchemaParityTest {
     public void AIcSchemaFieldConstantUsesChosenConstantStyle() {
         AIcGenerationNames names = new AIcGenerationNames();
         Assert.assertEquals(names.schemaFieldNameConstant("optionalText", AItcConfiguredNamingProfiles.javaProfile()),
-                "SCHEMA_FIELD_NAME__OPTIONAL_TEXT");
+                "SCHEMA_FIELD_NAME___OPTIONAL_TEXT");
         AIiNameConventionCatalog custom = new AIiNameConventionCatalog() {
             /** Identifies the standard Java generation profile. */
             @Override public Set<String> names() { return Set.of("algites-java-gen-intf-versioned_1"); }

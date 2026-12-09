@@ -41,11 +41,11 @@ class AIigDefsCodegenNameConvention_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__COMMON_NAMING_CONVENTION = 'CommonNamingConvention'
-        FIELD_NAME__STRUCTURE_NAMING = 'StructureNaming'
-        FIELD_NAME__NAME = 'name'
-        KEY_ID__UNIQUE_STRUCTURE_ROLES = 'UniqueStructureRoles'
-        FIELD_NAME__KIND = 'kind'
+        FIELD_NAME___COMMON_NAMING_CONVENTION = 'CommonNamingConvention'
+        FIELD_NAME___STRUCTURE_NAMING = 'StructureNaming'
+        FIELD_NAME___NAME = 'name'
+        KEY_ID___UNIQUE_STRUCTURE_ROLES = 'UniqueStructureRoles'
+        FIELD_NAME___KIND = 'kind'
 
     __scoped_key_definitions__ = {
         'StructureNaming': (

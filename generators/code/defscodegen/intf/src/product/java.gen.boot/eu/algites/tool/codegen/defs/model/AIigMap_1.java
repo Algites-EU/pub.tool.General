@@ -13,15 +13,15 @@ public interface AIigMap_1 extends eu.algites.lib.data.dataobject.AIiDataObject 
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier name. */
-        String FIELD_NAME__NAME = "name";
+        String FIELD_NAME___NAME = "name";
         /** Source identifier map_kind. */
-        String FIELD_NAME__MAP_KIND = "map_kind";
+        String FIELD_NAME___MAP_KIND = "map_kind";
         /** Source identifier key_type. */
-        String FIELD_NAME__KEY_TYPE = "key_type";
+        String FIELD_NAME___KEY_TYPE = "key_type";
         /** Source identifier value_type. */
-        String FIELD_NAME__VALUE_TYPE = "value_type";
+        String FIELD_NAME___VALUE_TYPE = "value_type";
         /** Source identifier source_bindings. */
-        String FIELD_NAME__SOURCE_BINDINGS = "source_bindings";
+        String FIELD_NAME___SOURCE_BINDINGS = "source_bindings";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "name", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

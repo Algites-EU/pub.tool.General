@@ -50,16 +50,16 @@ class AIigScalar_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__SCALAR_KIND = 'scalar_kind'
-        FIELD_NAME__FORMAT = 'format'
-        FIELD_NAME__MIN_LENGTH = 'min_length'
-        FIELD_NAME__MAX_LENGTH = 'max_length'
-        FIELD_NAME__PATTERN = 'pattern'
-        FIELD_NAME__MINIMUM = 'minimum'
-        FIELD_NAME__MAXIMUM = 'maximum'
-        FIELD_NAME__EXCLUSIVE_MINIMUM = 'exclusive_minimum'
-        FIELD_NAME__EXCLUSIVE_MAXIMUM = 'exclusive_maximum'
-        FIELD_NAME__MULTIPLE_OF = 'multiple_of'
+        FIELD_NAME___SCALAR_KIND = 'scalar_kind'
+        FIELD_NAME___FORMAT = 'format'
+        FIELD_NAME___MIN_LENGTH = 'min_length'
+        FIELD_NAME___MAX_LENGTH = 'max_length'
+        FIELD_NAME___PATTERN = 'pattern'
+        FIELD_NAME___MINIMUM = 'minimum'
+        FIELD_NAME___MAXIMUM = 'maximum'
+        FIELD_NAME___EXCLUSIVE_MINIMUM = 'exclusive_minimum'
+        FIELD_NAME___EXCLUSIVE_MAXIMUM = 'exclusive_maximum'
+        FIELD_NAME___MULTIPLE_OF = 'multiple_of'
 
     @AIaDataObjectField(dataFieldName='scalar_kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

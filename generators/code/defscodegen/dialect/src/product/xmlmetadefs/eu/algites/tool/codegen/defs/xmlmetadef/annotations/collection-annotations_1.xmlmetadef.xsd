@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd" elementFormDefault="qualified">
+    <xs:element name="x-algites-defscodegen-collection-wrapper" type="xs:boolean">
+        <xs:annotation><xs:documentation>Marks a purely serializing XML collection wrapper, not a semantic object.</xs:documentation></xs:annotation>
+    </xs:element>
+    <xs:element name="x-algites-defscodegen-collection-unique-items" type="xs:boolean"/>
+</xs:schema>

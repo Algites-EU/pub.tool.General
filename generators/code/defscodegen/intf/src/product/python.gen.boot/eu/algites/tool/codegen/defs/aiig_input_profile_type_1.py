@@ -44,10 +44,10 @@ class AIigInputProfileType_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__SOURCE_KIND = 'SourceKind'
-        FIELD_NAME__NAMING_PROFILE = 'NamingProfile'
-        FIELD_NAME__REQUIRE_CANONICAL_IDENTITY = 'RequireCanonicalIdentity'
-        FIELD_NAME__REQUIRE_DEFINITION_VERSION = 'RequireDefinitionVersion'
+        FIELD_NAME___SOURCE_KIND = 'SourceKind'
+        FIELD_NAME___NAMING_PROFILE = 'NamingProfile'
+        FIELD_NAME___REQUIRE_CANONICAL_IDENTITY = 'RequireCanonicalIdentity'
+        FIELD_NAME___REQUIRE_DEFINITION_VERSION = 'RequireDefinitionVersion'
 
     @AIaDataObjectField(dataFieldName='SourceKind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

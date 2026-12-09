@@ -417,8 +417,9 @@ def test_document_metadata_allof_projection(kind, reverse):
     with pytest.warns(UserWarning, match='unevaluatedProperties'):
         root, content = frontend().load_json_or_yaml_types(source, 'document.json', kind)
     assert root.structure.kind == Kind.ELEMENTLIST
-    assert not root.structure.children
-    assert root.inherited_from_types == ('#/$defs/Content',)
+    assert [field.name for field in root.structure.children] == ['value']
+    assert not root.inherited_from_types
+    assert root.structure.children[0].source_bindings == content.structure.children[0].source_bindings
     assert [field.name for field in content.structure.children] == ['value']
     assert content.name == 'DocumentPropertyContent'
     assert source == original
@@ -469,3 +470,19 @@ def test_enum_item_documentation_across_dialects():
       </xs:restriction></xs:simpleType></xs:schema>"""
     root, = frontend().load_xsd(xml, 'mode.xsd')
     assert [v.description for v in root.structure.values] == ['First mode.', 'Second mode.']
+
+
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+def test_explicitly_named_closed_embedded_view_uses_content_fields(kind):
+    locSource = {'x-algites-schema-id': 'example.document',
+                 'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}}},
+                           {'$ref': '#/$defs/DocumentContent'}],
+                 '$defs': {'DocumentContent': {'type': 'object', 'properties': {'Value': {'type': 'string'}}},
+                           'ExampleDocumentType': {'$anchor': 'EmbeddedContent',
+                               'allOf': [{'$ref': '#/$defs/DocumentContent'}], 'unevaluatedProperties': False}}}
+    locRoot, locContent, locEmbedded = frontend().load_json_or_yaml_types(locSource, 'example-document.json', kind)
+    assert locEmbedded.name == 'ExampleDocumentType'
+    assert not locEmbedded.inherited_from_types
+    assert locRoot.structure.children == locEmbedded.structure.children == locContent.structure.children
+    assert any(alias.endswith('#EmbeddedContent') for alias in
+               locEmbedded.source_bindings[kind][0].reference_identities)

@@ -13,13 +13,13 @@ public interface AIigSourceBinding_1 extends eu.algites.lib.data.dataobject.AIiD
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier source_resource. */
-        String FIELD_NAME__SOURCE_RESOURCE = "source_resource";
+        String FIELD_NAME___SOURCE_RESOURCE = "source_resource";
         /** Source identifier source_pointer. */
-        String FIELD_NAME__SOURCE_POINTER = "source_pointer";
+        String FIELD_NAME___SOURCE_POINTER = "source_pointer";
         /** Source identifier representation_kind. */
-        String FIELD_NAME__REPRESENTATION_KIND = "representation_kind";
+        String FIELD_NAME___REPRESENTATION_KIND = "representation_kind";
         /** Source identifier reference_identities. */
-        String FIELD_NAME__REFERENCE_IDENTITIES = "reference_identities";
+        String FIELD_NAME___REFERENCE_IDENTITIES = "reference_identities";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "source_resource", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

@@ -1,0 +1,56 @@
+package eu.algites.tool.codegen.defs.impl.standard;
+
+import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
+import eu.algites.tool.codegen.defs.model.AIngComposition_1;
+import java.util.List;
+import java.util.Map;
+import org.testng.Assert;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
+
+/** A repeated XML particle belongs to one selected CHOICE alternative. */
+public final class AItcDefsCodegenXsdChoiceCollectionAlternativeTest {
+    @DataProvider
+    public Object[][] bounds() {
+        return new Object[][] {{"3", 3}, {"unbounded", -1}};
+    }
+
+    @Test(dataProvider = "bounds")
+    public void repeatedAlternativePreservesCollectionBounds(String aMaximum, int aBound) {
+        var locSegment = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
+                "Kind", "identifier", "Convention", "upper_camel"));
+        var locComposition = Map.<String, Object>of("Segments", List.of(locSegment));
+        var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(
+                new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
+                        Map.of("synthetic_choice_variant_type", "compose"), Map.of(),
+                        Map.of(), 1, Map.of("compose", locComposition)));
+        var locXsd = """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                  <xs:complexType name="Selection"><xs:choice>
+                    <xs:element name="TechnologyKindId" type="xs:string" minOccurs="1" maxOccurs="%s"/>
+                    <xs:element name="Other" type="xs:string"/>
+                  </xs:choice></xs:complexType>
+                </xs:schema>
+                """.formatted(aMaximum);
+        var locRoot = locFrontend.loadXsd(locXsd, "selection.xsd").stream()
+                .filter(aType -> aType.name().equals("Selection")).findFirst().orElseThrow();
+        var locChoice = (AIcDefsCanonicalElementList) locRoot.structure();
+        Assert.assertEquals(locChoice.composition(), AIngComposition_1.CHOICE);
+        Assert.assertEquals(locChoice.children().size(), 2);
+        var locSelected = (AIcDefsCanonicalElement) locChoice.children().get(0);
+        Assert.assertEquals(locSelected.minItemCount(), 0);
+        Assert.assertEquals(locSelected.maxItemCount(), 1);
+        var locPayload = (AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locSelected.structure()).structure();
+        Assert.assertEquals(locPayload.children().size(), 1);
+        var locList = (AIcDefsCanonicalList) locPayload.children().get(0);
+        Assert.assertEquals(locList.name(), "TechnologyKindId");
+        Assert.assertEquals(locList.minItemCount(), 1);
+        Assert.assertEquals(locList.maxItemCount(), aBound);
+        Assert.assertEquals(locList.xmlWire().localName(), "TechnologyKindId");
+        Assert.assertEquals(((AIcDefsCanonicalElement) locChoice.children().get(1)).name(), "Other");
+    }
+}

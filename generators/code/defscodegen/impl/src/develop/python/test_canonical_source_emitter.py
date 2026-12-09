@@ -745,14 +745,19 @@ def test_cross_format_import_rejects_incompatible_field_declaration_order():
 
 def test_collection_alias_does_not_reserve_output_filename():
     locSchema = {'type': 'object', 'properties': {'Items': {'$ref': '#/$defs/Items'}},
-                 '$defs': {'Items': {'type': 'array', 'items': {'type': 'string'}}}}
+                 '$defs': {'Items': {'type': 'array', 'minItems': 2, 'maxItems': 4, 'items': {'type': 'string'}}}}
     locResult = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'items.json', locSchema),))
     locNames = {t.identity: AIcdDefsCodegenEmissionName('AIigItems_1', 'AIigItems_1', 'aiig_items_1')
                 for t in locResult.types}
     locOutputs = _emitter(locResult.types, locNames).render(locResult.types)
     assert len(locOutputs) == 2
-    assert any('AIiBoundedList<? extends String>' in item.content for item in locOutputs if item.language == 'java')
-    assert any('AIiBoundedList[str]' in item.content for item in locOutputs if item.language == 'python')
+    locJava = next(item.content for item in locOutputs if item.language == 'java')
+    locPython = next(item.content for item in locOutputs if item.language == 'python')
+    assert 'AIiBoundedList<? extends String> getItemsList()' in locJava
+    assert 'def getItemsList(self) -> AIiBoundedList[str]' in locPython
+    assert 'minItemCount = 2, maxItemCount = 4' in locJava
+    assert 'min_item_count=2, max_item_count=4' in locPython
+    assert 'AInFieldPresenceKind.ALLOWED' in locJava and 'AInFieldPresenceKind.ALLOWED' in locPython
 
 
 def test_merged_representations_emit_one_semantic_read_contract():
@@ -791,16 +796,41 @@ def test_enum_code_constants_and_default_annotations_use_configured_naming():
     emitted = _emitter(result.types, names).render(result.types)
     java = next(item.content for item in emitted if item.language == 'java' and item.relative_path.endswith('/Status.java'))
     python = next(item.content for item in emitted if item.language == 'python' and item.relative_path.endswith('/status.py'))
-    assert 'READY(CONST.ENUM_ITEM_CODE__READY)' in java
-    assert 'String ENUM_ITEM_CODE__READY = "ready";' in java
+    assert 'READY(CONST.ENUM_ITEM_CODE___READY)' in java
+    assert 'String ENUM_ITEM_CODE___READY = "ready";' in java
     namespace = {'__name__': 'generated_status'}
     exec(compile(python, '<status>', 'exec'), namespace)
     enum_type = namespace['Status']
-    assert enum_type.READY.code() == enum_type.CONST.ENUM_ITEM_CODE__READY
+    assert enum_type.READY.code() == enum_type.CONST.ENUM_ITEM_CODE___READY
     assert len(list(enum_type)) == 2
     for item in emitted:
         if item.relative_path.endswith(('/Holder.java', '/holder.py')):
-            assert 'Status.CONST.ENUM_ITEM_CODE__READY' in item.content
+            assert 'Status.CONST.ENUM_ITEM_CODE___READY' in item.content
+
+
+@pytest.mark.parametrize("kind", [Kind.JSONDEFS, Kind.YAMLDEFS])
+def test_qualified_enum_code_constants_and_defaults(kind):
+    source = {'$id': 'urn:enum-default', '$defs': {
+        'Status': {'type': 'string', 'enum': ['java:kotlin_compilation', 'on-hold']},
+        'Holder': {'type': 'object', 'properties': {
+            'status': {'$ref': '#/$defs/Status', 'default': 'java:kotlin_compilation'}}}}}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'enum-default.json', source),))
+    names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower())
+             for node in result.types}
+    emitted = _emitter(result.types, names).render(result.types)
+    java = next(item.content for item in emitted if item.language == 'java' and item.relative_path.endswith('/Status.java'))
+    python = next(item.content for item in emitted if item.language == 'python' and item.relative_path.endswith('/status.py'))
+    assert 'JAVA__KOTLIN_COMPILATION(CONST.ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION)' in java
+    assert 'String ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION = "java:kotlin_compilation";' in java
+    namespace = {'__name__': 'generated_status'}
+    exec(compile(python, '<status>', 'exec'), namespace)
+    enum_type = namespace['Status']
+    assert enum_type.JAVA__KOTLIN_COMPILATION.code() == enum_type.CONST.ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION
+    assert enum_type.JAVA__KOTLIN_COMPILATION.code() == "java:kotlin_compilation"
+    assert len(list(enum_type)) == 2
+    for item in emitted:
+        if item.relative_path.endswith(('/Holder.java', '/holder.py')):
+            assert 'Status.CONST.ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION' in item.content
 
 
 def test_collection_defaults_emit_typed_enum_constants_and_empty_tuple():
@@ -823,8 +853,8 @@ def test_collection_defaults_emit_typed_enum_constants_and_empty_tuple():
         assert 'AIiFieldDefaultCollectionValueFactory), default_arguments=()' in python
         assert 'expected_type=AIiBoundedList[SourceKind]' in python
         for code in ('YAMLDEFS', 'JSONDEFS', 'XMLDEFS'):
-            assert 'SourceKind.CONST.ENUM_ITEM_CODE__' + code in java
-            assert 'SourceKind.CONST.ENUM_ITEM_CODE__' + code in python
+            assert 'SourceKind.CONST.ENUM_ITEM_CODE___' + code in java
+            assert 'SourceKind.CONST.ENUM_ITEM_CODE___' + code in python
         compile(python, '<holder>', 'exec')
 
 
@@ -842,7 +872,7 @@ def test_inline_enum_collection_default_imports_runtime_item_type():
     enum_type = next(node.name for node in declarations if node.name != 'SourceConfiguration')
     assert f'import {enum_type}' in holder
     assert f'expected_type=AIiBoundedList[{enum_type}]' in holder
-    assert f'{enum_type}.CONST.ENUM_ITEM_CODE__YAMLDEFS' in holder
+    assert f'{enum_type}.CONST.ENUM_ITEM_CODE___YAMLDEFS' in holder
     compile(holder, '<holder>', 'exec')
 
 
@@ -889,3 +919,52 @@ def test_nullable_metadata_reaches_both_source_emitters():
         assert f'allowsNull = {str(allows).lower()}' in jline
         assert f'allows_null={allows}' in pline
     compile(python, 'nullable.py', 'exec')
+
+
+def test_document_wrapper_reuses_nested_type_and_preserves_real_parents():
+    locSource = {'$id': 'urn:wrapper', '$defs': {
+        'Base': {'type': 'object', 'properties': {'BaseId': {'type': 'string'}}},
+        'DocumentContent': {'type': 'object', 'allOf': [{'$ref': '#/$defs/Base'}],
+                            'properties': {'Nested': {'type': 'object',
+                                                      'properties': {'Id': {'type': 'string'}}}}},
+        'EmbeddedContent': {'$anchor': 'EmbeddedContent',
+                            'allOf': [{'$ref': '#/$defs/DocumentContent'}]}},
+        'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}}},
+                  {'$ref': '#/$defs/DocumentContent'}]}
+    for locKind in (Kind.JSONDEFS, Kind.YAMLDEFS):
+        locResult = _pipeline().process((AIcdDefsCodegenSourceDocument(
+            locKind, 'demo.json', locSource),))
+        locRoot = next(t for t in locResult.types if t.identity == 'urn:wrapper')
+        locContent = next(t for t in locResult.types if t.identity.endswith('#/$defs/DocumentContent'))
+        locEmbedded = next(t for t in locResult.types if t.identity.endswith('#/$defs/EmbeddedContent'))
+        assert locRoot.inherited_from_types == locContent.inherited_from_types == ('urn:wrapper#/$defs/Base',)
+        assert locEmbedded.inherited_from_types == (locContent.identity,)
+        locNames = {t.identity: AIcdDefsCodegenEmissionName('AIig' + t.name,
+                    'AIig' + t.name, 'aiig_' + t.name.lower())
+                    for t in AIcDefsCodegenCanonicalSourceEmitter.declarations(locResult.types)}
+        locOutput = _emitter(locResult.types, locNames).render(locResult.types)
+        locJava = next(t.content for t in locOutput if t.language == 'java'
+                       and t.type_identity == locRoot.identity)
+        assert 'getNested()' in locJava and 'extends AIigBase' in locJava
+
+
+def test_qualified_xsd_enum_codes_and_distinct_symbols():
+    xml = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:qualified">
+      <xs:simpleType name="Capability"><xs:restriction base="xs:string">
+        <xs:enumeration value="java:kotlin_compilation"/>
+        <xs:enumeration value="java:gradle:plugin_development"/>
+      </xs:restriction></xs:simpleType></xs:schema>'''
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'qualified.xsd', xml),))
+    names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower()) for node in result.types}
+    for item in _emitter(result.types, names).render(result.types):
+        assert 'ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION' in item.content
+        assert 'java:kotlin_compilation' in item.content
+        assert 'ENUM_ITEM_CODE___JAVA__GRADLE__PLUGIN_DEVELOPMENT' in item.content
+        assert 'java:gradle:plugin_development' in item.content
+    schema = {'$id': 'urn:collision', 'title': 'Capability', 'type': 'string',
+              'enum': ['java:kotlin_compilation', 'java_kotlin_compilation']}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'collision.json', schema),))
+    names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower()) for node in result.types}
+    for item in _emitter(result.types, names).render(result.types):
+        assert 'ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION' in item.content
+        assert 'ENUM_ITEM_CODE___JAVA_KOTLIN_COMPILATION' in item.content

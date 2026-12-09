@@ -600,6 +600,18 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             value = types[identity].structure
         return value if isinstance(value, ListNode) else None
 
+    def _xml_collection_arguments(self, member, types, target):
+        # The field's outer QName and the item's QName are independent.
+        collection = self._default_collection(member.structure, types) if isinstance(member, Element) else None
+        wire = collection.xml_wire if collection is not None else None
+        if wire is None:
+            return ''
+        if target == 'java':
+            return (f', collectionItemElementName = {_java_string(wire.local_name)}'
+                    f', collectionItemElementNamespace = {_java_string(wire.namespace_uri)}')
+        return (f', collection_item_element_name={wire.local_name!r}'
+                f', collection_item_element_namespace={wire.namespace_uri!r}')
+
     def _default_factory_arguments(self, value, types, wire, type_name, target):
         collection = self._default_collection(value, types)
         if collection is None:
@@ -724,6 +736,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if isinstance(node, ListNode):
             _indexed_paths(node, types)
             item = self._typed(node.item, target, types, containing + '/items')
+            if node.unique_items:
+                kind = 'AIiMultiMappedSet' if node.key_definitions else 'AIiBoundedSet'
+                return f'eu.algites.lib.common.set.{kind}<? extends {item}>' if target == 'java' else f'{kind}[{item}]'
             if node.key_definitions:
                 return (f'eu.algites.lib.common.list.AIiMultiMappedList<{'? extends ' if target == 'java' else ''}{item}>'
                         if target == 'java' else f'AIiMultiMappedList[{item}]')
@@ -773,9 +788,12 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             binding_kinds = ({binding.representation_kind
                               for bindings in child.source_bindings.values() for binding in bindings}
                              if isinstance(child, Element) else set())
+            # The schema may refer to a named array instead of declaring it
+            # inline; both denote the same collection-valued field.
+            collection = self._default_collection(value, types)
             getter_role = ('multi_mapped_list_key_synthetic_getter' if 'synthetic_map_key' in binding_kinds
                            else 'multi_mapped_list_value_synthetic_getter' if 'synthetic_map_value' in binding_kinds
-                           else 'list_getter' if isinstance(value, ListNode)
+                           else 'list_getter' if collection is not None
                            else 'standard_getter')
             getter = _identifier(self.naming.method_name(getter_role, name), target)
             setter = _identifier(self.naming.method_name('standard_setter', name), target)
@@ -783,10 +801,12 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 raise ValueError(f'Conflicting member names in {node.identity}: {getter}/{setter}')
             used.update((getter, setter))
             value_type = self._typed(value, target, types, node.identity + '/' + name)
-            if isinstance(value, ListNode) and (node.identity, name) in self._scoped_index_targets:
-                item_type = self._typed(value.item, target, types, node.identity + '/' + name + '/items')
+            if collection is not None and (node.identity, name) in self._scoped_index_targets:
+                item_type = self._typed(collection.item, target, types, node.identity + '/' + name + '/items')
                 value_type = (f'eu.algites.lib.common.list.AIiMultiMappedList<{'? extends ' if target == 'java' else ''}{item_type}>'
                               if target == 'java' else f'AIiMultiMappedList[{item_type}]')
+                if collection.unique_items:
+                    value_type = value_type.replace('common.list.AIiMultiMappedList', 'common.set.AIiMultiMappedSet').replace('AIiMultiMappedList[', 'AIiMultiMappedSet[')
             results.append((name, getter, setter, value_type, minimum, maximum, description))
         return results
 
@@ -956,14 +976,16 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                                  f'namespace = {_java_string(wire.namespace_uri)}, '
                                  f'namespaceLocalName = {_java_string(wire.local_name)}, '
                                  f'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.{wire.value_kind}'
-                                 ')\n')
+                                 + self._xml_collection_arguments(member, types, 'java') + ')\n')
                 # A sealed record is not an SDO, but its canonical getter
                 # still needs a stable semantic position and a transparent
                 # embedding flag for generic XML choice materialization.
+                collection = self._default_collection(constraint_value, types)
+                bounds = (f', minItemCount = {collection.min_item_count}, maxItemCount = {collection.max_item_count}' if collection is not None else '')
                 lines.append('    @eu.algites.lib.data.dataobject.AIaDataObjectField('
                              + ('embedded = true' if isinstance(member, Element) and member.element_kind is ElementKind.EMBEDDED else
                                 'dataFieldName = ' + _java_string(original))
-                             + f', order = {position}, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"})\n')
+                             + f', order = {position}, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}{bounds})\n')
                 lines.extend(self._constraint_decorators(constraint_value, types, 'java'))
                 lines.append(f'    /** @return {_java_doc(description or f"Value of {original}")}'
                              f' ({"required" if minimum else "optional"}) */\n'
@@ -1092,7 +1114,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                             f'namespace = {_java_string(wire.namespace_uri)}, '
                             f'namespaceLocalName = {_java_string(wire.local_name)}, '
                             f'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.{wire.value_kind}'
-                            ')\n')
+                            + self._xml_collection_arguments(xml_member, types, 'java') + ')\n')
             member = next((child for child in node.structure.children
                            if isinstance(child, ListNode) and child.name == original), None)
             for key_name, paths, required_key in _indexed_paths(member, types) if member else ():
@@ -1116,8 +1138,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             # property itself is present, and how many items it contains. Keep
             # presence based on the ELEMENT, but publish collection limits in
             # the common schema-neutral field-count metadata for all formats.
-            count_min, count_max = ((field_value.min_item_count, field_value.max_item_count)
-                                    if isinstance(field_value, ListNode) else (minimum, maximum))
+            collection = self._default_collection(field_value, types)
+            count_min, count_max = ((collection.min_item_count, collection.max_item_count)
+                                    if collection is not None else (minimum, maximum))
             annotation_fields = (["embedded = true"] if is_embedded else
                                  [f'dataFieldName = {_java_string(original)}']) + [
                 f'presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}',
@@ -1291,7 +1314,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                      'from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n'
                      'from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n'
                      'from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList\n'
-                     'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n',
+                     'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n'
+                     'from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet\n'
+                     'from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet\n',
                      self._choice_constraint_imports(),
                      self._python_import(base) + '\n\n',
                      '@final\n@dataclass(frozen=True)\n',
@@ -1330,8 +1355,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     lines.append(f'        {child.name!r}: AIaDataObjectFieldXmlSchema('
                                  f'namespace={wire.namespace_uri!r}, '
                                  f'namespace_local_name={wire.local_name!r}, '
-                                 f'value_kind=AInXmlValueKind.{wire.value_kind}, '
-                                 '),\n')
+                                 f'value_kind=AInXmlValueKind.{wire.value_kind}'
+                                 + self._xml_collection_arguments(child, types, 'python') + '),\n')
                 lines.append('    }\n\n')
             for field, component in zip(fields, components):
                 typ = field[3] if field[4] else field[3] + ' | None'
@@ -1351,8 +1376,10 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 constraint_value = member.structure if isinstance(member, Element) else member
                 lines.append('\n')
                 embedded = isinstance(member, Element) and member.element_kind is ElementKind.EMBEDDED
+                collection = self._default_collection(constraint_value, types)
+                bounds = (f', minItemCount={collection.min_item_count}, maxItemCount={collection.max_item_count}' if collection is not None else '')
                 lines.append('    @AIaDataObjectField(' + ('embedded=True' if embedded else f'dataFieldName={original!r}')
-                             + f', order={components.index(component)}, presence=AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"})\n')
+                             + f', order={components.index(component)}, presence=AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}{bounds})\n')
                 lines.extend(self._constraint_decorators(constraint_value, types, 'python'))
                 lines.append(f'    def {getter}(self) -> {annotation}:\n'
                              f'        """Return {_py_doc(description or f"field {original}")}."""\n'
@@ -1461,6 +1488,10 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             header += 'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n'
         if any('AIiBoundedList[' in value_type for _, _, _, value_type, _, _, _ in fields):
             header += 'from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList\n'
+        if any('AIiBoundedSet[' in value_type for _, _, _, value_type, _, _, _ in fields):
+            header += 'from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet\n'
+        if any('AIiMultiMappedSet[' in value_type for _, _, _, value_type, _, _, _ in fields):
+            header += 'from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet\n'
         xml_members = [(position, child) for position, child in enumerate(node.structure.children)
                        if isinstance(child, (Element, ListNode)) and child.xml_wire is not None
                        and (not self.common_projection or self.source_representations)]
@@ -1553,7 +1584,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 rows.append(f'        {semantic_by_member.get(child.name, child.name)!r}: AIaDataObjectFieldXmlSchema('
                             f'namespace={wire.namespace_uri!r}, '
                             f'namespace_local_name={wire.local_name!r}, '
-                            f'value_kind=AInXmlValueKind.{wire.value_kind}),\n')
+                            f'value_kind=AInXmlValueKind.{wire.value_kind}'
+                            + self._xml_collection_arguments(child, types, 'python') + '),\n')
             rows.append('    }\n\n')
         # Python's XML SDO parser cannot infer repeated fields from the
         # AIiMultiMappedList generic alone. Preserve direct XSD LIST members
@@ -1629,6 +1661,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             required = 'required' if minimum else 'optional'
             doc = _py_doc(description or f'Canonical field {original}.')
             runtime_type = (typ if typ in ('str', 'int', 'float', 'bool') else
+                            'AIiMultiMappedSet' if typ.startswith('AIiMultiMappedSet[') else
+                            'AIiBoundedSet' if typ.startswith('AIiBoundedSet[') else
                             'AIiMultiMappedList' if typ.startswith('AIiMultiMappedList[') else
                             'AIiBoundedList' if typ.startswith('AIiBoundedList[') else
                             'list' if typ.startswith('list[') else
@@ -1641,8 +1675,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             field_member = next((child for child in node.structure.children
                                  if isinstance(child, (Element, ListNode)) and child.name == original), None)
             field_value = field_member.structure if isinstance(field_member, Element) else field_member
-            count_min, count_max = ((field_value.min_item_count, field_value.max_item_count)
-                                    if isinstance(field_value, ListNode) else (minimum, maximum))
+            collection = self._default_collection(field_value, types)
+            count_min, count_max = ((collection.min_item_count, collection.max_item_count)
+                                    if collection is not None else (minimum, maximum))
             if metadata is not None and metadata.default_kind and (self._default_enum_type(field_value, types) is not None or self._default_collection(field_value, types) is not None):
                 runtime_type = typ
             if self.common_projection or not self.common_output_names:

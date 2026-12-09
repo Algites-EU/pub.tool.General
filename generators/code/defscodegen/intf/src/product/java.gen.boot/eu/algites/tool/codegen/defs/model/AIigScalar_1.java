@@ -13,25 +13,25 @@ public interface AIigScalar_1 extends eu.algites.lib.data.dataobject.AIiDataObje
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier scalar_kind. */
-        String FIELD_NAME__SCALAR_KIND = "scalar_kind";
+        String FIELD_NAME___SCALAR_KIND = "scalar_kind";
         /** Source identifier format. */
-        String FIELD_NAME__FORMAT = "format";
+        String FIELD_NAME___FORMAT = "format";
         /** Source identifier min_length. */
-        String FIELD_NAME__MIN_LENGTH = "min_length";
+        String FIELD_NAME___MIN_LENGTH = "min_length";
         /** Source identifier max_length. */
-        String FIELD_NAME__MAX_LENGTH = "max_length";
+        String FIELD_NAME___MAX_LENGTH = "max_length";
         /** Source identifier pattern. */
-        String FIELD_NAME__PATTERN = "pattern";
+        String FIELD_NAME___PATTERN = "pattern";
         /** Source identifier minimum. */
-        String FIELD_NAME__MINIMUM = "minimum";
+        String FIELD_NAME___MINIMUM = "minimum";
         /** Source identifier maximum. */
-        String FIELD_NAME__MAXIMUM = "maximum";
+        String FIELD_NAME___MAXIMUM = "maximum";
         /** Source identifier exclusive_minimum. */
-        String FIELD_NAME__EXCLUSIVE_MINIMUM = "exclusive_minimum";
+        String FIELD_NAME___EXCLUSIVE_MINIMUM = "exclusive_minimum";
         /** Source identifier exclusive_maximum. */
-        String FIELD_NAME__EXCLUSIVE_MAXIMUM = "exclusive_maximum";
+        String FIELD_NAME___EXCLUSIVE_MAXIMUM = "exclusive_maximum";
         /** Source identifier multiple_of. */
-        String FIELD_NAME__MULTIPLE_OF = "multiple_of";
+        String FIELD_NAME___MULTIPLE_OF = "multiple_of";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "scalar_kind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

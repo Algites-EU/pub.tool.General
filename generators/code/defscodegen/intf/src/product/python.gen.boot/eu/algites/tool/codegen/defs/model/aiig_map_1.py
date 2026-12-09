@@ -47,11 +47,11 @@ class AIigMap_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__NAME = 'name'
-        FIELD_NAME__MAP_KIND = 'map_kind'
-        FIELD_NAME__KEY_TYPE = 'key_type'
-        FIELD_NAME__VALUE_TYPE = 'value_type'
-        FIELD_NAME__SOURCE_BINDINGS = 'source_bindings'
+        FIELD_NAME___NAME = 'name'
+        FIELD_NAME___MAP_KIND = 'map_kind'
+        FIELD_NAME___KEY_TYPE = 'key_type'
+        FIELD_NAME___VALUE_TYPE = 'value_type'
+        FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
 
     @AIaDataObjectField(dataFieldName='name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

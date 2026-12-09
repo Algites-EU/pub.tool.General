@@ -88,7 +88,7 @@ def test_three_representations_share_one_common_contract_and_compile(tmp_path):
     assert '@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(' in common
     assert '@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(' in common
     assert 'dataFieldName = "IdentifierConventions"' in common
-    assert 'KEY_ID__UNIQUE_IDENTIFIER_CONVENTION_NAMES' in common
+    assert 'KEY_ID___UNIQUE_IDENTIFIER_CONVENTION_NAMES' in common
     assert 'https://defs.dev.algites.eu/api/jsondefs/' in common
     assert 'https://defs.dev.algites.eu/api/yamldefs/' in common
     for prefix in ('x', 'j', 'y'):
@@ -221,3 +221,17 @@ def test_emission_does_not_duplicate_unified_contracts(tmp_path):
         matches = [name for name in outputs if name.endswith('/' + suffix)]
         assert len(matches) == 1, (suffix, matches)
     assert len(outputs) == len(set(outputs))
+
+
+def test_format_constraint_is_not_a_scalar_storage_type_conflict():
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
+        AIcgdScalar_1, AIngScalarKind_1)
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _combine_common_scalar
+    locUri = AIcgdScalar_1(AIngScalarKind_1.STRING, format='uri', min_length=1)
+    locString = AIcgdScalar_1(AIngScalarKind_1.STRING, min_length=1)
+    locCommon = _combine_common_scalar([locUri, locString])
+    assert locCommon.scalar_kind == AIngScalarKind_1.STRING
+    assert locCommon.format == '' and locCommon.min_length == 1
+    assert _combine_common_scalar([locUri, locUri]).format == 'uri'
+    with pytest.raises(ValueError, match='Conflicting scalar type'):
+        _combine_common_scalar([locUri, AIcgdScalar_1(AIngScalarKind_1.INTEGER)])

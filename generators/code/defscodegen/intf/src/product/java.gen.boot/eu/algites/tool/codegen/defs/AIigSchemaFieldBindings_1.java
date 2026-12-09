@@ -13,13 +13,13 @@ public interface AIigSchemaFieldBindings_1 extends eu.algites.lib.data.dataobjec
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier artifact. */
-        String FIELD_NAME__ARTIFACT = "artifact";
+        String FIELD_NAME___ARTIFACT = "artifact";
         /** Source identifier implementation_artifact. */
-        String FIELD_NAME__IMPLEMENTATION_ARTIFACT = "implementation_artifact";
+        String FIELD_NAME___IMPLEMENTATION_ARTIFACT = "implementation_artifact";
         /** Source identifier languages. */
-        String FIELD_NAME__LANGUAGES = "languages";
+        String FIELD_NAME___LANGUAGES = "languages";
         /** Source identifier bindings. */
-        String FIELD_NAME__BINDINGS = "bindings";
+        String FIELD_NAME___BINDINGS = "bindings";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "artifact", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
@@ -39,12 +39,12 @@ public interface AIigSchemaFieldBindings_1 extends eu.algites.lib.data.dataobjec
     String getImplementationArtifact();
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "languages", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-    @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1)
+    @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1, uniqueItems = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "languages", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 2, minItemCount = 1, maxItemCount = -1)
     /** Value of schema field languages. Field is required; cardinality 1..-1.
      * @return field value in its canonical representation
      */
-    eu.algites.lib.common.list.AIiBoundedList<? extends AIngLanguageType_1> getLanguagesList();
+    eu.algites.lib.common.set.AIiBoundedSet<? extends AIngLanguageType_1> getLanguagesList();
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "bindings", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1)

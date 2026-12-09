@@ -30,12 +30,12 @@ class AIigDefscodegenNamingConventionsPropertyNameConventions_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__NAME_CONVENTION = 'NameConvention'
-        KEY_ID__UNIQUE_PROFILE_IDS = 'UniqueProfileIds'
-        FIELD_NAME__NAME = 'name'
+        FIELD_NAME___NAME_CONVENTION = 'NameConvention'
+        KEY_ID___UNIQUE_PROFILE_IDS = 'UniqueProfileIds'
+        FIELD_NAME___NAME = 'name'
 
     __key_definitions__ = {
-        'NameConvention': ((CONST.KEY_ID__UNIQUE_PROFILE_IDS, (CONST.FIELD_NAME__NAME,), True),),
+        'NameConvention': ((CONST.KEY_ID___UNIQUE_PROFILE_IDS, (CONST.FIELD_NAME___NAME,), True),),
     }
 
     @AIaDataObjectField(dataFieldName='NameConvention', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiMultiMappedList, order=0, min_item_count=0, max_item_count=-1, is_empty_allowed=False)

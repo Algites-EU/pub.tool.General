@@ -10,20 +10,20 @@ package eu.algites.tool.codegen.defs;
  */
 public enum AIngSourceKindType_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Selects the yamldefs option in the corresponding enumeration. Exact wire value yamldefs. */
-    YAMLDEFS(CONST.ENUM_ITEM_CODE__YAMLDEFS),
+    YAMLDEFS(CONST.ENUM_ITEM_CODE___YAMLDEFS),
     /** Selects the jsondefs option in the corresponding enumeration. Exact wire value jsondefs. */
-    JSONDEFS(CONST.ENUM_ITEM_CODE__JSONDEFS),
+    JSONDEFS(CONST.ENUM_ITEM_CODE___JSONDEFS),
     /** Selects the xmldefs option in the corresponding enumeration. Exact wire value xmldefs. */
-    XMLDEFS(CONST.ENUM_ITEM_CODE__XMLDEFS);
+    XMLDEFS(CONST.ENUM_ITEM_CODE___XMLDEFS);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
         /** Selects the yamldefs option in the corresponding enumeration. */
-        String ENUM_ITEM_CODE__YAMLDEFS = "yamldefs";
+        String ENUM_ITEM_CODE___YAMLDEFS = "yamldefs";
         /** Selects the jsondefs option in the corresponding enumeration. */
-        String ENUM_ITEM_CODE__JSONDEFS = "jsondefs";
+        String ENUM_ITEM_CODE___JSONDEFS = "jsondefs";
         /** Selects the xmldefs option in the corresponding enumeration. */
-        String ENUM_ITEM_CODE__XMLDEFS = "xmldefs";
+        String ENUM_ITEM_CODE___XMLDEFS = "xmldefs";
     }
 
     private final String wireCode;

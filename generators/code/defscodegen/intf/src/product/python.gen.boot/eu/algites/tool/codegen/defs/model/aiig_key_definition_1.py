@@ -41,11 +41,11 @@ class AIigKeyDefinition_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__IDENTIFIER = 'identifier'
-        FIELD_NAME__SELECTOR = 'selector'
-        FIELD_NAME__SOURCE_POINTER = 'source_pointer'
-        FIELD_NAME__FIELDS = 'fields'
-        FIELD_NAME__REQUIRED = 'required'
+        FIELD_NAME___IDENTIFIER = 'identifier'
+        FIELD_NAME___SELECTOR = 'selector'
+        FIELD_NAME___SOURCE_POINTER = 'source_pointer'
+        FIELD_NAME___FIELDS = 'fields'
+        FIELD_NAME___REQUIRED = 'required'
 
     @AIaDataObjectField(dataFieldName='identifier', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

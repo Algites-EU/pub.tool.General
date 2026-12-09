@@ -46,8 +46,8 @@ class AIigEnum_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__BASE_SCALAR_TYPE = 'base_scalar_type'
-        FIELD_NAME__VALUES = 'values'
+        FIELD_NAME___BASE_SCALAR_TYPE = 'base_scalar_type'
+        FIELD_NAME___VALUES = 'values'
 
     @AIaDataObjectField(dataFieldName='base_scalar_type', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

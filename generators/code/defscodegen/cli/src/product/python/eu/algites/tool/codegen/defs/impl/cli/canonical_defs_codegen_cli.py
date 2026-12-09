@@ -31,7 +31,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdScalar_1, replace as model_replace)
 from eu.algites.tool.codegen.defs.impl.standard.schema_reference_resolver import (
     SchemaReferenceResolver)
-from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import is_plain_scalar_schema
+from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import is_plain_scalar_schema, is_xml_collection_wrapper
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcDefsCodegenCanonicalPipeline, AIcdDefsCodegenSourceDocument)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_semantic_identity import (
@@ -688,6 +688,11 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                 if declaration.tag == '{http://www.w3.org/2001/XMLSchema}element':
                     identity = 'xml:element:' + identity
                 declared_xsd.add(identity)
+                # A marked wrapper is structurally expanded by the frontend.
+                # Even a stale generated interface must not turn it into an API type.
+                if (declaration.tag == '{http://www.w3.org/2001/XMLSchema}complexType'
+                        and is_xml_collection_wrapper(declaration, location + '#' + identity)):
+                    continue
                 if document_uri and identity in contract_index:
                     contract = contract_index[identity]
                     if set(contract) == {'java', 'python_module', 'python_type'}:
@@ -773,7 +778,8 @@ def _selected_anchor_contracts(manifests):
                 locNamespace = locRoot.get('targetNamespace', '')
                 for locDeclaration in locRoot.findall('{http://www.w3.org/2001/XMLSchema}complexType'):
                     locName = locDeclaration.get('name')
-                    if locName:
+                    if locName and not is_xml_collection_wrapper(
+                            locDeclaration, locDoc.resource + '#' + locName):
                         locAlias = '{' + locNamespace + '}' + locName
                         contracts[locAlias] = {'java': 'AIxPendingAnchor',
                                                'python_type': 'AIxPendingAnchor',
@@ -1200,9 +1206,9 @@ def _combine_common_scalar(values):
     if not all(isinstance(item, AIcgdScalar_1) for item in values):
         return values[0]
     first = values[0]
-    if any(item.scalar_kind != first.scalar_kind or item.format != first.format
-           for item in values[1:]):
+    if any(item.scalar_kind != first.scalar_kind for item in values[1:]):
         raise ValueError('Conflicting scalar type in common DataObject projection')
+    common_format = first.format if all(item.format == first.format for item in values) else ''
     def lower(name):
         bounds = [getattr(item, name) for item in values]
         return min(bounds) if all(x != -1 for x in bounds) else -1
@@ -1219,7 +1225,7 @@ def _combine_common_scalar(values):
                            for item in values)
     minimum, exclusive_minimum = bound('minimum', True)
     maximum, exclusive_maximum = bound('maximum', False)
-    return model_replace(first, min_length=lower('min_length'),
+    return model_replace(first, format=common_format, min_length=lower('min_length'),
                          max_length=upper('max_length'),
                          pattern=first.pattern if all(v.pattern == first.pattern for v in values) else '',
                          minimum=minimum, maximum=maximum,
@@ -1322,7 +1328,8 @@ def _merge_common_contract(path: str, contexts) -> str:
     # In particular do not discard incompatible members or invent Object/Any.
     shared = set.union(*(set(entry[5]) for entry in entries))
     for name in sorted(shared):
-        missing = [str(entry[0].origin) for entry in entries if name not in entry[5]]
+        missing = [','.join(sorted(kind.name for kind in entry[0].source_bindings))
+                   for entry in entries if name not in entry[5]]
         if missing:
             raise ValueError(
                 f'{path}: semantic field {name!r} is absent in '
@@ -1331,7 +1338,8 @@ def _merge_common_contract(path: str, contexts) -> str:
         signatures = {(entry[5][name][1], entry[5][name][3]) for entry in entries}
         if len(signatures) != 1:
             differences = '; '.join(
-                f'{entry[0].origin}: {entry[5][name][1]!r}, '
+                f'{",".join(sorted(kind.name for kind in entry[0].source_bindings))}: '
+                f'{entry[5][name][1]!r}, '
                 f'{entry[5][name][3]!r}' for entry in entries)
             raise ValueError(
                 f'{path}: incompatible types for semantic field {name!r} '

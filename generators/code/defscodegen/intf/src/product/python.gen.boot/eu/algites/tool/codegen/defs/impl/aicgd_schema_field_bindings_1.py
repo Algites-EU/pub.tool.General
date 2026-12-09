@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+    from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
+    from eu.algites.tool.codegen.defs.aing_language_type_1 import AIngLanguageType_1
     from eu.algites.tool.codegen.defs.impl.intf.aiigd_field_binding_type_1 import AIigdFieldBindingType_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
@@ -65,10 +67,10 @@ class AIcgdSchemaFieldBindings_1(AIcSmartDataObject, AIigdSchemaFieldBindings_1[
     def _isEmpty_ImplementationArtifact(self):
         return self.isEmpty_Field('ImplementationArtifact')
 
-    def getLanguagesList(self):
+    def getLanguagesList(self) -> AIiBoundedSet[AIngLanguageType_1]:
         return self.get_OrCreateCollectionField('LanguagesList', False)
 
-    def _getRaw_LanguagesList(self):
+    def _getRaw_LanguagesList(self) -> AIiBoundedSet[AIngLanguageType_1]:
         return self.get_RawField('LanguagesList')
 
     def _isPresent_LanguagesList(self):

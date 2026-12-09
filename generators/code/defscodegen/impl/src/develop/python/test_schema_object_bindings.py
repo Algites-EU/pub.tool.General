@@ -27,7 +27,7 @@ def test_native_read_contract_without_dto(target, kind, suffix):
     output = AIcSchemaContractInterfaceGenerator().generate(
         AIcdCodeGenerationRequest(model, target, 'example.contracts', profile))
     assert output.type_name == 'AIigParityChild_1'
-    assert 'SCHEMA_FIELD_NAME__NAME' in output.source
+    assert 'SCHEMA_FIELD_NAME___NAME' in output.source
     assert 'AIigParityLeaf_1' in output.source
     assert 'AIcgdParityLeaf_1' not in output.source
     assert output.primary_type.type_name == output.type_name

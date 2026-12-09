@@ -35,9 +35,9 @@ class AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1(AIi
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__NAME_CONVENTIONS = 'NameConventions'
-        KEY_ID__UNIQUE_PROFILE_IDS = 'UniqueProfileIds'
-        FIELD_NAME__NAME = 'name'
+        FIELD_NAME___NAME_CONVENTIONS = 'NameConventions'
+        KEY_ID___UNIQUE_PROFILE_IDS = 'UniqueProfileIds'
+        FIELD_NAME___NAME = 'name'
 
     __scoped_key_definitions__ = {
         'NameConventions': (

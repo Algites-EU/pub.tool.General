@@ -11,14 +11,14 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngXmlWireNameValueKind_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value ELEMENT. */
-    ELEMENT(CONST.ENUM_ITEM_CODE__ELEMENT),
+    ELEMENT(CONST.ENUM_ITEM_CODE___ELEMENT),
     /** Exact wire value ATTRIBUTE. */
-    ATTRIBUTE(CONST.ENUM_ITEM_CODE__ATTRIBUTE);
+    ATTRIBUTE(CONST.ENUM_ITEM_CODE___ATTRIBUTE);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__ELEMENT = "ELEMENT";
-        String ENUM_ITEM_CODE__ATTRIBUTE = "ATTRIBUTE";
+        String ENUM_ITEM_CODE___ELEMENT = "ELEMENT";
+        String ENUM_ITEM_CODE___ATTRIBUTE = "ATTRIBUTE";
     }
 
     private final String wireCode;

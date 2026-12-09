@@ -6,9 +6,9 @@ from enum import Enum
 
 class CONST:
     """Exact schema wire codes."""
-    ENUM_ITEM_CODE__SEQUENCE = 'SEQUENCE'
-    ENUM_ITEM_CODE__ALL = 'ALL'
-    ENUM_ITEM_CODE__CHOICE = 'CHOICE'
+    ENUM_ITEM_CODE___SEQUENCE = 'SEQUENCE'
+    ENUM_ITEM_CODE___ALL = 'ALL'
+    ENUM_ITEM_CODE___CHOICE = 'CHOICE'
 
 
 class AIngComposition_1(str, Enum):
@@ -19,9 +19,9 @@ class AIngComposition_1(str, Enum):
     Equivalent schema identity: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.yamldef.schema.json#/$defs/Composition; version: 1.
     Equivalent schema identity: {https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}Composition; version: 1."""
 
-    SEQUENCE = CONST.ENUM_ITEM_CODE__SEQUENCE
-    ALL = CONST.ENUM_ITEM_CODE__ALL
-    CHOICE = CONST.ENUM_ITEM_CODE__CHOICE
+    SEQUENCE = CONST.ENUM_ITEM_CODE___SEQUENCE
+    ALL = CONST.ENUM_ITEM_CODE___ALL
+    CHOICE = CONST.ENUM_ITEM_CODE___CHOICE
 
     def code(self) -> str:
         """Return the exact typed wire code."""

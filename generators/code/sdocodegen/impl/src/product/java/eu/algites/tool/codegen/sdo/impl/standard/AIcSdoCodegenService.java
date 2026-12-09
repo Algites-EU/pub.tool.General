@@ -206,7 +206,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (!locMarker.matches("[a-z][a-z0-9]*")) {
             throw new AIxCodegenValidationException("Invalid implementation marker: " + locMarker, "Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.");
         }
-        if (eu.algites.lib.common.list.AIiBoundedList.class.isAssignableFrom(aReadContract))
+        if ((eu.algites.lib.common.list.AIiBoundedList.class.isAssignableFrom(aReadContract) || eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(aReadContract)))
             throw new AIxCodegenValidationException("A collection is not a DataObject: " + aReadContract,
                     "Generate bounded and multi-mapped lists as collection values, not SDO classes.");
         if (!aReadContract.isInterface() || !AIiDataObject.class.isAssignableFrom(aReadContract)
@@ -494,7 +494,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locVariable = locTypeVariables.get(locName);
             // The concrete class specializes its interface's TItem to an exact
             // element type; its list getter must be just as writable.
-            if (locVariable != null && java.util.List.class.isAssignableFrom(locGetter.getReturnType()))
+            if (locVariable != null && java.util.Collection.class.isAssignableFrom(locGetter.getReturnType()))
                 locType = genericMutableValueType(locGetter, genericSetterElementBound(
                         locGetter, locMarker, aInputNames, aMutableNames,
                         aConcreteNames, aMutableSubpackage));
@@ -522,7 +522,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                             Map.of("identifier", locName), locIdentifierConvention);
             boolean locCollection = java.util.Collection.class.isAssignableFrom(locGetter.getReturnType());
             boolean locMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
-                    .isAssignableFrom(locGetter.getReturnType());
+                    .isAssignableFrom(locGetter.getReturnType()) || eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(locGetter.getReturnType());
             String locEmptySetter = !locField.field().isEmptyAllowed() ? null
                     : locMethodProfile == null || locAccessorCatalog.generatedMethodReference("raw_empty_setter") == null
                     ? null : locAccessorCatalog.format(locMethodProfile, "raw_empty_setter",
@@ -560,7 +560,9 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             locInterface.append("    /** Typed writable access to field ")
                     .append(locName).append(" under the published setter policy. */\n");
             locInterface.append("    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = \"")
-                    .append(escape(locEffectiveDataNames.get(locName))).append("\", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.")
+                    .append(escape(locEffectiveDataNames.get(locName))).append("\", embedded = ")
+                    .append(locField.field().embedded())
+                    .append(", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.")
                     .append(locField.field().presence().name()).append(", allowsNull = ")
                     .append(locField.field().allowsNull())
                     .append(", order = ").append(locField.field().order())
@@ -683,7 +685,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locReadType = locReadMethod.getGenericReturnType().getTypeName().replace('$', '.');
             boolean locReadList = java.util.Collection.class.isAssignableFrom(locReadMethod.getReturnType());
             boolean locReadMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
-                    .isAssignableFrom(locReadMethod.getReturnType());
+                    .isAssignableFrom(locReadMethod.getReturnType()) || eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(locReadMethod.getReturnType());
             locImplementation.append("        /** Read ").append(locReadName)
                     .append(" without exposing mutable SDOs or materializing unset fields.\n")
                     .append("         * @return read-only view of the schema field\n")
@@ -1098,7 +1100,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      * @return {@code true} only for an eligible non-framework read-only contract
      */
     public static boolean isReadContract(Class<?> aClass) {
-        return aClass.isInterface() && !eu.algites.lib.common.list.AIiBoundedList.class.isAssignableFrom(aClass)
+        return aClass.isInterface() && !eu.algites.lib.common.list.AIiBoundedList.class.isAssignableFrom(aClass) && !eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(aClass)
                 && !aClass.getPackageName().startsWith("eu.algites.lib.data.dataobject")
                 && AIiDataObject.class.isAssignableFrom(aClass)
                 && !AIiSmartDataObject.class.isAssignableFrom(aClass)
@@ -1355,14 +1357,20 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locSemantic = locEntry.getKey();
             String locExplicit = locEntry.getValue().field().dataFieldName();
             String locPrevious = locNames.get(locSemantic);
+            boolean locEmbedded = locEntry.getValue().field().embedded();
+            if (locEmbedded && !locExplicit.isBlank())
+                throw new AIxCodegenValidationException("Embedded field cannot have a serialized dataFieldName: " + locSemantic, "Remove the serialized name from the embedded field.");
+            if (locPrevious != null && locPrevious.isEmpty() != locEmbedded)
+                throw new AIxCodegenValidationException("Inherited getter changed embedding: " + locSemantic, "Preserve the inherited embedding metadata.");
             if (locPrevious != null && !locExplicit.isBlank() && !locPrevious.equals(locExplicit))
                 throw new AIxCodegenValidationException("Inherited dataFieldName cannot be changed for " + locSemantic
                         + " from " + locPrevious + " to " + locExplicit, "Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.");
-            locNames.put(locSemantic, locExplicit.isBlank()
-                    ? locPrevious == null ? locSemantic : locPrevious : locExplicit);
+            locNames.put(locSemantic, locEmbedded ? "" : (locExplicit.isBlank()
+                    ? locPrevious == null ? locSemantic : locPrevious : locExplicit));
         }
         Map<String, String> locOwners = new LinkedHashMap<>();
         locNames.forEach((aSemantic, aData) -> {
+            if (aData.isEmpty()) return; // Embedded fields have no serialized name.
             String locPrevious = locOwners.putIfAbsent(aData, aSemantic);
             if (locPrevious != null && !locPrevious.equals(aSemantic))
                 throw new AIxCodegenValidationException("Duplicate dataFieldName '" + aData + "' for getters "
@@ -1435,7 +1443,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     private static boolean supportsGenericSetterValue(Method aGetter) {
         return isSdoInput(aGetter.getReturnType())
                 || referencedContract(aGetter) != null
-                || java.util.List.class.isAssignableFrom(aGetter.getReturnType());
+                || java.util.Collection.class.isAssignableFrom(aGetter.getReturnType());
     }
 
     /**
@@ -1461,7 +1469,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (locNested != null)
             return qualifiedMutableValueName(locNested, aMarker, aInput,
                     aMutableNames, aConcreteNames, aMutableSubpackage);
-        if (java.util.List.class.isAssignableFrom(aGetter.getReturnType())) {
+        if (java.util.Collection.class.isAssignableFrom(aGetter.getReturnType())) {
             Type locType = aGetter.getGenericReturnType();
             if (locType instanceof ParameterizedType locList) {
                 Type locItem = locList.getActualTypeArguments()[0];
@@ -1484,7 +1492,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      */
     private static String genericTypeParameterName(Method aGetter, String aFieldName,
             AIiNameConventionCatalog aMutableNames) {
-        String locRole = java.util.List.class.isAssignableFrom(aGetter.getReturnType())
+        String locRole = java.util.Collection.class.isAssignableFrom(aGetter.getReturnType())
                 ? "generic_list_item_type_parameter_name" : "generic_field_type_parameter_name";
         if (aMutableNames == null || aMutableNames.generatedMethodProfile() == null
                 || aMutableNames.generatedMethodReference(locRole) == null)
@@ -1521,10 +1529,14 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      */
     private static String genericMutableValueType(Method aGetter, String aVariable) {
         if (isSdoInput(aGetter.getReturnType())) return aVariable;
+        if (eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(aGetter.getReturnType()))
+            return "eu.algites.lib.common.set.AIiMultiMappedSet<" + aVariable + ">";
+        if (eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(aGetter.getReturnType()))
+            return "eu.algites.lib.common.set.AIiBoundedSet<" + aVariable + ">";
         if (eu.algites.lib.common.list.AIiMultiMappedList.class
                 .isAssignableFrom(aGetter.getReturnType()))
             return "eu.algites.lib.common.list.AIiMultiMappedList<" + aVariable + ">";
-        if (java.util.List.class.isAssignableFrom(aGetter.getReturnType()))
+        if (java.util.Collection.class.isAssignableFrom(aGetter.getReturnType()))
             return "eu.algites.lib.common.list.AIiBoundedList<" + aVariable + ">";
         return aVariable;
     }
@@ -1543,7 +1555,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     private static Class<?> referencedContract(Method aGetter) {
         Class<?> locRaw = aGetter.getReturnType();
         if (isSdoInput(locRaw)) return locRaw;
-        if (java.util.List.class.isAssignableFrom(locRaw) &&
+        if (java.util.Collection.class.isAssignableFrom(locRaw) &&
                 aGetter.getGenericReturnType() instanceof ParameterizedType locList) {
             Type locItem = locList.getActualTypeArguments()[0];
             if (locItem instanceof Class<?> locClass && isSdoInput(locClass)) return locClass;
@@ -1571,10 +1583,14 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             return qualifiedMutableValueName(locReturn, aMarker,
                     aInput, aMutableNames, aConcreteNames, aMutableSubpackage);
         }
-        if (java.util.List.class.isAssignableFrom(locReturn)) {
+        if (java.util.Collection.class.isAssignableFrom(locReturn)) {
             boolean locMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
                     .isAssignableFrom(locReturn);
-            String locCollectionType = locMapped
+            String locCollectionType = eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(locReturn)
+                    ? "eu.algites.lib.common.set.AIiMultiMappedSet"
+                    : eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(locReturn)
+                    ? "eu.algites.lib.common.set.AIiBoundedSet"
+                    : locMapped
                     ? "eu.algites.lib.common.list.AIiMultiMappedList"
                     : "eu.algites.lib.common.list.AIiBoundedList";
             Class<?> locNested = referencedContract(aGetter);

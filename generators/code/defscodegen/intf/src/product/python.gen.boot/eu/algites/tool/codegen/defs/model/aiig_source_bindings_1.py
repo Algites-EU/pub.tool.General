@@ -42,7 +42,7 @@ class AIigSourceBindings_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__SOURCE_BINDING_GROUP = 'SourceBindingGroup'
+        FIELD_NAME___SOURCE_BINDING_GROUP = 'SourceBindingGroup'
 
     @AIaDataObjectField(dataFieldName='SourceBindingGroup', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiBoundedList, order=0, min_item_count=0, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod

@@ -13,9 +13,9 @@ public interface AIigEnum_1 extends eu.algites.lib.data.dataobject.AIiDataObject
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier base_scalar_type. */
-        String FIELD_NAME__BASE_SCALAR_TYPE = "base_scalar_type";
+        String FIELD_NAME___BASE_SCALAR_TYPE = "base_scalar_type";
         /** Source identifier values. */
-        String FIELD_NAME__VALUES = "values";
+        String FIELD_NAME___VALUES = "values";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "base_scalar_type", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

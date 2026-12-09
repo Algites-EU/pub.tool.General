@@ -83,18 +83,18 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
     java_code = '\n'.join(file.content for file in emitted if file.language == 'java')
     python_code = '\n'.join(file.content for file in emitted if file.language == 'python')
     assert 'AIiMultiMappedList<? extends AIigT' in java_code
-    assert 'selector = "employee", fields = {CONST.FIELD_NAME__DEPARTMENT, CONST.FIELD_NAME__IDENTITY_CODE}, required = true' in java_code
-    assert 'selector = "employee", fields = {CONST.FIELD_NAME__DEPARTMENT}, required = false' in java_code
+    assert 'selector = "employee", fields = {CONST.FIELD_NAME___DEPARTMENT, CONST.FIELD_NAME___IDENTITY_CODE}, required = true' in java_code
+    assert 'selector = "employee", fields = {CONST.FIELD_NAME___DEPARTMENT}, required = false' in java_code
     assert "__scoped_key_definitions__ = {" in python_code
-    assert 'KEY_ID__BY_DEPARTMENT_AND_CODE = "ByDepartmentAndCode"' in java_code
-    assert 'KEY_ID__UNIQUE_DEPARTMENT = "UniqueDepartment"' in java_code
-    assert 'name = CONST.KEY_ID__BY_DEPARTMENT_AND_CODE' in java_code
-    assert 'name = CONST.KEY_ID__UNIQUE_DEPARTMENT' in java_code
-    assert "KEY_ID__BY_DEPARTMENT_AND_CODE = 'ByDepartmentAndCode'" in python_code
+    assert 'KEY_ID___BY_DEPARTMENT_AND_CODE = "ByDepartmentAndCode"' in java_code
+    assert 'KEY_ID___UNIQUE_DEPARTMENT = "UniqueDepartment"' in java_code
+    assert 'name = CONST.KEY_ID___BY_DEPARTMENT_AND_CODE' in java_code
+    assert 'name = CONST.KEY_ID___UNIQUE_DEPARTMENT' in java_code
+    assert "KEY_ID___BY_DEPARTMENT_AND_CODE = 'ByDepartmentAndCode'" in python_code
     assert 'ByDepartmentAndCode' in python_code
     # Check the generated metadata resolves back to the exact original XSD strings.
     generated = next(file for file in emitted if file.language == 'python'
-                     and 'KEY_ID__BY_DEPARTMENT_AND_CODE' in file.content)
+                     and 'KEY_ID___BY_DEPARTMENT_AND_CODE' in file.content)
     namespace = {'__name__': 'test.output.generated'}
     exec(generated.content, namespace)
     contract = next(value for name, value in namespace.items() if name.startswith('AIig'))
@@ -182,9 +182,9 @@ def test_xml_attribute_key_normalizes_to_typed_semantic_field(tmp_path):
     _, emitted, _ = _emit(source)
     java = '\n'.join(x.content for x in emitted if x.language == 'java')
     python = '\n'.join(x.content for x in emitted if x.language == 'python')
-    assert 'FIELD_NAME__STAFF_NAME' in java
+    assert 'FIELD_NAME___STAFF_NAME' in java
     indexed = next(item for item in emitted if item.language == 'python'
-                   and 'KEY_ID__UNIQUE_DEPARTMENT' in item.content)
+                   and 'KEY_ID___UNIQUE_DEPARTMENT' in item.content)
     namespace = {'__name__': 'test.output.generated'}
     exec(indexed.content, namespace)
     contract = next(value for name, value in namespace.items() if name.startswith('AIig'))

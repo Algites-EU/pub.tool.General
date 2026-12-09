@@ -230,3 +230,74 @@ def test_selected_anchor_across_packages_uses_final_public_contract(tmp_path, mo
         assert 'demo.' + locName + '.aiig_' + locName + '_content_1' in locModel
         assert 'def get' + locName.capitalize() + '(self) -> AIig' + locName.capitalize() + 'Content_1:' in locModel
     assert 'AIxPendingAnchor' not in locModel
+
+
+def test_selected_xml_collection_wrapper_across_packages(tmp_path, monkeypatch):
+    """A selected/imported wrapper has no nominal contract but keeps its item QName."""
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main
+    locTool = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
+    for locPath in (locTool / 'generators/code/profile/algites/src/product/config',
+                    locTool / 'generators/code/defscodegen/intf/src/product/config',
+                    *(locTool.parent / 'pub.lib.General').glob('**/src/product/config')):
+        monkeypatch.syspath_prepend(str(locPath))
+    locRoot = tmp_path / 'artifact/src/product/xmldefs/demo'
+    locOwner = locRoot / 'owner'
+    locOwner.mkdir(parents=True)
+    (tmp_path / 'artifact/modustro-artifact.yml').touch()
+    locUri = 'https://example.org/demo/owner/ids_1.xsd'
+    locDialect = ('https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/'
+                  'defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd')
+    (locOwner / 'ids_1.xsd').write_text(f'''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:d="{locDialect}" xmlns:t="{locUri}" targetNamespace="{locUri}"
+        elementFormDefault="qualified">
+      <xs:simpleType name="Id"><xs:restriction base="xs:string">
+        <xs:minLength value="1"/></xs:restriction></xs:simpleType>
+      <xs:complexType name="Ids"><xs:annotation><xs:appinfo>
+        <d:x-algites-defscodegen-collection-wrapper>true</d:x-algites-defscodegen-collection-wrapper>
+      </xs:appinfo></xs:annotation><xs:sequence>
+        <xs:element name="Item" type="t:Id" minOccurs="1" maxOccurs="3"/>
+      </xs:sequence></xs:complexType>
+      <xs:complexType name="Ordinary"><xs:sequence>
+        <xs:element name="Value" type="xs:string"/>
+      </xs:sequence></xs:complexType></xs:schema>''')
+    (locRoot / 'model_1.xsd').write_text(f'''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:t="{locUri}" targetNamespace="urn:consumer" elementFormDefault="unqualified">
+      <xs:import namespace="{locUri}" schemaLocation="{locUri}"/>
+      <xs:complexType name="Model"><xs:sequence>
+        <xs:element name="Ids" type="t:Ids" minOccurs="0"/>
+        <xs:element name="Ordinary" type="t:Ordinary"/>
+      </xs:sequence></xs:complexType></xs:schema>''')
+    assert main([f'--repository-root={tmp_path}',
+                 '--dointf-naming-convention:java=algites-java-gen-intf-versioned_1',
+                 '--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned_1',
+                 '--common-codegen-naming-convention:java=algites-java-codegen-common_1',
+                 '--defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1',
+                 '--naming-conventions-file:java=classpath:algites-java-name-conventions.yml',
+                 '--naming-conventions-file:codegen_common_java=classpath:algites-java-common-codegen-conventions.yml',
+                 '--naming-conventions-file:codegen_defs_java=classpath:algites-java-defs-codegen-conventions.yml',
+                 '--dointf-naming-convention:python=algites-python-gen-intf-versioned_1',
+                 '--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned_1',
+                 '--common-codegen-naming-convention:python=algites-python-codegen-common_1',
+                 '--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1',
+                 '--naming-conventions-file:python=classpath:algites-python-name-conventions.yml',
+                 '--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml',
+                 '--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml',
+                 '--defs-dependency-paths:java=artifact',
+                 '--defs-dependency-paths:python=artifact',
+                 '--defs-input-paths:java=artifact/src/product/xmldefs',
+                 '--defs-input-paths:python=artifact/src/product/xmldefs',
+                 '--technology-dointf-output-dir:java=artifact/src/product/java.gen',
+                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen']) == 0
+    locOutput = tmp_path / 'artifact/src/product'
+    locJava = (locOutput / 'java.gen/demo/AIigModel_1.java').read_text()
+    locPython = (locOutput / 'python.gen/demo/aiig_model_1.py').read_text()
+    assert 'AIiBoundedList<? extends String> getIdsList()' in locJava
+    assert 'collectionItemElementName = "Item"' in locJava
+    assert f'collectionItemElementNamespace = "{locUri}"' in locJava
+    assert 'minItemCount = 1, maxItemCount = 3' in locJava
+    assert "collection_item_element_name='Item'" in locPython
+    assert f"collection_item_element_namespace={locUri!r}" in locPython
+    assert 'AIigOrdinary_1' in locJava and 'AIigOrdinary_1' in locPython
+    assert not list(locOutput.rglob('AIigIds_1.java'))
+    assert not list(locOutput.rglob('aiig_ids_1.py'))
+    assert 'AIxPendingAnchor' not in locJava + locPython

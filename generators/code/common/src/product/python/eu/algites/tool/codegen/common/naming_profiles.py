@@ -38,6 +38,11 @@ def _camel_words(identifier: str) -> list[str]:
 
 def _format_identifier(value: str, convention: str) -> str:
     """Render one common lexical convention using the shared conversion semantics."""
+    if 'upper_snake' in convention:
+        if re.fullmatch(r'[A-Z][A-Z0-9]*(?:_{1,3}[A-Z][A-Z0-9]*)*', value):
+            return value
+        if re.fullmatch(r'[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?::[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*)+', value):
+            return value.replace(':', '__').upper()
     words = _camel_words(value)
     if not words:
         raise ValueError('Empty identifier after splitting')

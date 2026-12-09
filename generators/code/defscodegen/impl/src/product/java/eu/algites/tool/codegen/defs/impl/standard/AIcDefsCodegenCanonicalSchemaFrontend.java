@@ -46,6 +46,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     private java.util.Set<String> localXsdElementIds = java.util.Set.of();
     /** Verified imported complex definitions, used only for element-scoped key projection. */
     private final Map<String, Element> importedComplexTypes;
+    private final java.util.Set<String> resolvingXsdWrappers = new java.util.HashSet<>();
     /** Per-document schema versions for every nested or synthetic canonical TYPE. */
     private final Map<String, String> sourceVersions = new java.util.HashMap<>();
     private final Map<String, Boolean> xsdNullable = new java.util.HashMap<>();
@@ -128,6 +129,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     if (!is(child, "complexType") || !child.hasAttribute("name")) continue;
                     String id = ns.isEmpty() ? child.getAttribute("name")
                             : "{" + ns + "}" + child.getAttribute("name");
+                    isXmlCollectionWrapper(child, entry.getKey() + "#" + id);
                     if (this.importedTypes.contains(id) && indexed.putIfAbsent(id, child) != null) {
                         throw new IllegalArgumentException("Duplicate imported complexType: " + id);
                     }
@@ -382,8 +384,30 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (!(reference instanceof String)) throw new IllegalArgumentException("Invalid x-algites-defscodegen-extends");
             if (!inherited.contains(reference)) inherited.add((String) reference);
         }
+        var locProjection = documentMetadataAllOfProjection(source);
+        AIiDefsCanonicalStructure locStructure = jsonNode(locProjection, name, "#", kind, resource);
+        if (locProjection != source) {
+            // The transport metadata wrapper is not business inheritance.
+            String locRef = String.valueOf(map(list(locProjection.get("allOf")).get(0), "allOf").get("$ref"));
+            String locName = locRef.substring("#/$defs/".length()).replace("~1", "/").replace("~0", "~");
+            var locContent = map(map(source.get("$defs"), "$defs").get(locName), locRef);
+            String locOwner = !java.util.Set.of("Content", "DocumentContent", "Embedded", "EmbeddedContent").contains(locName)
+                    || locContent.containsKey("x-algites-schema-id") || locContent.containsKey("$id")
+                    ? locName : naming.syntheticTypeName("synthetic_property_type", name, locName, null);
+            locStructure = jsonNode(locContent, locOwner, locRef, kind, resource);
+            inherited.clear();
+            for (Object locPart : list(locContent.get("allOf"))) {
+                if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
+                        && !inherited.contains(locParent)) inherited.add(locParent);
+            }
+            for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
+                if (!(locParent instanceof String locId))
+                    throw new IllegalArgumentException("Invalid x-algites-defscodegen-extends");
+                if (!inherited.contains(locId)) inherited.add(locId);
+            }
+        }
         var root = new AIcDefsCanonicalType(identity, name, AIngTypeOrigin_1.DECLARED,
-                List.of(name), inherited, jsonNode(documentMetadataAllOfProjection(source), name, "#", kind, resource),
+                List.of(name), inherited, locStructure,
                 AIngResolutionState_1.RESOLVED, binding(kind, resource, "#", "root", jsonReferenceIdentities(resource, "#", source)),
                 "", String.valueOf(source.getOrDefault("x-algites-schema-version", sourceVersion)),
                 string(source.get("description"), ""));
@@ -453,6 +477,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 Map<String, Object> definition = map(entry.getValue(), pointer);
                 // Schema-local content helper names must not collide across documents.
                 if (locContentRef != null && "$defs".equals(section)
+                        && java.util.Set.of("Content", "DocumentContent", "Embedded", "EmbeddedContent").contains(name)
                         && !definition.containsKey("x-algites-schema-id") && !definition.containsKey("$id")
                         && (pointer.equals(locContentRef) || (
                             java.util.Set.of("$anchor", "$comment", "title", "description", "allOf", "unevaluatedProperties")
@@ -475,6 +500,30 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 for (Object reference : list(definition.get("x-algites-defscodegen-extends"))) {
                     if (!(reference instanceof String)) throw new IllegalArgumentException("Invalid x-algites-defscodegen-extends");
                     if (!inherited.contains(reference)) inherited.add((String) reference);
+                }
+                if (locContentRef != null && "$defs".equals(section)
+                        && !java.util.Set.of("Content", "DocumentContent", "Embedded", "EmbeddedContent").contains(entry.getKey())
+                        && Boolean.FALSE.equals(definition.get("unevaluatedProperties"))
+                        && "EmbeddedContent".equals(definition.get("$anchor"))
+                        && java.util.Set.of("$anchor", "$comment", "title", "description", "allOf", "unevaluatedProperties")
+                            .containsAll(definition.keySet())
+                        && List.of(Map.of("$ref", locContentRef)).equals(definition.get("allOf"))) {
+                    String locName = locContentRef.substring("#/$defs/".length()).replace("~1", "/").replace("~0", "~");
+                    var locContent = map(map(source.get("$defs"), "$defs").get(locName), locContentRef);
+                    String locOwner = !java.util.Set.of("Content", "DocumentContent", "Embedded", "EmbeddedContent").contains(locName)
+                            || locContent.containsKey("x-algites-schema-id") || locContent.containsKey("$id")
+                            ? locName : naming.syntheticTypeName("synthetic_property_type", result.get(0).name(), locName, null);
+                    node = jsonNode(locContent, locOwner, locContentRef, kind, resource);
+                    inherited.clear();
+                    for (Object locPart : list(locContent.get("allOf"))) {
+                        if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
+                                && !inherited.contains(locParent)) inherited.add(locParent);
+                    }
+                    for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
+                        if (!(locParent instanceof String locId))
+                            throw new IllegalArgumentException("Invalid x-algites-defscodegen-extends");
+                        if (!inherited.contains(locId)) inherited.add(locId);
+                    }
                 }
                 var locAliases = new java.util.LinkedHashSet<>(jsonReferenceIdentities(resource, pointer, definition));
                 if (directLocalAlias && pointer.equals(source.get("$ref"))) {
@@ -1335,7 +1384,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 throw new IllegalArgumentException(locError + "group requires at least two distinct property names: " + locGroup);
             }
             String locGroupPath = aPath + "/x-algites-defscodegen-choice/" + locGroup;
-            String locGroupOwner = naming.syntheticTypeName("synthetic_group_type", aOwner, locGroup, null);
+            String locGroupOwner = locGroup; // The group has an explicit semantic name.
             List<AIiDefsCanonicalStructure> locVariants = new ArrayList<>();
             int locIndex = 0;
             for (Object locAlternative : locAlternatives) {
@@ -1360,8 +1409,11 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         locField.sourceBindings(), 0, 1, locField.description(), locField.xmlWire(),
                         locField.defaultKind(), locField.defaultValue(), locField.isEmptyAllowed(), locField.elementKind(), locField.isNullAllowed()));
             }
-            var locChoice = synthetic(aOwner, locGroup, locGroupPath, "synthetic_group_type",
-                    new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE, locVariants), aKind, aResource, null);
+            var locChoice = new AIcDefsCanonicalType(aResource + locGroupPath + "#embedded_group",
+                    locGroup, AIngTypeOrigin_1.DECLARED, List.of(aOwner, "embedded_group", locGroup),
+                    List.of(), new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE, locVariants),
+                    AIngResolutionState_1.RESOLVED, binding(aKind, aResource, locGroupPath, "embedded_group"),
+                    "", sourceVersions.getOrDefault(aResource, ""), "");
             locEmbedded.put(locGroup, new AIcDefsCanonicalElement(locGroup, locChoice, List.of(),
                     binding(aKind, aResource, locGroupPath, "embedded_group"),
                     0, 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED));
@@ -1644,7 +1696,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                                 key.sourcePointer(), key.fields(), key.required()));
                     }
                     members.add(new AIcDefsCanonicalList(name, indexed.item(),
-                            indexed.minItemCount(), indexed.maxItemCount(), keys));
+                            indexed.minItemCount(), indexed.maxItemCount(), keys, indexed.xmlWire(), indexed.uniqueItems()));
                     continue;
                 }
                 if (!Boolean.TRUE.equals(schema.get("x-algites-defscodegen-choice")) &&
@@ -2209,6 +2261,17 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                                 List.of(), Map.of(), 1, 1, "", null,
                                 "", "", false, AIngElementKind_1.EMBEDDED);
                     }
+                    if (candidate instanceof AIcDefsCanonicalList locList) {
+                        // One selected alternative owns the entire repeated particle.
+                        // Keep its item bounds and XML QName on the payload list.
+                        var locVariant = synthetic(owner, locList.name(), path + "/" + tag + "/" + position,
+                                "synthetic_choice_variant_type",
+                                new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(locList)),
+                                AIngSourceInputKind_1.XMLDEFS, resource, position);
+                        selected.add(new AIcDefsCanonicalElement(locList.name(), locVariant,
+                                List.of(), Map.of(), 0, 1, "", locList.xmlWire()));
+                        continue;
+                    }
                     if (!(candidate instanceof AIcDefsCanonicalElement field)
                             || field.maxItemCount() != 1) {
                         throw new UnsupportedOperationException(
@@ -2228,6 +2291,27 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             return new AIcDefsCanonicalElementList(composition, children, minimum, maximum);
         }
         if (List.of("complexType", "complexContent", "extension", "restriction").contains(tag)) {
+            if (tag.equals("complexType") && isXmlCollectionWrapper(element, resource + path)) {
+                var locParticles = elements(element).stream().filter(aNode -> !is(aNode, "annotation")).toList();
+                if (locParticles.size() != 1 || !is(locParticles.get(0), "sequence")
+                        || List.of("true", "1").contains(element.getAttribute("mixed"))
+                        || xmlOccurs(locParticles.get(0).getAttribute("minOccurs"), 1, false, path) != 1
+                        || xmlOccurs(locParticles.get(0).getAttribute("maxOccurs"), 1, true, path) != 1)
+                    throw new IllegalArgumentException("Collection wrapper requires exactly one unit sequence at " + path);
+                var locItems = elements(locParticles.get(0)).stream().filter(aNode -> !is(aNode, "annotation")).toList();
+                if (locItems.size() != 1 || !is(locItems.get(0), "element"))
+                    throw new IllegalArgumentException("Collection wrapper requires exactly one item element at " + path);
+                var locItem = xmlNode(locItems.get(0), owner, path + "/collection-item", resource,
+                        declared, optionalContext, ignoredWildcards);
+                if (locItem instanceof AIcDefsCanonicalList locList)
+                    return new AIcDefsCanonicalList("items", locList.item(), locList.minItemCount(),
+                            locList.maxItemCount(), locList.keyDefinitions(), locList.xmlWire(), locList.uniqueItems() || xmlUniqueItems(element));
+                var locField = (AIcDefsCanonicalElement) locItem;
+                if (locField.isNullAllowed() || !locField.defaultKind().isEmpty() || !locField.keyDefinitions().isEmpty())
+                    throw new IllegalArgumentException("Unsupported collection item metadata at " + path);
+                return new AIcDefsCanonicalList("items", locField.structure(), locField.minItemCount(),
+                        locField.maxItemCount(), List.of(), locField.xmlWire(), xmlUniqueItems(element));
+            }
             List<AIiDefsCanonicalStructure> groups = new ArrayList<>();
             for (var child : elements(element)) {
                 if (List.of("sequence", "all", "choice", "complexContent", "extension", "restriction", "group")
@@ -2349,7 +2433,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 if (locMax == -1 || locMax > 1) {
                     if (Boolean.TRUE.equals(xsdNullable.get(locIdentity)))
                         throw new UnsupportedOperationException("Nillable repeated XSD items require per-item nullability at " + path);
-                    return new AIcDefsCanonicalList(locName, locValue, locMin, locMax, List.of(), locWire);
+                    return new AIcDefsCanonicalList(locName, locValue, locMin, locMax, List.of(), locWire, xmlUniqueItems(element));
                 }
                 return new AIcDefsCanonicalElement(locName, locValue, List.of(), locBinding,
                         locMin, locMax, xmlDescription(element), locWire, "", "", false, AIngElementKind_1.REFERENCED, nullable);
@@ -2373,7 +2457,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     Element declaration = localXsdSimpleTypes.get(type);
                     AIiDefsCanonicalStructure resolved = declaration == null ? null
                             : xmlNode(declaration, owner, path, resource, declared, optionalContext, ignoredWildcards);
-                    value = resolved instanceof AIcDefsCanonicalScalar ? resolved
+                    if (resolved == null) resolved = importedXmlCollection(type, owner, path, resource, optionalContext, ignoredWildcards);
+                    value = resolved instanceof AIcDefsCanonicalScalar || resolved instanceof AIcDefsCanonicalList ? resolved
                             : new AIcDefsCanonicalType(type, local(rawType), AIngTypeOrigin_1.DECLARED,
                                     List.of(owner, name), List.of(), null, AIngResolutionState_1.REFERENCE,
                                     binding(kind, resource, path, "xs:element/@type"));
@@ -2489,7 +2574,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new UnsupportedOperationException(
                             "Repeated XML element defaults/fixed require per-item metadata at " + path);
                 }
-                return new AIcDefsCanonicalList(name, value, minimum, maximum, List.of(), wire);
+                return new AIcDefsCanonicalList(name, value, minimum, maximum, List.of(), wire, xmlUniqueItems(element));
             }
             var defaults = xmlDefault(element, value, false, path);
             return new AIcDefsCanonicalElement(name, value, scopedKeys,
@@ -2508,6 +2593,27 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @return exact XML wire identity for serialization and SDO metadata
      * @throws IllegalArgumentException for an unknown form override
      */
+    private static boolean xmlUniqueItems(Element aElement) {
+        var locAnnotations = aElement.getElementsByTagNameNS(
+                "https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd",
+                "x-algites-defscodegen-collection-unique-items");
+        Boolean locUnique = null;
+        for (int locIndex = 0; locIndex < locAnnotations.getLength(); locIndex++) {
+            var locNode = locAnnotations.item(locIndex);
+            var locParent = locNode.getParentNode();
+            if (!"appinfo".equals(locParent.getLocalName()) ||
+                    !"annotation".equals(locParent.getParentNode().getLocalName()) ||
+                    locParent.getParentNode().getParentNode() != aElement) continue;
+            if (locUnique != null) throw new IllegalArgumentException("Duplicate collection-unique-items");
+            locUnique = switch (locNode.getTextContent().trim()) {
+                case "true", "1" -> true;
+                case "false", "0" -> false;
+                default -> throw new IllegalArgumentException("Invalid collection-unique-items");
+            };
+        }
+        return Boolean.TRUE.equals(locUnique);
+    }
+
     private static AIcDefsCanonicalXmlWireName xmlWire(Element element, String name,
             AIngXmlWireNameValueKind_1 valueKind) {
         Element schema = element.getOwnerDocument().getDocumentElement();
@@ -2580,6 +2686,67 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         return qname.substring(qname.lastIndexOf(':') + 1);
     }
 
+    /** A marked complex type is a structural collection alias, not a nominal contract. */
+    public static boolean isXmlCollectionWrapper(Element aElement, String aLocation) {
+        var locMarkers = elements(aElement).stream().filter(aNode -> is(aNode, "annotation"))
+                .flatMap(aNode -> elements(aNode).stream()).filter(aNode -> is(aNode, "appinfo"))
+                .flatMap(aNode -> elements(aNode).stream())
+                .filter(aNode -> "https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd".equals(aNode.getNamespaceURI())
+                        && "x-algites-defscodegen-collection-wrapper".equals(aNode.getLocalName())).toList();
+        if (locMarkers.isEmpty()) return false;
+        var locMarker = locMarkers.get(0);
+        String locFlag = locMarker.getTextContent().trim();
+        if (locMarkers.size() != 1 || !elements(locMarker).isEmpty()
+                || java.util.stream.IntStream.range(0, locMarker.getAttributes().getLength()).anyMatch(
+                    aIndex -> !"http://www.w3.org/2000/xmlns/".equals(locMarker.getAttributes().item(aIndex).getNamespaceURI()))
+                || !List.of("true", "1", "false", "0").contains(locFlag))
+            throw new IllegalArgumentException("Invalid collection-wrapper annotation at " + aLocation);
+        return List.of("true", "1").contains(locFlag);
+    }
+
+    /** Expand an imported collection using the declaring schema's QName and particle scope. */
+    private AIiDefsCanonicalStructure importedXmlCollection(String aIdentity, String aOwner,
+            String aPath, String aResource, boolean aOptionalContext, List<String> aIgnoredWildcards) {
+        Element locDeclaration = importedComplexTypes.get(aIdentity);
+        if (locDeclaration == null || localXsdComplexTypes.containsKey(aIdentity)
+                || !isXmlCollectionWrapper(locDeclaration, aIdentity)) return null;
+        if (!resolvingXsdWrappers.add(aIdentity))
+            throw new IllegalArgumentException("Recursive XSD collection wrapper: " + aIdentity);
+        var locSimple = localXsdSimpleTypes;
+        var locComplex = localXsdComplexTypes;
+        var locGroups = localXsdGroups;
+        var locElements = localXsdElementIds;
+        try {
+            Element locRoot = locDeclaration.getOwnerDocument().getDocumentElement();
+            String locNamespace = locRoot.getAttribute("targetNamespace");
+            String locPrefix = locNamespace.isEmpty() ? "" : "{" + locNamespace + "}";
+            Map<String, Element> locImportedSimple = new java.util.LinkedHashMap<>();
+            Map<String, Element> locImportedGroups = new java.util.LinkedHashMap<>();
+            var locDeclared = new java.util.HashSet<String>();
+            var locImportedElements = new java.util.HashSet<String>();
+            for (Element locChild : elements(locRoot)) {
+                if (!locChild.hasAttribute("name")) continue;
+                String locName = locChild.getAttribute("name");
+                if (is(locChild, "simpleType") || is(locChild, "complexType")) locDeclared.add(locName);
+                if (is(locChild, "simpleType")) locImportedSimple.put(locPrefix + locName, locChild);
+                if (is(locChild, "group")) locImportedGroups.put(locPrefix + locName, locChild);
+                if (is(locChild, "element")) locImportedElements.add("xml:element:" + locPrefix + locName);
+            }
+            localXsdSimpleTypes = locImportedSimple;
+            localXsdComplexTypes = Map.of();
+            localXsdGroups = locImportedGroups;
+            localXsdElementIds = locImportedElements;
+            return xmlNode(locDeclaration, aOwner, aPath + "/@type", aResource,
+                    locDeclared, aOptionalContext, aIgnoredWildcards);
+        } finally {
+            localXsdSimpleTypes = locSimple;
+            localXsdComplexTypes = locComplex;
+            localXsdGroups = locGroups;
+            localXsdElementIds = locElements;
+            resolvingXsdWrappers.remove(aIdentity);
+        }
+    }
+
     /**
      * Resolves the lexical prefix of a QName-valued XSD type attribute in the
      * declaration's real namespace context. Built-in XML Schema types are
@@ -2611,7 +2778,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 && (namespace == null || namespace.isEmpty() || namespace.equals(targetNamespace))) {
             return targetNamespace.isEmpty() ? name : "{" + targetNamespace + "}" + name;
         }
-        String expanded = "{" + namespace + "}" + name;
+        String expanded = namespace == null || namespace.isEmpty() ? name : "{" + namespace + "}" + name;
         if (importedTypes.contains(expanded)) return expanded;
         throw new UnsupportedOperationException("Unresolved or external XSD QName '" + qname
                 + "' (namespace '" + namespace + "')");

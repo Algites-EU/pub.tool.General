@@ -10,6 +10,7 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
 
@@ -46,10 +47,10 @@ class AIigSchemaFieldBindingsType_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__ARTIFACT = 'artifact'
-        FIELD_NAME__IMPLEMENTATION_ARTIFACT = 'implementation_artifact'
-        FIELD_NAME__LANGUAGES = 'languages'
-        FIELD_NAME__BINDINGS = 'bindings'
+        FIELD_NAME___ARTIFACT = 'artifact'
+        FIELD_NAME___IMPLEMENTATION_ARTIFACT = 'implementation_artifact'
+        FIELD_NAME___LANGUAGES = 'languages'
+        FIELD_NAME___BINDINGS = 'bindings'
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
     @AIaDataObjectField(dataFieldName='artifact', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
@@ -65,10 +66,10 @@ class AIigSchemaFieldBindingsType_1(AIiDataObject):
         """Return Specifies the implementation artifact associated with this definition. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldListConstraints(min_items=1)
-    @AIaDataObjectField(dataFieldName='languages', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=AIiBoundedList, order=2, min_item_count=1, max_item_count=-1, is_empty_allowed=False)
+    @AIaDataObjectFieldListConstraints(min_items=1, unique_items=True)
+    @AIaDataObjectField(dataFieldName='languages', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=AIiBoundedSet, order=2, min_item_count=1, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
-    def getLanguagesList(self) -> AIiBoundedList[AIngLanguageType_1]:
+    def getLanguagesList(self) -> AIiBoundedSet[AIngLanguageType_1]:
         """Return Canonical field languages. (required, cardinality 1..-1)."""
         raise NotImplementedError
 

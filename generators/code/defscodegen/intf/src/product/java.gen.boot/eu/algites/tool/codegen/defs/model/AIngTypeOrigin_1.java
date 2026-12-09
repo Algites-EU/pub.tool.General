@@ -10,14 +10,14 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngTypeOrigin_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value DECLARED. */
-    DECLARED(CONST.ENUM_ITEM_CODE__DECLARED),
+    DECLARED(CONST.ENUM_ITEM_CODE___DECLARED),
     /** Exact wire value SYNTHETIC. */
-    SYNTHETIC(CONST.ENUM_ITEM_CODE__SYNTHETIC);
+    SYNTHETIC(CONST.ENUM_ITEM_CODE___SYNTHETIC);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__DECLARED = "DECLARED";
-        String ENUM_ITEM_CODE__SYNTHETIC = "SYNTHETIC";
+        String ENUM_ITEM_CODE___DECLARED = "DECLARED";
+        String ENUM_ITEM_CODE___SYNTHETIC = "SYNTHETIC";
     }
 
     private final String wireCode;

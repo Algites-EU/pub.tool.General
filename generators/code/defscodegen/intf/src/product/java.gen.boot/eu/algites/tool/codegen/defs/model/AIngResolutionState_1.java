@@ -10,17 +10,17 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngResolutionState_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value RESOLVED. */
-    RESOLVED(CONST.ENUM_ITEM_CODE__RESOLVED),
+    RESOLVED(CONST.ENUM_ITEM_CODE___RESOLVED),
     /** Exact wire value REFERENCE. */
-    REFERENCE(CONST.ENUM_ITEM_CODE__REFERENCE),
+    REFERENCE(CONST.ENUM_ITEM_CODE___REFERENCE),
     /** Exact wire value UNDEFINED. */
-    UNDEFINED(CONST.ENUM_ITEM_CODE__UNDEFINED);
+    UNDEFINED(CONST.ENUM_ITEM_CODE___UNDEFINED);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__RESOLVED = "RESOLVED";
-        String ENUM_ITEM_CODE__REFERENCE = "REFERENCE";
-        String ENUM_ITEM_CODE__UNDEFINED = "UNDEFINED";
+        String ENUM_ITEM_CODE___RESOLVED = "RESOLVED";
+        String ENUM_ITEM_CODE___REFERENCE = "REFERENCE";
+        String ENUM_ITEM_CODE___UNDEFINED = "UNDEFINED";
     }
 
     private final String wireCode;

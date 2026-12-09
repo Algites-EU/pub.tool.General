@@ -9,6 +9,7 @@ remains unsupported.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from copy import copy
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import replace
 from io import BytesIO
 from pathlib import PurePosixPath
@@ -65,6 +66,18 @@ def is_plain_scalar_schema(schema: Mapping[str, Any]) -> bool:
                 'deprecated', 'readOnly', 'writeOnly'})
 
 
+def is_xml_collection_wrapper(aElement, aLocation=''):
+    """A marked complex type is a structural list alias, not a nominal DO."""
+    locMarker = '{https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd}x-algites-defscodegen-collection-wrapper'
+    locMarkers = aElement.findall(XS + 'annotation/' + XS + 'appinfo/' + locMarker)
+    if not locMarkers:
+        return False
+    if (len(locMarkers) != 1 or locMarkers[0].attrib or len(locMarkers[0])
+            or (locMarkers[0].text or '').strip() not in ('true', '1', 'false', '0')):
+        raise ValueError('Invalid collection-wrapper annotation at ' + aLocation)
+    return locMarkers[0].text.strip() in ('true', '1')
+
+
 class AIcDefsCodegenCanonicalSchemaFrontend:
     """Constructs canonical immutable nodes with configured synthetic type names."""
 
@@ -86,6 +99,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # A frontend may process several differently versioned documents in one run.
         self._source_versions: dict[str, str] = {}
         self._external_xsd_complex_types = {}
+        self._external_xsd_wrapper_roots = {}
+        self._xml_resolving_wrappers = set()
         for uri, xml in self.external_xsd_documents.items():
             root, scopes = self._parse_xsd_scopes(xml)
             namespace = root.get("targetNamespace", "")
@@ -95,6 +110,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if declaration.tag == XS + "complexType" and declaration.get("name"):
                     identity = "{" + namespace + "}" + declaration.get("name") if namespace else declaration.get("name")
                     self._external_xsd_complex_types[identity] = (declaration, scopes, namespace, uri)
+                    if is_xml_collection_wrapper(declaration, uri + '#' + identity):
+                        self._external_xsd_wrapper_roots[identity] = root
 
     def register_json_schema(self, source, resource):
         base = str(source.get('$id') or resource)
@@ -325,8 +342,27 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             [x['$ref'] for x in source.get('allOf', ())
              if isinstance(x, Mapping) and isinstance(x.get('$ref'), str)] +
             list(source.get('x-algites-defscodegen-extends', ()))))
-        node = self._json_node(self._document_metadata_allof_projection(source),
-                               name, '#', kind, resource)
+        projection = self._document_metadata_allof_projection(source)
+        if projection is source:
+            node = self._json_node(source, name, '#', kind, resource)
+        else:
+            # A document metadata wrapper is not business inheritance.
+            # Reuse the actual local content's fields and nested type identities,
+            # retaining genuine inheritance specified by the content itself.
+            content_ref = projection['allOf'][0]['$ref']
+            content_name = content_ref[len('#/$defs/'):].replace('~1', '/').replace('~0', '~')
+            content = source['$defs'][content_name]
+            owner = (content_name if content_name not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
+                     or content.get('x-algites-schema-id') or content.get('$id')
+                     else self.naming.synthetic_type_name('synthetic_property_type', name, content_name))
+            # Inspect the document wrapper too, so validation-only keywords
+            # continue to produce their diagnostics.
+            self._json_node(projection, name, '#', kind, resource)
+            node = self._json_node(content, owner, content_ref, kind, resource)
+            inherited = tuple(dict.fromkeys(
+                [part['$ref'] for part in content.get('allOf', ())
+                 if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
+                list(content.get('x-algites-defscodegen-extends', ()))))
         return TypeNode(identity, name, Origin.DECLARED, (name,),
             inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root', self._json_reference_identities(resource, '#', source)),
             schema_version=str(source.get('x-algites-schema-version') or source_version),
@@ -385,6 +421,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 pointer = '#/' + container + '/' + _pointer(str(name))
                 locName = str(name)
                 if (locContentRef and container == '$defs' and isinstance(definition, Mapping)
+                        and locName in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
                         and not (definition.get('x-algites-schema-id') or definition.get('$id'))
                         and (pointer == locContentRef or (
                             set(definition) <= {'$anchor', '$comment', 'title', 'description',
@@ -403,6 +440,25 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     [part['$ref'] for part in definition.get('allOf', ())
                      if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
                     list(definition.get('x-algites-defscodegen-extends', ()))))
+                # An explicitly named closed embedded view shares the actual
+                # business fields, with only wire-level closure separated.
+                # Generic legacy helpers retain their inherited contracts.
+                if (locContentRef and container == '$defs'
+                        and str(name) not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
+                        and definition.get('unevaluatedProperties') is False
+                        and definition.get('$anchor') == 'EmbeddedContent'
+                        and set(definition) <= {'$anchor', '$comment', 'title', 'description', 'allOf', 'unevaluatedProperties'}
+                        and definition.get('allOf') == [{'$ref': locContentRef}]):
+                    content_name = locContentRef[len('#/$defs/'):].replace('~1', '/').replace('~0', '~')
+                    content = source['$defs'][content_name]
+                    content_owner = (content_name if content_name not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
+                                     or content.get('x-algites-schema-id') or content.get('$id')
+                                     else self.naming.synthetic_type_name('synthetic_property_type', roots[0].name, content_name))
+                    structure = self._json_node(content, content_owner, locContentRef, kind, resource)
+                    inherited = tuple(dict.fromkeys(
+                        [part['$ref'] for part in content.get('allOf', ())
+                         if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
+                        list(content.get('x-algites-defscodegen-extends', ()))))
                 locAliases = self._json_reference_identities(resource, pointer, definition)
                 if direct_local_alias and pointer == root_ref:
                     locAliases = tuple(dict.fromkeys(locAliases + self._json_reference_identities(resource, '#', source)))
@@ -640,7 +696,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     or len(set(alternatives)) != len(alternatives)):
                 raise ValueError(error + 'group requires at least two distinct property names: ' + group)
             group_path = path + '/x-algites-defscodegen-choice/' + _pointer(group)
-            group_owner = self.naming.synthetic_type_name('synthetic_group_type', owner, group)
+            group_owner = group  # Explicit schema name, not an anonymous synthetic group.
             variants = []
             for i, name in enumerate(alternatives):
                 if name not in fields or name not in properties or name in required or name in claimed:
@@ -654,8 +710,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 variant = self._synthetic(group_owner, name, pointer, 'synthetic_choice_variant_type',
                                           branch, kind, resource, i)
                 variants.append(replace(field, structure=variant, min_item_count=0))
-            choice = self._synthetic(owner, group, group_path, 'synthetic_group_type',
-                                     ElementList(Composition.CHOICE, tuple(variants)), kind, resource)
+            choice = TypeNode(resource + group_path + '#embedded_group', group, Origin.DECLARED,
+                (owner, 'embedded_group', group), (),
+                ElementList(Composition.CHOICE, tuple(variants)), Resolution.RESOLVED,
+                self._binding(kind, resource, group_path, 'embedded_group'),
+                schema_version=self._source_versions.get(resource, ""))
             embedded[group] = Element(group, choice, min_item_count=0, max_item_count=1,
                 element_kind=ElementKind.EMBEDDED,
                 source_bindings=self._binding(kind, resource, group_path, 'embedded_group'))
@@ -1578,6 +1637,46 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             return 'declared', external
         raise NotImplementedError(f'Unresolved or external XSD QName {qname!r} (namespace {uri!r})')
 
+    def _xml_imported_collection(self, aIdentity, aOwner, aPointer, aResource):
+        """Expand a foreign list alias using its declaring XSD's namespace scope.
+
+        Keep the consuming field identity and outer QName independent of the
+        imported item particle, whose form defaults and bounds are authoritative.
+        """
+        locRoot = self._external_xsd_wrapper_roots.get(aIdentity)
+        if locRoot is None or aIdentity in self._xml_complex_types:
+            return None
+        if aIdentity in self._xml_resolving_wrappers:
+            raise ValueError('Recursive XSD collection wrapper: ' + aIdentity)
+        locDeclaration, locScopes, locNamespace, _ = self._external_xsd_complex_types[aIdentity]
+        locFrontend = copy(self)
+        locFrontend._xml_element_form = locRoot.get('elementFormDefault', 'unqualified')
+        locFrontend._xml_attribute_form = locRoot.get('attributeFormDefault', 'unqualified')
+        if any(v not in ('qualified', 'unqualified') for v in (
+                locFrontend._xml_element_form, locFrontend._xml_attribute_form)):
+            raise ValueError('Invalid XSD element/attribute form default: ' + aIdentity)
+        locPrefix = '{' + locNamespace + '}' if locNamespace else ''
+        locNamed = [c for c in locRoot if c.get('name') and
+                    c.tag in (XS + 'simpleType', XS + 'complexType')]
+        locDeclared = {c.get('name') for c in locNamed}
+        locFrontend._xml_simple_types = {
+            locPrefix + c.get('name'): c for c in locNamed if c.tag == XS + 'simpleType'}
+        # Imported named complex types must still link to their real contract;
+        # do not expose them as local declarations in the consumer's model.
+        locFrontend._xml_complex_types = {}
+        locFrontend._xml_groups = {
+            locPrefix + c.get('name'): c for c in locRoot
+            if c.tag == XS + 'group' and c.get('name')}
+        locFrontend._xml_element_ids = {
+            'xml:element:' + locPrefix + c.get('name') for c in locRoot
+            if c.tag == XS + 'element' and c.get('name')}
+        locFrontend._xml_resolving_simple_types = set()
+        locFrontend._xml_resolving_groups = set()
+        locFrontend._xml_wildcard_comments = []
+        locFrontend._xml_resolving_wrappers = self._xml_resolving_wrappers | {aIdentity}
+        return locFrontend._xml_node(locDeclaration, aOwner, aPointer + '/@type',
+                                     aResource, locDeclared, locNamespace, locScopes)
+
     @staticmethod
     def _xml_default(element, value, *, attribute: bool = False):
         """Project XSD default/fixed into schema-generated canonical field metadata.
@@ -1765,6 +1864,16 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             owner, group_name, pointer + '/' + tag + '/' + str(i),
                             'synthetic_group_type', field, kind, resource),
                             element_kind=ElementKind.EMBEDDED)
+                    if isinstance(field, ListNode):
+                        # One selected alternative owns the entire repeated particle.
+                        # Keep its item bounds and XML QName on the payload list.
+                        variant_path = pointer + '/' + tag + '/' + str(i)
+                        variant = self._synthetic(owner, field.name, variant_path,
+                            'synthetic_choice_variant_type',
+                            ElementList(Composition.SEQUENCE, (field,)), kind, resource, i)
+                        selected.append(Element(field.name, variant, min_item_count=0,
+                            max_item_count=1, xml_wire=field.xml_wire))
+                        continue
                     if not isinstance(field, Element) or field.max_item_count != 1:
                         raise NotImplementedError('XML choice requires single-valued element '
                                                   'alternatives at ' + pointer)
@@ -1777,6 +1886,24 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 children = selected
             return ElementList(composition, tuple(children), minimum, maximum)
         if tag in ('complexType', 'complexContent', 'extension', 'restriction'):
+            if tag == 'complexType':
+                if is_xml_collection_wrapper(element, resource + pointer):
+                    particles = [part for part in element if part.tag != XS + 'annotation']
+                    if (len(particles) != 1 or particles[0].tag != XS + 'sequence'
+                            or element.get('mixed', 'false') not in ('false', '0')
+                            or any(particles[0].get(bound, '1') != '1' for bound in ('minOccurs', 'maxOccurs'))):
+                        raise ValueError('Collection wrapper requires exactly one unit sequence at ' + pointer)
+                    items = [part for part in particles[0] if part.tag != XS + 'annotation']
+                    if len(items) != 1 or items[0].tag != XS + 'element':
+                        raise ValueError('Collection wrapper requires exactly one item element at ' + pointer)
+                    item = self._xml_node(items[0], owner, pointer + '/collection-item', resource,
+                                          declared, namespace, scopes)
+                    if isinstance(item, ListNode):
+                        return replace(item, name='items', unique_items=item.unique_items or self._xml_unique_items(element))
+                    if item.is_null_allowed or item.default_kind or item.key_definitions:
+                        raise ValueError('Unsupported collection item metadata at ' + pointer)
+                    return ListNode('items', item.structure, item.min_item_count,
+                                    item.max_item_count, xml_wire=item.xml_wire, unique_items=self._xml_unique_items(element))
             groups = []
             for child in element:
                 if child.tag in (XS + 'sequence', XS + 'all', XS + 'choice',
@@ -1894,7 +2021,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if maximum == -1 or maximum > 1:
                     if nullable and identity in self._xsd_nullable:
                         raise NotImplementedError('Nillable repeated XSD items require per-item nullability at ' + pointer)
-                    return ListNode(local, value, minimum, maximum, xml_wire=wire)
+                    return ListNode(local, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
                 return Element(local, value, source_bindings=binding, min_item_count=minimum,
                                max_item_count=maximum, description=self._xsd_description(element),
                                xml_wire=wire, is_null_allowed=nullable)
@@ -1908,7 +2035,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     definition = self._xml_simple_types.get(type_name)
                     resolved = (self._xml_node(definition, owner, pointer, resource,
                                 declared, namespace, scopes) if definition is not None else None)
-                    value = resolved if isinstance(resolved, Scalar) else TypeNode(
+                    if resolved is None:
+                        resolved = self._xml_imported_collection(type_name, owner, pointer, resource)
+                    value = resolved if isinstance(resolved, (Scalar, ListNode)) else TypeNode(
                         type_name, raw_type.rsplit(':', 1)[-1], Origin.DECLARED,
                         (owner, name), (), None, Resolution.REFERENCE,
                         self._binding(kind, resource, pointer, 'xs:element/@type'))
@@ -2007,12 +2136,21 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                                               'require a separate owner scope at ' + resource + pointer)
                 if 'default' in element.attrib or 'fixed' in element.attrib:
                     raise NotImplementedError('XML repeated element defaults/fixed require per-item metadata: ' + pointer)
-                return ListNode(name, value, minimum, maximum, xml_wire=wire)
+                return ListNode(name, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
             return Element(name, value, key_definitions=tuple(scoped_keys),
                            source_bindings=self._binding(kind, resource, pointer, 'xs:element'),
                            min_item_count=minimum, max_item_count=maximum, description=self._xsd_description(element),
                            xml_wire=wire, is_null_allowed=nullable, **self._xml_default(element, value))
         raise ValueError('Unsupported XML schema node: ' + tag)
+
+    def _xml_unique_items(self, element):
+        tag = '{https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd}x-algites-defscodegen-collection-unique-items'
+        values = element.findall(XS + 'annotation/' + XS + 'appinfo/' + tag)
+        if not values:
+            return False
+        if len(values) != 1 or (values[0].text or '').strip() not in ('true', 'false', '1', '0'):
+            raise ValueError('Invalid collection-unique-items annotation')
+        return values[0].text.strip() in ('true', '1')
 
     def _xml_wire(self, element, name, target_namespace, kind):
         """Resolve local element/attribute wire QName from schema form defaults."""

@@ -59,13 +59,13 @@ def test_json_enum_and_yamldefs_object_generation():
             None, output_convention("java", "enum"), "common"))
     assert "Reads resources from the example XML-defined endpoint." in xsd_java_src.source
     assert "implements eu.algites.lib.common.enums.AIiEnumItem" in xsd_java_src.source
-    assert "DOWNLOAD(CONST.FIELD_NAME__DOWNLOAD)" in xsd_java_src.source
-    assert 'String FIELD_NAME__DOWNLOAD = "download";' in xsd_java_src.source
+    assert "DOWNLOAD(CONST.FIELD_NAME___DOWNLOAD)" in xsd_java_src.source
+    assert 'String FIELD_NAME___DOWNLOAD = "download";' in xsd_java_src.source
     assert 'public String code()' in xsd_java_src.source
     assert 'wireValue' not in xsd_java_src.source
     assert 'wireValue' not in enum_src.source
     assert 'def code(self) -> str:' in enum_src.source
-    assert 'FIELD_NAME__DOWNLOAD' in enum_src.source
+    assert 'FIELD_NAME___DOWNLOAD' in enum_src.source
     assert "def wireValue" not in enum_src.source
     from eu.algites.lib.common.enums.aii_enum_item import AIiEnumItem
     namespace = {'__name__': 'generated_test_enum'}
@@ -75,7 +75,7 @@ def test_json_enum_and_yamldefs_object_generation():
     assert isinstance(item, AIiEnumItem)
     assert item.code() == 'download'
     assert item.value == 'download'
-    assert generated_enum.CONST.FIELD_NAME__DOWNLOAD == 'download'
+    assert generated_enum.CONST.FIELD_NAME___DOWNLOAD == 'download'
     assert item.name == 'DOWNLOAD'
     assert not hasattr(item, 'wireValue')
 
@@ -114,7 +114,7 @@ def test_generated_java_enum_compiles_with_enum_item_contract(tmp_path):
             example.generated.{output.type_name} item = example.generated.{output.type_name}.DOWNLOAD;
             eu.algites.lib.common.enums.AIiEnumItem contract = item;
             if (!"download".equals(contract.code())) throw new AssertionError(contract.code());
-            if (!example.generated.{output.type_name}.CONST.FIELD_NAME__DOWNLOAD.equals(contract.code())) throw new AssertionError();
+            if (!example.generated.{output.type_name}.CONST.FIELD_NAME___DOWNLOAD.equals(contract.code())) throw new AssertionError();
         }}
     }}''')
     subprocess.run(['javac', '--release', '17', '-d', str(tmp_path),

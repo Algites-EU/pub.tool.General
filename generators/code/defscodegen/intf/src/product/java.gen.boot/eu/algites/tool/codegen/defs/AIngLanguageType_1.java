@@ -10,16 +10,16 @@ package eu.algites.tool.codegen.defs;
  */
 public enum AIngLanguageType_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Selects the java option in the corresponding enumeration. Exact wire value java. */
-    JAVA(CONST.ENUM_ITEM_CODE__JAVA),
+    JAVA(CONST.ENUM_ITEM_CODE___JAVA),
     /** Selects the python option in the corresponding enumeration. Exact wire value python. */
-    PYTHON(CONST.ENUM_ITEM_CODE__PYTHON);
+    PYTHON(CONST.ENUM_ITEM_CODE___PYTHON);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
         /** Selects the java option in the corresponding enumeration. */
-        String ENUM_ITEM_CODE__JAVA = "java";
+        String ENUM_ITEM_CODE___JAVA = "java";
         /** Selects the python option in the corresponding enumeration. */
-        String ENUM_ITEM_CODE__PYTHON = "python";
+        String ENUM_ITEM_CODE___PYTHON = "python";
     }
 
     private final String wireCode;

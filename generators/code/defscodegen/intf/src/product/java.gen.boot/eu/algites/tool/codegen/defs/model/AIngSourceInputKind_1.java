@@ -10,17 +10,17 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngSourceInputKind_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value XMLDEFS. */
-    XMLDEFS(CONST.ENUM_ITEM_CODE__XMLDEFS),
+    XMLDEFS(CONST.ENUM_ITEM_CODE___XMLDEFS),
     /** Exact wire value YAMLDEFS. */
-    YAMLDEFS(CONST.ENUM_ITEM_CODE__YAMLDEFS),
+    YAMLDEFS(CONST.ENUM_ITEM_CODE___YAMLDEFS),
     /** Exact wire value JSONDEFS. */
-    JSONDEFS(CONST.ENUM_ITEM_CODE__JSONDEFS);
+    JSONDEFS(CONST.ENUM_ITEM_CODE___JSONDEFS);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__XMLDEFS = "XMLDEFS";
-        String ENUM_ITEM_CODE__YAMLDEFS = "YAMLDEFS";
-        String ENUM_ITEM_CODE__JSONDEFS = "JSONDEFS";
+        String ENUM_ITEM_CODE___XMLDEFS = "XMLDEFS";
+        String ENUM_ITEM_CODE___YAMLDEFS = "YAMLDEFS";
+        String ENUM_ITEM_CODE___JSONDEFS = "JSONDEFS";
     }
 
     private final String wireCode;

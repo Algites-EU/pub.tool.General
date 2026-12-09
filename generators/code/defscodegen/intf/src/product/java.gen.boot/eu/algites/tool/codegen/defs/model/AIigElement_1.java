@@ -13,31 +13,31 @@ public interface AIigElement_1 extends eu.algites.lib.data.dataobject.AIiDataObj
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier element_kind. */
-        String FIELD_NAME__ELEMENT_KIND = "element_kind";
+        String FIELD_NAME___ELEMENT_KIND = "element_kind";
         /** Source identifier name. */
-        String FIELD_NAME__NAME = "name";
+        String FIELD_NAME___NAME = "name";
         /** Source identifier structure. */
-        String FIELD_NAME__STRUCTURE = "structure";
+        String FIELD_NAME___STRUCTURE = "structure";
         /** Source identifier description. */
-        String FIELD_NAME__DESCRIPTION = "description";
+        String FIELD_NAME___DESCRIPTION = "description";
         /** Source identifier xml_wire. */
-        String FIELD_NAME__XML_WIRE = "xml_wire";
+        String FIELD_NAME___XML_WIRE = "xml_wire";
         /** Source identifier key_definitions. */
-        String FIELD_NAME__KEY_DEFINITIONS = "key_definitions";
+        String FIELD_NAME___KEY_DEFINITIONS = "key_definitions";
         /** Source identifier source_bindings. */
-        String FIELD_NAME__SOURCE_BINDINGS = "source_bindings";
+        String FIELD_NAME___SOURCE_BINDINGS = "source_bindings";
         /** Source identifier min_item_count. */
-        String FIELD_NAME__MIN_ITEM_COUNT = "min_item_count";
+        String FIELD_NAME___MIN_ITEM_COUNT = "min_item_count";
         /** Source identifier max_item_count. */
-        String FIELD_NAME__MAX_ITEM_COUNT = "max_item_count";
+        String FIELD_NAME___MAX_ITEM_COUNT = "max_item_count";
         /** Source identifier default_kind. */
-        String FIELD_NAME__DEFAULT_KIND = "default_kind";
+        String FIELD_NAME___DEFAULT_KIND = "default_kind";
         /** Source identifier default_value. */
-        String FIELD_NAME__DEFAULT_VALUE = "default_value";
+        String FIELD_NAME___DEFAULT_VALUE = "default_value";
         /** Source identifier is_empty_allowed. */
-        String FIELD_NAME__IS_EMPTY_ALLOWED = "is_empty_allowed";
+        String FIELD_NAME___IS_EMPTY_ALLOWED = "is_empty_allowed";
         /** Source identifier is_null_allowed. */
-        String FIELD_NAME__IS_NULL_ALLOWED = "is_null_allowed";
+        String FIELD_NAME___IS_NULL_ALLOWED = "is_null_allowed";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "element_kind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

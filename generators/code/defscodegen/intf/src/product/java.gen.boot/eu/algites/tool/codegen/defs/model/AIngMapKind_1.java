@@ -10,14 +10,14 @@ package eu.algites.tool.codegen.defs.model;
  */
 public enum AIngMapKind_1 implements eu.algites.lib.common.enums.AIiEnumItem<String> {
     /** Exact wire value COMMON_MAP. */
-    COMMON_MAP(CONST.ENUM_ITEM_CODE__COMMON_MAP),
+    COMMON_MAP(CONST.ENUM_ITEM_CODE___COMMON_MAP),
     /** Exact wire value INTEGRATED_PROPERTY_MAP. */
-    INTEGRATED_PROPERTY_MAP(CONST.ENUM_ITEM_CODE__INTEGRATED_PROPERTY_MAP);
+    INTEGRATED_PROPERTY_MAP(CONST.ENUM_ITEM_CODE___INTEGRATED_PROPERTY_MAP);
 
     /** Compile-time constants for exact schema wire codes. */
     public interface CONST {
-        String ENUM_ITEM_CODE__COMMON_MAP = "COMMON_MAP";
-        String ENUM_ITEM_CODE__INTEGRATED_PROPERTY_MAP = "INTEGRATED_PROPERTY_MAP";
+        String ENUM_ITEM_CODE___COMMON_MAP = "COMMON_MAP";
+        String ENUM_ITEM_CODE___INTEGRATED_PROPERTY_MAP = "INTEGRATED_PROPERTY_MAP";
     }
 
     private final String wireCode;

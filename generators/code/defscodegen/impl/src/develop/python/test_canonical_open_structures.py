@@ -35,8 +35,8 @@ def test_real_array_key_is_not_interpreted_as_object_map(kind, tmp_path):
     output = _emit(schema, kind)
     root_java = output['regression/output/AIigT0.java']
     assert 'AIiMultiMappedList<? extends AIigT1> getEntryList()' in root_java
-    assert 'KEY_ID__BY_NAME = "ByName"' in root_java
-    assert 'fields = {CONST.FIELD_NAME__NAME}' in root_java
+    assert 'KEY_ID___BY_NAME = "ByName"' in root_java
+    assert 'fields = {CONST.FIELD_NAME___NAME}' in root_java
     assert 'Map<String, Object>' not in '\n'.join(output.values())
     sources = []
     for filename, content in output.items():

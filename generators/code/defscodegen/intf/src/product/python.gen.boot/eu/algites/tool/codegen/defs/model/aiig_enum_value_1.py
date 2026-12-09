@@ -36,9 +36,9 @@ class AIigEnumValue_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__WIRE_VALUE = 'wire_value'
-        FIELD_NAME__DISPLAY_NAME = 'display_name'
-        FIELD_NAME__DESCRIPTION = 'description'
+        FIELD_NAME___WIRE_VALUE = 'wire_value'
+        FIELD_NAME___DISPLAY_NAME = 'display_name'
+        FIELD_NAME___DESCRIPTION = 'description'
 
     @AIaDataObjectField(dataFieldName='wire_value', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

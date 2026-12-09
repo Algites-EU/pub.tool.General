@@ -29,7 +29,7 @@ class AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIiDa
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__NAME_CONVENTIONS = 'NameConventions'
+        FIELD_NAME___NAME_CONVENTIONS = 'NameConventions'
 
     @AIaDataObjectField(dataFieldName='NameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

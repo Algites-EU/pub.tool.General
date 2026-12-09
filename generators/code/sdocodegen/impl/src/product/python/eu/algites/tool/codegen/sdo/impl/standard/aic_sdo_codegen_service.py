@@ -20,6 +20,8 @@ from typing import get_type_hints, get_args, get_origin, Union
 from types import UnionType
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
+from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.xmldefs.aii_xml_data_object_namespace import AIiXmlDataObjectNamespace
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
@@ -110,7 +112,7 @@ def _is_sdo_input(contract: type) -> bool:
     Returns:
         True for one eligible read-only contract.
     """
-    if (not isclass(contract) or issubclass(contract, AIiBoundedList)
+    if (not isclass(contract) or issubclass(contract, (AIiBoundedList, AIiBoundedSet))
             or not issubclass(contract, AIiDataObject)
             or contract.__module__.startswith('eu.algites.lib.data.dataobject')):
         return False
@@ -232,7 +234,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         """Generate native SDO types while preserving inherited field and label annotations."""
         if naming is None or len(naming) not in (3, 4):
             raise AIxCodegenValidationException('Missing explicit SDO input/mutable/implementation naming profiles', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
-        if isclass(read_contract) and issubclass(read_contract, AIiBoundedList):
+        if isclass(read_contract) and issubclass(read_contract, (AIiBoundedList, AIiBoundedSet)):
             raise AIxCodegenValidationException(
                 'A collection is not a DataObject: ' + read_contract.__name__,
                 'Generate bounded and multi-mapped lists as collection values, not SDO classes.')
@@ -746,8 +748,15 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             nested_details = _nested_contract(read_contract, getter, name)
             auxiliary_details = (_auxiliary_read_only_contract(read_contract, getter, name)
                                  if nested_details is None else None)
-            keyed_collection = get_origin(_unwrap_optional(_field_annotation(read_contract, getter, name))[0]) is AIiMultiMappedList
-            nested_type = ((('AIiMultiMappedList[' if keyed_collection else 'AIiBoundedList[') + names_for(nested_details[0])[0] + ']' 
+            collection_origin = get_origin(_unwrap_optional(_field_annotation(read_contract, getter, name))[0])
+            keyed_collection = collection_origin in (AIiMultiMappedList, AIiMultiMappedSet)
+            set_collection = collection_origin in (AIiBoundedSet, AIiMultiMappedSet)
+            collection_name = ('AIiMultiMappedSet' if keyed_collection else 'AIiBoundedSet') if set_collection else ('AIiMultiMappedList' if keyed_collection else 'AIiBoundedList')
+            if set_collection:
+                collection_import = f'from {collection_origin.__module__} import {collection_name}'
+                mutable_imports.append(collection_import)
+                concrete_imports.append(collection_import)
+            nested_type = (((collection_name + '[') + names_for(nested_details[0])[0] + ']' 
                 if nested_details[2] else names_for(nested_details[0])[0])
                 + (' | None' if nested_details[1] else '')) if nested_details else None
             xml_binding = effective_xml.get(name)
@@ -771,30 +780,41 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             auxiliary_type = None
             if auxiliary_details is not None:
                 aux_class, aux_nullable, aux_repeated = auxiliary_details
-                auxiliary_type = ((('AIiMultiMappedList[' if keyed_collection else 'AIiBoundedList[')
+                auxiliary_type = (((collection_name + '[')
                                    + aux_class.__name__ + ']') if aux_repeated else aux_class.__name__)
                 if aux_nullable:
                     auxiliary_type += ' | None'
                 aux_import = f'from {aux_class.__module__} import {aux_class.__name__}'
                 mutable_imports.append(aux_import)
                 concrete_imports.append(aux_import)
-                if keyed_collection:
+                if keyed_collection and not set_collection:
                     collection_import = 'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList'
                     mutable_imports.append(collection_import)
                     concrete_imports.append(collection_import)
-            typed_value = nested_type or auxiliary_type or 'object'
+            fixed_set_type = None
+            if set_collection and nested_type is None and auxiliary_type is None:
+                annotation, nullable = _unwrap_optional(_field_annotation(read_contract, getter, name))
+                arguments = get_args(annotation)
+                item = arguments[0] if len(arguments) == 1 else None
+                if isclass(item):
+                    if item.__module__ != 'builtins':
+                        item_import = f'from {item.__module__} import {item.__name__}'
+                        mutable_imports.append(item_import)
+                        concrete_imports.append(item_import)
+                    fixed_set_type = f'{collection_name}[{item.__name__}]' + (' | None' if nullable else '')
+            typed_value = nested_type or auxiliary_type or fixed_set_type or 'object'
             variable = type_variables.get(name)
-            interface_type = (((f'AIiMultiMappedList[{variable}]' if keyed_collection else f'AIiBoundedList[{variable}]') if nested_details[2] else variable)
+            interface_type = ((f'{collection_name}[{variable}]' if nested_details[2] else variable)
                               + (' | None' if nested_details[1] else '')) if variable else typed_value
             if nested_type is not None:
                 nested_class = nested_details[0]
                 nested_name = names_for(nested_class)[0]
                 nested_package = nested_class.__module__.rsplit('.', 1)[0]
                 nested_file = stem_for(nested_name, True, nested_class)
-                if keyed_collection:
+                if keyed_collection and not set_collection:
                     mutable_imports.append('from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList')
                     concrete_imports.append('from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList')
-                elif nested_details[2]:
+                elif nested_details[2] and not set_collection:
                     mutable_imports.append('from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList')
                     concrete_imports.append('from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList')
                 mutable_imports.append(f'from {subpackage(nested_package, mutable_subpackage)}.{nested_file} import {nested_name}')
@@ -802,8 +822,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             is_collection = (keyed_collection
                 or nested_details is not None and nested_details[2]
                 or get_origin(_unwrap_optional(_field_annotation(read_contract, getter, name))[0])
-                in (list, tuple, AIiBoundedList, AIiMultiMappedList))
-            if nested_type is not None or auxiliary_type is not None:
+                in (list, tuple, AIiBoundedList, AIiMultiMappedList, AIiBoundedSet, AIiMultiMappedSet))
+            if nested_type is not None or auxiliary_type is not None or fixed_set_type is not None:
                 mutable_lines.extend(['', '    @abstractmethod',
                     f'    def {getter}(self) -> {interface_type}: ...'])
             if not is_collection:
@@ -1016,7 +1036,7 @@ def _nested_contract(read_contract: type, getter: str, field_name: str = '') -> 
     """Discover referenced contracts under optional single values and repeated collections."""
     annotation, nullable = _unwrap_optional(_field_annotation(read_contract, getter, field_name))
     repeated = False
-    if get_origin(annotation) in (list, tuple, AIiBoundedList, AIiMultiMappedList):
+    if get_origin(annotation) in (list, tuple, AIiBoundedList, AIiMultiMappedList, AIiBoundedSet, AIiMultiMappedSet):
         args = get_args(annotation)
         if args:
             repeated = True
@@ -1039,7 +1059,7 @@ def _auxiliary_read_only_contract(read_contract: type, getter: str,
     """
     annotation, nullable = _unwrap_optional(_field_annotation(read_contract, getter, field_name))
     repeated = False
-    if get_origin(annotation) in (list, tuple, AIiBoundedList, AIiMultiMappedList):
+    if get_origin(annotation) in (list, tuple, AIiBoundedList, AIiMultiMappedList, AIiBoundedSet, AIiMultiMappedSet):
         arguments = get_args(annotation)
         if arguments:
             repeated = True
@@ -1056,8 +1076,8 @@ def _auxiliary_read_only_contract(read_contract: type, getter: str,
 def _repeated_contract_field(read_contract: type, getter: str, field_name: str, descriptor) -> bool:
     """Recognize XML repeated element contracts even when the items are scalars."""
     annotation, _ = _unwrap_optional(_field_annotation(read_contract, getter, field_name))
-    return (get_origin(annotation) in (list, tuple, AIiBoundedList, AIiMultiMappedList)
-            or getattr(descriptor, 'expected_type', None) in (list, tuple, AIiBoundedList, AIiMultiMappedList))
+    return (get_origin(annotation) in (list, tuple, AIiBoundedList, AIiMultiMappedList, AIiBoundedSet, AIiMultiMappedSet)
+            or getattr(descriptor, 'expected_type', None) in (list, tuple, AIiBoundedList, AIiMultiMappedList, AIiBoundedSet, AIiMultiMappedSet))
 
 
 def _default_field_title(name: str) -> str:

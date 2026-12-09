@@ -1,6 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
 import java.util.List;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -30,6 +32,88 @@ public final class AItcDefsCodegenCanonicalCliTest {
             Assert.fail("Unknown CLI parameter was accepted");
         } catch (IllegalArgumentException expected) {
             Assert.assertTrue(expected.getMessage().contains("--unexpected"));
+        }
+    }
+
+    /** Selected foreign XML wrappers are structural lists, not generated nominal types. */
+    @Test
+    public void selectedXmlCollectionWrapperAcrossPackages() throws Exception {
+        Path locTool = Path.of("").toAbsolutePath();
+        Path locSuffix = Path.of("generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json");
+        while (locTool != null && !Files.isRegularFile(locTool.resolve(locSuffix))) locTool = locTool.getParent();
+        Assert.assertNotNull(locTool, "Missing Defs source checkout");
+        Path locRepository = Files.createTempDirectory("defs-wrapper-test");
+        try {
+            Path locSchema = locRepository.resolve(locSuffix);
+            Files.createDirectories(locSchema.getParent());
+            Files.copy(locTool.resolve(locSuffix), locSchema);
+            Path locRoot = locRepository.resolve("artifact/src/product/xmldefs/demo");
+            Files.createDirectories(locRoot.resolve("owner"));
+            Files.createFile(locRepository.resolve("artifact/modustro-artifact.yml"));
+            Files.writeString(locRoot.resolve("owner/ids_1.xsd"), """
+                    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                        xmlns:d="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd"
+                        xmlns:t="urn:owner" targetNamespace="urn:owner" elementFormDefault="qualified">
+                      <xs:simpleType name="Id"><xs:restriction base="xs:string"><xs:minLength value="1"/></xs:restriction></xs:simpleType>
+                      <xs:complexType name="Ids"><xs:annotation><xs:appinfo>
+                        <d:x-algites-defscodegen-collection-wrapper>true</d:x-algites-defscodegen-collection-wrapper>
+                      </xs:appinfo></xs:annotation><xs:sequence>
+                        <xs:element name="Item" type="t:Id" minOccurs="1" maxOccurs="3"/>
+                      </xs:sequence></xs:complexType>
+                    </xs:schema>
+                    """);
+            Files.writeString(locRoot.resolve("model_1.xsd"), """
+                    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                        xmlns:t="urn:owner" xmlns:c="urn:consumer" targetNamespace="urn:consumer" elementFormDefault="unqualified">
+                      <xs:import namespace="urn:owner" schemaLocation="owner/ids_1.xsd"/>
+                      <xs:complexType name="Ordinary"><xs:sequence>
+                        <xs:element name="Value" type="xs:string"/>
+                      </xs:sequence></xs:complexType>
+                      <xs:complexType name="Model"><xs:sequence>
+                        <xs:element name="Ids" type="t:Ids" minOccurs="0"/>
+                        <xs:element name="Ordinary" type="c:Ordinary"/>
+                      </xs:sequence></xs:complexType>
+                    </xs:schema>
+                    """);
+            Assert.assertEquals(AIcDefsCodegenCanonicalCli.run(List.of(
+                    "--repository-root=" + locRepository,
+                    "--dointf-naming-convention:java=algites-java-gen-intf-versioned_1",
+                    "--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned_1",
+                    "--common-codegen-naming-convention:java=algites-java-codegen-common_1",
+                    "--defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1",
+                    "--naming-conventions-file:java=classpath:algites-java-name-conventions.yml",
+                    "--naming-conventions-file:codegen_common_java=classpath:algites-java-common-codegen-conventions.yml",
+                    "--naming-conventions-file:codegen_defs_java=classpath:algites-java-defs-codegen-conventions.yml",
+                    "--dointf-naming-convention:python=algites-python-gen-intf-versioned_1",
+                    "--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned_1",
+                    "--common-codegen-naming-convention:python=algites-python-codegen-common_1",
+                    "--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1",
+                    "--naming-conventions-file:python=classpath:algites-python-name-conventions.yml",
+                    "--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml",
+                    "--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml",
+                    "--defs-dependency-paths:java=artifact", "--defs-dependency-paths:python=artifact",
+                    "--defs-input-paths:java=artifact/src/product/xmldefs",
+                    "--defs-input-paths:python=artifact/src/product/xmldefs",
+                    "--technology-dointf-output-dir:java=artifact/src/product/java.gen",
+                    "--technology-dointf-output-dir:python=artifact/src/product/python.gen")), 0);
+            Path locOutput = locRepository.resolve("artifact/src/product");
+            String locJava = Files.readString(locOutput.resolve("java.gen/demo/AIigModel_1.java"));
+            String locPython = Files.readString(locOutput.resolve("python.gen/demo/aiig_model_1.py"));
+            Assert.assertTrue(locJava.contains("AIiBoundedList<? extends String> getIdsList()"));
+            Assert.assertTrue(locJava.contains("collectionItemElementName = \"Item\""));
+            Assert.assertTrue(locJava.contains("collectionItemElementNamespace = \"urn:owner\""));
+            Assert.assertTrue(locJava.contains("minItemCount = 1, maxItemCount = 3"));
+            Assert.assertTrue(locPython.contains("collection_item_element_name=\"Item\""));
+            Assert.assertTrue(locPython.contains("collection_item_element_namespace=\"urn:owner\""));
+            Assert.assertTrue(locJava.contains("AIigOrdinary_1") && locPython.contains("AIigOrdinary_1"));
+            try (var locFiles = Files.walk(locOutput)) {
+                Assert.assertFalse(locFiles.anyMatch(aPath -> List.of("AIigIds_1.java", "aiig_ids_1.py")
+                        .contains(aPath.getFileName().toString())));
+            }
+        } finally {
+            try (var locFiles = Files.walk(locRepository)) {
+                for (Path locPath : locFiles.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(locPath);
+            }
         }
     }
 }

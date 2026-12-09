@@ -780,7 +780,7 @@ when a generated constant is available.
 /* Illustrative shared key metadata; use the currently published annotation. */
 @AIaDataObjectListKeyDefinition(
     name = CONST.UNIQUE_STRUCTURE_ROLES,
-    fields = {CONST.FIELD_NAME__ROLE})
+    fields = {CONST.FIELD_NAME___ROLE})
 AIiMultiMappedList<? extends AIigRule> getRuleList();
 ```
 

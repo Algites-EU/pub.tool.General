@@ -175,7 +175,7 @@ def choice_variant_identity(package: str, *, schema_prefix: str,
                     if not isinstance(statement, ast.AnnAssign):
                         continue
                     if (isinstance(statement.target, ast.Name)
-                            and statement.target.id.startswith('SCHEMA_FIELD_NAME__')
+                            and statement.target.id.startswith('SCHEMA_FIELD_NAME___')
                             and isinstance(statement.value, ast.Constant)
                             and isinstance(statement.value.value, str)):
                         fields.append(statement.value.value)

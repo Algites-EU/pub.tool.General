@@ -50,13 +50,13 @@ class AIigList_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME__NAME = 'name'
-        FIELD_NAME__ITEM = 'item'
-        FIELD_NAME__MIN_ITEM_COUNT = 'min_item_count'
-        FIELD_NAME__MAX_ITEM_COUNT = 'max_item_count'
-        FIELD_NAME__XML_WIRE = 'xml_wire'
-        FIELD_NAME__KEY_DEFINITIONS = 'key_definitions'
-        FIELD_NAME__UNIQUE_ITEMS = 'unique_items'
+        FIELD_NAME___NAME = 'name'
+        FIELD_NAME___ITEM = 'item'
+        FIELD_NAME___MIN_ITEM_COUNT = 'min_item_count'
+        FIELD_NAME___MAX_ITEM_COUNT = 'max_item_count'
+        FIELD_NAME___XML_WIRE = 'xml_wire'
+        FIELD_NAME___KEY_DEFINITIONS = 'key_definitions'
+        FIELD_NAME___UNIQUE_ITEMS = 'unique_items'
 
     @AIaDataObjectField(dataFieldName='name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod

@@ -13,17 +13,17 @@ public interface AIigElementList_1 extends eu.algites.lib.data.dataobject.AIiDat
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier composition. */
-        String FIELD_NAME__COMPOSITION = "composition";
+        String FIELD_NAME___COMPOSITION = "composition";
         /** Source identifier children. */
-        String FIELD_NAME__CHILDREN = "children";
+        String FIELD_NAME___CHILDREN = "children";
         /** Source identifier min_item_count. */
-        String FIELD_NAME__MIN_ITEM_COUNT = "min_item_count";
+        String FIELD_NAME___MIN_ITEM_COUNT = "min_item_count";
         /** Source identifier max_item_count. */
-        String FIELD_NAME__MAX_ITEM_COUNT = "max_item_count";
+        String FIELD_NAME___MAX_ITEM_COUNT = "max_item_count";
         /** Source identifier min_properties. */
-        String FIELD_NAME__MIN_PROPERTIES = "min_properties";
+        String FIELD_NAME___MIN_PROPERTIES = "min_properties";
         /** Source identifier max_properties. */
-        String FIELD_NAME__MAX_PROPERTIES = "max_properties";
+        String FIELD_NAME___MAX_PROPERTIES = "max_properties";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "composition", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
