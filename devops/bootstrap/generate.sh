@@ -10,7 +10,7 @@ locRepository="$(cd -- "$locDirectory/../.." && pwd -P)"
     exit 2
 }
 locPython="${ALGITES_PYTHON_EXECUTABLE:-python3}"
-# Self-hosting seed checks (or pruning) are opt-in per artifact.
+# Validate existing bootstrap snapshots of selected artifacts.
 "$locPython" "$locDirectory/selfhosting.py" phase \
     --repository "$locRepository" --root "${MODUSTRO_BOOTSTRAP_ROOT:?}" \
     --phase before-generation

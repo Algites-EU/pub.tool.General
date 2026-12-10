@@ -31,7 +31,7 @@ NameCompositions:
             Kind: identifier
             Content:
               Convention: upper_camel_case_1
-    - name: standardpostfix-java-synthetic_list_item_type_1
+    - name: standardpostfix-java-synthetic_collection_item_type_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: variable
@@ -154,8 +154,8 @@ DefsCodegenNameConventions:
               Value: standardpostfix-java-synthetic_property_type_1
             - kind: synthetic_inline_enum_type
               Value: standardpostfix-java-synthetic_inline_enum_type_1
-            - kind: synthetic_list_item_type
-              Value: standardpostfix-java-synthetic_list_item_type_1
+            - kind: synthetic_collection_item_type
+              Value: standardpostfix-java-synthetic_collection_item_type_1
             - kind: synthetic_map_value_type
               Value: standardpostfix-java-synthetic_map_value_type_1
             - kind: synthetic_positional_item_type

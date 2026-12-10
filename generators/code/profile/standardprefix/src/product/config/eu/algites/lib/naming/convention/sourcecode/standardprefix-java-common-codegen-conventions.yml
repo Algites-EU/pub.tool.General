@@ -17,6 +17,20 @@ NameCompositions:
             Kind: constant_string
             Content:
               Value: List
+    - name: standardprefix-java-set-getter_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: get
+        - NameFragmentsSegmentValue:
+            Kind: identifier
+            Content:
+              Convention: upper_camel_case_1
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: Set
     - name: standardprefix-java-positional-getter_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -75,6 +89,8 @@ CommonCodegenNameConventions:
               Value: java-getter-method-name_1
             - kind: list_getter
               Value: standardprefix-java-list-getter_1
+            - kind: set_getter
+              Value: standardprefix-java-set-getter_1
             - kind: standard_setter
               Value: java-setter-method-name_1
             - kind: multi_mapped_list_key_synthetic_getter

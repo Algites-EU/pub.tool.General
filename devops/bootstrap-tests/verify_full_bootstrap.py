@@ -59,8 +59,7 @@ def main(argv=None):
               'dependency_mode': args.dependency_mode, 'results': []}
     for name in ('pub.lib.General', 'pub.tool.General'):
         cmd = ['bash', 'devops/bootstrap/bootstrap.sh',
-               '--plan-only' if args.plan_only else '--prepare-only',
-               '--cleanup-output-folder-before-generation=false']
+               '--plan-only' if args.plan_only else '--prepare-only']
         start = time.monotonic()
         environment = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1',
                        'MODUSTRO_BOOTSTRAP_DEPENDENCY_MODE': args.dependency_mode}

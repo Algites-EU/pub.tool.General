@@ -22,3 +22,15 @@ def test_unified_read_and_mutable_contracts():
     assert issubclass(AIcgdSourceBindingGroup_1, AIigdSourceBindingGroup_1)
     for name in ('__data_object__', '__json_schema__', '__yaml_schema__', '__xml_schema__'):
         assert name in vars(AIigSourceBindingGroup_1)
+
+
+def test_canonical_model_and_element_contracts():
+    from eu.algites.tool.codegen.defs.model.aiig_canonical_model_1 import AIigCanonicalModel_1
+    from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_canonical_model_1 import AIigdCanonicalModel_1
+    from eu.algites.tool.codegen.defs.model.impl.aicgd_canonical_model_1 import AIcgdCanonicalModel_1
+    from eu.algites.tool.codegen.defs.model.aiig_element_1 import AIigElement_1
+    assert issubclass(AIigdCanonicalModel_1, AIigCanonicalModel_1)
+    assert issubclass(AIcgdCanonicalModel_1, AIigdCanonicalModel_1)
+    for name in ('__json_schema__', '__yaml_schema__', '__xml_schema__'):
+        assert name in vars(AIigElement_1)
+    assert callable(AIcgdCanonicalModel_1().getTypesList)

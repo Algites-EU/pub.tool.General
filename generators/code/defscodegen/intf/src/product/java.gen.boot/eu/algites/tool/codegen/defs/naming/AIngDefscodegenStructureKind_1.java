@@ -13,8 +13,8 @@ public enum AIngDefscodegenStructureKind_1 implements eu.algites.lib.common.enum
     SYNTHETIC_PROPERTY_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_PROPERTY_TYPE),
     /** Exact wire value synthetic_inline_enum_type. */
     SYNTHETIC_INLINE_ENUM_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_INLINE_ENUM_TYPE),
-    /** Exact wire value synthetic_list_item_type. */
-    SYNTHETIC_LIST_ITEM_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_LIST_ITEM_TYPE),
+    /** Exact wire value synthetic_collection_item_type. */
+    SYNTHETIC_COLLECTION_ITEM_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_COLLECTION_ITEM_TYPE),
     /** Exact wire value synthetic_map_value_type. */
     SYNTHETIC_MAP_VALUE_TYPE(CONST.ENUM_ITEM_CODE___SYNTHETIC_MAP_VALUE_TYPE),
     /** Exact wire value synthetic_positional_item_type. */
@@ -32,7 +32,7 @@ public enum AIngDefscodegenStructureKind_1 implements eu.algites.lib.common.enum
     public interface CONST {
         String ENUM_ITEM_CODE___SYNTHETIC_PROPERTY_TYPE = "synthetic_property_type";
         String ENUM_ITEM_CODE___SYNTHETIC_INLINE_ENUM_TYPE = "synthetic_inline_enum_type";
-        String ENUM_ITEM_CODE___SYNTHETIC_LIST_ITEM_TYPE = "synthetic_list_item_type";
+        String ENUM_ITEM_CODE___SYNTHETIC_COLLECTION_ITEM_TYPE = "synthetic_collection_item_type";
         String ENUM_ITEM_CODE___SYNTHETIC_MAP_VALUE_TYPE = "synthetic_map_value_type";
         String ENUM_ITEM_CODE___SYNTHETIC_POSITIONAL_ITEM_TYPE = "synthetic_positional_item_type";
         String ENUM_ITEM_CODE___SYNTHETIC_CHOICE_VARIANT_TYPE = "synthetic_choice_variant_type";

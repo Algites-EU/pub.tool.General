@@ -1,27 +1,7 @@
 # The only repository-specific bootstrap policy; ordinary repos may omit it.
-CleanGeneratedDefault: true
-RequireFreshGenerated: true
 # The self-hosted Defs contract artifact has identical FQCNs in the persistent
 # bootstrap ABI and newly generated source trees. Select exactly one source
 # tree for each compilation/staging phase, as in pub.lib.General naming.
-GeneratedSourceSelection:
-  - ArtifactId: pub.tool.General_generators.code.defscodegen.intf
-    JavaCompletionPatterns:
-      - '**/AIigCanonicalModel_1.java'
-      - '**/AIigdCanonicalModel_1.java'
-      - '**/AIcgdCanonicalModel_1.java'
-    PythonCompletionPatterns:
-      - '**/aiig_canonical_model_1.py'
-      - '**/aiigd_canonical_model_1.py'
-      - '**/aicgd_canonical_model_1.py'
-Snapshots:
-  - ArtifactPath: generators/code/defscodegen/intf
-    Program: promote-canonical-gen-boot.py
-    BeforeGeneration: --prune-seed
-    BeforeGenerationAnyRoot: true
-    AfterBuild: --refresh
-    RequireWholeRepository: true
-
 # Source compiler cycle described by artifact IDs rather than hard-coded engine logic.
 SourceCompilerBootstraps:
   - CliArtifactId: pub.tool.General_generators.code.sdocodegen.cli
@@ -29,12 +9,18 @@ SourceCompilerBootstraps:
       - pub.tool.General_generators.code.profile.algites
     SeedArtifactIds:
       - pub.lib.General_common.util
+      - pub.lib.General_diagnostic.catalog.model
+      - pub.tool.General_generators.code.defscodegen.intf
       - pub.lib.General_naming.convention.intf
       - pub.tool.General_generators.code.sdocodegen.intf
     TriggerArtifactIds:
       - pub.lib.General_common.util
+      - pub.lib.General_diagnostic.catalog.model
+      - pub.tool.General_generators.code.defscodegen.intf
       - pub.lib.General_naming.convention.intf
       - pub.tool.General_generators.code.sdocodegen.intf
     RebuildAfterCliArtifactIds:
       - pub.lib.General_common.util
+      - pub.lib.General_diagnostic.catalog.model
+      - pub.tool.General_generators.code.defscodegen.intf
       - pub.tool.General_generators.code.sdocodegen.intf

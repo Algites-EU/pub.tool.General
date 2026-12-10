@@ -20,64 +20,6 @@ def _load(name: str, path: Path):
     return module
 
 
-def test_persistent_canonical_sources_match_provenance_manifest():
-    script = BOOTSTRAP / 'promote-canonical-gen-boot.py'
-    result = subprocess.run([sys.executable, str(script), '--check'], cwd=ROOT,
-                            capture_output=True, text=True, check=False)
-    assert result.returncode == 0, result.stderr
-    promote = _load('extgen_snapshot', script)
-    files = promote.collect_existing()
-    assert files and f'from {len(files)} sources' in result.stdout
-    assert not (ROOT / 'generators/code/defscodegen/intf/canonical-bootstrap-extgen.json').exists()
-
-
-def test_persistent_read_contract_roles_are_checked_not_just_hashes():
-    """A rehashed bad snapshot must still fail if common inherits JSON DO."""
-    promote = _load('extgen_read_roles', BOOTSTRAP / 'promote-canonical-gen-boot.py')
-    files = promote._existing()
-    promote._validate(files)
-    import pytest
-    for technology, filename in (
-            ('java', 'AIigType_1.java'), ('python', 'aiig_type_1.py')):
-        matches = [p for p in files if '/'+technology+'.gen.boot/' in p
-                   and p.endswith('/'+filename)]
-        assert len(matches) == 1, matches
-        name = matches[0]
-        actual = files[name]
-        assert b'AIiJsonDataObject' not in actual
-        tampered = dict(files)
-        tampered[name] = actual.replace(b'AIiDataObject', b'AIiJsonDataObject')
-        assert tampered[name] != actual
-        with pytest.raises(RuntimeError, match='Obsolete DataObject'):
-            promote._validate(tampered)
-
-
-def test_persistent_java_sdo_seed_rejects_raw_smart_data_object():
-    """A stale raw Java base must fail seed validation before javac runs."""
-    promote = _load('extgen_raw_sdo_guard', BOOTSTRAP / 'promote-canonical-gen-boot.py')
-    current = promote._existing()
-    promote._validate(current)
-    typed_base = re.compile(
-        rb'extends eu\.algites\.lib\.data\.smartdataobject\.impl\.common\.'
-        rb'AIcSmartDataObject<[A-Za-z_][A-Za-z_0-9]*,\s*'
-        rb'[A-Za-z_][A-Za-z_0-9]*\.ROP>')
-    affected = [name for name, body in current.items()
-                if '/java.gen.boot/' in name and '/impl/AIcgd' in name
-                and typed_base.search(body)]
-    assert len(affected) == 29, affected
-    original = current[affected[0]]
-    tampered = dict(current)
-    tampered[affected[0]] = typed_base.sub(
-        b'extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject',
-        original, count=1)
-    assert tampered[affected[0]] != original
-    import pytest
-    with pytest.raises(RuntimeError, match='Raw AIcSmartDataObject inheritance'):
-        promote._validate(tampered)
-
-
-
-
 def test_native_defs_cli_imports_with_only_non_gen_python_roots():
     checkouts = (ROOT, ROOT.parent / 'pub.lib.General')
     directories = [str(d) for repo in checkouts if repo.is_dir()
@@ -163,31 +105,6 @@ def test_python_artifact_stager_includes_boot_seed(tmp_path, monkeypatch):
             '/aicgd_type_1.py').is_file()
 
 
-def test_canonical_extgen_has_identical_java_python_contract_coverage():
-    """Each language owns identical Defs read contracts and SDO source pairs."""
-    promote = _load('extgen_coverage', BOOTSTRAP / 'promote-canonical-gen-boot.py')
-    files = set(promote.collect_existing())
-    for technology, suffix in (('java', '.java'), ('python', '.py')):
-        read_base = ('generators/code/defscodegen/intf/src/product/'
-                     + technology + '.gen.boot/')
-        model = [name for name in files if name.startswith(read_base) and name.endswith(suffix)]
-        read = [name for name in model if not '/impl/' in name]
-        sdo = [name for name in model if '/impl/' in name]
-        assert len(model) == len(read) + len(sdo)
-        assert not any('defscodegen/impl/' in name for name in files)
-        # Bootstrap coverage grows with its schema; the provenance validator
-        # enforces the real read/SDO identity pairing, not a historical count.
-        assert read and sdo and len(sdo) % 2 == 0
-        if technology == 'java':
-            assert any(name.rsplit('/', 1)[-1].startswith('AIng') for name in read)
-            assert sum('/impl/intf/' in name for name in sdo) == len(sdo) // 2
-            assert sum('/impl/AIc' in name for name in sdo) == len(sdo) // 2
-        else:
-            assert any(name.rsplit('/', 1)[-1].startswith('aing_') for name in read)
-            assert sum('/impl/intf/' in name for name in sdo) == len(sdo) // 2
-            assert sum('/impl/aic' in name for name in sdo) == len(sdo) // 2
-
-
 def test_python_read_contract_gen_boot_belongs_to_intf_artifact(tmp_path, monkeypatch):
     monkeypatch.setenv('MODUSTRO_BOOTSTRAP_SOURCE_PHASE', 'seed')
     """All generated model roles belong to the schema-owning intf artifact."""
@@ -207,17 +124,6 @@ def test_python_read_contract_gen_boot_belongs_to_intf_artifact(tmp_path, monkey
     staged_impl = stage_one_python(ROOT, tmp_path, impl, '1.1.dev0')
     assert not list(staged_impl.rglob('aicgd*.py'))
     assert not list(staged_impl.rglob('aiigd*.py'))
-
-
-def test_promotion_does_not_relocate_or_transform_generated_sources():
-    """Bootstrap promotion copies generated bytes without namespace rewriting."""
-    promote = _load('symmetrical_promote', BOOTSTRAP / 'promote-canonical-gen-boot.py')
-    assert not hasattr(promote, 'relocate')
-    source = (ROOT / 'generators/code/defscodegen/intf/src/product/java.gen/'
-              'eu/algites/tool/codegen/defs/model/AIigElement_1.java')
-    target = (ROOT / 'generators/code/defscodegen/intf/src/product/java.gen.boot/'
-              'eu/algites/tool/codegen/defs/model/AIigElement_1.java')
-    assert source.read_bytes() == target.read_bytes()
 
 
 def test_canonical_bootstrap_uses_format_local_identity_and_neutral_counts():

@@ -2821,23 +2821,11 @@ contracts, enum and CHOICE types, mutable contracts and SDO implementations
 belong to `defscodegen/intf`, which owns the schemas. The `impl` artifact
 contains the implementation of the compiler service, not a second model owner.
 
-The bootstrap validates the existing seed (`--prune-seed`), generates fresh
-sources into the corresponding `intf/*.gen` trees, and compiles and verifies
-those complete outputs. Only after a successful whole-repository build does
-`promote-canonical-gen-boot.py --refresh` replace both persistent roots.
-The replacement preserves paths and source bytes, removes obsolete files,
-and restores the old roots if the exchange fails. No generated sources are
-transferred between artifacts or selected by naming prefixes. A scoped build
-cannot refresh the complete canonical seed.
-
-The normal `--check` remains an **explicit diagnostic** and checks the
-existing source contents, common DataObject roles, SDO inheritance and
-Java/Python symmetry. It does not claim to verify hash provenance against
-schema input when fresh `*.gen` sources are unavailable; full `--refresh`
-validates freshly generated outputs before replacing the ABI snapshot. It is **not** a prerequisite for an ordinary Tool
-bootstrap invocation. The promoter never edits the `.gen` trees; all `.gen.boot` sources must come from the generators.
-The normal standalone CLIs and other repositories retain their own lifecycle
-policies; the tool-only bootstrap mode does not change them.
+The common bootstrap validates seed integrity, generates fresh sources into
+`intf/*.gen`, and refreshes existing snapshots after successful final builds,
+including isolated builds. Source bytes and paths are preserved, obsolete
+files removed, and failed exchanges rolled back. Semantic checks belong to
+artifact-local tests.
 
 **Compiler seed is not normative output.** A partial ABI seed can be
 useful for the first self-hosting compilation but may contain out-of-date
@@ -3029,3 +3017,46 @@ types continue to resolve through their actual generated contracts.
 ### Structured constant identifiers
 
 For upper-snake source identifiers, a single underscore separates words, two underscores preserve a colon between qualified enum-code segments, and three underscores separate a configured structural constant prefix from the identifier. For example, `java:gradle:plugin_development` generates `JAVA__GRADLE__PLUGIN_DEVELOPMENT` and `CONST.ENUM_ITEM_CODE___JAVA__GRADLE__PLUGIN_DEVELOPMENT`; the code remains `java:gradle:plugin_development`. Common naming profiles are shared by Defs and SDO code generation.
+
+### Format-independent synthetic type naming
+
+JSONDEFS, YAMLDEFS and XMLDEFS use the same semantic naming decision in
+both native frontends. For ordinary properties and homogeneous collections:
+
+```mermaid
+flowchart TD
+    A[Type occurrence] --> B{Explicit named type or reference?}
+    B -->|Yes| C[Preserve declared identity]
+    B -->|No| D{Anonymous object or enum?}
+    D -->|No| E[Keep scalar or other structural representation]
+    D -->|Yes| F{Homogeneous collection item?}
+    F -->|Yes| G[synthetic_collection_item_type]
+    F -->|No| H{Enum?}
+    H -->|Yes| I[synthetic_inline_enum_type]
+    H -->|No| J[synthetic_property_type]
+```
+
+List and Set items use the same role, including anonymous enumerations.
+Positional items, choice variants and special map representations retain their
+specialized rules. Inline property-name enums retain the enum role.
+
+The item name is derived from the semantic collection member, not the literal
+JSON `items` keyword or a hardcoded `item` name:
+
+```mermaid
+flowchart TD
+    A[Homogeneous collection item] --> B{Named type reference?}
+    B -->|Yes| C[Use declared type name]
+    B -->|No| D{Anonymous object or enum?}
+    D -->|No| E[Use canonical scalar or structural type]
+    D -->|Yes| F[Resolve semantic collection member name]
+    F --> G[Pass owner and member to naming profile]
+    G --> H[Compose synthetic_collection_item_type name]
+```
+
+For JSON/YAML the member comes from the decoded JSON Pointer segment of the
+collection (or the owner for a root array); for XML it comes from the repeated
+element name. The selected profile determines the final composition. No
+suffix deduplication is performed. Custom naming profiles must migrate the
+former `synthetic_list_item_type` role and any associated composition IDs to
+`synthetic_collection_item_type`.

@@ -11,6 +11,15 @@ Artifact:
 Dependencies:
   - DependencyKind: modustro
     Items:
+      - GroupId: eu.algites.lib.diagnostic
+        ArtifactId: pub.lib.General_diagnostic.catalog.intf
+        Usages: [product_implementation]
+      - GroupId: eu.algites.lib.diagnostic
+        ArtifactId: pub.lib.General_diagnostic.catalog.model
+        Usages: [product_implementation]
+      - GroupId: eu.algites.lib.diagnostic
+        ArtifactId: pub.lib.General_diagnostic.catalog.impl
+        Usages: [product_implementation]
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.common
         Usages: [product_implementation]

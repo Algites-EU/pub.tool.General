@@ -243,7 +243,7 @@ public final class AIcDefsCodegenCanonicalCli {
                         String name=String.valueOf(schema.containsKey("x-algites-defscodegen-root-type-name")
                                 ?schema.get("x-algites-defscodegen-root-type-name"):doc.rootName());
                         if(!base.isEmpty())ids.put(base,name);
-                        if(!logical.isEmpty())ids.put(logical,name);
+                        if(!logical.isEmpty())ids.put(eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.concreteIdentity(logical,doc.sourceVersion()),name);
                     }
                     for(String container:List.of("$defs","definitions")){
                         if(!(schema.get(container) instanceof Map<?,?> defs))continue;
@@ -252,8 +252,8 @@ public final class AIcDefsCodegenCanonicalCli {
                             String name=String.valueOf(e.getKey());
                             String pointer="#/"+container+"/"+name.replace("~","~0").replace("/","~1");
                             if(!base.isEmpty())ids.put(base+pointer,name);
-                            if(!logical.isEmpty())ids.put(logical+pointer,name);
-                            if(d.get("x-algites-schema-id") instanceof String id)ids.put(id,name);
+                            if(!logical.isEmpty())ids.put(eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.concreteIdentity(logical+pointer,doc.sourceVersion()),name);
+                            if(d.get("x-algites-schema-id") instanceof String id)ids.put(eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.concreteIdentity(id,doc.sourceVersion()),name);
                             if(d.get("$id") instanceof String id)ids.put(id,name);
                         }
                     }
@@ -283,6 +283,15 @@ public final class AIcDefsCodegenCanonicalCli {
                 }
             }
         }
+        var locLogicalCandidates = new LinkedHashMap<String,List<AIcDefsCodegenCanonicalSourceEmitter.Names>>();
+        for (var locEntry : result.entrySet()) {
+            String locLogical = eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.logicalIdentity(locEntry.getKey());
+            if (!locLogical.equals(locEntry.getKey()))
+                locLogicalCandidates.computeIfAbsent(locLogical, ignored -> new ArrayList<>()).add(locEntry.getValue());
+        }
+        locLogicalCandidates.forEach((locLogical, locCandidates) -> {
+            if (locCandidates.size() == 1) result.putIfAbsent(locLogical, locCandidates.get(0));
+        });
         return result;
     }
 

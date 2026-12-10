@@ -11,6 +11,8 @@ not a replacement for all supported shapes in the historical Defs Codegen.
 """
 from __future__ import annotations
 
+from .canonical_semantic_identity import logical_identity
+
 from dataclasses import dataclass
 import keyword
 import json
@@ -320,7 +322,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         return f'from .{symbol.python_module} import {symbol.python_type}\n'
 
     def _alias_identities(self, node):
-        return sorted(key for key, symbol in self.output_names.items()
+        return sorted(logical_identity(key) for key, symbol in self.output_names.items()
                       if symbol.representative == node.identity)
 
     def with_source_representations(self, sources: Mapping[SourceKind, TypeNode],
@@ -366,7 +368,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             local = next(iter(elements))
         else:
             kind = 'TYPE'
-            local = node.identity.rsplit('}', 1)[-1] if node.identity.startswith('{') else node.identity
+            local = logical_identity(node.identity).rsplit('}', 1)[-1]
         if node.identity.startswith('{'):
             namespace = node.identity[1:].split('}', 1)[0]
         else:
@@ -793,7 +795,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             collection = self._default_collection(value, types)
             getter_role = ('multi_mapped_list_key_synthetic_getter' if 'synthetic_map_key' in binding_kinds
                            else 'multi_mapped_list_value_synthetic_getter' if 'synthetic_map_value' in binding_kinds
-                           else 'list_getter' if collection is not None
+                           else ('set_getter' if collection.unique_items else 'list_getter') if collection is not None
                            else 'standard_getter')
             getter = _identifier(self.naming.method_name(getter_role, name), target)
             setter = _identifier(self.naming.method_name('standard_setter', name), target)
@@ -905,7 +907,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         header = f'package {self._package(self.output_names[node.identity])};\n\n'
         doc = _java_doc(node.description or f'Contract for {node.name}.')
         header += ('/**\n' + f' * {doc}\n' + ' *\n'
-                   + f' * <p>Canonical identity: {_java_doc(node.identity)}; '
+                   + f' * <p>Canonical identity: {_java_doc(logical_identity(node.identity))}; '
                    + f'version: {_java_doc(node.schema_version)}.</p>\n' + ' */\n')
         if isinstance(node.structure, ElementList) and node.structure.composition == Composition.CHOICE:
             variants = [self._java_ref(child.structure.identity)
@@ -1064,7 +1066,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if source in node.source_bindings and (not self.common_projection or self.source_representations):
                 source_node = self._representation(node, source)
                 header += (f'@eu.algites.lib.data.dataobject.{format_name}defs.AIaDataObject{format_name.title()}Schema('
-                           f'schemaId = {_java_string(source_node.identity)}, '
+                           f'schemaId = {_java_string(logical_identity(source_node.identity))}, '
                            f'schemaVersion = {self._schema_version_number(source_node)}'
                            + (f', schemaUrl = {_java_string(url)}' if (url := self._published_schema_url(source_node, source)) else '')
                            + ')\n')
@@ -1403,7 +1405,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             code_type = {ScalarKind.STRING: 'str', ScalarKind.INTEGER: 'int', ScalarKind.BOOLEAN: 'bool'}[kind]
             body = [f'class {name}({bases}):\n',
                     f'    """{_py_doc(node.description or "Schema enum")}\n\n'
-                    f'    Canonical identity: {_py_doc(node.identity)}; '
+                    f'    Canonical identity: {_py_doc(logical_identity(node.identity))}; '
                     f'version: {self._schema_version_number(node)}.'
                     + ''.join(f'\n    Equivalent schema identity: {_py_doc(alias)}; '
                               f'version: {self._schema_version_number(node)}.'
@@ -1537,7 +1539,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                  if self.common_projection or not self.common_output_names else '')
                 + ''.join(
                     f'    __{fmt}_schema__ = AIaDataObject{fmt.title()}Schema('
-                    f'schema_id={self._representation(node, kind).identity!r}, schema_version={self._schema_version_number(node)}'
+                    f'schema_id={logical_identity(self._representation(node, kind).identity)!r}, schema_version={self._schema_version_number(node)}'
                     + (f', schema_url={url!r}' if (url := self._published_schema_url(self._representation(node, kind), kind)) else '')
                     + ')\n'
                     for kind, fmt in ((SourceKind.JSONDEFS, 'json'), (SourceKind.YAMLDEFS, 'yaml'))

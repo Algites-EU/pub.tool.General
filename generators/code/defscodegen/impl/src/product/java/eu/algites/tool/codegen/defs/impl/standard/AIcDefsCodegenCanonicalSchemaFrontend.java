@@ -984,7 +984,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     "x-algites-defscodegen-key", "description", "title").contains(entry)) {
                 boolean conditionalAllOf = "allOf".equals(entry) && schema.get(entry) instanceof List<?> branches
                         && branches.stream().allMatch(part -> part instanceof Map<?, ?> conditional
-                                && java.util.Set.of("if", "then", "else", "contains", "minContains", "maxContains", "not").containsAll(conditional.keySet()));
+                                && java.util.Set.of("if", "then", "else", "contains", "minContains", "maxContains", "not", "anyOf", "oneOf").containsAll(conditional.keySet()));
                 if (INDEXED_VALUE_VALIDATION_FACETS.contains(entry) || conditionalAllOf) {
                     System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                             .log(System.Logger.Level.WARNING,
@@ -1041,7 +1041,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         /* Distinct indexed properties require distinct synthetic list-item names.
          * Render the logical field through the configured naming composition. */
         String member = path.substring(path.lastIndexOf('/') + 1).replace("~1", "/").replace("~0", "~");
-        var item = synthetic(owner, member, path, "synthetic_list_item_type",
+        var item = synthetic(owner, member, path, "synthetic_collection_item_type",
                 itemFields, kind, resource, null);
         var key = new AIcDefsCanonicalKeyDefinition(id, member,
                 path + "/x-algites-defscodegen-key", List.of(fieldName), true);
@@ -1482,8 +1482,14 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         }
         boolean conditionalAllOf = schema.get("allOf") instanceof List<?> parts &&
                 !parts.isEmpty() && parts.stream().allMatch(part -> part instanceof Map<?, ?> map &&
-                        !map.isEmpty() && java.util.Set.of("if", "then", "else", "contains", "minContains", "maxContains", "not").containsAll(map.keySet()));
+                        !map.isEmpty() && java.util.Set.of("if", "then", "else", "contains", "minContains", "maxContains", "not", "anyOf", "oneOf").containsAll(map.keySet()));
         if (conditionalAllOf) {
+            if (java.util.Collections.disjoint(schema.keySet(), java.util.Set.of(
+                    "type", "properties", "items", "prefixItems", "additionalProperties", "$ref", "enum", "const"))) {
+                throw new IllegalArgumentException("Missing structural schema declaration at " + resource + path
+                        + ". Hint: declare type and its properties or items, or a $ref, "
+                        + "outside the validation-only allOf.");
+            }
             System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                     .log(System.Logger.Level.WARNING,
                             "Validation-only allOf assertions are not enforced by generated DataObjects at "
@@ -1703,8 +1709,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         (node instanceof AIcDefsCanonicalElementList || node instanceof AIcDefsCanonicalEnum)) {
                     /* Inline enums have their own cross-dialect naming role;
                      * inline object properties keep their existing role. */
-                    String role = node instanceof AIcDefsCanonicalEnum
-                            ? "synthetic_inline_enum_type" : "synthetic_property_type";
+                    String role = anonymousTypeRole(node, false);
                     node = synthetic(owner, name, pointer, role, node, kind, resource, null);
                 }
                 Map<String, Object> property = map(entry.getValue(), pointer);
@@ -1854,7 +1859,9 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 String pointer = path + "/items";
                 var node = jsonNode(map(rest, pointer), owner, pointer, kind, resource);
                 if (node instanceof AIcDefsCanonicalElementList || node instanceof AIcDefsCanonicalEnum) {
-                    node = synthetic(owner, "item", pointer, "synthetic_list_item_type", node, kind, resource, null);
+                    String locMember = "#".equals(path) ? owner
+                            : path.substring(path.lastIndexOf('/') + 1).replace("~1", "/").replace("~0", "~");
+                    node = synthetic(owner, locMember, pointer, anonymousTypeRole(node, true), node, kind, resource, null);
                 }
                 var listNode = new AIcDefsCanonicalList("items", node, minItems, maxItems, List.of(), null, uniqueItems);
                 if (items.isEmpty()) return listNode;
@@ -1928,6 +1935,12 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         } catch (NumberFormatException invalid) {
             throw new IllegalArgumentException("Invalid XSD occurrence at " + path + ": " + text, invalid);
         }
+    }
+
+    private static String anonymousTypeRole(AIiDefsCanonicalStructure aStructure, boolean aCollectionItem) {
+        if (aCollectionItem) return "synthetic_collection_item_type";
+        return aStructure instanceof AIcDefsCanonicalEnum
+                ? "synthetic_inline_enum_type" : "synthetic_property_type";
     }
 
     private AIcDefsCanonicalType synthetic(String owner, String name, String pointer, String role,
@@ -2469,10 +2482,6 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 value = inline == null ? new AIcDefsCanonicalScalar(AIngScalarKind_1.ANY, "")
                         : xmlNode(inline, owner, path, resource, declared, optionalContext, ignoredWildcards);
             }
-            if (value instanceof AIcDefsCanonicalEnum && rawType.isEmpty()) {
-                value = synthetic(owner, name, path, "synthetic_inline_enum_type",
-                        value, kind, resource, null);
-            }
             // Identity constraints are scoped to this element occurrence.
             // Parsing its named TYPE for selector validation must never create
             // a derived or synthetic copy of the shared nominal definition.
@@ -2507,11 +2516,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     String keyName = constraint.getAttribute("name");
                     Element selectorNode = first(constraint, "selector");
                     List<String> paths = new ArrayList<>();
+                    List<Element> fieldNodes = new ArrayList<>();
                     for (var candidate : elements(constraint)) {
                         if (is(candidate, "field")) {
                             if (!candidate.hasAttribute("xpath") || candidate.getAttribute("xpath").isBlank())
                                 throw new IllegalArgumentException("Missing XSD key field XPath at " + resource + path);
                             paths.add(candidate.getAttribute("xpath"));
+                            fieldNodes.add(candidate);
                         } else if (!(is(candidate, "selector") || is(candidate, "annotation"))) {
                             throw new UnsupportedOperationException("Unknown XSD identity constraint child at "
                                     + resource + path);
@@ -2553,13 +2564,66 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         throw new UnsupportedOperationException("XSD key selector must target exactly one directly "
                                 + "repeated element: " + selector + " at " + resource + path);
                     }
+                    var selectedList = (AIcDefsCanonicalList) group.children().stream()
+                            .filter(member -> member instanceof AIcDefsCanonicalList list
+                                    && list.name().equals(targetLocal)
+                                    && (list.xmlWire() == null ? "" : list.xmlWire().namespaceUri()).equals(targetNamespace))
+                            .findFirst().orElseThrow();
+                    List<String> resolvedPaths = new ArrayList<>();
+                    for (var fieldNode : fieldNodes) {
+                        String xpath = fieldNode.getAttribute("xpath");
+                        String relative = xpath.startsWith("./") ? xpath.substring(2) : xpath;
+                        AIiDefsCanonicalStructure current = selectedList.item();
+                        List<String> canonicalPath = new ArrayList<>();
+                        for (String step : relative.split("/", -1)) {
+                            boolean attribute = step.startsWith("@");
+                            String qname = attribute ? step.substring(1) : step;
+                            if (!qname.matches("(?:[A-Za-z_][A-Za-z0-9_.-]*:)?[A-Za-z_][A-Za-z0-9_.-]*"))
+                                throw new UnsupportedOperationException("Unsupported XSD key field XPath: " + xpath);
+                            int colon = qname.indexOf(':');
+                            String local = qname.substring(colon + 1);
+                            String uri = colon < 0 ? "" : fieldNode.lookupNamespaceURI(qname.substring(0, colon));
+                            if (uri == null) throw new IllegalArgumentException("Unbound XSD key field prefix: " + xpath);
+                            while (current instanceof AIcDefsCanonicalType type) {
+                                if (!type.targetIdentity().isEmpty() || type.structure() == null) {
+                                    String locIdentity = type.targetIdentity().isEmpty() ? type.identity() : type.targetIdentity();
+                                    Element declaration = localXsdComplexTypes.get(locIdentity);
+                                    var locNames = declared;
+                                    if (declaration == null) {
+                                        declaration = importedComplexTypes.get(locIdentity);
+                                        if (declaration == null) throw new UnsupportedOperationException("Unresolved XSD key field type: " + locIdentity);
+                                        locNames = new java.util.HashSet<>();
+                                        for (var locCandidate : elements(declaration.getOwnerDocument().getDocumentElement())) {
+                                            if ((is(locCandidate, "complexType") || is(locCandidate, "simpleType")) && locCandidate.hasAttribute("name"))
+                                                locNames.add(locCandidate.getAttribute("name"));
+                                        }
+                                    }
+                                    current = xmlNode(declaration, owner, path + "/@keytype", resource, locNames, optionalContext, ignoredWildcards);
+                                } else current = type.structure();
+                            }
+                            if (!(current instanceof AIcDefsCanonicalElementList fieldsGroup))
+                                throw new IllegalArgumentException("XSD key field traverses non-object: " + xpath);
+                            var candidates = fieldsGroup.children().stream().filter(member -> {
+                                if (!(member instanceof AIcDefsCanonicalElement field)) return false;
+                                var wire = field.xmlWire();
+                                return wire != null && wire.localName().equals(local) && wire.namespaceUri().equals(uri)
+                                        && wire.valueKind() == (attribute ? AIngXmlWireNameValueKind_1.ATTRIBUTE : AIngXmlWireNameValueKind_1.ELEMENT);
+                            }).toList();
+                            if (candidates.size() != 1) throw new IllegalArgumentException("Unresolved or ambiguous XSD key field: " + xpath);
+                            var field = (AIcDefsCanonicalElement) candidates.get(0);
+                            canonicalPath.add((attribute ? "@" : "") + field.name());
+                            current = field.structure();
+                        }
+                        resolvedPaths.add(String.join("/", canonicalPath));
+                    }
                     scopedKeys.add(new AIcDefsCanonicalKeyDefinition(keyName, targetLocal,
-                            path + "/" + constraint.getLocalName() + "/" + keyIndex++, paths,
+                            path + "/" + constraint.getLocalName() + "/" + keyIndex++, resolvedPaths,
                             is(constraint, "key")));
                 }
             }
-            if (value instanceof AIcDefsCanonicalElementList) {
-                value = synthetic(owner, name, path, "synthetic_property_type", value,
+            if (rawType.isEmpty() && (value instanceof AIcDefsCanonicalElementList || value instanceof AIcDefsCanonicalEnum)) {
+                int locMaximum = xmlOccurs(element.getAttribute("maxOccurs"), 1, true, path);
+                value = synthetic(owner, name, path, anonymousTypeRole(value, locMaximum == -1 || locMaximum > 1), value,
                         kind, resource, null);
             }
             int minimum = xmlOccurs(element.getAttribute("minOccurs"), 1, false, path);

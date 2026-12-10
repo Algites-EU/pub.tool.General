@@ -84,7 +84,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             throw new IllegalArgumentException("Ambiguous global XML element identity: "
                     + node.identity());
         }
-        String identity = node.identity();
+        String identity = AIcDefsCodegenSemanticIdentity.logicalIdentity(node.identity());
         String namespace = "";
         String localName = identity;
         if (identity.startsWith("{") && identity.contains("}")) {
@@ -1062,7 +1062,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             var locCollection = defaultCollection(structure, types);
             String getterRole = virtualKey ? "multi_mapped_list_key_synthetic_getter"
                     : virtualValue ? "multi_mapped_list_value_synthetic_getter"
-                    : locCollection != null ? "list_getter" : "standard_getter";
+                    : locCollection != null ? (locCollection.uniqueItems() ? "set_getter" : "list_getter") : "standard_getter";
             String getter = identifier(naming.render(getterRole, field, Map.of()), javaTarget);
             String setter = identifier(naming.render("standard_setter", field, Map.of()), javaTarget);
             if (getter.equals(setter) || !methods.add(getter) || !methods.add(setter)) {
@@ -1313,7 +1313,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
     }
 
     private Set<String> enumReferenceIdentities(AIcDefsCanonicalType aType) {
-        Set<String> locIdentities = new java.util.TreeSet<>(aliases(aType.identity()));
+        Set<String> locIdentities = new java.util.TreeSet<>(aliases(aType.identity()).stream().map(AIcDefsCodegenSemanticIdentity::logicalIdentity).toList());
         for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
             for (var locBinding : aType.sourceBindings().getOrDefault(locKind, List.of())) {
                 String locUrl = publishedSchemaUrls.get(locBinding.sourceResource());
@@ -1331,7 +1331,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         String name = outputNames.get(type.identity()).javaType();
         StringBuilder result = new StringBuilder("package ").append(packageFor(outputNames.get(type.identity()))).append(";\n\n")
                 .append("/**\n * ").append(javaDoc(type.description().isEmpty() ? "Contract for " + type.name() : type.description()))
-                .append("\n *\n * <p>Canonical identity: ").append(javaDoc(type.identity())).append("; version: ")
+                .append("\n *\n * <p>Canonical identity: ").append(javaDoc(AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity()))).append("; version: ")
                 .append(javaDoc(type.schemaVersion())).append(".</p>\n");
         for(String alias : type.structure() instanceof AIcDefsCanonicalEnum ? enumReferenceIdentities(type) : aliases(type.identity())) result.append(" * <p>Equivalent schema identity: ")
                 .append(javaDoc(alias)).append("; version: ").append(javaDoc(type.schemaVersion())).append(".</p>\n");
@@ -1512,7 +1512,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             String technology = kind == AIngSourceInputKind_1.JSONDEFS
                     ? "jsondefs.AIaDataObjectJsonSchema" : "yamldefs.AIaDataObjectYamlSchema";
             result.append("@eu.algites.lib.data.dataobject.").append(technology)
-                    .append("(schemaId = ").append(javaString(sourceType.identity()))
+                    .append("(schemaId = ").append(javaString(AIcDefsCodegenSemanticIdentity.logicalIdentity(sourceType.identity())))
                     .append(", schemaVersion = ").append(schemaVersion);
             String schemaUrl = publishedSchemaUrl(sourceType, kind);
             if (!schemaUrl.isEmpty()) result.append(", schemaUrl = ").append(javaString(schemaUrl));
@@ -1843,7 +1843,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .append(":\n    \"\"\"Exact schema wire codes.\"\"\"\n");
             result.append("class ").append(name).append('(').append(base).append("):\n")
                     .append("    \"\"\"").append(pyDoc(type.description().isEmpty() ? "Schema enum" : type.description()))
-                    .append("\n\n    Canonical identity: ").append(pyDoc(type.identity()))
+                    .append("\n\n    Canonical identity: ").append(pyDoc(AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity())))
                     .append("; version: ").append(type.schemaVersion()).append(".");
             for(String alias:enumReferenceIdentities(type)) result.append("\n    Equivalent schema identity: ")
                     .append(pyDoc(alias)).append("; version: ").append(type.schemaVersion()).append(".");
@@ -2011,7 +2011,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             String prefix = kind == AIngSourceInputKind_1.JSONDEFS ? "json" : "yaml";
             result.append("    __").append(prefix).append("_schema__ = AIaDataObject")
                     .append(kind == AIngSourceInputKind_1.JSONDEFS ? "Json" : "Yaml")
-                    .append("Schema(schema_id=").append(pyString(type.identity()))
+                    .append("Schema(schema_id=").append(pyString(AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity())))
                     .append(", schema_version=").append(schemaVersion);
             String schemaUrl = publishedSchemaUrl(type, kind);
             if (!schemaUrl.isEmpty()) result.append(", schema_url=").append(pyString(schemaUrl));

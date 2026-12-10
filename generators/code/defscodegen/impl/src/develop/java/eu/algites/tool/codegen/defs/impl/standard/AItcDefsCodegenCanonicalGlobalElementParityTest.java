@@ -38,6 +38,20 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         </xs:schema>
         """;
 
+    /** Namespace aliases must resolve to the same canonical field. */
+    @Test
+    public void AIcQualifiedKeyFieldUsesCanonicalName() {
+        String locSchema = KEYED_ROOT.replace("xmlns:t=\"urn:profiles\"", "xmlns:t=\"urn:profiles\" xmlns:alias=\"urn:profiles\"")
+                .replace("<xs:attribute name=\"Id\" type=\"xs:string\" use=\"required\"/>",
+                        "<xs:sequence><xs:element name=\"Id\" type=\"xs:string\"/></xs:sequence>")
+                .replace("xpath=\"@Id\"", "xpath=\"alias:Id\"");
+        var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locSchema, "profiles.xsd", "1");
+        var locList = (AIcDefsCanonicalList) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0);
+        Assert.assertEquals(locList.keyDefinitions().get(0).fields(), List.of("Id"));
+        Assert.expectThrows(IllegalArgumentException.class, () -> new AIcDefsCodegenCanonicalSchemaFrontend(profile())
+                .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", "1"));
+    }
+
     @Test
     public void AIcGlobalElementCarriesIndexedListKeyWithoutMutatingNamedType() {
         var types = new AIcDefsCodegenCanonicalSchemaFrontend(profile())

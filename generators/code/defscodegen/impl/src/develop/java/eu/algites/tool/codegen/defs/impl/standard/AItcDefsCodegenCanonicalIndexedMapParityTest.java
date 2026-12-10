@@ -28,7 +28,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
                 "Kind", "identifier", "Convention", "upper_camel"));
         var composition = Map.<String, Object>of("Segments", List.of(fragment));
         return new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
-                Map.of("synthetic_list_item_type", "compose"), Map.of(), Map.of(), 1,
+                Map.of("synthetic_collection_item_type", "compose", "synthetic_property_type", "compose", "synthetic_inline_enum_type", "compose"), Map.of(), Map.of(), 1,
                 Map.of("compose", composition));
     }
 
@@ -86,6 +86,51 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
                 Assert.fail("Distinct explicit property constraint was silently discarded");
             } catch (UnsupportedOperationException expected) {
                 Assert.assertTrue(expected.getMessage().contains("property constraints"));
+            }
+        }
+    }
+    /** All three source formats select the same role for anonymous types. */
+    @Test
+    public void AIcAnonymousTypeRoleFormatParity() {
+        for (boolean locEnum : List.of(false, true)) {
+            for (int locCollection : List.of(0, 1, 2)) {
+                boolean locRepeated = locCollection != 0;
+                boolean locUnique = locCollection == 2;
+                Map<String, Object> locItem = locEnum
+                        ? Map.of("type", "string", "enum", List.of("A", "B"))
+                        : Map.of("type", "object", "properties", Map.of("Value", Map.of("type", "string")));
+                var locSchema = Map.<String, Object>of("title", "Root", "type", "object", "properties",
+                        Map.of("Entries", locRepeated ? Map.of("type", "array", "items", locItem, "uniqueItems", locUnique) : locItem));
+                String locXmlItem = locEnum
+                        ? "<xs:simpleType><xs:restriction base=\"xs:string\"><xs:enumeration value=\"A\"/><xs:enumeration value=\"B\"/></xs:restriction></xs:simpleType>"
+                        : "<xs:complexType><xs:sequence><xs:element name=\"Value\" type=\"xs:string\"/></xs:sequence></xs:complexType>";
+                String locAnnotation = locUnique ? """
+                        <xs:annotation><xs:appinfo><m:x-algites-defscodegen-collection-unique-items
+                        xmlns:m="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd">true</m:x-algites-defscodegen-collection-unique-items></xs:appinfo></xs:annotation>
+                        """ : "";
+                String locXml = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:complexType name=\"Root\"><xs:sequence><xs:element name=\"Entries\""
+                        + (locRepeated ? " maxOccurs=\"unbounded\"" : "") + ">" + locAnnotation + locXmlItem
+                        + "</xs:element></xs:sequence></xs:complexType></xs:schema>";
+                String locRole = locRepeated ? "synthetic_collection_item_type"
+                        : locEnum ? "synthetic_inline_enum_type" : "synthetic_property_type";
+                var locRoots = List.of(
+                        new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(locSchema, "root.json", AIngSourceInputKind_1.JSONDEFS),
+                        new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(locSchema, "root.yaml", AIngSourceInputKind_1.YAMLDEFS),
+                        new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locXml, "root.xsd", "1").get(0));
+                String locName = null;
+                for (var locRoot : locRoots) {
+                    var locMember = ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(0);
+                    if (locMember instanceof AIcDefsCanonicalElement locElement) locMember = locElement.structure();
+                    if (locRepeated) {
+                        var locList = (AIcDefsCanonicalList) locMember;
+                        Assert.assertEquals(locList.uniqueItems(), locUnique);
+                        locMember = locList.item();
+                    }
+                    var locType = (AIcDefsCanonicalType) locMember;
+                    Assert.assertTrue(locType.identity().contains("#synthetic:" + locRole));
+                    if (locName == null) locName = locType.name();
+                    else Assert.assertEquals(locType.name(), locName);
+                }
             }
         }
     }

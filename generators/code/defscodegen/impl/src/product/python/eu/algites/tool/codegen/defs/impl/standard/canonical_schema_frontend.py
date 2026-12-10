@@ -241,6 +241,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 locAliases.append(locBase + '#' + locAnchor)
         return tuple(dict.fromkeys(locAliases))
 
+    @staticmethod
+    def _anonymous_type_role(structure, collection_item):
+        if collection_item:
+            return 'synthetic_collection_item_type'
+        return ('synthetic_inline_enum_type' if isinstance(structure, EnumNode)
+                else 'synthetic_property_type')
+
     def _synthetic(self, owner, name, pointer, role, structure, kind, resource, index=None):
         """Synthesize a TYPE before normalization and retain its semantic path."""
         return TypeNode(resource + pointer + '#synthetic:' + role,
@@ -570,7 +577,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # Feed the logical member identifier into the selected naming role
         # rather than reusing the literal 'item' for every indexed collection.
         member = path.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~')
-        item = self._synthetic(owner, member, path, 'synthetic_list_item_type', fields, kind, resource)
+        item = self._synthetic(owner, member, path, 'synthetic_collection_item_type', fields, kind, resource)
         # Parent properties replace the provisional selector with the actual
         # public field name, so indexed paths resolve without source ambiguity.
         return ListNode(member, item, 0, -1,
@@ -778,9 +785,14 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         conditional_allof = ('allOf' in obj and isinstance(allof, list) and bool(allof)
                              and all(isinstance(part, Mapping) and bool(part)
                                      and set(part) <= {'if', 'then', 'else', 'contains',
-                                         'minContains', 'maxContains', 'not'}
+                                         'minContains', 'maxContains', 'not', 'anyOf', 'oneOf'}
                                      for part in allof))
         if conditional_allof:
+            if not {'type', 'properties', 'items', 'prefixItems', 'additionalProperties',
+                    '$ref', 'enum', 'const'} & obj.keys():
+                raise ValueError('Missing structural schema declaration at ' + resource + path
+                                 + '. Hint: declare type and its properties or items, or a $ref, '
+                                 'outside the validation-only allOf.')
             warnings.warn('Validation-only allOf assertions are not enforced by '
                           'generated DataObjects at ' + resource + path,
                           UserWarning, stacklevel=2)
@@ -950,8 +962,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if isinstance(node, (ElementList, EnumNode)) and obj.get('x-algites-defscodegen-choice') is not True:
                     # Only inline enums use the enum-specific naming role;
                     # anonymous objects still use synthetic_property_type.
-                    role = ('synthetic_inline_enum_type' if isinstance(node, EnumNode)
-                            else 'synthetic_property_type')
+                    role = self._anonymous_type_role(node, False)
                     node = self._synthetic(owner, str(name), pointer,
                         role, node, kind, resource)
                 default_kind, lexical = '', ''
@@ -1083,8 +1094,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 pointer = path + '/items'
                 node = self._json_node(obj['items'], owner, pointer, kind, resource)
                 if isinstance(node, (ElementList, EnumNode)):
-                    node = self._synthetic(owner, 'item', pointer,
-                        'synthetic_list_item_type', node, kind, resource)
+                    member = path.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~') if path != '#' else owner
+                    node = self._synthetic(owner, member, pointer,
+                        self._anonymous_type_role(node, True), node, kind, resource)
                 rest = ListNode('items', node, minimum, maximum, unique_items=unique)
                 if not items:
                     return rest
@@ -2053,9 +2065,6 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     nested = element.find(XS + 'simpleType')
                 value = (self._xml_node(nested, owner, pointer, resource, declared, namespace, scopes)
                          if nested is not None else Scalar(ScalarKind.ANY))
-            if isinstance(value, EnumNode) and not raw_type:
-                value = self._synthetic(owner, name, pointer,
-                    'synthetic_inline_enum_type', value, kind, resource)
             scoped_keys = []
             if key_nodes:
                 # xs:key and xs:unique constrain an *occurrence* of this element,
@@ -2115,16 +2124,59 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         raise NotImplementedError('XSD key selector must target exactly one directly '
                                                   'repeated element: ' + selector + ' at '
                                                   + resource + pointer)
+                    resolved_fields = []
+                    for field in fields:
+                        xpath = field.get('xpath')
+                        current = matches[0].item
+                        canonical_path = []
+                        for index, step in enumerate(xpath.removeprefix('./').split('/')):
+                            attribute = step.startswith('@')
+                            qname = step[1:] if attribute else step
+                            if not re.fullmatch(r'(?:[A-Za-z_][\w.-]*:)?[A-Za-z_][\w.-]*', qname):
+                                raise NotImplementedError('Unsupported XSD key field XPath: ' + xpath)
+                            prefix, sep, local_name = qname.rpartition(':')
+                            uri = scopes.get(id(field), {}).get(prefix) if sep else ''
+                            if uri is None:
+                                raise ValueError('Unbound XSD key field prefix: ' + xpath)
+                            while isinstance(current, TypeNode):
+                                if current.target_identity or current.structure is None:
+                                    identity = current.target_identity or current.identity
+                                    declaration = self._xml_complex_types.get(identity)
+                                    if declaration is not None:
+                                        current = self._xml_node(declaration, owner, pointer + '/@keytype', resource, declared, namespace, scopes)
+                                    else:
+                                        imported = self._external_xsd_complex_types.get(identity)
+                                        if imported is None:
+                                            raise NotImplementedError('Unresolved XSD key field type: ' + identity)
+                                        declaration, remote_scopes, remote_ns, remote_resource = imported
+                                        remote_names = {key.rsplit('}', 1)[-1] for key in self._external_xsd_complex_types if key.startswith('{' + remote_ns + '}')}
+                                        current = self._xml_node(declaration, owner, pointer + '/@keytype', remote_resource, remote_names, remote_ns, remote_scopes)
+                                else:
+                                    current = current.structure
+                            if not isinstance(current, ElementList):
+                                raise ValueError('XSD key field traverses non-object: ' + xpath)
+                            candidates = [child for child in current.children if isinstance(child, Element)
+                                          and child.xml_wire is not None
+                                          and child.xml_wire.local_name == local_name
+                                          and child.xml_wire.namespace_uri == uri
+                                          and child.xml_wire.value_kind == ('ATTRIBUTE' if attribute else 'ELEMENT')]
+                            if len(candidates) != 1:
+                                raise ValueError('Unresolved or ambiguous XSD key field XPath: ' + xpath)
+                            child = candidates[0]
+                            canonical_path.append(('@' if attribute else '') + child.name)
+                            current = child.structure
+                        resolved_fields.append('/'.join(canonical_path))
                     scoped_keys.append(KeyDefinition(
                         identifier, local,
                         pointer + '/' + constraint.tag[len(XS):] + '/' + str(key_index),
-                        tuple(field.get('xpath') for field in fields),
+                        tuple(resolved_fields),
                         constraint.tag == XS + 'key'))
                 if len(scoped_keys) != len({key.identifier for key in scoped_keys}):
                     raise ValueError('Repeated XSD key identity within ' + resource + pointer)
-            if nested is not None and isinstance(value, ElementList):
+            if nested is not None and isinstance(value, (ElementList, EnumNode)):
+                repeated = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True) not in (0, 1)
                 value = self._synthetic(owner, name, pointer,
-                    'synthetic_property_type', value, kind, resource)
+                    self._anonymous_type_role(value, repeated), value, kind, resource)
             minimum = self._xml_occurs(element.get('minOccurs', '1'), pointer, False)
             maximum = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True)
             wire = self._xml_wire(element, name, namespace, 'ELEMENT')

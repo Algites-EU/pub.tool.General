@@ -192,3 +192,31 @@ def test_xml_attribute_key_normalizes_to_typed_semantic_field(tmp_path):
     bad = source.replace('xpath="@staffName"', 'xpath="@department"')
     with pytest.raises(ValueError, match='XPath attribute'):
         _emit(bad)
+
+
+def test_qualified_global_key_and_set_getter():
+    xml = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:t="urn:test" xmlns:alias="urn:test" targetNamespace="urn:test"
+        elementFormDefault="qualified">
+      <xs:element name="Root"><xs:complexType><xs:sequence>
+        <xs:element name="Entries" minOccurs="0" maxOccurs="unbounded">
+          <xs:annotation><xs:appinfo>
+            <m:x-algites-defscodegen-collection-unique-items xmlns:m="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd">true</m:x-algites-defscodegen-collection-unique-items>
+          </xs:appinfo></xs:annotation>
+          <xs:complexType><xs:sequence><xs:element name="Reason" type="xs:string"/></xs:sequence></xs:complexType>
+        </xs:element>
+      </xs:sequence></xs:complexType><xs:key name="ByReason">
+        <xs:selector xpath="t:Entries"/><xs:field xpath="alias:Reason"/>
+      </xs:key></xs:element>
+    </xs:schema>'''
+    types, emitted, _ = _emit(xml)
+    collection = types[0].structure.children[0]
+    assert collection.unique_items
+    assert collection.key_definitions[0].fields == ('Reason',)
+    assert 'Entries' in collection.item.name
+    for language in ('java', 'python'):
+        code = '\n'.join(item.content for item in emitted if item.language == language)
+        assert 'AIiMultiMappedSet' in code
+        assert 'getEntriesSet(' in code
+    with pytest.raises(ValueError, match='XPath'):
+        _emit(xml.replace('xmlns:alias="urn:test"', 'xmlns:alias="urn:wrong"'))

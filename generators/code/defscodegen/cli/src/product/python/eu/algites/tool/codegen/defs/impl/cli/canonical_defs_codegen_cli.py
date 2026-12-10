@@ -35,7 +35,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcDefsCodegenCanonicalPipeline, AIcdDefsCodegenSourceDocument)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_semantic_identity import (
-    describe, allocate, Candidate, Assignment, SemanticStructureIdentityPathResolutionKind,
+    describe, allocate, Candidate, Assignment, concrete_identity, logical_identity, SemanticStructureIdentityPathResolutionKind,
     SemanticNameConflictResolutionKind, SyntheticTypeNameDisambiguationKind)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
     AIcdDefsCodegenEmissionName, AIcDefsCodegenCanonicalSourceEmitter)
@@ -164,7 +164,7 @@ def _names(declarations, versions: Mapping[str, str], profile, compositions: Map
                              f'declared schema version {declaration.schema_version!r} '
                              f'does not match filename version {source_version!r}')
         version = (source_version or declaration.schema_version
-                   or versions.get(declaration.identity) or versions.get('*'))
+                   or versions.get(declaration.identity) or versions.get(logical_identity(declaration.identity)) or versions.get('*'))
         if not version:
             raise ValueError(f'Missing source version and explicit default for {declaration.identity}')
         postfix = (assignments or {}).get(declaration.identity, Assignment()).postfix
@@ -389,7 +389,7 @@ def _existing_contracts(roots: tuple[Path, ...],
                 # Nominal enums do not carry DataObject annotations. Their
                 # generated schema identity documentation binds the same enum
                 # in all source formats without guessing a class name.
-                enum_keys = set(re.findall(r'(?:Canonical|Equivalent schema) identity: (.*?); version: [0-9]+\.', content))
+                enum_keys = {key for identity, version in re.findall(r'(?:Canonical|Equivalent schema) identity: (.*?); version: ([0-9]+)\.', content) for key in (identity, concrete_identity(identity, version))}
                 if branch == 'java.gen':
                     enum_type = re.search(r'\bpublic\s+enum\s+(\w+)', content)
                     pack = java_package.search(content)
@@ -749,15 +749,25 @@ def _selected_enum_contracts(manifests):
                 base = str(source.get('$id') or '')
                 logical = str(source.get('x-algites-schema-id') or '')
                 if isinstance(source.get('enum'), list):
-                    register([base, logical], source.get('x-algites-defscodegen-root-type-name', doc.root_name),
+                    register([base, concrete_identity(logical, doc.source_version) if logical else ''], source.get('x-algites-defscodegen-root-type-name', doc.root_name),
                              doc.source_version)
                 for container in ('$defs', 'definitions'):
                     for name, definition in source.get(container, {}).items():
                         if isinstance(definition, Mapping) and isinstance(definition.get('enum'), list):
                             pointer = '#/' + container + '/' + name.replace('~', '~0').replace('/', '~1')
-                            register([base + pointer if base else '', logical + pointer if logical else '',
-                                      definition.get('x-algites-schema-id'), definition.get('$id')],
+                            register([base + pointer if base else '', concrete_identity(logical + pointer, doc.source_version) if logical else '',
+                                      concrete_identity(definition['x-algites-schema-id'], doc.source_version) if definition.get('x-algites-schema-id') else '', definition.get('$id')],
                                      name, doc.source_version)
+    # Retain an unversioned compatibility alias only when it denotes exactly
+    # one concrete enum. Never silently choose the latest selected version.
+    logical_candidates = defaultdict(list)
+    for identity, symbol in contracts.items():
+        logical = logical_identity(identity)
+        if logical != identity:
+            logical_candidates[logical].append(symbol)
+    for logical, candidates in logical_candidates.items():
+        if len(candidates) == 1:
+            contracts.setdefault(logical, candidates[0])
     return contracts
 
 

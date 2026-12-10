@@ -8,6 +8,7 @@
 		<xs:restriction base="xs:string">
 			<xs:enumeration value="standard_getter"/>
             <xs:enumeration value="list_getter"><xs:annotation><xs:documentation>Configured getter for repeated fields, e.g. getRuleList.</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="set_getter"><xs:annotation><xs:documentation>Configured getter for repeated fields, e.g. getRuleSet.</xs:documentation></xs:annotation></xs:enumeration>
 			<xs:enumeration value="standard_setter"/>
 			<xs:enumeration value="raw_getter"/>
 			<xs:enumeration value="raw_presence_checker_method"/>

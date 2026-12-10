@@ -486,3 +486,58 @@ def test_explicitly_named_closed_embedded_view_uses_content_fields(kind):
     assert locRoot.structure.children == locEmbedded.structure.children == locContent.structure.children
     assert any(alias.endswith('#EmbeddedContent') for alias in
                locEmbedded.source_bindings[kind][0].reference_identities)
+
+
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+@pytest.mark.parametrize('keyword', ('anyOf', 'oneOf'))
+def test_validation_allof_preserves_declared_structure(kind, keyword):
+    schema = {'type': 'object', 'properties': {'value': {'type': 'string'}}}
+    rules = [{'if': {'required': ['value']}, 'then': {'required': ['value']}},
+             {keyword: [{'required': ['value']}, {'not': {'required': ['value']}}]}]
+    plain = frontend().load_json_or_yaml(schema, 'support.json', kind)
+    with pytest.warns(UserWarning, match='Validation-only allOf'):
+        constrained = frontend().load_json_or_yaml(dict(schema, allOf=rules), 'support.json', kind)
+    assert constrained.structure == plain.structure
+    with pytest.raises(ValueError, match='Missing structural schema declaration.*Hint:'):
+        frontend().load_json_or_yaml({'allOf': rules}, 'support.json', kind)
+
+
+@pytest.mark.parametrize('enum', (False, True))
+@pytest.mark.parametrize('collection', (False, True))
+@pytest.mark.parametrize('unique', (False, True))
+def test_anonymous_type_role_format_parity(enum, collection, unique):
+    if unique and not collection:
+        pytest.skip('Uniqueness applies only to collections')
+    item = {'type': 'string', 'enum': ['A', 'B']} if enum else {
+        'type': 'object', 'properties': {'Value': {'type': 'string'}}}
+    xml_item = ('<xs:simpleType><xs:restriction base="xs:string">'
+                '<xs:enumeration value="A"/><xs:enumeration value="B"/>'
+                '</xs:restriction></xs:simpleType>') if enum else (
+                '<xs:complexType><xs:sequence><xs:element name="Value" type="xs:string"/>'
+                '</xs:sequence></xs:complexType>')
+    annotation = ('<xs:annotation><xs:appinfo><m:x-algites-defscodegen-collection-unique-items '
+                  'xmlns:m="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd">true'
+                  '</m:x-algites-defscodegen-collection-unique-items></xs:appinfo></xs:annotation>') if unique else ''
+    xml = ('<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">'
+           '<xs:complexType name="Root"><xs:sequence><xs:element name="Entries"' +
+           (' maxOccurs="unbounded"' if collection else '') + '>' + annotation + xml_item +
+           '</xs:element></xs:sequence></xs:complexType></xs:schema>')
+    source = {'title': 'Root', 'type': 'object', 'properties': {'Entries':
+              {'type': 'array', 'items': item, 'uniqueItems': unique} if collection else item}}
+    role = ('synthetic_collection_item_type' if collection else
+            'synthetic_inline_enum_type' if enum else 'synthetic_property_type')
+    roots = [frontend().load_json_or_yaml(source, 'root.json', kind)
+             for kind in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS)]
+    roots.extend(frontend().load_xsd(xml, 'root.xsd'))
+    names = []
+    for root in roots:
+        member = root.structure.children[0]
+        if collection and member.kind == Kind.ELEMENT:
+            member = member.structure
+        node = member.item if collection else member.structure
+        assert node.origin == Origin.SYNTHETIC
+        assert '#synthetic:' + role in node.identity
+        names.append(node.name)
+        if collection:
+            assert member.unique_items == unique
+    assert len(set(names)) == 1

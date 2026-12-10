@@ -109,4 +109,32 @@ public final class AItcDefsCodegenCanonicalConstParityTest {
             }
         }
     }
+    /** Validation-only alternatives must not replace an explicitly declared structure. */
+    @Test
+    public void validationAllOfPreservesDeclaredStructure() {
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            for (var locKeyword : List.of("anyOf", "oneOf")) {
+                var locSchema = Map.<String, Object>of("type", "object", "properties",
+                        Map.of("value", Map.of("type", "string")));
+                var locRules = List.of(Map.of("if", Map.of("required", List.of("value")),
+                        "then", Map.of("required", List.of("value"))),
+                        Map.of(locKeyword, List.of(Map.of("required", List.of("value")),
+                                Map.of("not", Map.of("required", List.of("value"))))));
+                var locConstrained = new LinkedHashMap<>(locSchema);
+                locConstrained.put("allOf", locRules);
+                var locPlain = new AIcDefsCodegenCanonicalSchemaFrontend(profile())
+                        .loadJsonOrYaml(locSchema, "support.json", locKind);
+                var locActual = new AIcDefsCodegenCanonicalSchemaFrontend(profile())
+                        .loadJsonOrYaml(locConstrained, "support.json", locKind);
+                Assert.assertEquals(locActual.structure(), locPlain.structure());
+                try {
+                    new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(
+                            Map.of("allOf", locRules), "support.json", locKind);
+                    Assert.fail("Missing structure accepted");
+                } catch (IllegalArgumentException locExpected) {
+                    Assert.assertTrue(locExpected.getMessage().contains("Hint:"), locExpected.getMessage());
+                }
+            }
+        }
+    }
 }

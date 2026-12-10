@@ -149,7 +149,7 @@
           "if": {
             "properties": {
               "kind": {
-                "const": "synthetic_list_item_type"
+                "const": "synthetic_collection_item_type"
               }
             },
             "required": [

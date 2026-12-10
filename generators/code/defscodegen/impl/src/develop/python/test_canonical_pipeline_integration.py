@@ -206,3 +206,69 @@ def test_xsd_external_element_reference_preserves_verified_contract_and_wire():
     assert occurrence.min_item_count == 0
     with pytest.raises(ValueError, match='Unresolved XSD element reference'):
         pipeline().process((document,))
+
+
+def test_versioned_identity_preserves_recursive_and_cross_document_references():
+    def schema(version, value_type):
+        return {'x-algites-schema-id': 'urn:versioned', 'x-algites-schema-version': version,
+                '$id': f'https://example.test/model_{version}.json',
+                'type': 'object', 'properties': {'node': {'$ref': '#/$defs/Node'}},
+                '$defs': {'Node': {'type': 'object', 'properties': {
+                    'next': {'$ref': '#/$defs/Node'}, 'value': {'type': value_type}}}}}
+    docs = tuple(AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, f'model_{v}.json',
+                 schema(v, t), root_name='Model', source_version=str(v))
+                 for v, t in ((1, 'string'), (2, 'integer')))
+    result = pipeline().process(docs)
+    assert len(result.types) == 4
+    assert len({t.identity for t in result.types}) == 4
+    for root, nested in zip(result.types[::2], result.types[1::2]):
+        assert root.schema_version == nested.schema_version
+        assert root.structure.children[0].structure.target_identity == nested.identity
+        assert nested.structure.children[0].structure.target_identity == nested.identity
+        assert root.name == 'Model'
+    consumer = AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'consumer.json',
+        {'type': 'object', 'properties': {'old': {'$ref': 'https://example.test/model_1.json'},
+                                         'new': {'$ref': 'https://example.test/model_2.json'}}})
+    linked = pipeline().process((*docs, consumer))
+    targets = [c.structure.target_identity for c in linked.types[-1].structure.children]
+    assert targets == [linked.types[0].identity, linked.types[2].identity]
+
+
+def test_equal_shapes_in_different_versions_stay_distinct_and_unversioned_reference_fails():
+    def document(version, kind=Kind.JSONDEFS):
+        return AIcdDefsCodegenSourceDocument(kind, f'model_{version}.{kind.name.lower()}.json',
+            {'x-algites-schema-id': 'urn:versioned', 'x-algites-schema-version': version,
+             'type': 'object', 'properties': {'value': {'type': 'string'}}},
+            root_name='Model', source_version=str(version))
+    docs = (document(1), document(2), document(1, Kind.YAMLDEFS))
+    result = pipeline().process(docs)
+    assert len(result.types) == 2
+    assert len(result.types[0].source_bindings) == 2
+    consumer = AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'consumer.json',
+        {'type': 'object', 'properties': {'bad': {'$ref': 'urn:versioned'}}})
+    with pytest.raises(ValueError, match='ambiguous reference.*versioned'):
+        pipeline().process((*docs, consumer))
+
+
+def test_same_version_conflicting_declarations_are_rejected():
+    def doc(resource, value_type):
+        return AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, resource,
+            {'x-algites-schema-id': 'urn:versioned', 'x-algites-schema-version': 1,
+             'type': 'object', 'properties': {'value': {'type': value_type}}},
+            root_name='Model', source_version='1')
+    with pytest.raises(ValueError, match='Conflicting canonical definitions.*reconcile'):
+        pipeline().process((doc('first.json', 'string'), doc('second.json', 'integer')))
+
+
+def test_xsd_same_qname_in_different_versions_links_locally():
+    xsd = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:tns="urn:logical" targetNamespace="urn:logical">
+        <xs:complexType name="Node"><xs:sequence>
+        <xs:element name="next" type="tns:Node"/>
+        </xs:sequence></xs:complexType></xs:schema>'''
+    result = pipeline().process(tuple(
+        AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, f'node_{v}.xsd', xsd,
+                                     source_version=str(v)) for v in (1, 2)))
+    assert len(result.types) == 2
+    for node in result.types:
+        assert node.structure.children[0].structure.target_identity == node.identity

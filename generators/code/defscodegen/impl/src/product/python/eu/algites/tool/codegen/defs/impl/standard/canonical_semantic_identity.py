@@ -43,6 +43,18 @@ class SyntheticTypeNameDisambiguationKind(str, Enum):
     ALWAYS = 'ALWAYS'
 
 
+def logical_identity(identity):
+    return identity.rsplit('::schema-version=', 1)[0]
+
+
+def concrete_identity(identity, version):
+    return identity + '::schema-version=' + str(version) if version else identity
+
+
+def identity_version(identity):
+    return identity.rpartition('::schema-version=')[2]
+
+
 def _digest(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
                                      separators=(',', ':')).encode('utf-8')).hexdigest()
@@ -120,7 +132,7 @@ def describe(roots, documents, policy, *, _bases=None):
                          for bindings in node.source_bindings.values() for binding in bindings), '')
             # Synthetic role is part of the identity; not the source-format wire pointer.
             if node.origin is Origin.SYNTHETIC:
-                role = node.identity.rpartition('#synthetic:')[2] or role
+                role = logical_identity(node.identity).rpartition('#synthetic:')[2] or role
                 semantic = (*semantic, '@' + role)
                 folder = (*folder, '@' + role)
             if node.identity in paths:
@@ -154,14 +166,15 @@ def describe(roots, documents, policy, *, _bases=None):
         # Named roots have a stable semantic name; generated type prefixes and
         # format-specific schema pointers are deliberately not used here.
         name = root.name
-        walk(root, (base, name), (folder, name))
+        walk(root, (concrete_identity(base, root.schema_version), name),
+             (concrete_identity(folder, root.schema_version), name))
 
     def ref(identity, node):
         if identity in paths:
             return paths[identity][0]
         # An unresolved fragment is local to its logical schema, not a global symbol.
         if identity.startswith('#') and _source(node) in bases:
-            return bases[_source(node)][0] + '::' + identity
+            return concrete_identity(bases[_source(node)][0], node.schema_version) + '::' + identity
         return identity
 
     def shape(value):
@@ -268,7 +281,7 @@ def prepare_declarations(roots, documents, policy):
             if node.target_identity:
                 return node
             loc = _source(node) or resource
-            identity = local.get((loc, node.identity), node.identity)
+            identity = concrete_identity(local.get((loc, node.identity), node.identity), node.schema_version)
             parents = tuple(local.get((loc, parent), parent) for parent in node.inherited_from_types)
             return node if identity == node.identity and parents == node.inherited_from_types else replace(
                 node, identity=identity, inherited_from_types=parents)
@@ -285,7 +298,7 @@ def prepare_declarations(roots, documents, policy):
         kind = docs[_source(root)].kind
         previous = seen.setdefault((key, kind), description)
         if previous.structural_hash != description.structural_hash or previous.structural_key != description.structural_key:
-            raise ValueError('Conflicting canonical definitions at ' + key + ': different structures for the same declared identity')
+            raise ValueError('Conflicting canonical definitions at ' + key + ': different structures for the same declared identity; use distinct schema versions or reconcile the declarations')
     return prepared, fingerprints
 
 
@@ -304,7 +317,7 @@ def plan_canonical_names(roots, documents, policy, strategy, mode):
         d = descriptions[node.identity]
         kind = documents_by_resource[_source(node)].kind.name
         emits = not isinstance(node.structure, ListNode) and (not isinstance(node.structure, Scalar) or d.choice_member)
-        candidates.append(Candidate(0, kind, node.identity, node.name, (node.name.casefold(),), d, emits))
+        candidates.append(Candidate(0, kind, node.identity, node.name, (node.name.casefold(), node.schema_version), d, emits))
         return node
     for root in roots:
         _rewrite(root, visit)
@@ -363,6 +376,8 @@ def allocate(candidates, strategy, disambiguation):
             for group in groups:
                 for peer in group:
                     s, p = c.structure, peer.structure
+                    if identity_version(c.identity) != identity_version(peer.identity):
+                        continue
                     if c.kind == peer.kind:
                         equal = (c.name == peer.name and (s.synthetic and p.synthetic or
                                  c.identity.startswith('local:') and peer.identity.startswith('local:')) and not s.choice_member

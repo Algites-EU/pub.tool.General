@@ -51,6 +51,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                 invalid shapes, or contract incompatibility. Diagnostics include
                 exact schema source locations where available.
         """
+        from .canonical_semantic_identity import logical_identity
         candidates = tuple(types)
         external = frozenset(external_parents)
         uris = document_uris or {}
@@ -68,6 +69,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                 continue
             declarations[root.identity] = root
             aliases.setdefault(root.identity, set()).add(root.identity)
+            aliases.setdefault(logical_identity(root.identity), set()).add(root.identity)
             aliases.setdefault(root.name, set()).add(root.identity)
             for values in root.source_bindings.values():
                 for b in values:
@@ -86,7 +88,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                         if b.source_pointer == '#':
                             aliases.setdefault(b.source_resource, set()).add(root.identity)
         for locAlias, locTargets in explicit_aliases.items():
-            if len(locTargets) > 1 and not (locAlias.startswith(('xml:type:', 'xml:group:', 'xml:element:')) and '{' not in locAlias and all(t.startswith('local:') for t in locTargets)):
+            if len(locTargets) > 1 and not (locAlias.startswith(('xml:type:', 'xml:group:', 'xml:element:')) and '{' not in locAlias and all(t.startswith('local:') for t in locTargets)) and not (locAlias.startswith('xml:') and len({declarations[t].schema_version for t in locTargets}) == len(locTargets)):
                 problems.append(f'Duplicate source reference identity {locAlias!r}: ' + ', '.join(sorted(locTargets)))
             aliases.setdefault(locAlias, set()).update(locTargets)
         for resource, pointer in (document_aliases or {}).items():
@@ -124,7 +126,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                 if matches:
                     if len(matches) > 1:
                         problems.append(f'{location}: ambiguous reference {identity!r}: '
-                                        + ', '.join(sorted(matches)))
+                                        + ', '.join(sorted(matches)) + '; use a version-specific schema reference')
                         return None
                     return next(iter(matches))
             for locName in names:

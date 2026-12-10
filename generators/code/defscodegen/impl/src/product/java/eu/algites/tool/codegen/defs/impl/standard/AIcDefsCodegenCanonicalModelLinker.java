@@ -127,6 +127,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
                 continue;
             }
             alias(aliases, type.identity(), type.identity());
+            alias(aliases, AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity()), type.identity());
             alias(aliases, type.name(), type.identity());
             for (var entries : type.sourceBindings().entrySet()) {
                 for (AIcDefsCanonicalSourceBinding binding : entries.getValue()) {
@@ -153,7 +154,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             }
         }
         for (var locEntry : locExplicitAliases.entrySet()) {
-            if (locEntry.getValue().size() > 1 && !(locEntry.getKey().startsWith("xml:") && !locEntry.getKey().contains("{") && locEntry.getValue().stream().allMatch(t->t.startsWith("local:")))) {
+            if (locEntry.getValue().size() > 1 && !(locEntry.getKey().startsWith("xml:") && !locEntry.getKey().contains("{") && locEntry.getValue().stream().allMatch(t->t.startsWith("local:"))) && !(locEntry.getKey().startsWith("xml:") && locEntry.getValue().stream().map(t->types.get(t).schemaVersion()).distinct().count()==locEntry.getValue().size())) {
                 errors.add("Duplicate source reference identity " + locEntry.getKey() + ": " + locEntry.getValue());
             }
             aliases.computeIfAbsent(locEntry.getKey(), locKey -> new LinkedHashSet<>()).addAll(locEntry.getValue());

@@ -97,13 +97,24 @@ public final class AIcDefsCodegenSemanticIdentity {
             throw new IllegalArgumentException("Missing schema namespace identity: "+aDocument.resource());
         return locFolder;
     }
+    public static String logicalIdentity(String aIdentity) {
+        int i = aIdentity.lastIndexOf("::schema-version=");
+        return i < 0 ? aIdentity : aIdentity.substring(0, i);
+    }
+    public static String concreteIdentity(String aIdentity, String aVersion) {
+        return aVersion.isEmpty() ? aIdentity : aIdentity + "::schema-version=" + aVersion;
+    }
+    private static String identityVersion(String aIdentity) {
+        int i = aIdentity.lastIndexOf("::schema-version=");
+        return i < 0 ? "" : aIdentity.substring(i + "::schema-version=".length());
+    }
     private record Paths(List<String> semantic,List<String> folder) {}
     private static void walk(AIiDefsCanonicalStructure aNode, List<String> aSemantic, List<String> aFolder,
             boolean aChoice, Map<String,Paths> aPaths, Map<String,AIcDefsCanonicalType> aNodes, Set<String> aChoices) {
         if (aNode instanceof AIcDefsCanonicalType locType) {
             if (!locType.targetIdentity().isEmpty() || locType.resolutionState()==AIngResolutionState_1.REFERENCE || aPaths.containsKey(locType.identity())) return;
             if (locType.origin()==AIngTypeOrigin_1.SYNTHETIC) {
-                String locId=locType.identity();
+                String locId=logicalIdentity(locType.identity());
                 int locIndex=locId.lastIndexOf("#synthetic:");
                 String locRole=locIndex<0 ? locType.sourceBindings().values().stream().flatMap(List::stream)
                         .map(AIcDefsCanonicalSourceBinding::representationKind).findFirst().orElse("")
@@ -182,15 +193,15 @@ public final class AIcDefsCodegenSemanticIdentity {
             var locDoc=locRoot.sourceBindings().values().stream().flatMap(List::stream)
                     .map(AIcDefsCanonicalSourceBinding::sourceResource).filter(locBases::containsKey).findFirst()
                     .orElseThrow(()->new IllegalArgumentException("Missing owning schema: "+locRoot.identity()));
-            walk(locRoot,List.of(locBases.get(locDoc),locRoot.name()),
-                    List.of(locFolders.get(locDoc),locRoot.name()),false,locPaths,locNodes,locChoices);
+            walk(locRoot,List.of(concreteIdentity(locBases.get(locDoc),locRoot.schemaVersion()),locRoot.name()),
+                    List.of(concreteIdentity(locFolders.get(locDoc),locRoot.schemaVersion()),locRoot.name()),false,locPaths,locNodes,locChoices);
         }
         var locResult=new LinkedHashMap<String,Description>();
         for (var locNode:locNodes.values()) {
             var locPath=locPaths.get(locNode.identity());
             var locFingerprintNode = (AIcDefsCanonicalType)rewrite(locNode, node -> {
                 Function<String,String> scope = id -> id.startsWith("#") && locBases.containsKey(source(node))
-                        ? locBases.get(source(node)) + "::" + id : id;
+                        ? concreteIdentity(locBases.get(source(node)),node.schemaVersion()) + "::" + id : id;
                 if (node.resolutionState() == AIngResolutionState_1.REFERENCE) {
                     String target = scope.apply(node.identity());
                     return copy(node, target, node.name(), List.of(), null,
@@ -273,7 +284,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                 String target=locLocal.getOrDefault(new LocalKey(resource,t.identity()),t.identity());
                 if (t.resolutionState()==AIngResolutionState_1.REFERENCE)
                     return copy(t,target,t.name(),List.of(),null,t.resolutionState(),"");
-                return copy(t,target,t.name(),t.inheritedFromTypes().stream()
+                return copy(t,concreteIdentity(target,t.schemaVersion()),t.name(),t.inheritedFromTypes().stream()
                         .map(parent->locLocal.getOrDefault(new LocalKey(resource,parent),parent)).toList(),
                         t.structure(),t.resolutionState(),t.targetIdentity());
             }));
@@ -287,7 +298,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             if (previous!=null && (!previous.structuralHash().equals(d.structuralHash()) ||
                     !previous.structuralKey().equals(d.structuralKey())))
                 throw new IllegalArgumentException("Conflicting canonical definitions at "+t.identity()
-                        +": different structures for the same declared identity");
+                        +": different structures for the same declared identity; use distinct schema versions or reconcile the declarations");
         }
         return List.copyOf(locPrepared);
     }
@@ -310,7 +321,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                     && (!(t.structure() instanceof AIcDefsCanonicalScalar)||d.choiceMember());
             String name=t.name().toLowerCase(Locale.ROOT);
             locCandidates.add(new Candidate(0,locDocs.get(source(t)).kind().name(),t.identity(),t.name(),
-                    List.of(name),d,emits,suffix->List.of(name+suffix.toLowerCase(Locale.ROOT))));
+                    List.of(name,t.schemaVersion()),d,emits,suffix->List.of(name+suffix.toLowerCase(Locale.ROOT),t.schemaVersion())));
             return t;
         });
         Map<String,Assignment> locAssignments=new LinkedHashMap<>();
@@ -346,6 +357,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                 for (var g:locGroups) {
                     if(g.stream().anyMatch(p->{
                         var s=c.structure();var q=p.structure();
+                        if (!identityVersion(c.identity()).equals(identityVersion(p.identity()))) return false;
                         return c.dialect().equals(p.dialect())
                                 ? c.name().equals(p.name()) && (s.synthetic() && q.synthetic() || c.identity().startsWith("local:") && p.identity().startsWith("local:"))
                                     && !s.choiceMember() && !q.choiceMember()

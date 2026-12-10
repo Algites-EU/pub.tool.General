@@ -1,0 +1,2 @@
+[project.entry-points."eu.algites.lib.factory.cpdiscovery.factories"]
+algites_codegen_defs_diagnostic = "eu.algites.tool.codegen.defs.impl.standard.aic_defs_diagnostic_catalog_provider_factory:AIcDefsDiagnosticCatalogProviderFactory"

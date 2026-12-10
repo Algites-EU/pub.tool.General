@@ -158,8 +158,12 @@ public final class AIcDefsCodegenExternalContractIndex {
     /** Read the schema identity metadata emitted for nominal enums. */
     private static Set<String> enumIdentities(String aSource) {
         Set<String> locResult = new HashSet<>();
-        var locMatcher = Pattern.compile("(?:Canonical|Equivalent schema) identity: (.*?); version: [0-9]+\\.").matcher(aSource);
-        while (locMatcher.find()) locResult.add(locMatcher.group(1));
+        var locMatcher = Pattern.compile("(?:Canonical|Equivalent schema) identity: (.*?); version: ([0-9]+)\\.").matcher(aSource);
+        while (locMatcher.find()) {
+            locResult.add(locMatcher.group(1));
+            locResult.add(eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSemanticIdentity.concreteIdentity(
+                    locMatcher.group(1), locMatcher.group(2)));
+        }
         return locResult;
     }
 

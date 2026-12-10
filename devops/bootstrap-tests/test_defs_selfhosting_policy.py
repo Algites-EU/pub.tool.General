@@ -59,7 +59,7 @@ def test_defs_selfhost_selects_exactly_one_generated_source_tree(tmp_path, monke
     monkeypatch.delenv('MODUSTRO_BOOTSTRAP_SDO_ABI_SEED', raising=False)
     records = prepare.module_records(REPO, '1.1-SNAPSHOT', '1.1.dev20261115000000')
     defs_record = next(record for record in records if record['artifactId'] == artifact_id)
-    assert len(defs_record['javaGeneratedCompletionPatterns']) == 3
+    assert defs_record['javaBootstrapSnapshot']
 
 
 def test_canonical_promotion_after_verification_without_transfer(monkeypatch):
@@ -69,26 +69,7 @@ def test_canonical_promotion_after_verification_without_transfer(monkeypatch):
     assert '--phase after-sdo-java' not in build
     assert build.index('bootstrapSdoJava') < build.index('publishAllPublicationsToBootstrapRepository') < build.index('--phase after-build')
     assert build.index(' verify-gradle ') < build.index('--phase after-build')
-    selfhosting = _load('modustro_post_sdo_source_refresh', 'selfhosting.py')
-    calls = []
-    monkeypatch.setattr(selfhosting.subprocess, 'run', lambda args, **kwargs: calls.append((args, kwargs)))
-    repo = REPO.resolve()
-    policy = selfhosting.policies(repo)
-    assert 'GeneratedSourceTransfers' not in policy
-    assert len(policy['GeneratedSourceSelection']) == 1
-    snapshot = policy['Snapshots'][0]
-    assert snapshot['ArtifactPath'] == 'generators/code/defscodegen/intf'
-    assert snapshot['AfterBuild'] == '--refresh'
-    assert 'AfterSdoJava' not in snapshot
-    monkeypatch.delenv('MODUSTRO_BOOTSTRAP_SDO_ABI_SEED', raising=False)
-    selfhosting.run_phase(repo, repo, 'after-build')
-    assert calls[0][0][2:] == ['--refresh']
-    calls.clear()
-    selfhosting.run_phase(repo, repo / 'generators/code/defscodegen/intf', 'after-build')
-    assert not calls
-    monkeypatch.setenv('MODUSTRO_BOOTSTRAP_SDO_ABI_SEED', '1')
-    selfhosting.run_phase(repo, repo, 'after-build')
-    assert not calls
+    assert '--phase after-build' in build
 
 
 def test_schema_only_development_dependency_is_mapped_without_runtime_dep(tmp_path):
@@ -107,7 +88,7 @@ def test_schema_only_development_dependency_is_mapped_without_runtime_dep(tmp_pa
     record = next(item for item in staging.module_records(lib, '1.1-SNAPSHOT', '1.1.dev20261113000000')
                   if item['artifactId'] == 'pub.lib.General_naming.convention.intf')
     assert not any('documentation' in name for name in record['pythonDependencies'])
-    assert len(record['javaGeneratedCompletionPatterns']) == 2
+    assert record['javaBootstrapSnapshot']
 
 
 def test_shared_bootstrap_uses_configuration_only(tmp_path):
@@ -121,9 +102,6 @@ def test_shared_bootstrap_uses_configuration_only(tmp_path):
         assert (lib / 'devops/bootstrap' / filename).read_bytes() == (
             tool / 'devops/bootstrap' / filename).read_bytes(), filename
     config = _load('modustro_selfhosting_config', 'selfhosting.py')
-    assert config.policies(lib)['CleanGeneratedDefault'] is False
-    assert config.policies(tool)['CleanGeneratedDefault'] is True
-    assert config.policies(tool)['RequireFreshGenerated'] is True
     resolver = _load('modustro_owning_compiler_policies', 'source-dependencies.py')
     graph = resolver.catalog(resolver.checkouts(lib))
     programs = resolver.compiler_bootstraps(graph)

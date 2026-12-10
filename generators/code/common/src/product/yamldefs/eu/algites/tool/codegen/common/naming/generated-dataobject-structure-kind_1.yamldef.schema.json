@@ -9,6 +9,7 @@
   "enum": [
     "standard_getter",
     "list_getter",
+    "set_getter",
     "standard_setter",
     "raw_getter",
     "raw_presence_checker_method",

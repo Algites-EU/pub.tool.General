@@ -331,4 +331,31 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
         Assert.assertEquals(locElement.sourceBindings().get(AIngSourceInputKind_1.XMLDEFS).get(0).referenceIdentities(),
                 List.of("xml:element:{urn:example}Node"));
     }
+
+    @Test
+    public void AIcVersionedIdentityKeepsRecursiveContractsSeparate() {
+        var locDocuments = new java.util.ArrayList<AIcdDefsCodegenSourceDocument>();
+        for (int locVersion : List.of(1, 2)) {
+            Map<String, Object> locSchema = Map.of(
+                    "x-algites-schema-id", "urn:versioned",
+                    "x-algites-schema-version", locVersion,
+                    "type", "object", "properties", Map.of(
+                            "node", Map.of("$ref", "#/$defs/Node")),
+                    "$defs", Map.of("Node", Map.of("type", "object", "properties",
+                            Map.of("next", Map.of("$ref", "#/$defs/Node")))));
+            locDocuments.add(new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,
+                    "model_" + locVersion + ".json", locSchema, "Model", Integer.toString(locVersion)));
+        }
+        var locResult = new AIcDefsCodegenCanonicalPipeline(profile(), payload -> {}).process(locDocuments);
+        Assert.assertEquals(locResult.types().size(), 4);
+        Assert.assertEquals(locResult.types().stream().map(AIcDefsCanonicalType::identity).distinct().count(), 4L);
+        for (int locIndex = 0; locIndex < 4; locIndex += 2) {
+            var locRoot = locResult.types().get(locIndex);
+            var locNested = locResult.types().get(locIndex + 1);
+            Assert.assertEquals(locRoot.schemaVersion(), locNested.schemaVersion());
+            Assert.assertEquals(locRoot.name(), "Model");
+            var locField = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locNested.structure()).children().get(0);
+            Assert.assertEquals(((AIcDefsCanonicalType) locField.structure()).targetIdentity(), locNested.identity());
+        }
+    }
 }
