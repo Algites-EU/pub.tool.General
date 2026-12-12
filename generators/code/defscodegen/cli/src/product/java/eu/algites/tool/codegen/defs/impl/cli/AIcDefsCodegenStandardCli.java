@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import eu.algites.tool.codegen.common.AIcCodegenArtifactResolver;
@@ -55,12 +58,12 @@ public final class AIcDefsCodegenStandardCli {
             String root = options.get("technology-dointf-output-dir:" + language);
             if (root != null) outputs.put(language, root);
         }
-        if (outputs.isEmpty()) throw new IllegalArgumentException("Missing Defs output technology");
+        if (outputs.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00485__MISSING_DEFS_OUTPUT_TECHNOLOGY));
         Set<Path> artifacts = new LinkedHashSet<>();
         for (String root : outputs.values()) artifacts.add(AIcCodegenWorkspace.artifactRoot(
                 repository, repository.resolve(root)));
         if (artifacts.size() != 1) throw new IllegalArgumentException(
-                "One Defs CLI invocation must target exactly one artifact");
+                AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00486__ONE_DEFS_CLI_INVOCATION_MUST_TARGET_EXACTLY_ONE_ARTIFACT));
         Path artifact = artifacts.iterator().next();
         var timing = new ArrayList<AIcCodegenRunLog>();
         try {
@@ -70,9 +73,9 @@ public final class AIcDefsCodegenStandardCli {
                 "cleanup-output-folder-before-generation", "false"));
         if ("true".equals(options.get("check")) && cleanup)
             throw new IllegalArgumentException(
-                    "--check conflicts with --cleanup-output-folder-before-generation=true");
+                    AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00029__CHECK_CONFLICTS_WITH_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE));
         if ("true".equals(options.get("check")) && "true".equals(options.get("clean-only")))
-            throw new IllegalArgumentException("--check conflicts with --clean-only");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00030__CHECK_CONFLICTS_WITH_CLEAN_ONLY));
         if ("true".equals(options.get("clean-only"))) {
             try (var cleaner = new AIcCodegenWorkspace(repository, artifact, "defscodegen")) {
                 cleaner.publish(Map.of(), false, true);
@@ -101,11 +104,17 @@ public final class AIcDefsCodegenStandardCli {
                                     "codegen_defs").toString(),
                             "defs_id", defs,
                             "sourcecode_catalog", sourcecode.toString()));
-                    compositions.put(language, Map.of(
+                    var locComposition = new LinkedHashMap<String,String>(Map.of(
                             "common_interface", commonInterface,
                             "common_interface_file", filenameRule(sourcecode, commonInterface),
                             "enum", enumProfile,
                             "enum_file", filenameRule(sourcecode, enumProfile)));
+                    String locParent = options.get("nongenerated-business-parent-intf-naming-convention:" + language);
+                    if (locParent != null) {
+                        locComposition.put("business_parent", locParent);
+                        locComposition.put("business_parent_file", filenameRule(sourcecode, locParent));
+                    }
+                    compositions.put(language, locComposition);
                 }
                 List<Source> sources = new ArrayList<>();
                 Set<Path> selected = new LinkedHashSet<>();
@@ -124,8 +133,7 @@ public final class AIcDefsCodegenStandardCli {
                         }
                         int index = 0;
                         for (Path path : paths) {
-                            if (!Files.exists(path)) throw new IOException("Selected Defs " + purpose
-                                    + " missing: " + path);
+                            if (!Files.exists(path)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00487__SELECTED_DEFS_MISSING, String.valueOf(purpose), String.valueOf(path)));
                             boolean locArchived = Files.isRegularFile(path) && (path.toString().endsWith(".jar")
                                     || path.toString().endsWith(".whl") || path.toString().endsWith(".zip"));
                             if (locArchived) {
@@ -154,7 +162,7 @@ public final class AIcDefsCodegenStandardCli {
                     }
                 }
                 if (sources.isEmpty()) throw new IllegalArgumentException(
-                        "No Defs schemas in explicit --defs-input-* selections");
+                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00488__NO_DEFS_SCHEMAS_IN_EXPLICIT_DEFS_INPUT_SELECTIONS));
                 Path schema = canonicalSchema(repository);
                 var grouped = new LinkedHashMap<String, List<Source>>();
                 for (Source source : sources)
@@ -227,7 +235,7 @@ public final class AIcDefsCodegenStandardCli {
         var values = new LinkedHashMap<String, String>();
         Path settingsFile = null;
         for (String value : arguments) if (value.startsWith("--settings-file=")) {
-            if (settingsFile != null) throw new IllegalArgumentException("Only one --settings-file allowed");
+            if (settingsFile != null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00489__ONLY_ONE_SETTINGS_FILE_ALLOWED));
             settingsFile = Path.of(value.substring("--settings-file=".length()));
         }
         if (settingsFile != null) for (String line : Files.readAllLines(settingsFile))
@@ -245,8 +253,7 @@ public final class AIcDefsCodegenStandardCli {
      */
     private static boolean parseBoolean(String value) {
         if (!value.equals("true") && !value.equals("false"))
-            throw new IllegalArgumentException("Expected boolean true/false for "
-                    + "--cleanup-output-folder-before-generation: " + value);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00490__EXPECTED_BOOLEAN_TRUE_FALSE_FOR_CLEANUP_OUTPUT_FOLDER_BEFORE, String.valueOf(value)));
         return Boolean.parseBoolean(value);
     }
 
@@ -254,13 +261,15 @@ public final class AIcDefsCodegenStandardCli {
         if (fromFile && (token.isBlank() || token.startsWith("#"))) return;
         if (token.equals("--check") || token.equals("--clean-only")) token += "=true";
         if (!token.startsWith("--") || !token.contains("="))
-            throw new IllegalArgumentException("Invalid Defs setting " + token);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00491__INVALID_DEFS_SETTING, String.valueOf(token)));
         String[] parts = token.substring(2).split("=", 2);
         String key = parts[0];
         String name = key.split(":", 2)[0];
+        if (name.equals("nongenerated-business-parent-intf-naming-convention") && !key.matches("nongenerated-business-parent-intf-naming-convention:(java|python)"))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00492__MISSING_TECHNOLOGY_ON, String.valueOf(token)));
         if (LISTS.contains(name)) {
             if (!key.matches("defs-(input|dependency)-(paths|artifacts):(java|python)"))
-                throw new IllegalArgumentException("Missing :technology on " + token);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00492__MISSING_TECHNOLOGY_ON, String.valueOf(token)));
             values.merge(key, parts[1], (previous, next) -> previous + ";" + next);
         } else values.put(key, parts[1]);
     }
@@ -273,7 +282,7 @@ public final class AIcDefsCodegenStandardCli {
      */
     private static Path catalog(Map<String, Path> catalogs, String... names) {
         for (String name : names) if (catalogs.containsKey(name)) return catalogs.get(name);
-        throw new IllegalArgumentException("Missing naming catalog " + java.util.Arrays.toString(names));
+        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00493__MISSING_NAMING_CATALOG, String.valueOf(java.util.Arrays.toString(names))));
     }
 
     /**
@@ -304,7 +313,7 @@ public final class AIcDefsCodegenStandardCli {
                         .matcher(text);
                 if (matcher.find()) copyResource(matcher.group(1), file.getParent().resolve(matcher.group(1)));
             } else file = Path.of(location).toAbsolutePath().normalize();
-            if (!Files.isRegularFile(file)) throw new IOException("Missing naming catalog: " + file);
+            if (!Files.isRegularFile(file)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00494__MISSING_NAMING_CATALOG, String.valueOf(file)));
             result.put(name, file);
         }
         return result;
@@ -328,7 +337,7 @@ public final class AIcDefsCodegenStandardCli {
                 }
             }
         }
-        throw new IOException("Missing Codegen naming resource on classpath: " + name);
+        throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00495__MISSING_CODEGEN_NAMING_RESOURCE_ON_CLASSPATH, String.valueOf(name)));
     }
 
     /**
@@ -342,39 +351,39 @@ public final class AIcDefsCodegenStandardCli {
         @SuppressWarnings("unchecked")
         Map<String, Object> yaml = YAML.readValue(Files.readAllBytes(catalog), Map.class);
         if (!(yaml.get("SourceStructureNameConventions") instanceof Map<?, ?> naming))
-            throw new IOException(catalog + ": missing SourceStructureNameConventions");
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00719__MISSING_SOURCESTRUCTURENAMECONVENTIONS, String.valueOf(catalog)));
         if (!(naming.get("NameConventions") instanceof Map<?, ?> container)
                 || !(container.get("NameConvention") instanceof List<?> entries))
-            throw new IOException(catalog + ": expected NameConventions/NameConvention list");
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00720__EXPECTED_NAMECONVENTIONS_NAMECONVENTION_LIST, String.valueOf(catalog)));
         Map<?, ?> selected = null;
         java.util.Set<String> seenProfiles = new java.util.HashSet<>();
         for (Object raw : entries) {
             if (!(raw instanceof Map<?, ?> entry)
                     || !(entry.get("name") instanceof String name) || name.isBlank())
-                throw new IOException(catalog + ": invalid NameConventions/NameConvention entry");
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00721__INVALID_NAMECONVENTIONS_NAMECONVENTION_ENTRY, String.valueOf(catalog)));
             if (!seenProfiles.add(name))
-                throw new IOException(catalog + ": duplicate NameConvention name " + name);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00722__DUPLICATE_NAMECONVENTION_NAME, String.valueOf(catalog), String.valueOf(name)));
             if (name.equals(identity)) selected = entry;
         }
-        if (selected == null) throw new IOException(catalog + ": no naming convention " + identity);
+        if (selected == null) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00723__NO_NAMING_CONVENTION, String.valueOf(catalog), String.valueOf(identity)));
         if (!(selected.get("StructureNaming") instanceof Map<?, ?> namingRules)
                 || !(namingRules.get("Rule") instanceof List<?> rules))
-            throw new IOException(catalog + ": missing StructureNaming/Rule for " + identity);
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00724__MISSING_STRUCTURENAMING_RULE_FOR, String.valueOf(catalog), String.valueOf(identity)));
         String stem = null;
         java.util.Set<String> seenKinds = new java.util.HashSet<>();
         for (Object raw : rules) {
             if (!(raw instanceof Map<?, ?> rule)
                     || !(rule.get("kind") instanceof String kind) || kind.isBlank())
-                throw new IOException(catalog + ": invalid StructureNaming/Rule for " + identity);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00725__INVALID_STRUCTURENAMING_RULE_FOR, String.valueOf(catalog), String.valueOf(identity)));
             if (!seenKinds.add(kind))
-                throw new IOException(catalog + ": duplicate StructureNaming kind " + kind);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00726__DUPLICATE_STRUCTURENAMING_KIND, String.valueOf(catalog), String.valueOf(kind)));
             if (kind.equals("file_name_stem")) {
                 if (!(rule.get("Value") instanceof String text) || text.isBlank())
-                    throw new IOException(catalog + ": invalid file_name_stem for " + identity);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00727__INVALID_FILE_NAME_STEM_FOR, String.valueOf(catalog), String.valueOf(identity)));
                 stem = text;
             }
         }
-        if (stem == null) throw new IOException(catalog + ": missing file_name_stem for " + identity);
+        if (stem == null) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00728__MISSING_FILE_NAME_STEM_FOR, String.valueOf(catalog), String.valueOf(identity)));
         return stem;
     }
 
@@ -391,7 +400,7 @@ public final class AIcDefsCodegenStandardCli {
             while (entries.hasMoreElements()) {
                 var entry = entries.nextElement();
                 Path path = destination.resolve(entry.getName()).normalize();
-                if (!path.startsWith(destination)) throw new IOException("Unsafe archive entry " + entry.getName());
+                if (!path.startsWith(destination)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00496__UNSAFE_ARCHIVE_ENTRY, String.valueOf(entry.getName())));
                 if (entry.isDirectory()) continue;
                 Files.createDirectories(path.getParent());
                 try (var input = zip.getInputStream(entry)) { Files.copy(input, path); }
@@ -410,13 +419,13 @@ public final class AIcDefsCodegenStandardCli {
         try (var locWalk = Files.walk(locRoot)) {
             for (Path locCurrent : locWalk.sorted().toList()) {
                 if (Files.isSymbolicLink(locCurrent))
-                    throw new IOException("External Defs schema input contains symlink: " + locCurrent);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00497__EXTERNAL_DEFS_SCHEMA_INPUT_CONTAINS_SYMLINK, String.valueOf(locCurrent)));
                 Path locCopied = locDestination.resolve(locRoot.relativize(locCurrent));
                 if (Files.isDirectory(locCurrent)) Files.createDirectories(locCopied);
                 else if (Files.isRegularFile(locCurrent)) {
                     Files.createDirectories(locCopied.getParent());
                     Files.copy(locCurrent, locCopied, StandardCopyOption.COPY_ATTRIBUTES);
-                } else throw new IOException("Unsupported external Defs resource: " + locCurrent);
+                } else throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00498__UNSUPPORTED_EXTERNAL_DEFS_RESOURCE, String.valueOf(locCurrent)));
             }
         }
         return new AIsDefsSourcePaths.Selection(locDestination,
@@ -443,7 +452,7 @@ public final class AIcDefsCodegenStandardCli {
                 }
             }
         }
-        throw new IOException("Missing installed canonical-model_1.jsondef.schema.json");
+        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00047__MISSING_INSTALLED_CANONICAL_MODEL_JSONDEF_SCHEMA_JSON, new String[]{});
     }
 
     /**
@@ -464,8 +473,7 @@ public final class AIcDefsCodegenStandardCli {
                         path.toString().endsWith(".whl") && path.getFileName().toString()
                         .toLowerCase().startsWith(name + "-")).toList();
             }
-            if (matches.size() != 1) throw new IOException("Expected exactly one Python wheel for " + spec
-                    + ", found " + matches);
+            if (matches.size() != 1) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00499__EXPECTED_EXACTLY_ONE_PYTHON_WHEEL_FOR_FOUND, String.valueOf(spec), String.valueOf(matches)));
             result.add(matches.get(0));
         }
         return result;
@@ -492,7 +500,7 @@ public final class AIcDefsCodegenStandardCli {
     private static String require(Map<String, String> options, String key) {
         String value = options.get(key);
         if (value == null || value.isBlank())
-            throw new IllegalArgumentException("Missing Defs Codegen option --" + key);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00500__MISSING_DEFS_CODEGEN_OPTION, String.valueOf(key)));
         return value;
     }
 

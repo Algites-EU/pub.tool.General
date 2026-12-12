@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.StringReader;
@@ -83,14 +86,14 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
             try {
                 return root.toRealPath();
             } catch (IOException error) {
-                throw new IllegalArgumentException("Schema source root unavailable: " + root, error);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00658__SCHEMA_SOURCE_ROOT_UNAVAILABLE, String.valueOf(root)), error);
             }
         }).toList();
         this.cache = Objects.requireNonNull(cacheDirectory, "cacheDirectory").toAbsolutePath().normalize();
         this.locations = locationsFile == null ? null : readLocations(locationsFile);
         this.timeout = Objects.requireNonNull(requestTimeout, "requestTimeout");
         if (timeout.isZero() || timeout.isNegative()) {
-            throw new IllegalArgumentException("HTTPS request timeout must be positive");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00659__HTTPS_REQUEST_TIMEOUT_MUST_BE_POSITIVE));
         }
         this.http = HttpClient.newBuilder().connectTimeout(timeout)
                 .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -113,20 +116,20 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
             if (line.isBlank() || line.startsWith("#") || line.startsWith("!")) continue;
             int delimiter = line.indexOf('=');
             if (delimiter <= 0 || delimiter == line.length() - 1)
-                throw new IOException(actual + ":" + lineNumber + ": expected HTTPS_URL=absolute_local_path");
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00445__EXPECTED_HTTPS_URL_ABSOLUTE_LOCAL_PATH, String.valueOf(actual), String.valueOf(lineNumber)));
             String key = line.substring(0, delimiter).trim();
             Path value = Path.of(line.substring(delimiter + 1).trim());
             URI uri;
             try { uri = URI.create(key); }
-            catch (IllegalArgumentException ex) { throw new IOException("Invalid schema URL " + key, ex); }
+            catch (IllegalArgumentException ex) { throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00660__INVALID_SCHEMA_URL, String.valueOf(key)), ex); }
             if (!"https".equals(uri.getScheme()) || uri.getHost() == null ||
                     uri.getRawFragment() != null || uri.getRawQuery() != null ||
                     SUFFIXES.stream().noneMatch(suffix -> uri.getPath().endsWith(suffix)))
-                throw new IOException(actual + ":" + lineNumber + ": invalid schema URL " + key);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00743__INVALID_SCHEMA_URL, String.valueOf(actual), String.valueOf(lineNumber), String.valueOf(key)));
             if (!value.isAbsolute() || Files.isSymbolicLink(value) || !Files.isRegularFile(value))
-                throw new IOException(actual + ":" + lineNumber + ": missing or unsafe mapped schema " + value);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00744__MISSING_OR_UNSAFE_MAPPED_SCHEMA, String.valueOf(actual), String.valueOf(lineNumber), String.valueOf(value)));
             if (found.putIfAbsent(key, value.toRealPath()) != null)
-                throw new IOException(actual + ":" + lineNumber + ": duplicate schema URL " + key);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00448__DUPLICATE_SCHEMA_URL, String.valueOf(actual), String.valueOf(lineNumber), String.valueOf(key)));
         }
         return Map.copyOf(found);
     }
@@ -188,14 +191,13 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                 input.getRawUserInfo() != null || input.getRawQuery() != null ||
                 (input.getRawFragment() != null && !input.getRawFragment().startsWith("/")) ||
                 SUFFIXES.stream().noneMatch(s -> document.getPath().endsWith(s))) {
-            throw new IllegalArgumentException("Unsupported HTTPS schema reference: " + uri);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00661__UNSUPPORTED_HTTPS_SCHEMA_REFERENCE, String.valueOf(uri)));
         }
         String suffix = SUFFIXES.stream().filter(s -> document.getPath().endsWith(s)).findFirst().orElseThrow();
         if (locations != null) {
             Path local = locations.get(document.toString());
             if (local == null && !aAllowNetwork) return null;
-            if (local == null) throw new IOException("Schema URL " + document +
-                    " is absent from --schema-locations-property-file (HTTPS fallback disabled)");
+            if (local == null) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00662__SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE, String.valueOf(document)));
             return new ResolvedSchema(document, verify(document, Files.readAllBytes(local), expectedNamespace),
                     local.toString());
         }
@@ -237,8 +239,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                     if (!document.toString().equals(identity)) continue;
                     Path previous = published.putIfAbsent(identity, path);
                     if (previous != null && !Arrays.equals(Files.readAllBytes(previous), bytes)) {
-                        throw new IOException("Conflicting published local schema declarations for " + identity +
-                                ": " + previous + " and " + path);
+                        throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00455__CONFLICTING_PUBLISHED_LOCAL_SCHEMA_DECLARATIONS_FOR_AND, String.valueOf(identity), String.valueOf(previous), String.valueOf(path)));
                     }
                 }
             }
@@ -252,7 +253,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
         Files.createDirectories(cache);
         Path location = cache.resolve(sha256(document.toString()) + suffix);
         if (Files.exists(location, LinkOption.NOFOLLOW_LINKS)) {
-            if (Files.isSymbolicLink(location)) throw new IOException("Symlinked schema cache entry: " + location);
+            if (Files.isSymbolicLink(location)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00663__SYMLINKED_SCHEMA_CACHE_ENTRY, String.valueOf(location)));
             return new ResolvedSchema(document, verify(document, Files.readAllBytes(location), expectedNamespace),
                     location.toString());
         }
@@ -262,7 +263,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                 var request = HttpRequest.newBuilder(document).timeout(timeout).GET().build();
                 var response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
                 if (response.statusCode() != 200) {
-                    throw new IOException("Schema HTTPS response " + response.statusCode() + " for " + document);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00664__SCHEMA_HTTPS_RESPONSE_FOR, String.valueOf(response.statusCode()), String.valueOf(document)));
                 }
                 var bytes = verify(document, response.body(), expectedNamespace);
                 Path temporary = Files.createTempFile(cache, "schema-", ".tmp");
@@ -277,7 +278,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                 failure = exception;
             }
         }
-        throw new IOException("Cannot resolve HTTPS schema " + document + " after two attempts", failure);
+        throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00665__CANNOT_RESOLVE_HTTPS_SCHEMA_AFTER_TWO_ATTEMPTS, String.valueOf(document)), failure);
     }
 
     /**
@@ -292,7 +293,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
         String xml = new String(contents, StandardCharsets.UTF_8);
         if (xml.toUpperCase(java.util.Locale.ROOT).contains("<!DOCTYPE") ||
                 xml.toUpperCase(java.util.Locale.ROOT).contains("<!ENTITY"))
-            throw new IOException("DTD/entity is forbidden in packaged XSD dependency");
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00666__DTD_ENTITY_IS_FORBIDDEN_IN_PACKAGED_XSD_DEPENDENCY));
         try {
             var factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -306,12 +307,14 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                     .getDocumentElement();
             if (!XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(root.getNamespaceURI()) ||
                     !"schema".equals(root.getLocalName()))
-                throw new IOException("Packaged XML resource is not an XSD schema");
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00667__PACKAGED_XML_RESOURCE_IS_NOT_AN_XSD_SCHEMA));
             return root.getAttribute("targetNamespace");
         } catch (IOException error) {
             throw error;
         } catch (Exception error) {
-            throw new IOException("Malformed packaged XSD dependency", error);
+            var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(error);
+            if (locFatal != null) throw locFatal;
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00668__MALFORMED_PACKAGED_XSD_DEPENDENCY), error);
         }
     }
 
@@ -325,12 +328,12 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
      * @throws IOException if schema structure, identity, or size is invalid
      */
     private byte[] verify(URI uri, byte[] bytes, String namespace) throws IOException {
-        if (bytes.length == 0 || bytes.length > MAX_BYTES) throw new IOException("Invalid schema size: " + uri);
+        if (bytes.length == 0 || bytes.length > MAX_BYTES) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00669__INVALID_SCHEMA_SIZE, String.valueOf(uri)));
         if (uri.getPath().endsWith(".xsd")) {
             String xml = new String(bytes, StandardCharsets.UTF_8);
             if (xml.toUpperCase(java.util.Locale.ROOT).contains("<!DOCTYPE") ||
                     xml.toUpperCase(java.util.Locale.ROOT).contains("<!ENTITY")) {
-                throw new IOException("DTD/entity is forbidden in schema: " + uri);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00670__DTD_ENTITY_IS_FORBIDDEN_IN_SCHEMA, String.valueOf(uri)));
             }
             try {
                 var factory = DocumentBuilderFactory.newInstance();
@@ -345,18 +348,20 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                         .getDocumentElement();
                 if (!XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(element.getNamespaceURI()) ||
                         !"schema".equals(element.getLocalName())) {
-                    throw new IOException("Reference is not an XSD schema: " + uri);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00671__REFERENCE_IS_NOT_AN_XSD_SCHEMA, String.valueOf(uri)));
                 }
                 if (namespace != null && !namespace.equals(element.getAttribute("targetNamespace"))) {
-                    throw new IOException("Wrong XSD targetNamespace: " + uri);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00672__WRONG_XSD_TARGETNAMESPACE, String.valueOf(uri)));
                 }
             } catch (IOException error) {
                 throw error;
             } catch (Exception error) {
-                throw new IOException("Invalid referenced XSD: " + uri, error);
+            var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(error);
+            if (locFatal != null) throw locFatal;
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00673__INVALID_REFERENCED_XSD, String.valueOf(uri)), error);
             }
         } else if (!uri.toString().equals(mapper.readTree(bytes).path("$id").asText())) {
-            throw new IOException("Referenced schema $id does not match URI: " + uri);
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00674__REFERENCED_SCHEMA_ID_DOES_NOT_MATCH_URI, String.valueOf(uri)));
         }
         return bytes;
     }
@@ -371,7 +376,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(source.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException error) {
-            throw new IllegalStateException("SHA-256 provider unavailable", error);
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00055__SHA_PROVIDER_UNAVAILABLE, new String[]{}, error);
         }
     }
 }

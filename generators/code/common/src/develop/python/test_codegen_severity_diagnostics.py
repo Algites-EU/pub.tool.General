@@ -1,6 +1,8 @@
 """Feature tests for stable, severity-grouped diagnostics shared by both Codegens."""
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.aix_codegen_fatal_exception import AIxCodegenFatalException
+
 from contextlib import redirect_stderr
 from io import StringIO
 
@@ -79,11 +81,11 @@ def test_one_input_policy_preserves_prior_messages_and_reports_first_invalid_inp
 
 
 def test_invalid_severity_or_error_hint_is_rejected():
-    with pytest.raises(TypeError):
+    with pytest.raises(AIxCodegenFatalException):
         AIcdCodegenDiagnostic('WARN', 'message')
-    with pytest.raises(ValueError, match='hint'):
+    with pytest.raises(AIxCodegenFatalException, match='hint'):
         AIcdCodegenDiagnostic(Severity.ERROR, 'invalid', None)
-    with pytest.raises(ValueError, match='hint'):
+    with pytest.raises(AIxCodegenFatalException, match='hint'):
         AIcCodegenValidationBatch().add_diagnostic(Severity.ERROR, 'invalid')
 
 

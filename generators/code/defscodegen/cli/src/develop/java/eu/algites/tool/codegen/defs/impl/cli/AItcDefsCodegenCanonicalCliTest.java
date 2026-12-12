@@ -116,4 +116,82 @@ public final class AItcDefsCodegenCanonicalCliTest {
             }
         }
     }
+    /** Unanchored roots, versioned pointers and cyclic package references use the source registry. */
+    @Test
+    public void selectedRootRegistryAcrossPackagesAndVersions() throws Exception {
+        Path locTool = Path.of("").toAbsolutePath();
+        Path locSuffix = Path.of("generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json");
+        while (locTool != null && !Files.isRegularFile(locTool.resolve(locSuffix))) locTool = locTool.getParent();
+        Assert.assertNotNull(locTool, "Missing Defs source checkout");
+        Path locRepository = Files.createTempDirectory("defs-registry-test");
+        try {
+            Path locSchema = locRepository.resolve(locSuffix);
+            Files.createDirectories(locSchema.getParent());
+            Files.copy(locTool.resolve(locSuffix), locSchema);
+            Path locRoot = locRepository.resolve("artifact/src/product/jsondefs/demo");
+            Files.createDirectories(locRoot.resolve("owner"));
+            Files.createFile(locRepository.resolve("artifact/modustro-artifact.yml"));
+            for (int version : List.of(1,2)) {
+                Files.writeString(locRoot.resolve("owner/revision_" + version + ".jsondef.schema.json"), """
+                        {"$id":"https://example.org/demo/owner/revision_%d.jsondef.schema.json",
+                         "x-algites-schema-id":"demo.revision","x-algites-schema-version":%d,
+                         "type":"object","properties":{"Value":{"type":"integer"},
+                           "Model":{"$ref":"../model_1.jsondef.schema.json"}},
+                         "$defs":{"Detail":{"type":"object","properties":{"Text":{"type":"string"}}}}}
+                        """.formatted(version,version));
+            }
+            Files.writeString(locRoot.resolve("model_1.jsondef.schema.json"), """
+                    {"$id":"https://example.org/demo/model_1.jsondef.schema.json",
+                     "x-algites-schema-id":"demo.model","x-algites-schema-version":1,
+                     "type":"object","properties":{
+                       "First":{"$ref":"owner/revision_1.jsondef.schema.json"},
+                       "Second":{"$ref":"owner/revision_2.jsondef.schema.json"},
+                       "Detail":{"$ref":"owner/revision_1.jsondef.schema.json#/$defs/Detail"}}}
+                    """);
+            var args = List.of(
+                    "--repository-root=" + locRepository,
+                    "--dointf-naming-convention:java=algites-java-gen-intf-versioned_1",
+                    "--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned_1",
+                    "--common-codegen-naming-convention:java=algites-java-codegen-common_1",
+                    "--defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1",
+                    "--naming-conventions-file:java=classpath:algites-java-name-conventions.yml",
+                    "--naming-conventions-file:codegen_common_java=classpath:algites-java-common-codegen-conventions.yml",
+                    "--naming-conventions-file:codegen_defs_java=classpath:algites-java-defs-codegen-conventions.yml",
+                    "--dointf-naming-convention:python=algites-python-gen-intf-versioned_1",
+                    "--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned_1",
+                    "--common-codegen-naming-convention:python=algites-python-codegen-common_1",
+                    "--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1",
+                    "--naming-conventions-file:python=classpath:algites-python-name-conventions.yml",
+                    "--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml",
+                    "--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml",
+                    "--defs-dependency-paths:java=artifact", "--defs-dependency-paths:python=artifact",
+                    "--defs-input-paths:java=artifact/src/product/jsondefs",
+                    "--defs-input-paths:python=artifact/src/product/jsondefs",
+                    "--technology-dointf-output-dir:java=artifact/src/product/java.gen",
+                    "--technology-dointf-output-dir:python=artifact/src/product/python.gen");
+            Assert.assertEquals(AIcDefsCodegenCanonicalCli.run(args), 0);
+            Path locOutput = locRepository.resolve("artifact/src/product");
+            String java = Files.readString(locOutput.resolve("java.gen/demo/AIigModel_1.java"));
+            String python = Files.readString(locOutput.resolve("python.gen/demo/aiig_model_1.py"));
+            for (String token : List.of("AIigRevision_1", "AIigRevision_2", "AIigDetail_1")) {
+                Assert.assertTrue(java.contains(token), token);
+                Assert.assertTrue(python.contains(token), token);
+            }
+            Assert.assertTrue(Files.readString(locOutput.resolve("python.gen/demo/owner/aiig_revision_1.py")).contains("AIigModel_1"));
+            Assert.assertFalse(java.contains("AIxPendingContract") || python.contains("AIxPendingContract"));
+            Files.copy(locRoot.resolve("owner/revision_1.jsondef.schema.json"),
+                    locRoot.resolve("owner/duplicate_1.jsondef.schema.json"));
+            try {
+                AIcDefsCodegenCanonicalCli.run(args);
+                Assert.fail("Duplicate document URI was accepted");
+            } catch (IllegalArgumentException ex) {
+                Assert.assertTrue(ex.getMessage().contains("Duplicate schema URI"), ex.getMessage());
+            }
+            Assert.assertEquals(Files.readString(locOutput.resolve("python.gen/demo/aiig_model_1.py")), python);
+        } finally {
+            try (var files = Files.walk(locRepository)) {
+                for (Path path : files.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+    }
 }

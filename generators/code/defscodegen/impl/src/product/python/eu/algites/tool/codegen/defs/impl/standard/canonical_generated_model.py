@@ -10,6 +10,11 @@ linker and emitters to migrate without reintroducing a parallel DTO hierarchy.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from collections.abc import Mapping
 from dataclasses import is_dataclass, replace as _dataclass_replace
 from decimal import Decimal, InvalidOperation
@@ -48,19 +53,22 @@ def _schema_identity(stem: str) -> str:
     # variants originate from properties, not from JSON Schema validation oneOf.
     # A first-stage bootstrap may still contain the old, manifest-verified
     # generated contracts; accept their IDs until the next complete refresh.
-    try:
-        return choice_variant_identity(_ROOT, schema_prefix=_SCHEMA + parent + '#/properties/',
-                                       field_name=member)
-    except ValueError:
-        return choice_variant_identity(_ROOT, schema_prefix=_SCHEMA + parent + '#/oneOf/',
-                                       field_name=member)
+    identity = choice_variant_identity(_ROOT, schema_prefix=_SCHEMA + parent + '#/properties/',
+                                       field_name=member, allow_missing=True)
+    if identity is not None:
+        return identity
+    return choice_variant_identity(_ROOT, schema_prefix=_SCHEMA + parent + '#/oneOf/', field_name=member)
 
 
 def _impl(stem: str):
     """Resolve SDO by semantic schema identity, never by Algites prefix."""
     try:
-        return generated_type(_ROOT, role='implementation', schema_id=_schema_identity(stem))
-    except ImportError as error:
+        implementation = generated_type(_ROOT, role='implementation', schema_id=_schema_identity(stem), allow_missing=True)
+    except ImportError:
+        implementation = None
+    if implementation is not None:
+        return implementation
+    if implementation is None:
         # The first compiler ABI snapshot is generated before SDO metadata is
         # available. Its symbol names are fixed by the bootstrap naming role,
         # and do not carry independent format-specific identities.
@@ -69,7 +77,7 @@ def _impl(stem: str):
         try:
             return getattr(module, name)
         except AttributeError as missing:
-            raise ImportError('Missing unified bootstrap SDO ' + name) from missing
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00027__MISSING_UNIFIED_BOOTSTRAP_SDO, (str(name),)) from missing
 
 
 
@@ -114,10 +122,10 @@ _FIELDS = {
     AIcgdType_1: (
         ('identity', 'name', 'origin', 'path_segments', 'inherited_from_types',
          'structure', 'resolution_state', 'source_bindings', 'target_identity',
-         'schema_version', 'description'),
+         'schema_version', 'description', 'inherit_nongenerated_business_parent_interface'),
         {'path_segments': (), 'inherited_from_types': (), 'structure': None,
          'resolution_state': AIngResolutionState_1.RESOLVED,
-         'source_bindings': {}, 'target_identity': '', 'schema_version': '', 'description': ''}),
+         'source_bindings': {}, 'target_identity': '', 'schema_version': '', 'description': '', 'inherit_nongenerated_business_parent_interface': False}),
     AIcgdElementList_1: (
         ('composition', 'children', 'min_item_count', 'max_item_count', 'min_properties', 'max_properties'),
         {'min_item_count': 1, 'max_item_count': 1, 'min_properties': -1, 'max_properties': -1}),
@@ -179,8 +187,10 @@ def _schema_choice_from_field(schema_identity: str, getter_name: str):
     from pathlib import Path
 
     try:
-        owner = generated_type(_ROOT, role='contract', schema_id=_SCHEMA + schema_identity)
+        owner = generated_type(_ROOT, role='contract', schema_id=_SCHEMA + schema_identity, allow_missing=True)
     except ImportError:
+        owner = None
+    if owner is None:
         # The temporary compiler seed can be generated before the new
         # schema-level annotations exist. Its fixed, unified ABI naming role
         # provides the read contract until the full Defs stage completes.
@@ -192,18 +202,18 @@ def _schema_choice_from_field(schema_identity: str, getter_name: str):
     getter = getattr(owner, getter_name)
     source = getter.__annotations__.get('return')
     if not isinstance(source, str):
-        raise LookupError(f'No generated return annotation for {schema_identity}.{getter_name}')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00015__NO_GENERATED_RETURN_ANNOTATION_FOR, (f'{schema_identity}', f'{getter_name}'))
     tree = ast.parse(source, mode='eval')
     names = [node.id for node in ast.walk(tree) if isinstance(node, ast.Name)
              and node.id not in ('list', 'List', 'AIiBoundedList', 'AIiMultiMappedList',
                                  'Optional', 'Union')]
     if len(names) != 1:
-        raise LookupError(f'Expected one CHOICE type for {schema_identity}.{getter_name}: {source}')
+        raise LookupError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00113__EXPECTED_ONE_CHOICE_TYPE_FOR, f'{schema_identity}', f'{getter_name}', f'{source}'))
     symbol = names[0]
     package = owner.__module__.rsplit('.', 1)[0]
     python_file = getsourcefile(owner)
     if not python_file:
-        raise LookupError(f'Generated contract source missing for {owner}')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00016__GENERATED_CONTRACT_SOURCE_MISSING_FOR, (f'{owner}',))
     for declaration in ast.walk(ast.parse(Path(python_file).read_text(encoding='utf-8'))):
         if not isinstance(declaration, ast.ImportFrom):
             continue
@@ -213,7 +223,7 @@ def _schema_choice_from_field(schema_identity: str, getter_name: str):
         contract = getattr(import_module(module_name, package), symbol)
         if getattr(contract, '__xml_choice_variant_imports__', None):
             return contract
-    raise LookupError(f'Generated CHOICE import not found: {schema_identity}.{getter_name}: {symbol}')
+    raise LookupError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00110__GENERATED_CHOICE_IMPORT_NOT_FOUND, f'{schema_identity}', f'{getter_name}', f'{symbol}'))
 
 
 def _choice_variant(choice_contract: type, field: str, value: Any):
@@ -233,8 +243,7 @@ def _choice_variant(choice_contract: type, field: str, value: Any):
         if getattr(variant, '__xml_choice_component_names__', ()) == (field,):
             matches.append(variant)
     if len(matches) != 1:
-        raise LookupError(f'Expected one generated choice variant {field!r} '
-                          f'for {choice_contract.__name__}, got {len(matches)}')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00017__EXPECTED_ONE_GENERATED_CHOICE_VARIANT_FOR_GOT, (f'{field!r}', f'{choice_contract.__name__}', f'{len(matches)}'))
     return matches[0](value)
 
 
@@ -242,7 +251,7 @@ def _selected(node: Any, *, child: bool = False):
     """Wrap a concrete generated SDO node in its read-only CHOICE alternative."""
     stem = _KIND_TO_STEM.get(type(node))
     if stem is None or (child and stem == 'Type'):
-        raise TypeError(f'Unsupported canonical choice type: {type(node).__qualname__}')
+        raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00114__UNSUPPORTED_CANONICAL_CHOICE_TYPE, f'{type(node).__qualname__}'))
     choice = (_schema_choice_from_field('ElementList', 'getChildrenList')
               if child else _schema_choice_from_field('Element', 'getStructure'))
     return _choice_variant(choice, stem, node)
@@ -275,7 +284,7 @@ def _unselected(value: Any):
         name = components[0]
         getter = getattr(value, 'get' + ''.join(p[:1].upper() + p[1:] for p in name.split('_')), None)
         if not callable(getter):
-            raise TypeError(f'Generated CHOICE {type(value).__name__} lacks getter for {name}')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00019__GENERATED_CHOICE_LACKS_GETTER_FOR, (f'{type(value).__name__}', f'{name}'))
         return getter()
     if hasattr(value, 'value'):
         selected = value.value
@@ -287,7 +296,7 @@ def _unselected(value: Any):
                     getters[metadata.field_name] = method
         if len(getters) == 1:
             return getattr(selected, next(iter(getters.values())).__name__)()
-    raise TypeError(f'Expected a generated canonical choice, got {type(value)!r}')
+    raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00111__EXPECTED_A_GENERATED_CANONICAL_CHOICE_GOT, f'{type(value)!r}'))
 
 
 def _collection(obj: Any, stem: str, *, ensure_live: bool = False):
@@ -322,18 +331,15 @@ def _collection(obj: Any, stem: str, *, ensure_live: bool = False):
         if collection is None and ensure_live:
             setter = getattr(obj, 'set' + stem + suffix, None)
             if not callable(setter):
-                raise TypeError(f'Non-live canonical collection {stem!r}: '
-                                f'missing set{stem}{suffix} in {type(obj).__name__}')
+                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00025__NON_LIVE_CANONICAL_COLLECTION_MISSING_SET_IN, (f'{stem!r}', f'{stem}', f'{suffix}', f'{type(obj).__name__}'))
             setter([])
             collection = getter()
         if collection is not None and not hasattr(collection, 'extend'):
-            raise TypeError(f'Non-live canonical collection {stem!r}: '
-                            f'{type(obj).__name__} returned {type(collection).__name__}')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00020__NON_LIVE_CANONICAL_COLLECTION_RETURNED, (f'{stem!r}', f'{type(obj).__name__}', f'{type(collection).__name__}'))
         if ensure_live and collection is None:
-            raise TypeError(f'Non-live canonical collection {stem!r}: '
-                            f'{type(obj).__name__} did not initialise its list')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00021__NON_LIVE_CANONICAL_COLLECTION_DID_NOT_INITIALISE_ITS_LIST, (f'{stem!r}', f'{type(obj).__name__}'))
         return collection
-    raise AttributeError(f'No generated collection getter for {type(obj).__name__}.{stem}')
+    raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00013__NO_GENERATED_COLLECTION_GETTER_FOR, (f'{type(obj).__name__}', f'{stem}'))
 
 
 def _set_collection(obj: Any, stem: str, values: Any):
@@ -357,10 +363,10 @@ def _set_collection(obj: Any, stem: str, values: Any):
         if callable(getter):
             collection = getter()
             if collection is None or not hasattr(collection, 'extend'):
-                raise TypeError(f'Generated getter {stem}{suffix} is not a live mutable list')
+                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00026__GENERATED_GETTER_IS_NOT_A_LIVE_MUTABLE_LIST, (f'{stem}', f'{suffix}'))
             collection.extend(materialized)
             return
-    raise AttributeError(f'No generated list getter for {type(obj).__name__}.{stem}')
+    raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00014__NO_GENERATED_LIST_GETTER_FOR, (f'{type(obj).__name__}', f'{stem}'))
 
 
 def _bindings_object(source: Mapping | None):
@@ -373,7 +379,7 @@ def _bindings_object(source: Mapping | None):
     groups = []
     for kind, values in (source or {}).items():
         if not isinstance(kind, AIngSourceInputKind_1):
-            raise TypeError(f'Expected generated source input kind, got {kind!r}')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00116__EXPECTED_GENERATED_SOURCE_INPUT_KIND_GOT, f'{kind!r}'))
         group = AIcgdSourceBindingGroup_1()
         group.setInputKind(kind)
         _set_collection(group, 'Binding', values)
@@ -395,7 +401,7 @@ def _bindings_mapping(source: Any):
         if kind in result:
             # The canonical mapping model stores exactly one group per kind.
             # Silently overwriting an existing group would lose provenance.
-            raise ValueError(f'Repeated provenance kind {kind.value}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00117__REPEATED_PROVENANCE_KIND, f'{kind.value}'))
         result[kind] = tuple(_collection(group, 'Binding') or ())
     return MappingProxyType(result)
 
@@ -407,10 +413,10 @@ def freeze_bindings(source: Mapping | None = None):
     result = {}
     for kind, values in source.items():
         if not isinstance(kind, AIngSourceInputKind_1):
-            raise TypeError(f'Expected generated source input kind, got {kind!r}')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00116__EXPECTED_GENERATED_SOURCE_INPUT_KIND_GOT, f'{kind!r}'))
         entries = tuple(values)
         if any(not isinstance(entry, AIcgdSourceBinding_1) for entry in entries):
-            raise TypeError('Every source binding must use the generated SourceBinding SDO')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00022__EVERY_SOURCE_BINDING_MUST_USE_THE_GENERATED_SOURCEBINDING_SDO, ())
         result[kind] = entries
     return MappingProxyType(result)
 
@@ -427,7 +433,7 @@ def merge_bindings(*maps: Mapping):
 def _check_item_count_bounds(minimum, maximum):
     if (type(minimum) is not int or type(maximum) is not int or minimum < 0
             or maximum < -1 or (maximum != -1 and maximum < minimum)):
-        raise ValueError(f'Invalid occurrence bounds: {minimum}..{maximum}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00115__INVALID_OCCURRENCE_BOUNDS, f'{minimum}', f'{maximum}'))
 
 
 def _validate(cls, values):
@@ -435,135 +441,137 @@ def _validate(cls, values):
         _check_item_count_bounds(values['min_item_count'], values['max_item_count'])
     if cls == AIcgdElement_1:
         if not isinstance(values['element_kind'], AIngElementKind_1):
-            raise TypeError('ELEMENT element_kind must be the generated ElementKind enum')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00023__ELEMENT_ELEMENT_KIND_MUST_BE_THE_GENERATED_ELEMENTKIND_ENUM, ())
         if values['element_kind'] is AIngElementKind_1.EMBEDDED:
             if values['xml_wire'] is not None or values['default_kind'] or values['default_value']:
-                raise ValueError('EMBEDDED ELEMENT has no serialized wire name or scalar default')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00122__EMBEDDED_ELEMENT_HAS_NO_SERIALIZED_WIRE_NAME_OR_SCALAR))
             if not isinstance(values['structure'], (AIcgdType_1, AIcgdList_1)):
-                raise ValueError('EMBEDDED ELEMENT must reference a TYPE or a LIST of TYPE')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00123__EMBEDDED_ELEMENT_MUST_REFERENCE_A_TYPE_OR_A_LIST))
             if not values['name']:
-                raise ValueError('EMBEDDED ELEMENT requires a logical getter name')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00124__EMBEDDED_ELEMENT_REQUIRES_A_LOGICAL_GETTER_NAME))
     if cls == AIcgdType_1:
+        if type(values['inherit_nongenerated_business_parent_interface']) is not bool:
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00118__INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE_MUST_BE_BOOLEAN))
         if not values['identity']:
-            raise ValueError('Type identity must not be empty')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00119__TYPE_IDENTITY_MUST_NOT_BE_EMPTY))
         if values['resolution_state'] == AIngResolutionState_1.RESOLVED:
             if (values['structure'] is None) == (not values['target_identity']):
-                raise ValueError('Resolved TYPE requires exactly one nested structure or a linked target identity')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00125__RESOLVED_TYPE_REQUIRES_EXACTLY_ONE_NESTED_STRUCTURE_OR_A))
         elif values['target_identity']:
-            raise ValueError('Pending TYPE reference cannot already have a linked target')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00126__PENDING_TYPE_REFERENCE_CANNOT_ALREADY_HAVE_A_LINKED_TARGET))
         if values['origin'] == AIngTypeOrigin_1.SYNTHETIC and not values['path_segments']:
-            raise ValueError('Synthetic TYPE must preserve its semantic path')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH))
     elif cls == AIcgdElementList_1:
         if (values['min_properties'] < -1 or values['max_properties'] < -1
                 or (values['max_properties'] != -1 and values['min_properties'] > values['max_properties'])):
-            raise ValueError('Invalid object property bounds')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00127__INVALID_OBJECT_PROPERTY_BOUNDS))
         allowed = (AIcgdElementList_1, AIcgdElement_1,
                    AIcgdList_1, AIcgdMap_1)
         if any(not isinstance(child, allowed) for child in values['children']):
-            raise ValueError('ELEMENTLIST children must be ELEMENT, ELEMENTLIST, LIST, or MAP')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00128__ELEMENTLIST_CHILDREN_MUST_BE_ELEMENT_ELEMENTLIST_LIST_OR_MAP))
     elif cls == AIcgdElement_1:
         if not values['name'] or not isinstance(values['structure'], GENERATED_STRUCTURE_NODES):
-            raise ValueError('ELEMENT requires a name and nested structure')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00130__ELEMENT_REQUIRES_A_NAME_AND_NESTED_STRUCTURE))
         if not isinstance(values['description'], str):
-            raise TypeError('ELEMENT description must be a string')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00131__ELEMENT_DESCRIPTION_MUST_BE_A_STRING))
         kinds = ('', 'DECLARATION_ONLY', 'IF_FIELD_VALUE_NOT_PRESENT',
                  'IF_FIELD_VALUE_EMPTY', 'CONSTRAINT_DEFAULT')
         if values['default_kind'] not in kinds:
-            raise ValueError('Unknown default kind in canonical ELEMENT: ' + repr(values['default_kind']))
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00132__UNKNOWN_DEFAULT_KIND_IN_CANONICAL_ELEMENT, str(repr(values['default_kind']))))
         if values['default_kind'] == '' and values['default_value'] != '':
-            raise ValueError('Canonical default value requires a declared default kind')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00133__CANONICAL_DEFAULT_VALUE_REQUIRES_A_DECLARED_DEFAULT_KIND))
         if not isinstance(values['is_null_allowed'], bool):
-            raise TypeError('Canonical is_null_allowed must be boolean')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00134__CANONICAL_IS_NULL_ALLOWED_MUST_BE_BOOLEAN))
         if not isinstance(values['is_empty_allowed'], bool):
-            raise TypeError('Canonical is_empty_allowed must be boolean')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00135__CANONICAL_IS_EMPTY_ALLOWED_MUST_BE_BOOLEAN))
         wire = values['xml_wire']
         if wire is not None and wire.value_kind == 'ATTRIBUTE' and (
                 values['min_item_count'] > 1 or values['max_item_count'] != 1):
-            raise ValueError('XML attributes can occur only zero or one time')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00136__XML_ATTRIBUTES_CAN_OCCUR_ONLY_ZERO_OR_ONE_TIME))
     elif cls == AIcgdList_1:
         if type(values['unique_items']) is not bool:
-            raise TypeError('unique_items must be boolean')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00137__UNIQUE_ITEMS_MUST_BE_BOOLEAN))
         if not isinstance(values['item'], GENERATED_STRUCTURE_NODES):
-            raise ValueError('LIST item must be a canonical structure')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00138__LIST_ITEM_MUST_BE_A_CANONICAL_STRUCTURE))
         if values['key_definitions'] and not values['name']:
-            raise ValueError('Keyed LIST must have a source member name')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00139__KEYED_LIST_MUST_HAVE_A_SOURCE_MEMBER_NAME))
         if values['xml_wire'] is not None and values['xml_wire'].value_kind != 'ELEMENT':
-            raise ValueError('LIST xml_wire must represent a repeated XML element')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00140__LIST_XML_WIRE_MUST_REPRESENT_A_REPEATED_XML_ELEMENT))
         keys = values['key_definitions']
         if len({key.identifier for key in keys}) != len(keys):
-            raise ValueError('Repeated LIST key definition identifier')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00141__REPEATED_LIST_KEY_DEFINITION_IDENTIFIER))
     elif cls == AIcgdMap_1:
         if not isinstance(values['key_type'], GENERATED_STRUCTURE_NODES) or not isinstance(
                 values['value_type'], GENERATED_STRUCTURE_NODES):
-            raise ValueError('MAP key/value must be canonical structures')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00142__MAP_KEY_VALUE_MUST_BE_CANONICAL_STRUCTURES))
     elif cls == AIcgdEnum_1:
         entries = values['values']
         if not entries:
-            raise ValueError('ENUM requires at least one value')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00143__ENUM_REQUIRES_AT_LEAST_ONE_VALUE))
         observed = set()
         for value in entries:
             lexical = value.wire_value
             scalar = values['base_scalar_type']
             if scalar == AIngScalarKind_1.INTEGER:
                 if not lexical or not lexical.lstrip('+-').isdigit():
-                    raise ValueError(f'Invalid integer ENUM wire value: {lexical!r}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00149__INVALID_INTEGER_ENUM_WIRE_VALUE, f'{lexical!r}'))
                 semantic = int(lexical)
             elif scalar == AIngScalarKind_1.NUMBER:
                 try:
                     decimal = Decimal(lexical)
                 except InvalidOperation as error:
-                    raise ValueError(f'Invalid numeric ENUM wire value: {lexical!r}') from error
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00158__INVALID_NUMERIC_ENUM_WIRE_VALUE, f'{lexical!r}')) from error
                 if not decimal.is_finite():
-                    raise ValueError(f'Non-finite numeric ENUM wire value: {lexical!r}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00153__NON_FINITE_NUMERIC_ENUM_WIRE_VALUE, f'{lexical!r}'))
                 semantic = decimal.normalize()
             elif scalar == AIngScalarKind_1.BOOLEAN:
                 if lexical not in ('true', 'false', '1', '0'):
-                    raise ValueError(f'Invalid boolean ENUM wire value: {lexical!r}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00159__INVALID_BOOLEAN_ENUM_WIRE_VALUE, f'{lexical!r}'))
                 semantic = lexical in ('true', '1')
             else:
                 semantic = lexical
             if semantic in observed:
-                raise ValueError(f'Duplicate ENUM wire value: {lexical!r}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00144__DUPLICATE_ENUM_WIRE_VALUE, f'{lexical!r}'))
             observed.add(semantic)
     elif cls == AIcgdScalar_1:
         for name in ('min_length', 'max_length'):
             if type(values[name]) is not int or values[name] < -1:
-                raise ValueError(f'Invalid scalar {name} bound')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00150__INVALID_SCALAR_BOUND, f'{name}'))
         if values['max_length'] != -1 and values['min_length'] > values['max_length']:
-            raise ValueError('Invalid scalar length range')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00145__INVALID_SCALAR_LENGTH_RANGE))
         for name in ('minimum', 'maximum', 'multiple_of'):
             if values[name]:
                 numeric = Decimal(values[name])
                 if not numeric.is_finite() or (name == 'multiple_of' and numeric <= 0):
-                    raise ValueError(f'Invalid decimal {name}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00154__INVALID_DECIMAL, f'{name}'))
         if (values['minimum'] and values['maximum']
                 and Decimal(values['minimum']) > Decimal(values['maximum'])):
-            raise ValueError('Invalid scalar numeric range')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00146__INVALID_SCALAR_NUMERIC_RANGE))
         if values['scalar_kind'] not in (AIngScalarKind_1.STRING, AIngScalarKind_1.ANY) and (
                 values['min_length'] != -1 or values['max_length'] != -1 or values['pattern']):
-            raise ValueError('String facets require string scalar')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00147__STRING_FACETS_REQUIRE_STRING_SCALAR))
         if values['scalar_kind'] not in (AIngScalarKind_1.INTEGER, AIngScalarKind_1.NUMBER) and any(
                 values[name] for name in ('minimum', 'maximum', 'multiple_of')):
-            raise ValueError('Numeric facets require numeric scalar')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00148__NUMERIC_FACETS_REQUIRE_NUMERIC_SCALAR))
     elif cls == AIcgdSourceBinding_1:
         if any(not isinstance(item, str) or not item.strip() for item in values['reference_identities']):
-            raise ValueError('Reference identities must be nonempty strings')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00151__REFERENCE_IDENTITIES_MUST_BE_NONEMPTY_STRINGS))
         if not values['source_resource']:
-            raise ValueError('source_resource must not be empty')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00152__SOURCE_RESOURCE_MUST_NOT_BE_EMPTY))
     elif cls == AIcgdXmlWireName_1:
         if (not isinstance(values['namespace_uri'], str) or
                 not isinstance(values['local_name'], str)):
-            raise TypeError('XML QName namespace and local name must be strings')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00155__XML_QNAME_NAMESPACE_AND_LOCAL_NAME_MUST_BE_STRINGS))
         if (not values['local_name'] or ':' in values['local_name'] or
                 values['local_name'].startswith('{')):
-            raise ValueError('XML QName requires a nonempty unqualified local name')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00156__XML_QNAME_REQUIRES_A_NONEMPTY_UNQUALIFIED_LOCAL_NAME))
         if values['value_kind'] not in ('ELEMENT', 'ATTRIBUTE'):
-            raise ValueError('XML wire value kind must be ELEMENT or ATTRIBUTE')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00157__XML_WIRE_VALUE_KIND_MUST_BE_ELEMENT_OR_ATTRIBUTE))
     elif cls == AIcgdKeyDefinition_1:
         if not values['identifier'] or not values['selector'] or not values['source_pointer']:
-            raise ValueError('Key definition identifier, selector and source pointer are required')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00160__KEY_DEFINITION_IDENTIFIER_SELECTOR_AND_SOURCE_POINTER_ARE_REQUIRED))
         if len(set(values['fields'])) != len(values['fields']):
-            raise ValueError('Duplicate XML key field XPath')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00161__DUPLICATE_XML_KEY_FIELD_XPATH))
 
 
 def _install(cls, fields, defaults):
@@ -574,16 +582,16 @@ def _install(cls, fields, defaults):
             original_init(self, *args)
             return
         if len(args) > len(fields):
-            raise TypeError(f'{cls.__name__} accepts at most {len(fields)} positional fields')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00121__ACCEPTS_AT_MOST_POSITIONAL_FIELDS, f'{cls.__name__}', f'{len(fields)}'))
         values = dict(defaults)
         values.update(zip(fields, args))
         for key, value in kwargs.items():
             if key not in fields or key in fields[:len(args)]:
-                raise TypeError(f'Invalid or duplicate canonical field: {key}')
+                raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00129__INVALID_OR_DUPLICATE_CANONICAL_FIELD, f'{key}'))
             values[key] = value
         missing = [field for field in fields if field not in values]
         if missing:
-            raise TypeError(f'Missing mandatory canonical fields: {missing}')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00024__MISSING_MANDATORY_CANONICAL_FIELDS, (f'{missing}',))
         _validate(cls, values)
         original_init(self)
         content_contract = cls is AIcgdType_1 and callable(getattr(self, 'setContent', None))
@@ -592,7 +600,7 @@ def _install(cls, fields, defaults):
             if content_contract and field in ('structure', 'target_identity'):
                 # New generated TYPE persists these exclusively in ``content``.
                 continue
-            if value is None or (field == 'target_identity' and value == ''):
+            if value is None or (field == 'target_identity' and value == '') or (field == 'inherit_nongenerated_business_parent_interface' and value is False):
                 continue
             if field == 'source_bindings':
                 value = _bindings_object(value)
@@ -634,7 +642,7 @@ def _install(cls, fields, defaults):
                 present = getattr(self, '_isPresent_Content', None)
                 if callable(present) and not present():
                     if self.getResolutionState() == AIngResolutionState_1.RESOLVED:
-                        raise ValueError('Resolved canonical TYPE is missing required Content')
+                        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00028__RESOLVED_CANONICAL_TYPE_IS_MISSING_REQUIRED_CONTENT, ())
                     return defaults.get(field)
                 selected = self.getContent()
                 if selected is None:
@@ -676,7 +684,7 @@ def replace(node: Any, **changes):
     if cls not in _FIELDS:
         if is_dataclass(node):
             return _dataclass_replace(node, **changes)
-        raise TypeError(f'Not a generated canonical model node: {cls}')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00018__NOT_A_GENERATED_CANONICAL_MODEL_NODE, (f'{cls}',))
     fields, _ = _FIELDS[cls]
     data = {name: getattr(node, name) for name in fields}
     data.update(changes)
@@ -711,4 +719,4 @@ def normalize_structure(node: Any):
                        value_type=normalize_structure(node.value_type))
     if isinstance(node, (AIcgdScalar_1, AIcgdEnum_1)):
         return node
-    raise TypeError(f'Unknown canonical structure: {type(node)!r}')
+    raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00112__UNKNOWN_CANONICAL_STRUCTURE, f'{type(node)!r}'))

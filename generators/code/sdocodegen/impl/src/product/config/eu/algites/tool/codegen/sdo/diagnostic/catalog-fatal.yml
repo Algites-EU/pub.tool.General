@@ -1,0 +1,44 @@
+Id: ALG-CDG-SDO-FTL
+Definitions:
+- Id: ALG-CDG-SDO-FTL-00001
+  SymbolicName: MISSING_PACKAGED_CODEGEN_DEFAULTS
+  LifecycleStatus: ACTIVE
+  Message: 'Missing packaged Codegen defaults: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-SDO-FTL-00002
+  SymbolicName: SYNTHETIC_SDO_CONSTRUCTOR_LACKS_SUPER_INITIALIZATION
+  LifecycleStatus: ACTIVE
+  Message: Synthetic SDO constructor lacks super initialization
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-SDO-FTL-00003
+  SymbolicName: MISSING_PACKAGED_CODEGEN_SETTINGS
+  LifecycleStatus: ACTIVE
+  Message: 'Missing packaged Codegen settings: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-SDO-FTL-00004
+  SymbolicName: JAVA_SDO_CODEGEN_REQUIRES_A_JDK
+  LifecycleStatus: ACTIVE
+  Message: Java SDO Codegen requires a JDK
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-SDO-FTL-00005
+  SymbolicName: JAVA_SOURCE_BASED_SDO_CODEGEN_REQUIRES_A_JDK_JAVAX
+  LifecycleStatus: ACTIVE
+  Message: Java source-based SDO codegen requires a JDK (javax.tools.JavaCompiler), not a JRE
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-SDO-FTL-00006
+  SymbolicName: CANNOT_CLOSE_JAVA_CONTRACT_CLASSPATH
+  LifecycleStatus: ACTIVE
+  Message: Cannot close Java contract classpath
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.

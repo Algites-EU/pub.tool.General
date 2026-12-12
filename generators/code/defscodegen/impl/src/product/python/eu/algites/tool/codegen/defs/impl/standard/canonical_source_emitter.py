@@ -11,6 +11,11 @@ not a replacement for all supported shapes in the historical Defs Codegen.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from .canonical_semantic_identity import logical_identity
 
 from dataclasses import dataclass
@@ -51,7 +56,7 @@ def _identifier(value: str, target: str) -> str:
     """Check a catalog-derived identifier rather than silently rewriting it."""
     regex, reserved = (_JAVA_IDENTIFIER, _JAVA_RESERVED) if target == 'java' else (_PY_IDENTIFIER, _PY_RESERVED)
     if not isinstance(value, str) or not regex.fullmatch(value) or value in reserved:
-        raise ValueError(f'Invalid {target} naming-catalog identifier: {value!r}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00360__INVALID_NAMING_CATALOG_IDENTIFIER, f'{target}', f'{value!r}'))
     return value
 
 
@@ -79,14 +84,14 @@ def _enum_literal(wire: str, kind: ScalarKind, target: str) -> str:
         return _java_string(wire) if target == 'java' else repr(wire)
     if kind is ScalarKind.INTEGER:
         if not re.fullmatch(r'0|-?[1-9][0-9]*', wire):
-            raise ValueError(f'Invalid integer enum lexical value: {wire!r}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00367__INVALID_INTEGER_ENUM_LEXICAL_VALUE, f'{wire!r}'))
         return (f'new java.math.BigInteger({_java_string(wire)})' if target == 'java'
                 else wire)
     if kind is ScalarKind.BOOLEAN:
         if wire not in ('true', 'false'):
-            raise ValueError(f'Invalid boolean enum lexical value: {wire!r}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00368__INVALID_BOOLEAN_ENUM_LEXICAL_VALUE, f'{wire!r}'))
         return wire if target == 'java' else wire.title()
-    raise NotImplementedError(f'Exact numeric enum representation unsupported: {kind.value}')
+    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00359__EXACT_NUMERIC_ENUM_REPRESENTATION_UNSUPPORTED, f'{kind.value}'))
 
 
 def _java_string(value: str) -> str:
@@ -117,16 +122,16 @@ def _indexed_paths(collection: ListNode, types: Mapping[str, TypeNode]) -> tuple
     if not collection.key_definitions:
         return ()
     if (collection.min_item_count, collection.max_item_count) != (0, -1):
-        raise NotImplementedError('Indexed LIST cardinality is not yet enforceable: ' + collection.name)
+        raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00361__INDEXED_LIST_CARDINALITY_IS_NOT_YET_ENFORCEABLE, str(collection.name)))
     if not isinstance(collection.item, TypeNode):
-        raise NotImplementedError('Indexed LIST elements must be named TYPEs: ' + collection.name)
+        raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00362__INDEXED_LIST_ELEMENTS_MUST_BE_NAMED_TYPES, str(collection.name)))
     def resolve(structure):
         seen = set()
         while isinstance(structure, TypeNode):
             if structure.target_identity:
                 identity = structure.target_identity
                 if identity in seen or identity not in types:
-                    raise ValueError('Unresolved indexed LIST item reference: ' + identity)
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00410__UNRESOLVED_INDEXED_LIST_ITEM_REFERENCE, str(identity)))
                 seen.add(identity)
                 structure = types[identity].structure
             else:
@@ -138,23 +143,23 @@ def _indexed_paths(collection: ListNode, types: Mapping[str, TypeNode]) -> tuple
         for index, segment in enumerate(path.split('.')):
             group = resolve(current)
             if not isinstance(group, ElementList) or group.composition == Composition.CHOICE:
-                raise NotImplementedError('Indexed LIST field path traverses a non-object: ' + path)
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00383__INDEXED_LIST_FIELD_PATH_TRAVERSES_A_NON_OBJECT, str(path)))
             matches = [node for node in group.children
                        if isinstance(node, Element) and node.name == segment]
             if len(matches) != 1:
-                raise ValueError('Unresolved or ambiguous indexed LIST field path: ' + path)
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00384__UNRESOLVED_OR_AMBIGUOUS_INDEXED_LIST_FIELD_PATH, str(path)))
             current = matches[0].structure
             if index == len(path.split('.')) - 1:
                 wire = matches[0].xml_wire
                 if attribute_field:
                     if wire is None or wire.value_kind != 'ATTRIBUTE':
-                        raise ValueError('XPath attribute path does not select an XML attribute: ' + path)
+                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00431__XPATH_ATTRIBUTE_PATH_DOES_NOT_SELECT_AN_XML_ATTRIBUTE, str(path)))
                 elif wire is not None and wire.value_kind == 'ATTRIBUTE':
-                    raise ValueError('XPath element path must use @ for an XML attribute: ' + path)
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00432__XPATH_ELEMENT_PATH_MUST_USE_FOR_AN_XML_ATTRIBUTE, str(path)))
                 leaf = resolve(current)
                 if not isinstance(leaf, (Scalar, EnumNode)) or (
                     isinstance(leaf, Scalar) and leaf.scalar_kind in (ScalarKind.ANY, ScalarKind.NULL)):
-                    raise NotImplementedError('Indexed LIST key must resolve to a typed scalar: ' + path)
+                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00411__INDEXED_LIST_KEY_MUST_RESOLVE_TO_A_TYPED_SCALAR, str(path)))
                 virtual_map_key = any(
                     binding.representation_kind == 'synthetic_map_key'
                     for bindings in matches[0].source_bindings.values()
@@ -164,38 +169,36 @@ def _indexed_paths(collection: ListNode, types: Mapping[str, TypeNode]) -> tuple
                     isinstance(leaf, EnumNode) and leaf.base_scalar_type is not ScalarKind.STRING
                 ):
                     raise NotImplementedError(
-                        'JSON/YAML propertyNames keys must resolve to string or string enum: ' + path)
+                        _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00412__JSON_YAML_PROPERTYNAMES_KEYS_MUST_RESOLVE_TO_STRING_OR, str(path)))
 
     indexed = []
     for key in collection.key_definitions:
         if key.selector.removeprefix('./') != collection.name:
-            raise NotImplementedError('Indexed LIST selector must target exactly its own direct child: '
-                                      + key.selector)
+            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00369__INDEXED_LIST_SELECTOR_MUST_TARGET_EXACTLY_ITS_OWN_DIRECT, str(key.selector)))
         if not key.fields:
-            raise ValueError('Indexed LIST key requires at least one field: ' + key.identifier)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00370__INDEXED_LIST_KEY_REQUIRES_AT_LEAST_ONE_FIELD, str(key.identifier)))
         normalized = []
         for path in key.fields:
             raw = path.removeprefix('./')
             fragments = raw.split('/')
             if not fragments or any(not fragment for fragment in fragments):
-                raise NotImplementedError('Unsupported indexed LIST XPath: ' + path)
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00385__UNSUPPORTED_INDEXED_LIST_XPATH, str(path)))
             names = []
             attribute_field = False
             for index, fragment in enumerate(fragments):
                 if fragment.startswith('@'):
                     if index != len(fragments) - 1:
-                        raise NotImplementedError('XML attribute XPath must be terminal: ' + path)
+                        raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00433__XML_ATTRIBUTE_XPATH_MUST_BE_TERMINAL, str(path)))
                     attribute_field = True
                     fragment = fragment[1:]
                 if not _XML_NAME.fullmatch(fragment):
-                    raise NotImplementedError('Namespace/predicate/axis in indexed LIST XPath requires '
-                                              'a dedicated resolver: ' + path)
+                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00413__NAMESPACE_PREDICATE_AXIS_IN_INDEXED_LIST_XPATH_REQUIRES_A, str(path)))
                 names.append(fragment)
             normalized_path = '.'.join(names)
             validate(normalized_path, attribute_field=attribute_field)
             normalized.append(normalized_path)
         if len(set(normalized)) != len(normalized):
-            raise ValueError('Duplicate normalized key field in ' + key.identifier)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00371__DUPLICATE_NORMALIZED_KEY_FIELD_IN, str(key.identifier)))
         indexed.append((key.identifier, tuple(normalized), key.required))
     return tuple(indexed)
 
@@ -212,22 +215,20 @@ def _scoped_index_paths(element: Element, types: Mapping[str, TypeNode]
     if not element.key_definitions:
         return ()
     if not isinstance(element.structure, TypeNode):
-        raise ValueError('Scoped XSD indexes require an object type: ' + element.name)
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00363__SCOPED_XSD_INDEXES_REQUIRE_AN_OBJECT_TYPE, str(element.name)))
     identity = element.structure.target_identity or element.structure.identity
     if identity not in types:
-        raise ValueError('Unresolved indexed XSD container TYPE ' + identity
-                         + ' at ' + element.name)
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00364__UNRESOLVED_INDEXED_XSD_CONTAINER_TYPE_AT, str(identity), str(element.name)))
     group = types[identity].structure
     if not isinstance(group, ElementList):
-        raise ValueError('Scoped XSD index owner is not an object TYPE: ' + identity)
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00365__SCOPED_XSD_INDEX_OWNER_IS_NOT_AN_OBJECT_TYPE, str(identity)))
     entries = []
     for key in element.key_definitions:
         selector = key.selector.removeprefix('./')
         candidates = [c for c in group.children if isinstance(c, ListNode)
                       and c.name == selector]
         if len(candidates) != 1:
-            raise ValueError('Unresolved scoped XSD key selector ' + key.selector
-                             + ' in ' + identity)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00372__UNRESOLVED_SCOPED_XSD_KEY_SELECTOR_IN, str(key.selector), str(identity)))
         candidate = replace(candidates[0], key_definitions=(key,))
         for name, fields, required in _indexed_paths(candidate, types):
             entries.append((selector, name, fields, required))
@@ -277,15 +278,19 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                  common_output_names: Mapping[str, AIcdDefsCodegenEmissionName] | None = None,
                  common_projection: bool = False,
                  source_representations: Mapping[SourceKind, TypeNode] | None = None,
-                 qualified_references: bool = False):
+                 qualified_references: bool = False,
+                 business_parents: Mapping[str, tuple[str, str]] | None = None,
+                 target_language: str = ''):
         """Bind an explicitly resolved naming profile, type map, and Java package."""
         if not isinstance(naming, AIcdCodegenNamingProfile):
-            raise TypeError('An explicit Common+Defs naming profile is required')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00373__AN_EXPLICIT_COMMON_DEFS_NAMING_PROFILE_IS_REQUIRED))
         if not package_name or not all(_JAVA_IDENTIFIER.fullmatch(segment)
                                        and segment not in _JAVA_RESERVED
                                        for segment in package_name.split('.')):
-            raise ValueError('An explicit valid Java package name is required')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00374__AN_EXPLICIT_VALID_JAVA_PACKAGE_NAME_IS_REQUIRED))
         self.naming = naming
+        self.business_parents = dict(business_parents or {})
+        self.target_language = target_language
         self.output_names = dict(output_names)
         self.package_name = package_name
         self.output_naming_convention = output_naming_convention
@@ -335,7 +340,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             schema_urls=schema_urls,
             common_output_names=self.common_output_names,
             common_projection=self.common_projection,
-            source_representations=sources, qualified_references=self.qualified_references)
+            source_representations=sources, qualified_references=self.qualified_references,
+            business_parents=self.business_parents, target_language=self.target_language)
         # Shared type rendering must retain indexes discovered on referencing
         # elements during render().  Rebinding the format metadata must not
         # erase the selected list signatures (AIiMultiMappedList in Java/Python).
@@ -364,7 +370,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             elements = {binding.source_pointer.rsplit('/', 1)[-1]
                         for binding in bindings if binding.representation_kind == 'xs:element'}
             if len(elements) != 1:
-                raise ValueError('Ambiguous global XML element identity: ' + node.identity)
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00386__AMBIGUOUS_GLOBAL_XML_ELEMENT_IDENTITY, str(node.identity)))
             local = next(iter(elements))
         else:
             kind = 'TYPE'
@@ -387,7 +393,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 if binding.source_pointer == '#'}
         urls.discard('')
         if len(urls) > 1:
-            raise ValueError('Conflicting published schema URLs for ' + node.identity)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00375__CONFLICTING_PUBLISHED_SCHEMA_URLS_FOR, str(node.identity)))
         return next(iter(urls), '')
 
     def render(self, types: Sequence[TypeNode]) -> tuple[AIcdDefsCodegenEmittedFile, ...]:
@@ -410,23 +416,29 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         self._validate_names(ordered)
         if self.common_output_names:
             if set(self.common_output_names) != set(ordered):
-                raise ValueError('Common names must cover every canonical declaration')
+                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00043__COMMON_NAMES_MUST_COVER_EVERY_CANONICAL_DECLARATION, ())
             if any(((not self.output_names[key].java_type.startswith('AIxUnused') and
                      self.common_output_names[key].java_type == self.output_names[key].java_type) or
                     (not self.output_names[key].python_module.startswith('aix_unused_') and
                      self.common_output_names[key].python_module == self.output_names[key].python_module))
                    for key, node in ordered.items() if not isinstance(node.structure, EnumNode)):
-                raise ValueError('Common and source-specific interfaces must use different catalog names')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00387__COMMON_AND_SOURCE_SPECIFIC_INTERFACES_MUST_USE_DIFFERENT_CATALOG))
             shared_emitter = AIcDefsCodegenCanonicalSourceEmitter(
                 self.naming, self.common_output_names, self.package_name,
                 external_parents=self.external_parents,
-                common_projection=True)
+                common_projection=True, business_parents=self.business_parents,
+                target_language=self.target_language)
             shared = shared_emitter.render(types)
         else:
             shared = ()
         choice_parents = self._choice_parents(ordered)
         outputs = []
         for node in ordered.values():
+            if node.inherit_nongenerated_business_parent_interface:
+                if not isinstance(node.structure, ElementList) or node.identity in choice_parents or node.structure.composition == Composition.CHOICE:
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00300__BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE, str(node.identity)))
+                if node.identity not in self.business_parents:
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00414__MISSING_BUSINESS_PARENT_NAMING_CONVENTION_FOR, str(node.identity)))
             if self.common_projection and isinstance(node.structure, EnumNode):
                 continue  # Enums are shared value types, not nominal DataObjects.
             # A named JSON/YAML array or object-keyed collection is a TYPE
@@ -437,17 +449,19 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     isinstance(node.structure, Scalar) and node.structure.scalar_kind in _JAVA_SCALAR
                     and node.identity not in choice_parents):
                 if node.inherited_from_types:
-                    raise ValueError('Value alias cannot have DataObject parents: ' + node.identity)
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00415__VALUE_ALIAS_CANNOT_HAVE_DATAOBJECT_PARENTS, str(node.identity)))
                 continue
             names = self.output_names[node.identity]
             if names.representative:
                 continue
-            outputs.append(AIcdDefsCodegenEmittedFile('java',
-                self._package(names).replace('.', '/') + '/' + names.java_type + '.java',
-                self._java_source(node, ordered, choice_parents), node.identity))
-            outputs.append(AIcdDefsCodegenEmittedFile('python',
-                self._package(names).replace('.', '/') + '/' + names.python_module + '.py',
-                self._python_source(node, ordered, choice_parents), node.identity))
+            if self.target_language in ('', 'java'):
+                outputs.append(AIcdDefsCodegenEmittedFile('java',
+                    self._package(names).replace('.', '/') + '/' + names.java_type + '.java',
+                    self._java_source(node, ordered, choice_parents), node.identity))
+            if self.target_language in ('', 'python'):
+                outputs.append(AIcdDefsCodegenEmittedFile('python',
+                    self._package(names).replace('.', '/') + '/' + names.python_module + '.py',
+                    self._python_source(node, ordered, choice_parents), node.identity))
         return tuple(shared) + tuple(outputs)
 
     @staticmethod
@@ -467,13 +481,13 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         def visit(node):
             if isinstance(node, TypeNode):
                 if node.resolution_state != Resolution.RESOLVED:
-                    raise ValueError(f'Unresolved canonical type: {node.identity}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00416__UNRESOLVED_CANONICAL_TYPE, f'{node.identity}'))
                 if node.target_identity:
                     return
                 prior = found.get(node.identity)
                 if prior is not None:
                     if prior != node:
-                        raise ValueError(f'Conflicting nested type identity: {node.identity}')
+                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00434__CONFLICTING_NESTED_TYPE_IDENTITY, f'{node.identity}'))
                     return
                 found[node.identity] = node
                 visit(node.structure)
@@ -487,14 +501,14 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 visit(node.key_type)
                 visit(node.value_type)
             elif not isinstance(node, (Scalar, EnumNode)):
-                raise TypeError(f'Unsupported canonical node: {type(node)!r}')
+                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00045__UNSUPPORTED_CANONICAL_NODE, (f'{type(node)!r}',))
 
         for root in roots:
             if not isinstance(root, TypeNode):
-                raise TypeError('Top-level declaration must be a TYPE')
+                raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00388__TOP_LEVEL_DECLARATION_MUST_BE_A_TYPE))
             visit(root)
         if not found:
-            raise ValueError('No canonical source types to emit')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00376__NO_CANONICAL_SOURCE_TYPES_TO_EMIT))
         return found
 
     @staticmethod
@@ -512,39 +526,37 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if not isinstance(structure, ElementList) or structure.composition != Composition.CHOICE:
                 continue
             if (structure.min_item_count, structure.max_item_count) != (1, 1):
-                raise NotImplementedError(f'CHOICE group cardinality unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00389__CHOICE_GROUP_CARDINALITY_UNSUPPORTED, f'{node.identity}'))
             if node.inherited_from_types:
-                raise NotImplementedError(f'CHOICE inheritance unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00390__CHOICE_INHERITANCE_UNSUPPORTED, f'{node.identity}'))
             if not structure.children:
-                raise ValueError(f'Empty CHOICE: {node.identity}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00391__EMPTY_CHOICE, f'{node.identity}'))
             for child in structure.children:
                 if (not isinstance(child, Element) or not isinstance(child.structure, TypeNode)
                         or child.structure.target_identity or child.min_item_count != 0 or child.max_item_count != 1):
-                    raise NotImplementedError(f'CHOICE requires named exclusive variant at {node.identity}')
+                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00417__CHOICE_REQUIRES_NAMED_EXCLUSIVE_VARIANT_AT, f'{node.identity}'))
                 variant = child.structure
                 if (not isinstance(variant.structure, (Scalar, ElementList)) or
                         (isinstance(variant.structure, ElementList) and
                          variant.structure.composition not in (Composition.SEQUENCE, Composition.ALL))):
-                    raise NotImplementedError(f'Unsupported CHOICE variant at {variant.identity}')
+                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00418__UNSUPPORTED_CHOICE_VARIANT_AT, f'{variant.identity}'))
                 if variant.inherited_from_types or variant.identity not in types:
-                    raise ValueError(f'Invalid CHOICE variant {variant.identity}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00419__INVALID_CHOICE_VARIANT, f'{variant.identity}'))
                 if variant.identity in parents:
-                    raise ValueError(f'CHOICE variant has multiple owners: {variant.identity}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00420__CHOICE_VARIANT_HAS_MULTIPLE_OWNERS, f'{variant.identity}'))
                 parents[variant.identity] = node.identity
         return parents
 
     def _validate_names(self, types: Mapping[str, TypeNode]) -> None:
         """Require exact external naming coverage and reject file collisions."""
         if set(self.output_names) != set(types):
-            raise ValueError(f'Output naming identities differ from canonical declarations: '
-                             f'missing={sorted(set(types)-set(self.output_names))}, '
-                             f'extra={sorted(set(self.output_names)-set(types))}')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00042__OUTPUT_NAMING_IDENTITIES_DIFFER_FROM_CANONICAL_DECLARATIONS_MISSING_EXTRA, (f'{sorted(set(types) - set(self.output_names))}', f'{sorted(set(self.output_names) - set(types))}'))
         paths = set()
         choices = self._choice_parents(types)
         for node in types.values():
             names = self.output_names[node.identity]
             if not isinstance(names, AIcdDefsCodegenEmissionName):
-                raise TypeError(f'Invalid resolved naming for {node.identity}')
+                raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00392__INVALID_RESOLVED_NAMING_FOR, f'{node.identity}'))
             for target, name in (('java', names.java_type), ('python', names.python_type),
                                  ('python', names.python_module)):
                 _identifier(name, target)
@@ -556,16 +568,16 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 if (primary is None or primary.representative
                         or (primary.java_type, primary.python_type, primary.python_module, primary.subpackage)
                         != (names.java_type, names.python_type, names.python_module, names.subpackage)):
-                    raise ValueError('Invalid equivalent declaration alias: ' + node.identity)
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00421__INVALID_EQUIVALENT_DECLARATION_ALIAS, str(node.identity)))
             elif (not isinstance(node.structure, ListNode) and
                   (not isinstance(node.structure, Scalar) or node.identity in choices)):
                 for key in (('java', self._package(names).casefold(), names.java_type.casefold()),
                             ('python', self._package(names).casefold(), names.python_module.casefold())):
-                    if key in paths: raise ValueError(f'Output path collision for {node.identity}: {key}')
+                    if key in paths: raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00437__OUTPUT_PATH_COLLISION_FOR, f'{node.identity}', f'{key}'))
                     paths.add(key)
             for parent in node.inherited_from_types:
                 if parent not in types and parent not in self.external_parents:
-                    raise ValueError(f'Unresolved parent {parent!r} of {node.identity!r}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00422__UNRESOLVED_PARENT_OF, f'{parent!r}', f'{node.identity!r}'))
 
     def _default_enum_type(self, value, types):
         visited = set()
@@ -584,7 +596,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if enum_type is not None:
             enumeration = enum_type.structure
             if not any(item.wire_value == wire for item in enumeration.values):
-                raise ValueError(f'Invalid enum default {wire!r} at {enum_type.identity}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00393__INVALID_ENUM_DEFAULT_AT, f'{wire!r}', f'{enum_type.identity}'))
             role = 'string_enum_item' if enumeration.base_scalar_type is ScalarKind.STRING else 'non_string_enum_item'
             symbol = _identifier(self.naming.method_name(role, wire), target)
             container = _identifier(self.naming.method_name('const_container_interface', enum_type.name), target)
@@ -620,7 +632,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             return 'Scalar', self._default_argument(value, types, wire, type_name, target)
         items = json.loads(wire)
         if collection.key_definitions or not isinstance(items, list) or not all(isinstance(item, str) for item in items):
-            raise ValueError('Expected lexical defaults for an unindexed list')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00377__EXPECTED_LEXICAL_DEFAULTS_FOR_AN_UNINDEXED_LIST))
         item_type = self._typed(collection.item, target, types, 'collection default')
         arguments = ', '.join(self._default_argument(collection.item, types, item, item_type, target) for item in items)
         return 'Collection', arguments
@@ -631,13 +643,13 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         while isinstance(value, TypeNode):
             identity = value.target_identity or value.identity
             if identity in visited:
-                raise ValueError('Recursive constrained value: ' + identity)
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00394__RECURSIVE_CONSTRAINED_VALUE, str(identity)))
             visited.add(identity)
             if value.target_identity:
                 if identity in self.external_parents:
                     return ()  # Constraints belong to the existing nominal contract.
                 if identity not in types:
-                    raise ValueError('Unresolved constrained value: ' + identity)
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00423__UNRESOLVED_CONSTRAINED_VALUE, str(identity)))
                 value = types[identity].structure
             else:
                 value = value.structure
@@ -711,7 +723,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if reference not in types:
                 if reference in self.external_parents:
                     return self.external_parents[reference]['java' if target == 'java' else 'python_type']
-                raise ValueError(f'Unknown referenced TYPE {reference!r} inside {containing}')
+                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00044__UNKNOWN_REFERENCED_TYPE_INSIDE, (f'{reference!r}', f'{containing}'))
             declaration = types[reference]
             if isinstance(declaration.structure, (ListNode, Scalar)):
                 # Resolve a named array/map to its actual collection value;
@@ -726,14 +738,12 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if isinstance(node, Scalar):
             if node.scalar_kind is ScalarKind.ANY:
                 raise ValueError(
-                    f'{containing}: untyped ANY scalar cannot be emitted as a public '
-                    f'{target} DataObject getter (Object/Any is forbidden); '
-                    'supply a concrete scalar, enum, or named structured type in the schema')
+                    _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00395__UNTYPED_ANY_SCALAR_CANNOT_BE_EMITTED_AS_A_PUBLIC, f'{containing}', f'{target}'))
             mapping = _JAVA_SCALAR if target == 'java' else _PY_SCALAR
             if node.scalar_kind not in mapping:
-                raise NotImplementedError(f'No lossless {target} scalar for {node.scalar_kind.value} inside {containing}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00396__NO_LOSSLESS_SCALAR_FOR_INSIDE, f'{target}', f'{node.scalar_kind.value}', f'{containing}'))
             if node.format and node.scalar_kind not in (ScalarKind.STRING, ScalarKind.INTEGER, ScalarKind.NUMBER):
-                raise NotImplementedError(f'Unsupported {target} scalar format {node.format!r} inside {containing}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00397__UNSUPPORTED_SCALAR_FORMAT_INSIDE, f'{target}', f'{node.format!r}', f'{containing}'))
             return mapping[node.scalar_kind]
         if isinstance(node, ListNode):
             _indexed_paths(node, types)
@@ -747,30 +757,34 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             return f'eu.algites.lib.common.list.AIiBoundedList<? extends {item}>' if target == 'java' else f'AIiBoundedList[{item}]'
         if isinstance(node, MapNode):
             if node.map_kind not in (MapKind.COMMON_MAP, MapKind.INTEGRATED_PROPERTY_MAP):
-                raise ValueError(f'Unsupported map kind in {containing}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00398__UNSUPPORTED_MAP_KIND_IN, f'{containing}'))
             key = self._typed(node.key_type, target, types, containing + '/key')
             value = self._typed(node.value_type, target, types, containing + '/value')
             if target == 'java' and self.common_projection:
                 return f'java.util.Map<? extends {key}, ? extends {value}>'
             return f'java.util.Map<{key}, {value}>' if target == 'java' else f'dict[{key}, {value}]'
-        raise NotImplementedError(f'Unsupported inline {node.kind.value} inside {containing}; '
-                                  'lift the structure to a named TYPE before emission')
+        raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00366__UNSUPPORTED_INLINE_INSIDE_LIFT_THE_STRUCTURE_TO_A_NAMED, f'{node.kind.value}', f'{containing}'))
+
+    @staticmethod
+    def _variant_nullable(node, name):
+        return any(isinstance(child, Element) and child.name == name and child.is_null_allowed
+                   for child in node.structure.children)
 
     def _fields(self, node: TypeNode, types: Mapping[str, TypeNode], target: str):
         """Lower a SEQUENCE/ALL into read-only typed getter contracts, preserving CHOICE."""
         structure = node.structure
         if not isinstance(structure, ElementList):
-            raise NotImplementedError(f'Only object TYPE or top-level ENUM is currently emitted: {node.identity}')
+            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00378__ONLY_OBJECT_TYPE_OR_TOP_LEVEL_ENUM_IS_CURRENTLY, f'{node.identity}'))
         if structure.composition not in (Composition.SEQUENCE, Composition.ALL):
-            raise NotImplementedError(f'CHOICE emission requires the sealed-variant backend: {node.identity}')
+            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00379__CHOICE_EMISSION_REQUIRES_THE_SEALED_VARIANT_BACKEND, f'{node.identity}'))
         if (structure.min_item_count, structure.max_item_count) != (1, 1):
-            raise NotImplementedError(f'Group cardinality requires group-aware emission: {node.identity}')
+            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00380__GROUP_CARDINALITY_REQUIRES_GROUP_AWARE_EMISSION, f'{node.identity}'))
         results = []
         used = set()
         for child in structure.children:
             if isinstance(child, Element):
                 if child.max_item_count != 1:
-                    raise NotImplementedError(f'Repeated field requires occurrence-preserving emitter: {node.identity}/{child.name}')
+                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00424__REPEATED_FIELD_REQUIRES_OCCURRENCE_PRESERVING_EMITTER, f'{node.identity}', f'{child.name}'))
                 name, value, minimum, maximum, description = (child.name, child.structure,
                     child.min_item_count, child.max_item_count, child.description)
             elif isinstance(child, ListNode):
@@ -780,13 +794,13 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 # unconstrained 0..unbounded case is currently representable;
                 # _typed() fails closed for all other bounds.
                 if not child.name:
-                    raise ValueError(f'Unnamed direct LIST inside {node.identity}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00435__UNNAMED_DIRECT_LIST_INSIDE, f'{node.identity}'))
                 name, value, minimum, maximum, description = (
                     child.name, child, child.min_item_count, child.max_item_count, '')
             elif isinstance(child, MapNode) and child.map_kind is MapKind.INTEGRATED_PROPERTY_MAP:
                 name, value, minimum, maximum, description = child.name, child, 0, -1, ''
             else:
-                raise NotImplementedError(f'Unsupported {child.kind.value} in object {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00436__UNSUPPORTED_IN_OBJECT, f'{child.kind.value}', f'{node.identity}'))
             binding_kinds = ({binding.representation_kind
                               for bindings in child.source_bindings.values() for binding in bindings}
                              if isinstance(child, Element) else set())
@@ -800,7 +814,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             getter = _identifier(self.naming.method_name(getter_role, name), target)
             setter = _identifier(self.naming.method_name('standard_setter', name), target)
             if getter == setter or getter in used or setter in used:
-                raise ValueError(f'Conflicting member names in {node.identity}: {getter}/{setter}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00399__CONFLICTING_MEMBER_NAMES_IN, f'{node.identity}', f'{getter}', f'{setter}'))
             used.update((getter, setter))
             value_type = self._typed(value, target, types, node.identity + '/' + name)
             if collection is not None and (node.identity, name) in self._scoped_index_targets:
@@ -828,8 +842,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             existing = symbols.setdefault(symbol, identifier)
             if existing != identifier:
                 raise ValueError(
-                    f'Conflicting key or field constant in {node.identity}: '
-                    f'{symbol} maps to both {existing!r} and {identifier!r}')
+                    _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00400__CONFLICTING_KEY_OR_FIELD_CONSTANT_IN_MAPS_TO_BOTH, f'{node.identity}', f'{symbol}', f'{existing!r}', f'{identifier!r}'))
             result[source, identifier] = symbol
 
         # Every direct DataObject field, not only fields selected by xs:key,
@@ -839,7 +852,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if not isinstance(child, (Element, ListNode, MapNode)):
                 continue
             if not child.name:
-                raise ValueError(f'Unnamed object member in {node.identity}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00401__UNNAMED_OBJECT_MEMBER_IN, f'{node.identity}'))
             symbol = _identifier(self.naming.method_name('field_name_constant', child.name), target)
             register('__field__', child.name, symbol)
 
@@ -855,7 +868,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             for owner_name, key_name, field_names in key_rows:
                 symbol = _identifier(self.naming.method_name('key_id_constant', key_name), target)
                 if (owner_name, key_name) in result:
-                    raise ValueError(f'Duplicate key identifier in {node.identity}: {key_name}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00425__DUPLICATE_KEY_IDENTIFIER_IN, f'{node.identity}', f'{key_name}'))
                 register(owner_name, key_name, symbol)
                 for field_name in field_names:
                     field_symbol = _identifier(self.naming.method_name('field_name_constant', field_name), target)
@@ -866,7 +879,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         methods = {member[1] for member in self._fields(node, types, target)}
         methods.update(member[2] for member in self._fields(node, types, target))
         if container in methods:
-            raise ValueError(f'CONST naming collides with a generated method: {container}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00381__CONST_NAMING_COLLIDES_WITH_A_GENERATED_METHOD, f'{container}'))
         return container, result
 
     def _data_object_technology(self, node: TypeNode) -> str:
@@ -925,7 +938,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if node.identity in choice_parents:
             parent_type = self._java_ref(choice_parents[node.identity])
             if node.inherited_from_types:
-                raise NotImplementedError(f'CHOICE variant inheritance unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00402__CHOICE_VARIANT_INHERITANCE_UNSUPPORTED, f'{node.identity}'))
             if isinstance(node.structure, Scalar):
                 scalar_type = self._typed(node.structure, 'java', types, node.identity + '/value')
                 getter = _identifier(self.naming.method_name('standard_getter', 'value'), 'java')
@@ -940,7 +953,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             fields = self._fields(node, types, 'java')
             components = [f'field{i}' for i in range(1, len(fields) + 1)]
             if any(field[1] in components for field in fields):
-                raise ValueError(f'CHOICE getter conflicts with record component: {node.identity}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00403__CHOICE_GETTER_CONFLICTS_WITH_RECORD_COMPONENT, f'{node.identity}'))
             signature = ', '.join(f'{field[3]} {component}'
                                   for field, component in zip(fields, components))
             header = header.replace(' */\n', ''.join(
@@ -959,7 +972,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                                  f'        return java.util.Set.of({serialized_names});\n'
                                  '    }\n\n')
             required = [(field, component) for field, component in zip(fields, components)
-                        if field[4] > 0]
+                        if field[4] > 0 and not self._variant_nullable(node, field[0])]
             if required:
                 lines.append(f'    /** Validate required fields on construction. */\n'
                              f'    public {name} {{\n')
@@ -987,7 +1000,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 lines.append('    @eu.algites.lib.data.dataobject.AIaDataObjectField('
                              + ('embedded = true' if isinstance(member, Element) and member.element_kind is ElementKind.EMBEDDED else
                                 'dataFieldName = ' + _java_string(original))
-                             + f', order = {position}, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}{bounds})\n')
+                             + f', order = {position}, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}, allowsNull = {str(self._variant_nullable(node, original)).lower()}{bounds})\n')
                 lines.extend(self._constraint_decorators(constraint_value, types, 'java'))
                 lines.append(f'    /** @return {_java_doc(description or f"Value of {original}")}'
                              f' ({"required" if minimum else "optional"}) */\n'
@@ -996,18 +1009,18 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if isinstance(node.structure, EnumNode):
             kind = node.structure.base_scalar_type
             if kind is ScalarKind.NUMBER:
-                raise NotImplementedError(f'Exact decimal enum parsing is unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00404__EXACT_DECIMAL_ENUM_PARSING_IS_UNSUPPORTED, f'{node.identity}'))
             if node.inherited_from_types:
-                raise NotImplementedError(f'Enum inheritance is unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00405__ENUM_INHERITANCE_IS_UNSUPPORTED, f'{node.identity}'))
             code_type = {ScalarKind.STRING: 'String', ScalarKind.INTEGER: 'java.math.BigInteger',
                          ScalarKind.BOOLEAN: 'Boolean'}.get(kind)
             if code_type is None:
-                raise NotImplementedError(f'No wire-value type for enum: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00406__NO_WIRE_VALUE_TYPE_FOR_ENUM, f'{node.identity}'))
             members = []
             constants = []
             container = _identifier(self.naming.method_name('const_container_interface', node.name), 'java')
             if container == name:
-                raise ValueError(f'Enum CONST container collides with enum type {name}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00407__ENUM_CONST_CONTAINER_COLLIDES_WITH_ENUM_TYPE, f'{name}'))
             seen = set()
             used_identifiers = set()
             constant_identifiers = set()
@@ -1015,18 +1028,18 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 wire = value.wire_value
                 _enum_literal(wire, kind, 'java')  # validate lexical form
                 if wire in seen:
-                    raise ValueError(f'Duplicate enum wire code in {node.identity}: {wire!r}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00426__DUPLICATE_ENUM_WIRE_CODE_IN, f'{node.identity}', f'{wire!r}'))
                 seen.add(wire)
                 role = 'string_enum_item' if kind is ScalarKind.STRING else 'non_string_enum_item'
                 member = _identifier(self.naming.method_name(role, wire), 'java')
                 if member in used_identifiers:
-                    raise ValueError(f'Enum name collision {member!r} at {node.identity}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00427__ENUM_NAME_COLLISION_AT, f'{member!r}', f'{node.identity}'))
                 used_identifiers.add(member)
                 if member == container:
-                    raise ValueError(f'Enum CONST container collision at {node.identity}: {container}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00428__ENUM_CONST_CONTAINER_COLLISION_AT, f'{node.identity}', f'{container}'))
                 constant = _identifier(self.naming.method_name('enum_item_code_constant', member), 'java')
                 if constant in constant_identifiers:
-                    raise ValueError(f'Enum code constant collision: {constant}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00429__ENUM_CODE_CONSTANT_COLLISION, f'{constant}'))
                 constant_identifiers.add(constant)
                 doc = _java_doc(value.description or '')
                 if doc: constants.append(f'        /** {doc} */\n')
@@ -1049,7 +1062,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     '    /** @return the exact typed schema wire value */\n'
                     f'    public {code_type} code() {{ return wireCode; }}\n}}\n')
         if isinstance(node.structure, ListNode):
-            raise ValueError('Collection aliases are not DataObjects; resolve their list value at the referencing field')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00382__COLLECTION_ALIASES_ARE_NOT_DATAOBJECTS_RESOLVE_THEIR_LIST_VALUE))
         fields = self._fields(node, types, 'java')
         parent_types = [self._java_ref(x) if x in self.output_names
                         else self.external_parents[x]['java']
@@ -1060,6 +1073,13 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             parent_types.insert(0, self.common_output_names[node.identity].java_type)
         if not parent_types:
             parent_types.append('eu.algites.lib.data.dataobject.AIiDataObject')
+        if node.inherit_nongenerated_business_parent_interface and not self.common_output_names:
+            parent = _identifier(self.business_parents[node.identity][0], 'java')
+            if parent == name or parent in parent_types or any(
+                    self._package(symbol) == self._package(self.output_names[node.identity])
+                    and symbol.java_type == parent for symbol in self.output_names.values()):
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00408__BUSINESS_PARENT_COLLIDES_WITH_GENERATED_INTERFACE_OR_PARENT, str(node.identity)))
+            parent_types.append(parent)
         parents = ' extends ' + ', '.join(parent_types)
         schema_version = self._schema_version_number(node)
         for source, format_name in ((SourceKind.JSONDEFS, 'json'), (SourceKind.YAMLDEFS, 'yaml')):
@@ -1232,7 +1252,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if isinstance(value, TypeNode):
                 identity = value.target_identity or value.identity
                 if identity in visiting:
-                    raise ValueError('Recursive XML CHOICE prefix: ' + identity)
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00430__RECURSIVE_XML_CHOICE_PREFIX, str(identity)))
                 definition = types.get(identity, value)
                 return first(definition.structure, visiting | {identity})
             if isinstance(value, ElementList):
@@ -1290,7 +1310,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     '    __xml_choice_variant_imports__ = __data_object_choice_variant_imports__\n')
         if node.identity in choice_parents:
             if node.inherited_from_types:
-                raise NotImplementedError(f'CHOICE variant inheritance unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00402__CHOICE_VARIANT_INHERITANCE_UNSUPPORTED, f'{node.identity}'))
             base = self.output_names[choice_parents[node.identity]]
             if isinstance(node.structure, Scalar):
                 scalar_type = self._typed(node.structure, 'python', types, node.identity + '/value')
@@ -1311,7 +1331,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             fields = self._fields(node, types, 'python')
             components = [f'field{i}' for i in range(1, len(fields) + 1)]
             if any(field[1] in components for field in fields):
-                raise ValueError(f'CHOICE getter conflicts with dataclass component: {node.identity}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00409__CHOICE_GETTER_CONFLICTS_WITH_DATACLASS_COMPONENT, f'{node.identity}'))
             lines = [header, 'from dataclasses import dataclass\nfrom typing import final\n'
                      'from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n'
                      'from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n'
@@ -1361,27 +1381,27 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                                  + self._xml_collection_arguments(child, types, 'python') + '),\n')
                 lines.append('    }\n\n')
             for field, component in zip(fields, components):
-                typ = field[3] if field[4] else field[3] + ' | None'
+                typ = field[3] if field[4] and not self._variant_nullable(node, field[0]) else field[3] + ' | None'
                 lines.append(f'    {component}: {typ}\n')
-            if any(field[4] for field in fields):
+            if any(field[4] and not self._variant_nullable(node, field[0]) for field in fields):
                 lines.extend(('\n    def __post_init__(self) -> None:\n',
                               '        """Validate required fields of this exact alternative."""\n'))
                 for field, component in zip(fields, components):
-                    if field[4]:
+                    if field[4] and not self._variant_nullable(node, field[0]):
                         lines.append(f'        if self.{component} is None:\n'
                                      f'            raise ValueError({field[0]!r} + " is required")\n')
             for field, component in zip(fields, components):
                 original, getter, _, typ, minimum, _, description = field
-                annotation = typ if minimum else typ + ' | None'
+                annotation = typ if minimum and not self._variant_nullable(node, original) else typ + ' | None'
                 member = next((child for child in node.structure.children
                                if getattr(child, 'name', None) == original), None)
                 constraint_value = member.structure if isinstance(member, Element) else member
                 lines.append('\n')
                 embedded = isinstance(member, Element) and member.element_kind is ElementKind.EMBEDDED
                 collection = self._default_collection(constraint_value, types)
-                bounds = (f', minItemCount={collection.min_item_count}, maxItemCount={collection.max_item_count}' if collection is not None else '')
+                bounds = (f', min_item_count={collection.min_item_count}, max_item_count={collection.max_item_count}' if collection is not None else '')
                 lines.append('    @AIaDataObjectField(' + ('embedded=True' if embedded else f'dataFieldName={original!r}')
-                             + f', order={components.index(component)}, presence=AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}{bounds})\n')
+                             + f', order={components.index(component)}, presence=AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}, allows_null={self._variant_nullable(node, original)!r}{bounds})\n')
                 lines.extend(self._constraint_decorators(constraint_value, types, 'python'))
                 lines.append(f'    def {getter}(self) -> {annotation}:\n'
                              f'        """Return {_py_doc(description or f"field {original}")}."""\n'
@@ -1390,14 +1410,14 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if isinstance(node.structure, EnumNode):
             kind = node.structure.base_scalar_type
             if kind is ScalarKind.NUMBER:
-                raise NotImplementedError(f'Exact decimal enum parsing is unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00404__EXACT_DECIMAL_ENUM_PARSING_IS_UNSUPPORTED, f'{node.identity}'))
             if node.inherited_from_types:
-                raise NotImplementedError(f'Enum inheritance is unsupported: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00405__ENUM_INHERITANCE_IS_UNSUPPORTED, f'{node.identity}'))
             if kind not in (ScalarKind.STRING, ScalarKind.INTEGER, ScalarKind.BOOLEAN):
-                raise NotImplementedError(f'No wire-value type for enum: {node.identity}')
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00406__NO_WIRE_VALUE_TYPE_FOR_ENUM, f'{node.identity}'))
             container = _identifier(self.naming.method_name('const_container_interface', node.name), 'python')
             if container == name:
-                raise ValueError(f'Enum CONST container collides with enum type {name}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00407__ENUM_CONST_CONTAINER_COLLIDES_WITH_ENUM_TYPE, f'{name}'))
             header += 'from enum import Enum\n\n\n'
             constants = [f'class {container}:\n',
                          '    """Exact schema wire codes."""\n']
@@ -1417,18 +1437,18 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             for index, val in enumerate(node.structure.values):
                 _enum_literal(val.wire_value, kind, 'python')
                 if val.wire_value in seen:
-                    raise ValueError(f'Duplicate enum wire code in {node.identity}: {val.wire_value!r}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00426__DUPLICATE_ENUM_WIRE_CODE_IN, f'{node.identity}', f'{val.wire_value!r}'))
                 seen.add(val.wire_value)
                 role = 'string_enum_item' if kind is ScalarKind.STRING else 'non_string_enum_item'
                 member = _identifier(self.naming.method_name(role, val.wire_value), 'python')
                 if member in used_identifiers:
-                    raise ValueError(f'Enum name collision {member!r} at {node.identity}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00427__ENUM_NAME_COLLISION_AT, f'{member!r}', f'{node.identity}'))
                 used_identifiers.add(member)
                 if member == container:
-                    raise ValueError(f'Enum CONST container collision at {node.identity}: {container}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00428__ENUM_CONST_CONTAINER_COLLISION_AT, f'{node.identity}', f'{container}'))
                 constant = _identifier(self.naming.method_name('enum_item_code_constant', member), 'python')
                 if constant in constant_identifiers:
-                    raise ValueError(f'Enum code constant collision: {constant}')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00429__ENUM_CODE_CONSTANT_COLLISION, f'{constant}'))
                 constant_identifiers.add(constant)
                 if val.description:
                     constants.extend(f'    # {line}\n' for line in val.description.splitlines())
@@ -1445,7 +1465,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             return (header + ''.join(constants) + '\n\n' + ''.join(body)
                     + f'\n\n{name}.{container} = {container}\n')
         if isinstance(node.structure, ListNode):
-            raise ValueError('Collection aliases are not DataObjects; resolve their list value at the referencing field')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00382__COLLECTION_ALIASES_ARE_NOT_DATAOBJECTS_RESOLVE_THEIR_LIST_VALUE))
         fields = self._fields(node, types, 'python')
         # XML wire names remain independent of the semantic getter name.
         # Repeated List getters are e.g. getBindingList() for wire name Binding.
@@ -1471,6 +1491,18 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 self.common_output_names[node.identity].python_type + '\n')
         if not parent_names:
             parent_names.append('AIiDataObject')
+        if node.inherit_nongenerated_business_parent_interface and not self.common_output_names:
+            parent, module = self.business_parents[node.identity]
+            parent = _identifier(parent, 'python')
+            module = _identifier(module, 'python')
+            if parent == name or module == self.output_names[node.identity].python_module or parent in parent_names or any(
+                    self._package(symbol) == self._package(self.output_names[node.identity])
+                    and (symbol.python_type == parent or symbol.python_module == module)
+                    for symbol in self.output_names.values()):
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00408__BUSINESS_PARENT_COLLIDES_WITH_GENERATED_INTERFACE_OR_PARENT, str(node.identity)))
+            # Put the handwritten interface first so it may itself extend AIiDataObject.
+            parent_names.insert(0, parent)
+            parent_imports.append(f'from .{module} import {parent}\n')
         parent_list = ', '.join(parent_names)
         header += ('from abc import ABC, abstractmethod\nfrom typing import TYPE_CHECKING\n'
                    'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'

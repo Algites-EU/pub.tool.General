@@ -248,6 +248,7 @@
       <xs:element name="content" type="tns:TypeContent" minOccurs="1" />
       <xs:element name="resolution_state" type="tns:ResolutionState" minOccurs="1" />
       <xs:element name="source_bindings" type="tns:SourceBindings" minOccurs="0" />
+      <xs:element name="inherit_nongenerated_business_parent_interface" type="xs:boolean" minOccurs="0" default="false" />
     </xs:sequence>
   </xs:complexType>
   <xs:complexType name="TypeContent">

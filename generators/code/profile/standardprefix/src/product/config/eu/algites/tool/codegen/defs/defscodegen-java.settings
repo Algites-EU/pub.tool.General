@@ -3,6 +3,7 @@
 --input-schema-naming-convention:yamldefs=standard-prefix-yamldef-schema-versioned_1
 --input-schema-naming-convention:jsondefs=standard-prefix-jsondef-schema-versioned_1
 --dointf-naming-convention:java=standard-prefix-java-gen-intf-versioned_1
+--nongenerated-business-parent-intf-naming-convention:java=standard-prefix-java-intf_1
 --output-enum-technology-naming-convention:java=standard-prefix-java-gen-enum-versioned_1
 --naming-conventions-file:standard=classpath:standard-conventions.yml
 --naming-conventions-file:java=classpath:standard-prefix-java-name-conventions.yml

@@ -3,6 +3,7 @@
 --input-schema-naming-convention:yamldefs=standard-postfix-yamldef-schema-versioned_1
 --input-schema-naming-convention:jsondefs=standard-postfix-jsondef-schema-versioned_1
 --dointf-naming-convention:java=standard-postfix-java-gen-intf-versioned_1
+--nongenerated-business-parent-intf-naming-convention:java=standard-postfix-java-intf_1
 --output-enum-technology-naming-convention:java=standard-postfix-java-gen-enum-versioned_1
 --naming-conventions-file:standard=classpath:standard-conventions.yml
 --naming-conventions-file:java=classpath:standard-postfix-java-name-conventions.yml

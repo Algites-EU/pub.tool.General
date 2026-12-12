@@ -1,3 +1,145 @@
-# Diagnostic catalog; definitions are migrated separately.
-Id: algites-codegen-defs-warning
-Definitions: []
+Id: ALG-CDG-DEFS-WRN
+Definitions:
+- Id: ALG-CDG-DEFS-WRN-00001
+  SymbolicName: VALIDATION_ONLY_INDEXED_MAP_CONSTRAINTS_ARE_NOT_ENFORCED_BY
+  LifecycleStatus: ACTIVE
+  Message: 'Validation-only indexed map constraints are not enforced by generated DataObjects at {p1}{p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00002
+  SymbolicName: VALIDATION_ONLY_EXTERNAL_PROPERTYNAMES_IS_NOT_ENFORCED_BY_GENERATED
+  LifecycleStatus: ACTIVE
+  Message: 'Validation-only external propertyNames is not enforced by generated DataObjects at {p1}{p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00003
+  SymbolicName: VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY
+  LifecycleStatus: ACTIVE
+  Message: Validation-only JSON Schema keyword {p1} is not enforced by generated DataObjects at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00004
+  SymbolicName: VALIDATION_ONLY_ALLOF_ASSERTIONS_ARE_NOT_ENFORCED_BY_GENERATED
+  LifecycleStatus: ACTIVE
+  Message: Validation-only allOf assertions are not enforced by generated DataObjects at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00005
+  SymbolicName: VALIDATION_ONLY_INDEXED_MAP_KEY_CONSTRAINTS_ARE_NOT_ENFORCED
+  LifecycleStatus: ACTIVE
+  Message: Validation-only indexed map key constraints are not enforced by generated DataObjects at {p1}{p2}/properties/{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00006
+  SymbolicName: VALIDATION_ONLY_JSON_SCHEMA_IS_NOT_ENFORCED_BY_GENERATED
+  LifecycleStatus: ACTIVE
+  Message: Validation-only JSON Schema {p1} is not enforced by generated DataObjects at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00007
+  SymbolicName: WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_ADDITIONALPROPERTIES_UNCONSTRAINED_ADDITIONALPROPERTIES
+  LifecycleStatus: ACTIVE
+  Message: 'WARNING [DEFS-UNTYPED-ADDITIONAL-PROPERTIES] at {p1}{p2}/additionalProperties: unconstrained additionalProperties
+    are ignored by typed DataObject code generation; unknown instance values may be lost on roundtrip. Hint: declare a typed
+    value schema, e.g. "additionalProperties": {{"$ref": "#/$defs/Item"}} or {{"type": "string"}}.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00008
+  SymbolicName: WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_NO_CONCRETE_ADDITIONALPROPERTIES
+  LifecycleStatus: ACTIVE
+  Message: 'WARNING [DEFS-UNTYPED-ADDITIONAL-PROPERTIES] at {p1}{p2}: no concrete additionalProperties value type; ignoring
+    untyped values. Hint: use "additionalProperties": {{"type": "string"}} or a typed $ref.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00009
+  SymbolicName: VALIDATION_ONLY_INDEXED_MAP_KEY_CONSTRAINTS_ARE_NOT_ENFORCED
+  LifecycleStatus: ACTIVE
+  Message: Validation-only indexed map key constraints are not enforced by generated DataObjects at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00010
+  SymbolicName: VALIDATION_ONLY_INDEXED_MAP_CONSTRAINT_IS_NOT_ENFORCED_BY
+  LifecycleStatus: ACTIVE
+  Message: Validation-only indexed map constraint {p1} is not enforced by generated DataObjects at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00011
+  SymbolicName: WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_ADDITIONALPROPERTIES_UNCONSTRAINED_ADDITIONALPROPERTIES
+  LifecycleStatus: ACTIVE
+  Message: 'WARNING [DEFS-UNTYPED-ADDITIONAL-PROPERTIES] at {p1}{p2}/additionalProperties: unconstrained additionalProperties
+    ignored by typed DataObject code generation; unknown instance values may be lost on roundtrip. Hint: use "additionalProperties":
+    {{"$ref": "#/$defs/Item"}} or {{"type": "string"}}.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00012
+  SymbolicName: WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_NO_CONCRETE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'WARNING [DEFS-UNTYPED-ADDITIONAL-PROPERTIES] at {p1}{p2}: no concrete value type; ignoring untyped values. Hint:
+    use "additionalProperties": {{"type": "string"}} or a typed $ref.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00013
+  SymbolicName: OPTIONAL_XML_WILDCARD_IGNORED
+  LifecycleStatus: ACTIVE
+  Message: 'Ignored optional XML wildcard xs:{p1} at {p2}{p3}: {p4}.'
+  Hint: declare explicit typed fields instead, e.g. {p5}; arbitrary wildcard values are not represented in DataObject and
+    may be lost on roundtrip.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING

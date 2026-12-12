@@ -6,6 +6,11 @@ projection or intermediary DTO hierarchy is maintained here.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import is_dataclass
 from decimal import Decimal
@@ -25,15 +30,14 @@ def _require_linked(node: Any) -> None:
     """Reject unresolved symbolic references anywhere in a generated model tree."""
     if isinstance(node, AIcgdType_1):
         if node.resolution_state is not AIngResolutionState_1.RESOLVED:
-            raise ValueError(f'Unresolved canonical TYPE at {node.identity!r}: '
-                             f'{node.resolution_state.value}; resolve references before contract emission')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00007__UNRESOLVED_CANONICAL_TYPE_AT_RESOLVE_REFERENCES_BEFORE_CONTRACT_EMISSION, (f'{node.identity!r}', f'{node.resolution_state.value}'))
         if node.target_identity:
             if node.structure is not None:
-                raise ValueError(f'TYPE {node.identity!r} cannot own both a target and a structure')
+                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00010__TYPE_CANNOT_OWN_BOTH_A_TARGET_AND_A_STRUCTURE, (f'{node.identity!r}',))
         elif node.structure is not None:
             _require_linked(node.structure)
         else:
-            raise ValueError(f'Resolved canonical TYPE {node.identity!r} has no structure or target')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00011__RESOLVED_CANONICAL_TYPE_HAS_NO_STRUCTURE_OR_TARGET, (f'{node.identity!r}',))
     elif isinstance(node, AIcgdElementList_1):
         for child in node.children:
             _require_linked(child)
@@ -62,7 +66,7 @@ def _generated_data_tree(value: Any) -> Any:
     if isinstance(value, Enum):
         code = getattr(value, 'code', None)
         if not callable(code):
-            raise TypeError('Canonical enum has no schema code(): ' + repr(type(value)))
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00008__CANONICAL_ENUM_HAS_NO_SCHEMA_CODE, (str(repr(type(value))),))
         return code()
     if isinstance(value, AIcSmartDataObject):
         raw = value.getRawValues()
@@ -82,16 +86,16 @@ def _generated_data_tree(value: Any) -> Any:
         for name in value.__xml_choice_component_names__:
             getter = getattr(value, 'get' + (''.join(part.title() for part in name.split('_')) if '_' in name else name[0].upper() + name[1:]), None)
             if not callable(getter):
-                raise TypeError('Generated choice has no getter for ' + repr(name))
+                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00012__GENERATED_CHOICE_HAS_NO_GETTER_FOR, (str(repr(name)),))
             result[name] = _generated_data_tree(getter())
         return result
     if isinstance(value, Mapping):
         if not all(isinstance(key, str) for key in value):
-            raise TypeError('Canonical data object keys must be strings')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00009__CANONICAL_DATA_OBJECT_KEYS_MUST_BE_STRINGS, ())
         return {key: _generated_data_tree(item) for key, item in value.items()}
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return [_generated_data_tree(item) for item in value]
-    raise TypeError('Unexpected canonical generated value: ' + repr(type(value)))
+    raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00006__UNEXPECTED_CANONICAL_GENERATED_VALUE, (str(repr(type(value))),))
 
 
 class AIcDefsCodegenCanonicalContractPayload:
@@ -115,9 +119,9 @@ class AIcDefsCodegenCanonicalContractPayload:
         seen: set[str] = set()
         for declared in roots:
             if not isinstance(declared, AIcgdType_1):
-                raise TypeError('Top-level canonical declarations must be TYPE')
+                raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00108__TOP_LEVEL_CANONICAL_DECLARATIONS_MUST_BE_TYPE))
             if declared.identity in seen:
-                raise ValueError(f'Duplicate canonical TYPE identity: {declared.identity}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, f'{declared.identity}'))
             seen.add(declared.identity)
             _require_linked(declared)
         document = AIcgdCanonicalModel_1()

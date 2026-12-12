@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -55,11 +58,11 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
      */
     public AIcCodegenWorkspace(Path aRepository, Path aArtifact, String aGenerator) throws IOException {
         if (!Set.of("defscodegen", "sdocodegen").contains(aGenerator))
-            throw new IllegalArgumentException("Unknown generator: " + aGenerator);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00056__UNKNOWN_GENERATOR, String.valueOf(aGenerator)));
         repository = aRepository.toRealPath();
         artifact = aArtifact.toRealPath();
         if (!artifact.startsWith(repository))
-            throw new IllegalArgumentException("Artifact outside repository: " + artifact);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00057__ARTIFACT_OUTSIDE_REPOSITORY, String.valueOf(artifact)));
         base = repository.resolve("build").resolve(repository.relativize(artifact)).resolve(aGenerator);
         Files.createDirectories(base);
         run = base.resolve(UUID.randomUUID().toString());
@@ -87,7 +90,7 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
     public static Path artifactRoot(Path aRepository, Path aDestination) throws IOException {
         Path repository = aRepository.toRealPath();
         Path output = aDestination.toAbsolutePath().normalize();
-        if (!output.startsWith(repository)) throw new IllegalArgumentException("Output outside repository: " + output);
+        if (!output.startsWith(repository)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00055__OUTPUT_OUTSIDE_REPOSITORY, String.valueOf(output)));
         for (Path cursor = output; cursor != null && cursor.startsWith(repository); cursor = cursor.getParent()) {
             if (Files.isRegularFile(cursor.resolve("modustro-artifact.yml"))) return cursor;
             if (cursor.equals(repository)) break;
@@ -129,7 +132,7 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
         if (bootstrapId != null && !bootstrapId.isBlank()) {
             try { UUID.fromString(bootstrapId); }
             catch (IllegalArgumentException badId) {
-                throw new IOException("Invalid bootstrap run ID", badId);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00099__INVALID_BOOTSTRAP_RUN_ID), badId);
             }
             state = base.resolve("bootstrap-invocations").resolve(bootstrapId)
                     .resolve("generated-files-java.properties");
@@ -143,7 +146,7 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
             validateGeneratedPath(target);
             String key = repository.relativize(target).toString().replace('\\', '/');
             if (requested.putIfAbsent(key, entry.getValue()) != null)
-                throw new IOException("Duplicated generated source path: " + key);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00100__DUPLICATED_GENERATED_SOURCE_PATH, String.valueOf(key)));
         }
         try (FileChannel channel = FileChannel.open(base.resolve(".publish.lock"),
                 StandardOpenOption.CREATE, StandardOpenOption.WRITE);
@@ -161,10 +164,10 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
             for (var entry : requested.entrySet()) {
                 Path target = repository.resolve(entry.getKey());
                 if (Files.isSymbolicLink(target))
-                    throw new IOException("Refusing symlinked generated source " + target);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00101__REFUSING_SYMLINKED_GENERATED_SOURCE, String.valueOf(target)));
                 if (aCheck && (!Files.isRegularFile(target)
                         || !sha(Files.readString(target)).equals(hashes.get(entry.getKey()))))
-                    throw new IOException("Missing or outdated generated source: " + target);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00065__MISSING_OR_OUTDATED_GENERATED_SOURCE, String.valueOf(target)));
             }
             if (aCheck) return;
             // Reuse byte-identical generated source files and their mtimes.
@@ -199,7 +202,7 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
             for (String key : changed) {
                 Path destination = repository.resolve(key);
                 if (Files.isSymbolicLink(destination))
-                    throw new IOException("Refusing symlinked generated source: " + destination);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00066__REFUSING_SYMLINKED_GENERATED_SOURCE, String.valueOf(destination)));
                 if (Files.isRegularFile(destination)) {
                     Path backup = backups.resolve(key);
                     Files.createDirectories(backup.getParent());
@@ -228,7 +231,7 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
                             Files.move(copied.get(destination), destination, StandardCopyOption.REPLACE_EXISTING);
                         else Files.deleteIfExists(destination);
                     } catch (IOException rollback) {
-                        if (rollbackFailure == null) rollbackFailure = new IOException("Codegen rollback incomplete", rollback);
+                        if (rollbackFailure == null) rollbackFailure = rollback;
                         else rollbackFailure.addSuppressed(rollback);
                     }
                 }
@@ -241,10 +244,11 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
                 }
                 if (rollbackFailure != null) {
                     rollbackFailure.addSuppressed(failure);
-                    throw rollbackFailure;
+                    throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00009__CODEGEN_ROLLBACK_INCOMPLETE, new String[]{}, rollbackFailure);
                 }
+                if (failure instanceof AIxCodegenFatalException locFatal) throw locFatal;
                 if (failure instanceof IOException io) throw io;
-                throw new IOException("Codegen publication failed", failure);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00102__CODEGEN_PUBLICATION_FAILED), failure);
             }
         }
     }
@@ -260,11 +264,11 @@ public final class AIcCodegenWorkspace implements AutoCloseable {
                 || java.util.Arrays.stream(artifact.relativize(target).toString()
                         .replace('\\', '/').split("/"))
                         .noneMatch(part -> part.endsWith(".gen")))
-            throw new IOException("Unsafe generated source destination " + target);
+            throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00103__UNSAFE_GENERATED_SOURCE_DESTINATION, String.valueOf(target)));
         for (Path current = target; current.startsWith(artifact);
                 current = current.getParent()) {
             if (Files.isSymbolicLink(current))
-                throw new IOException("Symlink in generated source path " + current);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00104__SYMLINK_IN_GENERATED_SOURCE_PATH, String.valueOf(current)));
         }
     }
 

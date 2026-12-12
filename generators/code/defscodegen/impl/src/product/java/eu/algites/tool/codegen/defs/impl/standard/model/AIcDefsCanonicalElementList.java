@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard.model;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.impl.*;
 import java.math.*;
@@ -27,7 +30,7 @@ public final class AIcDefsCanonicalElementList extends AIcgdElementList_1 implem
      */
     public AIcDefsCanonicalElementList(AIngComposition_1 composition,List<AIiDefsCanonicalStructure> children,int minItemCount,int maxItemCount,int minProperties,int maxProperties){
         if(minProperties < -1 || maxProperties < -1 || maxProperties>=0 && minProperties>maxProperties)
-            throw new IllegalArgumentException("Invalid object property bounds");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00127__INVALID_OBJECT_PROPERTY_BOUNDS));
         setComposition(Objects.requireNonNull(composition,"composition"));AIcDefsCanonicalBridge.checkItemCountBounds(minItemCount,maxItemCount);
         var copies=List.copyOf(Objects.requireNonNull(children,"children"));
         AIcDefsCanonicalBridge.values(getChildrenList()).addAll(copies.stream().map(AIcDefsCanonicalBridge::selectChild).toList());

@@ -6,6 +6,9 @@ callers that explicitly require one location.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.sdo.impl.standard.ais_sdo_codegen_diagnostic_ids import AIsSdoCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 
 import importlib.resources
@@ -51,7 +54,7 @@ def resolve_naming_catalog(source: str) -> str:
         return source
     name = source.partition(':')[2]
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\.yml', name):
-        raise AIxCodegenValidationException(f'Invalid classpath naming catalog filename: {name!r}', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00002__INVALID_CLASSPATH_NAMING_CATALOG_FILENAME, (f'{name!r}',))
 
     packaged = False
     for package, subpath in _providers():
@@ -75,8 +78,7 @@ def resolve_naming_catalog(source: str) -> str:
     if packaged:
         return 'resource:' + name
     raise FileNotFoundError(
-        f'Naming catalog {name!r} not found in importlib.resources '
-        'or as a direct file in any sys.path directory')
+        _catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00001__NAMING_CATALOG_NOT_FOUND_IN_IMPORTLIB_RESOURCES_OR_AS, f'{name!r}'))
 
 
 from contextlib import contextmanager
@@ -137,8 +139,7 @@ def expand_naming_catalogs(sources):
                             break
                 if not sibling.is_file():
                     raise FileNotFoundError(
-                        f'Missing shared StandardConventionsFile {standard.group(1)!r} '
-                        f'for {name!r} (expected in naming/intf or alongside the catalog)')
+                        _catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00004__MISSING_SHARED_STANDARDCONVENTIONSFILE_FOR_EXPECTED_IN_NAMING_INTF_OR, f'{standard.group(1)!r}', f'{name!r}'))
                 (folder / standard.group(1)).write_bytes(sibling.read_bytes())
             resolved.append(str(folder / name))
 
@@ -148,7 +149,7 @@ def expand_naming_catalogs(sources):
                 continue
             name = source.partition(':')[2]
             if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\.yml', name):
-                raise AIxCodegenValidationException(f'Invalid classpath naming catalog filename: {name!r}', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00002__INVALID_CLASSPATH_NAMING_CATALOG_FILENAME, (f'{name!r}',))
             matched = False
             for package, subpath in _providers():
                 try:
@@ -174,5 +175,5 @@ def expand_naming_catalogs(sources):
                             physical_seen.add(absolute)
                             resolved.append(str(absolute))
             if not matched:
-                raise FileNotFoundError(f'Naming catalog {name!r} not found on package or sys.path')
+                raise FileNotFoundError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00003__NAMING_CATALOG_NOT_FOUND_ON_PACKAGE_OR_SYS_PATH, f'{name!r}'))
         yield resolved

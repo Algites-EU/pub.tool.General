@@ -1,3 +1,21 @@
-# Diagnostic catalog; definitions are migrated separately.
-Id: algites-codegen-common-info
-Definitions: []
+Id: ALG-CDG-CMN-INF
+Definitions:
+- Id: ALG-CDG-CMN-INF-00001
+  SymbolicName: GENERATION_TIMING_EVENT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} {p2} artifact={p3} technology={p4} at={p5} epochMillis={p6}{p7}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+  - Id: p6
+    Type: STRING
+  - Id: p7
+    Type: STRING

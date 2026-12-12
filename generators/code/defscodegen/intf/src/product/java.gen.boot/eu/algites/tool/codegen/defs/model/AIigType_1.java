@@ -32,6 +32,8 @@ public interface AIigType_1 extends eu.algites.lib.data.dataobject.AIiDataObject
         String FIELD_NAME___RESOLUTION_STATE = "resolution_state";
         /** Source identifier source_bindings. */
         String FIELD_NAME___SOURCE_BINDINGS = "source_bindings";
+        /** Source identifier inherit_nongenerated_business_parent_interface. */
+        String FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = "inherit_nongenerated_business_parent_interface";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "identity", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
@@ -103,5 +105,12 @@ public interface AIigType_1 extends eu.algites.lib.data.dataobject.AIiDataObject
      * @return field value in its canonical representation
      */
     AIigSourceBindings_1 getSourceBindings();
+
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "inherit_nongenerated_business_parent_interface", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "inherit_nongenerated_business_parent_interface", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 10, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false)
+    /** Value of schema field inherit_nongenerated_business_parent_interface. Field is optional; cardinality 0..1.
+     * @return field value in its canonical representation
+     */
+    Boolean getInheritNongeneratedBusinessParentInterface();
 
 }

@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
@@ -37,13 +40,17 @@ public final class AIcDefsCodegenSemanticIdentity {
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
     private static String json(Object aValue) {
         try { return JSON.writeValueAsString(aValue); }
-        catch (Exception aError) { throw new IllegalArgumentException("Invalid semantic structure", aError); }
+        catch (Exception aError) {
+            var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(aError);
+            if (locFatal != null) throw locFatal; throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00675__INVALID_SEMANTIC_STRUCTURE), aError); }
     }
     private static String hash(String aValue) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(aValue.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception aError) { throw new IllegalStateException(aError); }
+        } catch (Exception aError) {
+            var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(aError);
+            if (locFatal != null) throw locFatal; throw new IllegalStateException(aError); }
     }
     private static List<String> append(List<String> aPath, String... aParts) {
         var locPath = new ArrayList<>(aPath);
@@ -63,7 +70,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             if(locParts[i].equals(locKind)){locStart=i+1;break;}
         }
         if (locStart == 0 && aDocument.resource().startsWith("/"))
-            throw new IllegalArgumentException("Cannot derive source-relative schema path: " + aDocument.resource());
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00357__CANNOT_DERIVE_SOURCE_RELATIVE_SCHEMA_PATH, String.valueOf(aDocument.resource())));
         var locRelative = new ArrayList<>(Arrays.asList(locParts).subList(locStart, locParts.length));
         locRelative.set(locRelative.size()-1, locRelative.get(locRelative.size()-1).replaceFirst(
                 "(?:_\\d+)?(?:\\.jsondef\\.schema\\.json|\\.yamldef\\.schema\\.json|\\.xsd|\\.json|\\.yaml)$", ""));
@@ -90,11 +97,13 @@ public final class AIcDefsCodegenSemanticIdentity {
                     if (locIds.getLength()>0) locId=locIds.item(0).getTextContent();
                 }
                 if (locId.isBlank()) locId=locRoot.getAttribute("targetNamespace");
-            } catch (Exception aError) { throw new IllegalArgumentException("Invalid XSD identity",aError); }
+            } catch (Exception aError) {
+            var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(aError);
+            if (locFatal != null) throw locFatal; throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00676__INVALID_XSD_IDENTITY),aError); }
         }
         if (!locId.isBlank()) return locId;
         if (aPolicy==IdentityKind.SCHEMA_NAMESPACE_ID_OR_FAILURE)
-            throw new IllegalArgumentException("Missing schema namespace identity: "+aDocument.resource());
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00354__MISSING_SCHEMA_NAMESPACE_IDENTITY, String.valueOf(aDocument.resource())));
         return locFolder;
     }
     public static String logicalIdentity(String aIdentity) {
@@ -164,8 +173,12 @@ public final class AIcDefsCodegenSemanticIdentity {
             if (locContent.containsKey("target_identity"))
                 return Map.of("Reference",reference((String)locContent.get("target_identity"),aPaths));
             var locInherited=(List<String>)locType.get("inherited_from_types");
-            return Map.of("Type",Map.of("inherited_from_types",locInherited.stream()
-                    .map(x->reference(x,aPaths)).toList(),"structure",normalize(locContent.get("structure"),aPaths)));
+            var locShape = new TreeMap<String,Object>();
+            locShape.put("inherited_from_types", locInherited.stream().map(x->reference(x,aPaths)).toList());
+            locShape.put("structure", normalize(locContent.get("structure"),aPaths));
+            if (Boolean.TRUE.equals(locType.get("inherit_nongenerated_business_parent_interface")))
+                locShape.put("inherit_nongenerated_business_parent_interface", true);
+            return Map.of("Type",locShape);
         }
         var locResult=new TreeMap<String,Object>();
         for (var locEntry:locMap.entrySet()) {
@@ -192,7 +205,7 @@ public final class AIcDefsCodegenSemanticIdentity {
         for (var locRoot:aRoots) {
             var locDoc=locRoot.sourceBindings().values().stream().flatMap(List::stream)
                     .map(AIcDefsCanonicalSourceBinding::sourceResource).filter(locBases::containsKey).findFirst()
-                    .orElseThrow(()->new IllegalArgumentException("Missing owning schema: "+locRoot.identity()));
+                    .orElseThrow(()->AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00056__MISSING_OWNING_SCHEMA, new String[]{String.valueOf(locRoot.identity())}));
             walk(locRoot,List.of(concreteIdentity(locBases.get(locDoc),locRoot.schemaVersion()),locRoot.name()),
                     List.of(concreteIdentity(locFolders.get(locDoc),locRoot.schemaVersion()),locRoot.name()),false,locPaths,locNodes,locChoices);
         }
@@ -226,7 +239,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             AIngResolutionState_1 aState, String aTarget) {
         return new AIcDefsCanonicalType(aIdentity, aName, aNode.origin(), aNode.pathSegments(),
                 aParents, aStructure, aState, aNode.sourceBindings(), aTarget,
-                aNode.schemaVersion(), aNode.description());
+                aNode.schemaVersion(), aNode.description(), aNode.inheritNongeneratedBusinessParentInterface());
     }
     private static AIiDefsCanonicalStructure rewrite(AIiDefsCanonicalStructure aNode,
             Function<AIcDefsCanonicalType,AIcDefsCanonicalType> aTransform) {
@@ -297,8 +310,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             var previous=locSeen.putIfAbsent(List.of(t.identity(),locDocs.get(source(t)).kind().name()),d);
             if (previous!=null && (!previous.structuralHash().equals(d.structuralHash()) ||
                     !previous.structuralKey().equals(d.structuralKey())))
-                throw new IllegalArgumentException("Conflicting canonical definitions at "+t.identity()
-                        +": different structures for the same declared identity; use distinct schema versions or reconcile the declarations");
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00355__CONFLICTING_CANONICAL_DEFINITIONS_AT_DIFFERENT_STRUCTURES_FOR_THE_SAME, String.valueOf(t.identity())));
         }
         return List.copyOf(locPrepared);
     }
@@ -383,12 +395,12 @@ public final class AIcDefsCodegenSemanticIdentity {
                 var same=g.stream().filter(c->c.dialect().equals(k)).toList();
                 if(same.size()>1 && (!same.stream().allMatch(c->(c.structure().synthetic()||c.identity().startsWith("local:"))&&!c.structure().choiceMember())
                         ||same.stream().map(c->c.structure().structuralKey()).distinct().count()!=1))
-                    throw new IllegalArgumentException("Incompatible canonical identities in semantic name group: "+same);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00358__INCOMPATIBLE_CANONICAL_IDENTITIES_IN_SEMANTIC_NAME_GROUP, String.valueOf(same)));
             }
             locGroups.sort(Comparator.<List<Candidate>,Boolean>comparing(g->g.stream().allMatch(c->c.structure().synthetic()))
                     .thenComparing(g->g.stream().map(AIcDefsCodegenSemanticIdentity::path).min(String::compareTo).orElse("")));
             if(locGroups.size()>1&&aStrategy==ConflictKind.FAIL)
-                throw new IllegalArgumentException("Output path collision: "+locBucket.stream().map(Candidate::identity).toList());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00677__OUTPUT_PATH_COLLISION, String.valueOf(locBucket.stream().map(Candidate::identity).toList())));
             for(int i=0;i<locGroups.size();i++){
                 var g=locGroups.get(i);
                 boolean named=g.stream().anyMatch(c->!c.structure().synthetic());
@@ -410,7 +422,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                                 if(!locOccupiedSubpackages.contains(locKey+":"+sub))break;
                             }
                             if(locOccupiedSubpackages.contains(locKey+":"+sub))sub+=primary.structure().identityHash().substring(0,12);
-                            if(!locOccupiedSubpackages.add(locKey+":"+sub))throw new IllegalArgumentException("Unresolvable semantic subpackage collision: "+primary.identity());
+                            if(!locOccupiedSubpackages.add(locKey+":"+sub))throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00040__UNRESOLVABLE_SEMANTIC_SUBPACKAGE_COLLISION, new String[]{String.valueOf(primary.identity())});
                         }
                         else {
                             for(int len=12;len<=64;len+=4){
@@ -418,7 +430,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                                 if(!conflicts(g,suffix,locOccupied))break;
                             }
                             if(conflicts(g,suffix,locOccupied))suffix+=primary.structure().identityHash().substring(0,12);
-                            if(conflicts(g,suffix,locOccupied))throw new IllegalArgumentException("Unresolvable semantic hash collision: "+primary.identity());
+                            if(conflicts(g,suffix,locOccupied))throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00041__UNRESOLVABLE_SEMANTIC_HASH_COLLISION, new String[]{String.valueOf(primary.identity())});
                         }
                     }
                     if(!suffix.isEmpty())for(var c:g)locOccupied.add(key(c.postfixKey().apply(suffix)));

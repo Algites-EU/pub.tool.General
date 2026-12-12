@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard.model;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.impl.*;
 import java.math.*;
@@ -33,9 +36,9 @@ public final class AIcDefsCanonicalList extends AIcgdList_1 implements AIiDefsCa
     public AIcDefsCanonicalList(String name,AIiDefsCanonicalStructure item,int minItemCount,int maxItemCount,List<AIcDefsCanonicalKeyDefinition> keyDefinitions,AIcDefsCanonicalXmlWireName xmlWire,boolean uniqueItems){
         name=name==null?"":name;Objects.requireNonNull(item,"item");AIcDefsCanonicalBridge.checkItemCountBounds(minItemCount,maxItemCount);
         var keys=List.copyOf(Objects.requireNonNull(keyDefinitions,"keyDefinitions"));
-        if(xmlWire!=null && xmlWire.valueKind()!=AIngXmlWireNameValueKind_1.ELEMENT) throw new IllegalArgumentException("Repeated LIST cannot represent an XML attribute");
-        if(!keys.isEmpty()&&name.isBlank()) throw new IllegalArgumentException("Keyed LIST requires a source field name");
-        if(keys.stream().map(AIcDefsCanonicalKeyDefinition::identifier).distinct().count()!=keys.size())throw new IllegalArgumentException("Duplicate keyed LIST constraint name");
+        if(xmlWire!=null && xmlWire.valueKind()!=AIngXmlWireNameValueKind_1.ELEMENT) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00690__REPEATED_LIST_CANNOT_REPRESENT_AN_XML_ATTRIBUTE));
+        if(!keys.isEmpty()&&name.isBlank()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00691__KEYED_LIST_REQUIRES_A_SOURCE_FIELD_NAME));
+        if(keys.stream().map(AIcDefsCanonicalKeyDefinition::identifier).distinct().count()!=keys.size())throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00692__DUPLICATE_KEYED_LIST_CONSTRAINT_NAME));
         setName(name);setItem(AIcDefsCanonicalBridge.select(item));
         setMinItemCount(AIcDefsCanonicalBridge.number(minItemCount));setMaxItemCount(AIcDefsCanonicalBridge.number(maxItemCount));
         AIcDefsCanonicalBridge.values(getKeyDefinitionsList()).addAll(keys);if(xmlWire!=null)setXmlWire(xmlWire);setUniqueItems(uniqueItems);

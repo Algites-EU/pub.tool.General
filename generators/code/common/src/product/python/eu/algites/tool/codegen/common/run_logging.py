@@ -20,9 +20,11 @@ def _event(generator: str, event: str, technology: str,
     duration = (f' durationMs={elapsed_ns // 1_000_000}'
                 f' durationSec={elapsed_ns / 1_000_000_000:.3f}'
                 if elapsed_ns is not None else '')
-    print(f'{generator} {event} artifact={artifact} technology={technology}'
-          f' at={now.isoformat(timespec="milliseconds")}'
-          f' epochMillis={int(now.timestamp() * 1000)}{duration}', flush=True)
+    from .catalog_diagnostics import catalog_text
+    from .ais_common_codegen_diagnostic_ids import AIsCommonCodegenDiagnosticIds
+    print(catalog_text(AIsCommonCodegenDiagnosticIds.Info.I00001__GENERATION_TIMING_EVENT,
+          generator, event, artifact, technology, now.isoformat(timespec="milliseconds"),
+          int(now.timestamp() * 1000), duration), flush=True)
 
 
 @contextmanager

@@ -50,6 +50,7 @@ class AIigType_1(AIiDataObject):
         'Content': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='content', value_kind=AInXmlValueKind.ELEMENT),
         'ResolutionState': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='resolution_state', value_kind=AInXmlValueKind.ELEMENT),
         'SourceBindings': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='source_bindings', value_kind=AInXmlValueKind.ELEMENT),
+        'InheritNongeneratedBusinessParentInterface': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='inherit_nongenerated_business_parent_interface', value_kind=AInXmlValueKind.ELEMENT),
     }
 
     __xml_repeated_fields__ = ('PathSegmentsList', 'InheritedFromTypesList')
@@ -66,6 +67,7 @@ class AIigType_1(AIiDataObject):
         FIELD_NAME___CONTENT = 'content'
         FIELD_NAME___RESOLUTION_STATE = 'resolution_state'
         FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
+        FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = 'inherit_nongenerated_business_parent_interface'
 
     @AIaDataObjectField(dataFieldName='identity', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
@@ -125,5 +127,11 @@ class AIigType_1(AIiDataObject):
     @abstractmethod
     def getSourceBindings(self) -> AIigSourceBindings_1:
         """Return Canonical field source_bindings. (optional, cardinality 0..1)."""
+        raise NotImplementedError
+
+    @AIaDataObjectField(dataFieldName='inherit_nongenerated_business_parent_interface', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=bool, order=10, min_item_count=0, max_item_count=1, is_empty_allowed=False)
+    @abstractmethod
+    def getInheritNongeneratedBusinessParentInterface(self) -> bool:
+        """Return Canonical field inherit_nongenerated_business_parent_interface. (optional, cardinality 0..1)."""
         raise NotImplementedError
 

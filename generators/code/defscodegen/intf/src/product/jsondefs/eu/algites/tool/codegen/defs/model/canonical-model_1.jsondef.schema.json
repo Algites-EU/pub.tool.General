@@ -264,6 +264,11 @@
         "description": {
           "type": "string",
           "description": "Documentation associated with the source declaration."
+        },
+        "inherit_nongenerated_business_parent_interface": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the generated read-only interface extends a self-named handwritten business parent."
         }
       },
       "required": [

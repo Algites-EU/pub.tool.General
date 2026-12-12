@@ -1,4 +1,6 @@
 """Native canonical Defs emitter contract tests, independent of legacy backends."""
+
+from eu.algites.tool.codegen.common.aix_codegen_fatal_exception import AIxCodegenFatalException
 import json
 import os
 import subprocess
@@ -98,7 +100,7 @@ def test_end_to_end_canonical_sources_compile_java_and_python(tmp_path):
 
 def test_emitter_does_not_guess_missing_catalog_names_or_unresolved_type():
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'test.json', _source_schema()),))
-    with pytest.raises(ValueError, match='missing='):
+    with pytest.raises(AIxCodegenFatalException, match='missing='):
         _emitter(result.types, {}).render(result.types)
     wrong = {item.identity: AIcdDefsCodegenEmissionName('AIigSame', 'AIigSame', 'aiig_same')
              for item in result.types}

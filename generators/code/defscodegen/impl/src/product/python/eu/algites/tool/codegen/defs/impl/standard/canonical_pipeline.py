@@ -7,6 +7,9 @@ The deprecated generator has no runtime dependency on or from this module.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from dataclasses import dataclass, field
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -46,11 +49,11 @@ class AIcdDefsCodegenSourceDocument:
 
     def __post_init__(self) -> None:
         if not self.resource or not isinstance(self.kind, SourceKind):
-            raise ValueError('Each source requires a typed input kind and nonempty resource')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00168__EACH_SOURCE_REQUIRES_A_TYPED_INPUT_KIND_AND_NONEMPTY))
         if self.kind is SourceKind.XMLDEFS and not isinstance(self.content, (str, bytes)):
-            raise TypeError('XMLDEFS input requires XSD text or bytes')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00169__XMLDEFS_INPUT_REQUIRES_XSD_TEXT_OR_BYTES))
         if self.kind is not SourceKind.XMLDEFS and not isinstance(self.content, Mapping):
-            raise TypeError('JSONDEFS/YAMLDEFS input requires a parsed schema mapping')
+            raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00170__JSONDEFS_YAMLDEFS_INPUT_REQUIRES_A_PARSED_SCHEMA_MAPPING))
 
 
 @dataclass(frozen=True)
@@ -71,7 +74,7 @@ class AIcDefsCodegenCanonicalPipeline:
                  external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None):
         """Require an explicit resolved naming profile and a generated contract schema."""
         if not isinstance(schema, Mapping) or not schema:
-            raise ValueError('Canonical contract JSON Schema is mandatory')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00171__CANONICAL_CONTRACT_JSON_SCHEMA_IS_MANDATORY))
         self.frontend = AIcDefsCodegenCanonicalSchemaFrontend(
             naming, external_xsd_types=external_xsd_types,
             external_xsd_documents=external_xsd_documents,
@@ -99,7 +102,7 @@ class AIcDefsCodegenCanonicalPipeline:
                 self.frontend.register_json_schema(source.content, source.resource)
         for source in documents:
             if not isinstance(source, AIcdDefsCodegenSourceDocument):
-                raise TypeError('Every input must be a typed source document')
+                raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00173__EVERY_INPUT_MUST_BE_A_TYPED_SOURCE_DOCUMENT))
             try:
                 if source.kind is SourceKind.XMLDEFS:
                     source_types.extend(self.frontend.load_xsd(source.content, source.resource, source_version=source.source_version))
@@ -122,7 +125,7 @@ class AIcDefsCodegenCanonicalPipeline:
                 # bootstrap batch contains many different schema documents.
                 raise ValueError(f'{source.resource}: {exc}') from exc
         if not source_types:
-            raise ValueError('No canonical TYPE declarations were found in the supplied sources')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00172__NO_CANONICAL_TYPE_DECLARATIONS_WERE_FOUND_IN_THE_SUPPLIED))
         from .canonical_semantic_identity import prepare_declarations, plan_canonical_names
         scoped, fingerprints = prepare_declarations(source_types, documents, identity_kind)
         merged = AIcDefsCodegenCanonicalModelMerger.merge(scoped)

@@ -1,6 +1,8 @@
 """The source frontend output must fit the contract generated from canonical-model_1."""
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.aix_codegen_fatal_exception import AIxCodegenFatalException
+
 import json
 import sys
 from pathlib import Path
@@ -80,7 +82,7 @@ def test_multiple_bindings_with_same_input_kind_and_duplicate_resource_paths():
 def test_unresolved_refs_are_not_silently_serialized_as_any():
     root = _frontend().load_json_or_yaml({'type': 'object', 'properties': {
         'ref': {'$ref': '#/$defs/Node'}}}, 'recursive.json', Kind.JSONDEFS)
-    with pytest.raises(ValueError, match='Unresolved canonical TYPE'):
+    with pytest.raises(AIxCodegenFatalException, match='Unresolved canonical TYPE'):
         AIcDefsCodegenCanonicalContractPayload.emit((root,))
 
 

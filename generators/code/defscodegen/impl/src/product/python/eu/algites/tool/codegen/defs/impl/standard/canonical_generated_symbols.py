@@ -11,6 +11,11 @@ while discovering symbols.  Imports happen after an unambiguous identity match.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 import ast
 from functools import lru_cache
 from importlib import import_module, util
@@ -60,10 +65,7 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
     """
     spec = util.find_spec(package)
     if spec is None or not spec.submodule_search_locations:
-        raise ModuleNotFoundError(
-            f'Generated canonical model package {package!r} is missing. '
-            'The generated Defs contracts and SDO implementations must be '
-            'available before the native Defs CLI is imported.')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00029__GENERATED_CANONICAL_MODEL_PACKAGE_IS_MISSING_THE_GENERATED_DEFS, (f'{package!r}',))
     symbols: dict[tuple[str, str], GeneratedSymbol] = {}
     selected: dict[str, GeneratedSymbol] = {}
     bootstrap_implementations: list[tuple[GeneratedSymbol, str]] = []
@@ -101,8 +103,7 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
                     key = (role, schema_id)
                     previous = symbols.get(key)
                     if previous is not None and previous != symbol:
-                        raise ValueError(f'Ambiguous generated canonical {key}: '
-                                         f'{previous} and {symbol}')
+                        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00035__AMBIGUOUS_GENERATED_CANONICAL_AND, (f'{key}', f'{previous}', f'{symbol}'))
                     symbols[key] = symbol
                 description = ast.get_docstring(declaration) or ''
                 match = _ENUM_ID.search(description)
@@ -111,8 +112,7 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
                     key = ('enum', match.group(1) or match.group(2))
                     previous = symbols.get(key)
                     if previous is not None and previous != symbol:
-                        raise ValueError(f'Ambiguous generated enum {key}: '
-                                         f'{previous} and {symbol}')
+                        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00036__AMBIGUOUS_GENERATED_ENUM_AND, (f'{key}', f'{previous}', f'{symbol}'))
                     symbols[key] = symbol
                 # Source-generated sealed-choice selections are frozen dataclasses
                 # with an explicit `value: <variant-interface>` contract.
@@ -126,8 +126,7 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
                             annotation = member.annotation.id
                             previous = selected.get(annotation)
                             if previous is not None and previous != symbol:
-                                raise ValueError(f'Ambiguous selected variant {annotation}: '
-                                                 f'{previous} and {symbol}')
+                                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00037__AMBIGUOUS_SELECTED_VARIANT_AND, (f'{annotation}', f'{previous}', f'{symbol}'))
                             selected[annotation] = symbol
     # The first-stage ABI seed is generated before the general-purpose SDO
     # metadata annotations are available. Link its implementations to their
@@ -141,14 +140,14 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
         key = ('implementation', schema_id)
         previous = symbols.get(key)
         if previous is not None and previous != symbol:
-            raise ValueError(f'Ambiguous generated canonical {key}: {previous} and {symbol}')
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00035__AMBIGUOUS_GENERATED_CANONICAL_AND, (f'{key}', f'{previous}', f'{symbol}'))
         symbols[key] = symbol
     return symbols, selected
 
 
 @lru_cache(maxsize=128)
 def choice_variant_identity(package: str, *, schema_prefix: str,
-                            field_name: str) -> str:
+                            field_name: str, allow_missing: bool = False) -> str | None:
     """Resolve a closed-choice branch by its schema field, not a stored ordinal.
 
     The parser's source schema determines both the branch's canonical identity
@@ -156,7 +155,7 @@ def choice_variant_identity(package: str, *, schema_prefix: str,
     """
     spec = util.find_spec(package)
     if spec is None or not spec.submodule_search_locations:
-        raise ModuleNotFoundError('Generated model contracts missing: ' + package)
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00030__GENERATED_MODEL_CONTRACTS_MISSING, (str(package),))
     found = []
     for root_string in spec.submodule_search_locations:
         root = Path(root_string)
@@ -181,19 +180,21 @@ def choice_variant_identity(package: str, *, schema_prefix: str,
                         fields.append(statement.value.value)
                 if field_name in fields:
                     found.append(schema_id)
+    if not found and allow_missing:
+        return None
     if len(set(found)) != 1:
-        raise ValueError(f'Expected exactly one generated variant with field '
-                         f'{field_name!r} under {schema_prefix!r}, got {found}')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00031__EXPECTED_EXACTLY_ONE_GENERATED_VARIANT_WITH_FIELD_UNDER_GOT, (f'{field_name!r}', f'{schema_prefix!r}', f'{found}'))
     return found[0]
 
 
-def generated_type(package: str, *, role: str, schema_id: str):
+def generated_type(package: str, *, role: str, schema_id: str, allow_missing: bool = False):
     """Return a generated enum, read-only contract, or SDO implementation."""
     symbols, _ = _index(package)
     symbol = symbols.get((role, schema_id))
+    if symbol is None and allow_missing:
+        return None
     if symbol is None:
-        raise ImportError(f'No generated {role} for canonical schema {schema_id!r} '
-                          f'in {package!r}; regenerate and validate model contracts')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00032__NO_GENERATED_FOR_CANONICAL_SCHEMA_IN_REGENERATE_AND_VALIDATE, (f'{role}', f'{schema_id!r}', f'{package!r}'))
     return symbol.load()
 
 
@@ -202,8 +203,8 @@ def generated_selected_type(package: str, *, variant_schema_id: str):
     symbols, choices = _index(package)
     variant = symbols.get(('contract', variant_schema_id))
     if variant is None:
-        raise ImportError(f'Missing generated choice variant {variant_schema_id!r}')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00033__MISSING_GENERATED_CHOICE_VARIANT, (f'{variant_schema_id!r}',))
     record = choices.get(variant.typename)
     if record is None:
-        raise ImportError(f'Missing generated selected-choice record for {variant_schema_id!r}')
+        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00034__MISSING_GENERATED_SELECTED_CHOICE_RECORD_FOR, (f'{variant_schema_id!r}',))
     return record.load()

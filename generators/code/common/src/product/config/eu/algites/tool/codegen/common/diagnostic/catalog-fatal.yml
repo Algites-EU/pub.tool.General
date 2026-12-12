@@ -1,0 +1,72 @@
+Id: ALG-CDG-CMN-FTL
+Definitions:
+- Id: ALG-CDG-CMN-FTL-00001
+  SymbolicName: VALIDATION_HINT_MUST_NOT_BE_BLANK
+  LifecycleStatus: ACTIVE
+  Message: Validation hint must not be blank
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00002
+  SymbolicName: DIAGNOSTIC_SEVERITY_MUST_BE_AN_AINCODEGENDIAGNOSTICSEVERITY
+  LifecycleStatus: ACTIVE
+  Message: Diagnostic severity must be an AInCodegenDiagnosticSeverity
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00003
+  SymbolicName: DIAGNOSTIC_MESSAGE_MUST_NOT_BE_BLANK
+  LifecycleStatus: ACTIVE
+  Message: Diagnostic message must not be blank
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00004
+  SymbolicName: ERROR_DIAGNOSTICS_REQUIRE_AN_ACTIONABLE_HINT
+  LifecycleStatus: ACTIVE
+  Message: Error diagnostics require an actionable hint
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00005
+  SymbolicName: EXPECTED_A_SYNTHETIC_DEFS_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Expected a synthetic Defs role
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00006
+  SymbolicName: BATCH_ERROR_REQUIRES_AT_LEAST_ONE_ISSUE
+  LifecycleStatus: ACTIVE
+  Message: Batch error requires at least one issue
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00007
+  SymbolicName: CODEGEN_PUBLISH_ROLLBACK_INCOMPLETE
+  LifecycleStatus: ACTIVE
+  Message: 'Codegen publish rollback incomplete: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Stop generation; inspect the failed rollback and restore the generated source tree and ownership index before retrying.
+- Id: ALG-CDG-CMN-FTL-00008
+  SymbolicName: EXPECTED_A_SYNTHETIC_DEFS_TYPE_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Expected a synthetic Defs type role
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00009
+  SymbolicName: CODEGEN_ROLLBACK_INCOMPLETE
+  LifecycleStatus: ACTIVE
+  Message: Codegen rollback incomplete
+  Hint: Stop generation; inspect the failed rollback and restore the generated source tree and ownership index before retrying.
+- Id: ALG-CDG-CMN-FTL-00010
+  SymbolicName: AN_EMPTY_VALIDATION_REPORT_IS_NOT_A_FAILURE
+  LifecycleStatus: ACTIVE
+  Message: An empty validation report is not a failure
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-CMN-FTL-00011
+  SymbolicName: GENERATED_TYPE_IDENTITY_IS_MISSING
+  LifecycleStatus: ACTIVE
+  Message: Generated {p1} type identity is missing
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+  Parameters:
+  - Id: p1
+    Type: STRING

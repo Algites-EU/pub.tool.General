@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -72,8 +75,7 @@ public final class AIcDefsCodegenEnumCoalescer {
         if (!(java && existing.contains("public enum ") && proposed.contains("public enum ")
                 || python && existing.contains("class ") && proposed.contains("class ")
                         && existing.contains("Enum") && proposed.contains("Enum"))) {
-            throw new IllegalArgumentException("Conflicting Defs outputs at " + path
-                    + ": non-enum declaration collision");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00062__CONFLICTING_DEFS_OUTPUTS_AT_NON_ENUM_DECLARATION_COLLISION, String.valueOf(path)));
         }
         List<Origin> a = origins(existing, python);
         List<Origin> b = origins(proposed, python);
@@ -81,18 +83,14 @@ public final class AIcDefsCodegenEnumCoalescer {
         merged.addAll(a);
         merged.addAll(b);
         if (a.isEmpty() || b.isEmpty() || !program(existing, python).equals(program(proposed, python))) {
-            throw new IllegalArgumentException("Conflicting Defs enum declarations at " + path
-                    + ": " + (a.isEmpty() ? "missing canonical provenance" : a)
-                    + " versus " + (b.isEmpty() ? "missing canonical provenance" : b)
-                    + "; enum values, version or public API differ");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00063__CONFLICTING_DEFS_ENUM_DECLARATIONS_AT_VERSUS_ENUM_VALUES_VERSION, String.valueOf(path), String.valueOf((a.isEmpty() ? "missing canonical provenance" : a)), String.valueOf((b.isEmpty() ? "missing canonical provenance" : b))));
         }
         String version = null;
         for (Origin origin : merged) {
             int separator = origin.identity().lastIndexOf('/');
             String candidate = origin.identity().substring(separator + 1);
             if (!candidate.matches("[0-9]+") || version != null && !version.equals(candidate)) {
-                throw new IllegalArgumentException("Conflicting Defs enum schema versions at "
-                        + path + ": " + merged);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00064__CONFLICTING_DEFS_ENUM_SCHEMA_VERSIONS_AT, String.valueOf(path), String.valueOf(merged)));
             }
             version = candidate;
         }
@@ -126,13 +124,13 @@ public final class AIcDefsCodegenEnumCoalescer {
         if (java) {
             int insertion = result.indexOf(" * @author ");
             if (insertion < 0) insertion = result.indexOf(" */");
-            if (insertion < 0) throw new IllegalArgumentException("Missing Java enum Javadoc at " + path);
+            if (insertion < 0) throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00004__MISSING_JAVA_ENUM_JAVADOC_AT, new String[]{String.valueOf(path)});
             return result.substring(0, insertion) + extra + result.substring(insertion);
         }
         Matcher original = ORIGIN.matcher(result);
         if (!original.find()) {
             original = CANONICAL_IDENTITY.matcher(result);
-            if (!original.find()) throw new IllegalArgumentException("Missing Python enum provenance at " + path);
+            if (!original.find()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00482__MISSING_PYTHON_ENUM_PROVENANCE_AT, String.valueOf(path)));
         }
         return result.substring(0, original.end()) + extra + result.substring(original.end());
     }

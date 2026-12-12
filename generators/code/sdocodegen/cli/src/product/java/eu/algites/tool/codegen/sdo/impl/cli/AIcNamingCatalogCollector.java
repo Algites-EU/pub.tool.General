@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.sdo.impl.cli;
 
+import eu.algites.tool.codegen.sdo.impl.standard.AIsSdoCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
@@ -58,7 +61,7 @@ final class AIcNamingCatalogCollector {
                 }
                 String locName = locSource.substring(locSource.indexOf(':') + 1);
                 if (!FILE_NAME.matcher(locName).matches())
-                    throw new AIxCodegenValidationException("Invalid classpath naming catalog: " + locName, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00103__INVALID_CLASSPATH_NAMING_CATALOG, new String[]{String.valueOf(locName)});
                 Enumeration<URL> locResources = locLoader.getResources(SOURCECODE_PREFIX + locName);
                 /* Shared grammar stays in the general naming namespace. */
                 if (!locResources.hasMoreElements())
@@ -72,7 +75,7 @@ final class AIcNamingCatalogCollector {
                     if (locSeen.add(locUrl.toExternalForm())) locUrls.add(locUrl);
                 }
                 if (locUrls.isEmpty())
-                    throw new IOException("Missing classpath naming catalog: " + locName);
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00104__MISSING_CLASSPATH_NAMING_CATALOG, String.valueOf(locName)));
                 for (int locIndex = locUrls.size() - 1; locIndex >= 0; locIndex--) {
                     URL locUrl = locUrls.get(locIndex);
                     Path locFolder = Files.createTempDirectory(locTemporary, "catalog-");
@@ -91,8 +94,7 @@ final class AIcNamingCatalogCollector {
                         String locSharedResource = PREFIX + locSiblingName;
                         try (InputStream locStream = locLoader.getResourceAsStream(locSharedResource)) {
                             if (locStream == null)
-                                throw new IOException("Missing shared standard naming resource: "
-                                        + locSharedResource + " (required by " + locUrl + ")");
+                                throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00105__MISSING_SHARED_STANDARD_NAMING_RESOURCE_REQUIRED_BY, String.valueOf(locSharedResource), String.valueOf(locUrl)));
                             Files.copy(locStream, locFolder.resolve(locSiblingName));
                         }
                     }
@@ -107,9 +109,7 @@ final class AIcNamingCatalogCollector {
                  * Preserve its conflict diagnosis but show original classpath
                  * JARs and directories so mixed published/source versions can
                  * be identified without inspecting a deleted temporary folder. */
-                throw new AIxCodegenValidationException(locError.getMessage()
-                        + "\nNaming catalog resource origins (merge order):\n  "
-                        + String.join("\n  ", locProvenance), "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.", null, null, locError);
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00173__NAMING_CATALOG_RESOURCE_ORIGINS_MERGE_ORDER, new String[]{String.valueOf(locError.getMessage()), String.valueOf(String.join("\n  ", locProvenance))} , null, null, locError);
             }
         } finally {
             try (var locPaths = Files.walk(locTemporary)) {

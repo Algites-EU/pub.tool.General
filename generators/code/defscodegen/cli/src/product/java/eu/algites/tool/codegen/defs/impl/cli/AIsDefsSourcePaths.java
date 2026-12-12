@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -58,7 +61,7 @@ final class AIsDefsSourcePaths {
         }
         if (locRoot != null) return List.of(new Selection(locRoot, aPath, name(locRoot)));
         if (!Files.isDirectory(aPath))
-            throw new IllegalArgumentException(aPath + ": expected a schema below src/product or src/develop");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00018__EXPECTED_A_SCHEMA_BELOW_SRC_PRODUCT_OR_SRC_DEVELOP, String.valueOf(aPath)));
         Path locArtifact;
         List<Path> locBranches;
         if (BRANCHES.contains(name(aPath)) && name(aPath.getParent()).equals("src")) {
@@ -72,33 +75,32 @@ final class AIsDefsSourcePaths {
             locBranches = List.of(aPath.resolve("src/product"), aPath.resolve("src/develop"));
         }
         if (locOwner != null && !locArtifact.equals(locOwner))
-            throw new IllegalArgumentException(aPath + ": not a direct artifact source selection");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00019__NOT_A_DIRECT_ARTIFACT_SOURCE_SELECTION, String.valueOf(aPath)));
         List<Selection> locSelections = new ArrayList<>();
         for (Path locBranch : locBranches) for (String locKind : KINDS.keySet().stream().sorted().toList()) {
             Path locCandidate = locBranch.resolve(locKind);
             if (Files.isDirectory(locCandidate))
                 locSelections.add(new Selection(locCandidate, locCandidate, locKind));
         }
-        if (locSelections.isEmpty()) throw new IllegalArgumentException(aPath
-                + ": no direct src/product or src/develop Defs source roots");
+        if (locSelections.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00020__NO_DIRECT_SRC_PRODUCT_OR_SRC_DEVELOP_DEFS_SOURCE, String.valueOf(aPath)));
         return locSelections;
     }
 
     static void rejectSymlinkAncestors(Path aPath) throws IOException {
         for (Path locCursor = aPath; locCursor != null; locCursor = locCursor.getParent())
-            if (Files.isSymbolicLink(locCursor)) throw new IOException("Symlinked Defs input: " + aPath);
+            if (Files.isSymbolicLink(locCursor)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00054__SYMLINKED_DEFS_INPUT, String.valueOf(aPath)));
     }
 
     /** Derive package names relative to the already identified root. */
     static String packageName(Path aFile, Path aRoot) {
         Path locRelative = aRoot.relativize(aFile);
         if (locRelative.getNameCount() < 2)
-            throw new IllegalArgumentException(aFile + ": missing package under " + aRoot);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00729__MISSING_PACKAGE_UNDER, String.valueOf(aFile), String.valueOf(aRoot)));
         var locNames = new ArrayList<String>();
         for (int locIndex = 0; locIndex < locRelative.getNameCount() - 1; locIndex++) {
             String locName = locRelative.getName(locIndex).toString();
             if (!locName.matches("[A-Za-z_$][A-Za-z0-9_$]*"))
-                throw new IllegalArgumentException(aFile + ": invalid package component " + locName);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00730__INVALID_PACKAGE_COMPONENT, String.valueOf(aFile), String.valueOf(locName)));
             locNames.add(locName);
         }
         return String.join(".", locNames);
@@ -111,7 +113,7 @@ final class AIsDefsSourcePaths {
         try (var locWalk = Files.isDirectory(aSelection.path())
                 ? Files.walk(aSelection.path()) : Stream.of(aSelection.path())) {
             for (Path locFile : locWalk.sorted().toList()) {
-                if (Files.isSymbolicLink(locFile)) throw new IOException("Symlinked Defs entry " + locFile);
+                if (Files.isSymbolicLink(locFile)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00501__SYMLINKED_DEFS_ENTRY, String.valueOf(locFile)));
                 if (!Files.isRegularFile(locFile)) continue;
                 for (var locKind : KINDS.entrySet()) {
                     if (!name(locFile).endsWith(locKind.getValue()) || (aSelection.kind() != null

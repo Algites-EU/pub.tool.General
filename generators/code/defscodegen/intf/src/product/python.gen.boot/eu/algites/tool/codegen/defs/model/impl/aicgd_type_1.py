@@ -191,6 +191,21 @@ class AIcgdType_1(AIcSmartDataObject, AIigdType_1['AIigdSourceBindings_1']):
     def _unset_SourceBindings(self):
         self.unset_Field('SourceBindings')
 
+    def getInheritNongeneratedBusinessParentInterface(self):
+        return self.get_EffectiveField('InheritNongeneratedBusinessParentInterface')
+
+    def setInheritNongeneratedBusinessParentInterface(self, a_value):
+        self.set_RawField('InheritNongeneratedBusinessParentInterface', a_value)
+
+    def _getRaw_InheritNongeneratedBusinessParentInterface(self):
+        return self.get_RawField('InheritNongeneratedBusinessParentInterface')
+
+    def _isPresent_InheritNongeneratedBusinessParentInterface(self):
+        return self.isPresent_Field('InheritNongeneratedBusinessParentInterface')
+
+    def _unset_InheritNongeneratedBusinessParentInterface(self):
+        self.unset_Field('InheritNongeneratedBusinessParentInterface')
+
     def __init__(self, aMapping=None):
         """Initialize writable semantic fields and one stable read-only proxy."""
         super().__init__(aMapping)
@@ -245,3 +260,7 @@ class AIcgdType_1(AIcSmartDataObject, AIigdType_1['AIigdSourceBindings_1']):
         def getSourceBindings(self):
             """Return a non-mutating read-only view of SourceBindings."""
             return self._getReadOnlyEffectiveField('SourceBindings')
+
+        def getInheritNongeneratedBusinessParentInterface(self):
+            """Return a non-mutating read-only view of InheritNongeneratedBusinessParentInterface."""
+            return self._getReadOnlyEffectiveField('InheritNongeneratedBusinessParentInterface')

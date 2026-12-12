@@ -6,6 +6,9 @@ cache, since the Defs and SDO generators are independent of that runtime.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.sdo.impl.standard.ais_sdo_codegen_diagnostic_ids import AIsSdoCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from dataclasses import replace
 from typing import Callable
 
@@ -30,10 +33,10 @@ def _declared_fields(owner: type, identity_provider: Callable | None = None):
         if definition is None:
             continue
         if not callable(getter):
-            raise ValueError('DataObject field annotation is not on a getter: ' + getter_name)
+            raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00041__DATAOBJECT_FIELD_ANNOTATION_IS_NOT_ON_A_GETTER, str(getter_name)))
         if identity_provider is None:
             if not getter_name.startswith('get') or len(getter_name) < 4 or not getter_name[3].isupper():
-                raise ValueError('Getter needs the explicit naming profile: ' + getter_name)
+                raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00043__GETTER_NEEDS_THE_EXPLICIT_NAMING_PROFILE, str(getter_name)))
             semantic = getter_name[3:]
         else:
             semantic = identity_provider(owner, getter_name)
@@ -93,19 +96,19 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
                 continue
             if previous is not None:
                 if previous.getter_name != declared.getter_name:
-                    raise ValueError('Inherited getter changed identity: ' + name)
+                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00044__INHERITED_GETTER_CHANGED_IDENTITY, str(name)))
                 if declared.field_name and declared.field_name != previous.field_name:
-                    raise ValueError('Inherited getter changed dataFieldName: ' + name)
+                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00045__INHERITED_GETTER_CHANGED_DATAFIELDNAME, str(name)))
                 if declared.embedded != previous.embedded:
-                    raise ValueError('Inherited getter changed embedding: ' + name)
+                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00046__INHERITED_GETTER_CHANGED_EMBEDDING, str(name)))
                 if previous.presence is AInFieldPresenceKind.REQUIRED and declared.presence is not AInFieldPresenceKind.REQUIRED:
-                    raise ValueError('Inherited getter widens required presence: ' + name)
+                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00047__INHERITED_GETTER_WIDENS_REQUIRED_PRESENCE, str(name)))
                 if previous.presence is AInFieldPresenceKind.FORBIDDEN and declared.presence is not AInFieldPresenceKind.FORBIDDEN:
-                    raise ValueError('Inherited getter widens forbidden presence: ' + name)
+                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00048__INHERITED_GETTER_WIDENS_FORBIDDEN_PRESENCE, str(name)))
                 if not previous.allows_null and declared.allows_null:
-                    raise ValueError('Inherited getter introduces null: ' + name)
+                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00049__INHERITED_GETTER_INTRODUCES_NULL, str(name)))
                 if not issubclass(owner, owners[name]) and declared != previous:
-                    raise ValueError('Unrelated inherited contracts disagree on ' + name)
+                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00050__UNRELATED_INHERITED_CONTRACTS_DISAGREE_ON, str(name)))
             # An omitted data name on a derived annotated getter inherits its
             # parent's canonical data identity; names never drive semantic IDs.
             data_name = '' if declared.embedded else (
@@ -124,5 +127,5 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
             continue
         owner = data_owners.setdefault(field.field_name, name)
         if owner != name:
-            raise ValueError('Duplicate dataFieldName ' + field.field_name + ': ' + owner + ', ' + name)
+            raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00042__DUPLICATE_DATAFIELDNAME, str(field.field_name), str(owner), str(name)))
     return result

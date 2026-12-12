@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -37,7 +40,7 @@ public final class AIxCodegenBatchValidationException extends IllegalArgumentExc
     public AIxCodegenBatchValidationException(List<AIxCodegenValidationException> errors,
             List<AIcdCodegenDiagnostic> allDiagnostics) {
         super(Objects.requireNonNull(errors, "errors").size() + " input validation error(s)");
-        if (errors.isEmpty()) throw new IllegalArgumentException("An empty validation report is not a failure");
+        if (errors.isEmpty()) throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00010__AN_EMPTY_VALIDATION_REPORT_IS_NOT_A_FAILURE, new String[]{});
         this.issues = List.copyOf(errors);
         this.diagnostics = List.copyOf(Objects.requireNonNull(allDiagnostics, "allDiagnostics"));
     }

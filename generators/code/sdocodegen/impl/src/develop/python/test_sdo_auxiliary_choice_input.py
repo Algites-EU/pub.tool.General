@@ -114,3 +114,26 @@ def test_type_checking_only_choice_import_retains_nested_type(tmp_path: Path, mo
     helper = _auxiliary_read_only_contract(contract, 'getSegmentsList', 'Segments')
     assert helper is not None and helper[0].__name__ == 'AIigChoice_1'
     assert helper[2] is True
+
+
+def test_business_parent_does_not_require_a_generated_mutable_parent():
+    """The handwritten contract remains inherited through the generated DO."""
+    from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
+    from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+    from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+    from explicit_sdo_fixture import configured_service
+
+    class AIiBusiness(AIiDataObject):
+        def getText(self) -> str: ...
+
+    class AIigBusiness_1(AIiBusiness):
+        __data_object__ = AIcdDataObject()
+
+        @AIaDataObjectField(dataFieldName='Text')
+        def getText(self) -> str: ...
+
+    AIigBusiness_1.__module__ = 'fixture.business'
+    result = configured_service().generate(AIigBusiness_1)
+    assert 'AIigBusiness_1' in result.mutable_interface.source
+    assert 'AIigdBusiness(' not in result.mutable_interface.source
+    assert 'def getText' in result.implementation.source

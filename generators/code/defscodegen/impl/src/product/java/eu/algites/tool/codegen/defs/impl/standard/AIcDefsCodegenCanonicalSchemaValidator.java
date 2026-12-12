@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +52,7 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
      */
     public void validate(Map<String, Object> payload) {
         if (!valid(schema, payload, "#", 0)) {
-            throw new IllegalArgumentException("Generated canonical model does not satisfy schema at root");
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00050__GENERATED_CANONICAL_MODEL_DOES_NOT_SATISFY_SCHEMA_AT_ROOT, new String[]{});
         }
     }
 
@@ -61,17 +64,16 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
     private static void validateSchema(Object document, String path) {
         if (document instanceof Boolean) return;
         if (!(document instanceof Map<?, ?> mapping)) {
-            throw new IllegalArgumentException("Expected JSON Schema definition at " + path);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00588__EXPECTED_JSON_SCHEMA_DEFINITION_AT, String.valueOf(path)));
         }
         for (var entry : mapping.entrySet()) {
             String keyword = String.valueOf(entry.getKey());
             if (!VALIDATION.contains(keyword) && !ANNOTATIONS.contains(keyword)) {
-                throw new UnsupportedOperationException("Unsupported canonical JSON Schema keyword at "
-                        + path + ": " + keyword);
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00589__UNSUPPORTED_CANONICAL_JSON_SCHEMA_KEYWORD_AT, String.valueOf(path), String.valueOf(keyword)));
             }
             if (List.of("properties", "$defs").contains(keyword)) {
                 if (!(entry.getValue() instanceof Map<?, ?> props)) {
-                    throw new IllegalArgumentException("Expected schema properties at " + path);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00590__EXPECTED_SCHEMA_PROPERTIES_AT, String.valueOf(path)));
                 }
                 for (var child : props.entrySet()) {
                     validateSchema(child.getValue(), path + "/" + keyword + "/" + child.getKey());
@@ -80,7 +82,7 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
                 validateSchema(entry.getValue(), path + "/" + keyword);
             } else if (List.of("oneOf", "anyOf", "allOf").contains(keyword)) {
                 if (!(entry.getValue() instanceof List<?> children)) {
-                    throw new IllegalArgumentException("Expected schema array at " + path + "/" + keyword);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00591__EXPECTED_SCHEMA_ARRAY_AT, String.valueOf(path), String.valueOf(keyword)));
                 }
                 for (int i = 0; i < children.size(); i++) {
                     validateSchema(children.get(i), path + "/" + keyword + "/" + i);
@@ -98,19 +100,19 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
      * @return whether all constraints are satisfied
      */
     private boolean valid(Object rule, Object instance, String path, int depth) {
-        if (depth > 256) throw new IllegalArgumentException("Canonical schema recursion too deep: " + path);
+        if (depth > 256) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00592__CANONICAL_SCHEMA_RECURSION_TOO_DEEP, String.valueOf(path)));
         if (rule instanceof Boolean allowed) return allowed;
-        if (!(rule instanceof Map<?, ?> original)) throw new IllegalArgumentException("Invalid schema node " + path);
+        if (!(rule instanceof Map<?, ?> original)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00593__INVALID_SCHEMA_NODE, String.valueOf(path)));
         Map<String, Object> schemaNode = cast(original);
         if (schemaNode.containsKey("$ref")) {
             String reference = String.valueOf(schemaNode.get("$ref"));
             if (!reference.startsWith("#/$defs/")) {
-                throw new UnsupportedOperationException("Unsupported canonical schema reference: " + reference);
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00594__UNSUPPORTED_CANONICAL_SCHEMA_REFERENCE, String.valueOf(reference)));
             }
             Object ref = schema.get("$defs");
             for (String part : reference.substring("#/$defs/".length()).split("/")) {
                 if (!(ref instanceof Map<?, ?> mapping)) {
-                    throw new IllegalArgumentException("Missing canonical definition: " + reference);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00595__MISSING_CANONICAL_DEFINITION, String.valueOf(reference)));
                 }
                 ref = mapping.get(part.replace("~1", "/").replace("~0", "~"));
             }
@@ -197,7 +199,7 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
             case "number" -> instance instanceof Number;
             case "boolean" -> instance instanceof Boolean;
             case "null" -> instance == null;
-            default -> throw new IllegalArgumentException("Unknown canonical schema type " + expected);
+            default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00596__UNKNOWN_CANONICAL_SCHEMA_TYPE, String.valueOf(expected)));
         };
     }
 
@@ -240,7 +242,7 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> cast(Map<?, ?> original) {
         if (original.keySet().stream().anyMatch(key -> !(key instanceof String))) {
-            throw new IllegalArgumentException("Canonical object has a non-string field");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00597__CANONICAL_OBJECT_HAS_A_NON_STRING_FIELD));
         }
         return (Map<String, Object>) original;
     }

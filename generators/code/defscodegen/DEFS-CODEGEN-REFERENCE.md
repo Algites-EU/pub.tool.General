@@ -504,7 +504,7 @@ The canonical compiler supplies the Python bootstrap entry point and supports a 
 - Java and Python outputs separately named through their own selected Common + Defs naming profiles and the external Algites source-code naming catalogs.
 - **Local XMLDEFS `xs:key` / `xs:unique` on a directly repeated child of a named or inline complex container**. The enclosing element retains its original referenced nominal TYPE; a key **never creates a new TYPE**. The repeated child getter returns `AIiMultiMappedList<? extends T>`. An index declared on a reference is stored on that reference getter using repeatable Java `@AIaDataObjectListKeyDefinition(selector = "ChildList", ...)` or Python `__scoped_key_definitions__`. The matching runtime index exists only on the particular parsed object instance reached through that reference, not on unrelated occurrences of the same TYPE. Direct-list declarations retain the original Java annotation without a selector and Python `__key_definitions__` metadata. Multiple/composite keys and typed nested scalar field paths (for example `identity/code` → `identity.code`), including terminal XML attributes (`@name`), are supported when every segment resolves without ambiguity. Keyed lists require structured named items. The independent SDO Codegen must preserve selectors and the `AIiMultiMappedList` return type in Java and Python; Python XMLDEFS interfaces emit `__xml_repeated_fields__` for all direct LIST members.
 
-**Unsupported structural inputs are rejected rather than approximated.** Unsupported validation-only JSON Schema conditions are reported with source-path warnings and deferred to marshalling validation; source schemas remain intact. In particular, nested/repeated choice groups, bounded arrays whose constraints cannot be preserved by these contracts, decimal-number enums, **XSD `xs:keyref`, global-element keys, namespace-qualified/descendant/predicate XPath selectors, keys selecting non-direct or multiple collections**, certain JSON Schema validations, and unrestricted SDO accessor/lifecycle generation are not yet implemented end to end. Generated output should not be treated as a drop-in replacement for the previous code generator.
+**Unsupported structural inputs are rejected rather than approximated.** Unsupported validation-only JSON Schema conditions are reported with source-path warnings and deferred to marshalling validation; source schemas remain intact. In particular, ambiguous nested multi-particle choice alternatives, bounded arrays whose constraints cannot be preserved by these contracts, decimal-number enums, **XSD `xs:keyref`, global-element keys, namespace-qualified/descendant/predicate XPath selectors, keys selecting non-direct or multiple collections**, certain JSON Schema validations, and unrestricted SDO accessor/lifecycle generation are not yet implemented end to end. Generated output should not be treated as a drop-in replacement for the previous code generator.
 
 #### Independent SDO Codegen
 
@@ -1019,6 +1019,36 @@ sealed interface. XML QName and ELEMENT/ATTRIBUTE metadata remain separate
 from canonical field names. JSON/YAML `allOf` duplicate field definitions
 with incompatible shapes are rejected before merging. Inherited field matching
 compares recursive types, not just legacy flat value kinds.
+
+##### CHOICE occurrence bounds (canonical frontend)
+
+A nominal CHOICE models **one selection**, independently of the number of
+times its particle may occur. The canonical CHOICE type always has bounds
+`1..1`. Its containing field carries the XML particle's occurrence bounds:
+
+| XSD particle | Canonical field | Generated contract |
+| --- | --- | --- |
+| `0..0` | LIST, minimum and maximum zero | `AIiBoundedList<Choice>`, permanently empty |
+| `0..1` | optional EMBEDDED element | optional nominal CHOICE |
+| `1..1` | required EMBEDDED element | required nominal CHOICE |
+| `m..n`, n > 1 | LIST, minimum m and maximum n | `AIiBoundedList<Choice>` |
+| `m..unbounded` | LIST, minimum m and maximum -1 | `AIiBoundedList<Choice>` |
+
+For a repeated choice, items are ordered selections (not parallel collections
+per alternative and not a set). Each item is an immutable record/dataclass
+variant. The outer getter, interface, and module names use the selected naming
+profiles. XML anonymous choice uses retain their existing logical particle
+ordinal (`Choice1`, etc.). No synthetic XML wrapper is introduced. XML
+serialization uses the selected variant's declared QName. An absent optional
+selection is distinct from a selected alternative with a nullable payload.
+
+For JSONDEFS and YAMLDEFS an embedded sibling choice can explicitly declare
+`MinOccurs` with `Alternatives` (0 or 1). The old array shorthand denotes
+0..1. For a repeated group, declare an array property with `minItems` and
+`maxItems` (omit the latter for unbounded), and a structural choice marker
+on its `items` object. A positive minimum requires that property to appear in
+`required`. Standard instance-validation constraints remain independent of
+the structural annotation. See the dialect vocabulary reference for examples.
 
 The current XSD subset also models repeated element cardinality as array
 `minItems`/`maxItems` and permits safe narrowing of flat `xs:sequence` **or**
@@ -3060,3 +3090,141 @@ element name. The selected profile determines the final composition. No
 suffix deduplication is performed. Custom naming profiles must migrate the
 former `synthetic_list_item_type` role and any associated composition IDs to
 `synthetic_collection_item_type`.
+
+### Invocation-wide schema registry
+
+Before compiling individual technology/package batches, Defs Codegen loads the
+selected input documents into an invocation-scoped registry. The registry keeps
+the source resource, parsed document, filename version, published document URI,
+logical schema identity and declaration aliases separate. A document root does
+not need an explicit `$anchor` to be referenced from another package. Named
+definitions can be addressed by JSON Pointer or a schema-scoped anchor; XML
+named types are indexed by their expanded QName. Simple scalar source aliases
+are expanded structurally and marked XML collection wrappers are not nominal
+DataObject contracts.
+
+```mermaid
+flowchart TD
+    A[Discover selected schema documents] --> B[Register documents and declaration aliases]
+    B --> C[Compile canonical package batches]
+    B --> D[Resolve cross-package source references]
+    D --> C
+    C --> E[Allocate final shared names]
+    E --> F[Bind external source references to allocated symbols]
+    F --> G[Verify and render Java and Python contracts]
+    G --> H[Publish verified outputs]
+```
+
+A cross-package source reference can be forward or recursive: it is linked to
+a temporary dependency identity before naming, then to the actual allocated
+public symbol before emission. Distinct versioned identities are retained; an
+unversioned logical alias is registered only for a unique selected version.
+Duplicate document URIs are rejected. Only explicitly selected inputs are
+generated. Lookup-only dependencies continue to use the verified source-schema
+and existing-contract resolver; selecting a dependency root does not authorize
+generation in that root. Validation-only references do not require nominal
+generated interfaces.
+
+## Convention-derived handwritten business parent interfaces
+
+A nominal DataObject type can opt into a handwritten business interface with
+the Boolean generation keyword
+`x-algites-defscodegen-inherit-nongenerated-business-parent-interface`.
+The default is `false`; absence and an explicit `false` have identical behavior.
+This is source-generation metadata and does not change validation of instances.
+
+For example, in JSONDEFS or YAMLDEFS:
+
+```json
+{
+  "type": "object",
+  "x-algites-defscodegen-inherit-nongenerated-business-parent-interface": true,
+  "properties": {
+    "Text": {"type": "string"}
+  }
+}
+```
+
+In XMLDEFS use the equivalent qualified annotation on a complex type:
+
+```xml
+<xs:complexType name="LocalizedTextVariant"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    xmlns:dcg="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/type-annotations_1.xmlmetadef.xsd">
+  <xs:annotation>
+    <xs:appinfo>
+      <dcg:x-algites-defscodegen-inherit-nongenerated-business-parent-interface>true</dcg:x-algites-defscodegen-inherit-nongenerated-business-parent-interface>
+    </xs:appinfo>
+  </xs:annotation>
+  <xs:sequence>
+    <xs:element name="Text" type="xs:string"/>
+  </xs:sequence>
+</xs:complexType>
+```
+
+Supply the source-structure naming convention for each requested technology,
+analogously to the generated `dointf-naming-convention`:
+
+```properties
+--nongenerated-business-parent-intf-naming-convention:java=algites-java-intf_1
+--nongenerated-business-parent-intf-naming-convention:python=algites-python-intf_1
+```
+
+The standard Algites, standard-prefix and standard-postfix Defs settings select
+their corresponding handwritten interface conventions. The CLI resolves the
+parent type name and Python module filename from the selected naming catalog,
+using the same effective semantic name (including any name-disambiguation
+suffix) and schema version as the generated contract. The selected convention
+decides whether the version appears in the parent name. No fixed prefix is
+assumed. The parent is added to the first, unified, read-only DataObject
+interface; schema-defined parent contracts and DataObject ancestry are retained.
+The generated mutable interface and implementation inherit the business
+contract transitively. No separate SDO naming option is required.
+
+For example, the Algites profile for `LocalizedTextVariant` version 1 produces:
+
+```java
+public interface AIigLocalizedTextVariant_1
+        extends AIiDataObject, AIiLocalizedTextVariant {
+    String getText();
+}
+```
+
+```python
+from .aii_localized_text_variant import AIiLocalizedTextVariant
+
+class AIigLocalizedTextVariant_1(AIiLocalizedTextVariant, AIiDataObject):
+    # generated methods
+    ...
+```
+
+**Boundary conditions:**
+
+- With the marker absent or false, no handwritten parent is added and the
+  naming option is optional. With the marker true, every requested output
+  technology must have a valid selected convention; missing or invalid
+  conventions and self-inheritance are generation errors. The flag is
+  type-local, not inherited by other schema declarations. It applies to
+  nominal DataObject interfaces, not enum, scalar or collection aliases or
+  exclusive-choice alternatives. Representations merged into the same
+  generated interface must agree on the flag and resolved parent.
+- The handwritten interface is expected in the same logical Java package and
+  Python package as the generated read-only interface, including any allocated
+  semantic subpackage. It should be defined in the **same artifact** under
+  its ordinary product Java/Python source root. Keep generated types in
+  that artifact's `java.gen` / `python.gen` and, where required, its
+  `java.gen.boot` / `python.gen.boot` roots. This ownership avoids
+  split Java packages across JPMS modules and circular module dependencies.
+- Defs Codegen derives the symbol without loading or searching for the
+  handwritten interface. It does not generate that interface or verify its
+  existence, accessibility, signatures or methods. Java compilation, Python
+  import/MRO resolution and the normal build/test lifecycle enforce those
+  obligations. The parent should be a business-only interface, not a second
+  annotated SDO contract. Any abstract business getters must be implemented
+  by the generated contract/SDO, or supplied by the handwritten interface as
+  default/concrete behavior. Do not duplicate schema field metadata on it.
+
+The canonical TYPE stores the flag as the optional Boolean
+`inherit_nongenerated_business_parent_interface` (effective default false).
+Linking, normalizing and common-contract coalescing preserve the declaration
+rather than inventing schema references for the handwritten interface.

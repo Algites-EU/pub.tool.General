@@ -37,6 +37,15 @@ public interface AIigdType_1<TInheritedFromTypesListItem extends java.lang.Strin
     void _unset_Identity();
     void _setEmpty_Identity();
     boolean _isEmpty_Identity();
+    /** Typed writable access to field InheritNongeneratedBusinessParentInterface under the published setter policy. */
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "inherit_nongenerated_business_parent_interface", embedded = false, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 10, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+        @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Inherit nongenerated business parent interface")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "inherit_nongenerated_business_parent_interface", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+            @Override java.lang.Boolean getInheritNongeneratedBusinessParentInterface();
+    void setInheritNongeneratedBusinessParentInterface(java.lang.Boolean aInheritNongeneratedBusinessParentInterface);
+    java.lang.Boolean _getRaw_InheritNongeneratedBusinessParentInterface();
+    boolean _isPresent_InheritNongeneratedBusinessParentInterface();
+    void _unset_InheritNongeneratedBusinessParentInterface();
     /** Typed writable access to field InheritedFromTypesList under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "inherited_from_types", embedded = false, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 6, minItemCount = 0, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Inherited from types list")

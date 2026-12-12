@@ -1,11 +1,12 @@
 """Catalog provider for sdo code generation diagnostics."""
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_level
 from eu.algites.lib.factory.cpdiscovery.category_provider_factory import category_provider_factory
 from eu.algites.lib.factory.cpdiscovery.aii_category_provider_resolution_context import AIiCategoryProviderResolutionContext
 from eu.algites.lib.diagnostic.catalog.aii_diagnostic_catalog_provider_factory import AIiDiagnosticCatalogProviderFactory
 from eu.algites.lib.diagnostic.catalog.aii_diagnostic_catalog import AIiDiagnosticCatalog
 from eu.algites.lib.diagnostic.catalog.ais_diagnostic_catalog_loader import AIsDiagnosticCatalogLoader
 
-_CATEGORIES = ('algites-codegen-sdo-error', 'algites-codegen-sdo-warning', 'algites-codegen-sdo-info', 'algites-codegen-sdo-debug', 'algites-codegen-sdo-trace')
+_CATEGORIES = ('ALG-CDG-SDO-ERR', 'ALG-CDG-SDO-WRN', 'ALG-CDG-SDO-INF', 'ALG-CDG-SDO-DBG', 'ALG-CDG-SDO-TRC', 'ALG-CDG-SDO-FTL')
 
 @category_provider_factory(provider_id='algites-default', categories=_CATEGORIES)
 class AIcSdoDiagnosticCatalogProviderFactory(AIiDiagnosticCatalogProviderFactory):
@@ -19,4 +20,4 @@ class AIcSdoDiagnosticCatalogProviderFactory(AIiDiagnosticCatalogProviderFactory
         if aCategory not in _CATEGORIES:
             raise ValueError('Unsupported diagnostic catalog category: ' + str(aCategory))
         return AIsDiagnosticCatalogLoader.load_resource('eu-algites-pub-tool-general-generators-code-sdocodegen-impl', 'eu.algites.tool.codegen.sdo.diagnostic',
-            'catalog-' + aCategory.rsplit('-', 1)[1] + '.yml', aCategory)
+            'catalog-' + catalog_level(aCategory) + '.yml', aCategory)

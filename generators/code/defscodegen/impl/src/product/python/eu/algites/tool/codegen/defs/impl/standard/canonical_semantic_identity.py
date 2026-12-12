@@ -6,6 +6,11 @@ canonical graph before final linking.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from collections import defaultdict
 from dataclasses import dataclass
 from enum import Enum
@@ -75,7 +80,7 @@ def _folder(document):
         if kind in parts:
             parts = parts[parts.index(kind) + 1:]
         elif PurePosixPath(document.resource).is_absolute():
-            raise ValueError('Cannot derive source-relative schema path: ' + document.resource)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00357__CANNOT_DERIVE_SOURCE_RELATIVE_SCHEMA_PATH, str(document.resource)))
     stem = re.sub(r'(?:_\d+)?(?:\.jsondef\.schema\.json|\.yamldef\.schema\.json|\.xsd|\.json|\.yaml)$',
                   '', parts[-1])
     return '/'.join((*parts[:-1], stem))
@@ -96,7 +101,7 @@ def _schema_identity(document, policy):
     if isinstance(identity, str) and identity.strip():
         return identity
     if policy is SemanticStructureIdentityPathResolutionKind.SCHEMA_NAMESPACE_ID_OR_FAILURE:
-        raise ValueError('Missing schema namespace identity: ' + document.resource)
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00354__MISSING_SCHEMA_NAMESPACE_IDENTITY, str(document.resource)))
     return folder
 
 
@@ -161,7 +166,7 @@ def describe(roots, documents, policy, *, _bases=None):
         resource = next((binding.source_resource for bindings in root.source_bindings.values()
                          for binding in bindings if binding.source_resource in bases), None)
         if resource is None:
-            raise ValueError('Missing owning schema for canonical declaration: ' + root.identity)
+            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00039__MISSING_OWNING_SCHEMA_FOR_CANONICAL_DECLARATION, (str(root.identity),))
         base, folder = bases[resource]
         # Named roots have a stable semantic name; generated type prefixes and
         # format-specific schema pointers are deliberately not used here.
@@ -182,7 +187,9 @@ def describe(roots, documents, policy, *, _bases=None):
             if value.target_identity or value.resolution_state is State.REFERENCE:
                 return {'Reference': ref(value.target_identity or value.identity, value)}
             return {'Type': {'inherited_from_types': tuple(ref(x, value) for x in value.inherited_from_types),
-                             'structure': shape(value.structure)}}
+                             'structure': shape(value.structure),
+                             **({'inherit_nongenerated_business_parent_interface': True}
+                                if value.inherit_nongenerated_business_parent_interface else {})}}
         fields = _FIELDS.get(type(value))
         if fields:
             name = type(value).__name__.removeprefix('AIcgd').removesuffix('_1')
@@ -298,7 +305,7 @@ def prepare_declarations(roots, documents, policy):
         kind = docs[_source(root)].kind
         previous = seen.setdefault((key, kind), description)
         if previous.structural_hash != description.structural_hash or previous.structural_key != description.structural_key:
-            raise ValueError('Conflicting canonical definitions at ' + key + ': different structures for the same declared identity; use distinct schema versions or reconcile the declarations')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00355__CONFLICTING_CANONICAL_DEFINITIONS_AT_DIFFERENT_STRUCTURES_FOR_THE_SAME, str(key)))
     return prepared, fingerprints
 
 
@@ -415,12 +422,11 @@ def allocate(candidates, strategy, disambiguation):
             for same in by_kind.values():
                 if len(same) > 1 and (not all((c.structure.synthetic or c.identity.startswith('local:')) and not c.structure.choice_member for c in same)
                                       or len({c.structure.structural_key for c in same}) != 1):
-                    raise ValueError('Incompatible canonical identities in semantic name group: '
-                                     + ', '.join(c.identity for c in same))
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00358__INCOMPATIBLE_CANONICAL_IDENTITIES_IN_SEMANTIC_NAME_GROUP, str(', '.join((c.identity for c in same)))))
         groups.sort(key=lambda g: (not any(not c.structure.synthetic for c in g),
                                   min(c.structure.semantic_path for c in g)))
         if len(groups) > 1 and strategy is SemanticNameConflictResolutionKind.FAIL:
-            raise ValueError('Output path collision for ' + ', '.join(c.identity for c in bucket))
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00356__OUTPUT_PATH_COLLISION_FOR, str(', '.join((c.identity for c in bucket)))))
         for index, group in enumerate(groups):
             named = any(not c.structure.synthetic for c in group)
             hash_strategy = 'HASH' in strategy.name
@@ -454,7 +460,7 @@ def allocate(candidates, strategy, disambiguation):
                         else:
                             package += representative.structure.identity_hash[:12]
                             if (key, package) in occupied_subpackages:
-                                raise ValueError('Unresolvable semantic subpackage collision: ' + representative.identity)
+                                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00040__UNRESOLVABLE_SEMANTIC_SUBPACKAGE_COLLISION, (str(representative.identity),))
                         occupied_subpackages.add((key, package))
                     else:
                         # Java sealed CHOICE variants must remain in their
@@ -467,7 +473,7 @@ def allocate(candidates, strategy, disambiguation):
                         else:
                             suffix += representative.structure.identity_hash[:12]
                             if output_keys(suffix) & occupied:
-                                raise ValueError('Unresolvable semantic hash collision: ' + representative.identity)
+                                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00041__UNRESOLVABLE_SEMANTIC_HASH_COLLISION, (str(representative.identity),))
                 if suffix:
                     occupied.update(output_keys(suffix))
             for kind in sorted({c.kind for c in group}):

@@ -301,3 +301,64 @@ def test_selected_xml_collection_wrapper_across_packages(tmp_path, monkeypatch):
     assert not list(locOutput.rglob('AIigIds_1.java'))
     assert not list(locOutput.rglob('aiig_ids_1.py'))
     assert 'AIxPendingAnchor' not in locJava + locPython
+
+
+def test_selected_root_registry_across_packages_and_versions(tmp_path, monkeypatch):
+    """Unanchored roots and named pointers resolve before either package is emitted."""
+    import json
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main
+    tool = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
+    for path in (tool / 'generators/code/profile/algites/src/product/config',
+                 tool / 'generators/code/defscodegen/intf/src/product/config',
+                 *(tool.parent / 'pub.lib.General').glob('**/src/product/config')):
+        monkeypatch.syspath_prepend(str(path))
+    root = tmp_path / 'artifact/src/product/jsondefs/demo'
+    owner = root / 'owner'
+    owner.mkdir(parents=True)
+    (tmp_path / 'artifact/modustro-artifact.yml').touch()
+    for version in (1, 2):
+        (owner / f'revision_{version}.jsondef.schema.json').write_text(json.dumps({
+            '$id': f'https://example.org/demo/owner/revision_{version}.jsondef.schema.json',
+            'x-algites-schema-id': 'demo.revision', 'x-algites-schema-version': version,
+            'type': 'object', 'properties': {
+                'Value': {'type': 'integer'},
+                'Model': {'$ref': '../model_1.jsondef.schema.json'}},
+            '$defs': {'Detail': {'type': 'object', 'properties': {'Text': {'type': 'string'}}}}}))
+    (root / 'model_1.jsondef.schema.json').write_text(json.dumps({
+        '$id': 'https://example.org/demo/model_1.jsondef.schema.json',
+        'x-algites-schema-id': 'demo.model', 'x-algites-schema-version': 1,
+        'type': 'object', 'properties': {
+            'First': {'$ref': 'owner/revision_1.jsondef.schema.json'},
+            'Second': {'$ref': 'owner/revision_2.jsondef.schema.json'},
+            'Detail': {'$ref': 'owner/revision_1.jsondef.schema.json#/$defs/Detail'}}}))
+    arguments = [f'--repository-root={tmp_path}']
+    for language in ('java', 'python'):
+        arguments.extend([
+            f'--defs-input-paths:{language}=artifact/src/product/jsondefs',
+            f'--technology-dointf-output-dir:{language}=artifact/src/product/{language}.gen',
+            f'--dointf-naming-convention:{language}=algites-{language}-gen-intf-versioned_1',
+            f'--output-enum-technology-naming-convention:{language}=algites-{language}-gen-enum-versioned_1',
+            f'--common-codegen-naming-convention:{language}=algites-{language}-codegen-common_1',
+            f'--defs-codegen-naming-convention:{language}=algites-{language}-defscodegen-standard_1',
+            f'--naming-conventions-file:{language}=classpath:algites-{language}-name-conventions.yml',
+            f'--naming-conventions-file:codegen_common_{language}=classpath:algites-{language}-common-codegen-conventions.yml',
+            f'--naming-conventions-file:codegen_defs_{language}=classpath:algites-{language}-defs-codegen-conventions.yml'])
+    assert main(arguments) == 0
+    output = tmp_path / 'artifact/src/product/python.gen/demo'
+    model = (output / 'aiig_model_1.py').read_text()
+    assert 'AIigRevision_1' in model and 'AIigRevision_2' in model and 'AIigDetail_1' in model
+    assert 'demo.owner.aiig_revision_1' in model and 'demo.owner.aiig_revision_2' in model
+    assert 'AIigModel_1' in (output / 'owner/aiig_revision_1.py').read_text()
+    java = (tmp_path / 'artifact/src/product/java.gen/demo/AIigModel_1.java').read_text()
+    assert all(token in java for token in ('AIigRevision_1', 'AIigRevision_2', 'AIigDetail_1'))
+    assert 'AIxPendingContract' not in model + java
+    # A duplicate published document URI must fail before replacing any outputs.
+    (owner / 'duplicate_1.jsondef.schema.json').write_text(
+        (owner / 'revision_1.jsondef.schema.json').read_text())
+    try:
+        main(arguments)
+    except ValueError as exc:
+        assert 'Duplicate schema URI' in str(exc)
+    else:
+        raise AssertionError('Duplicate document URI was accepted')
+    assert (output / 'aiig_model_1.py').read_text() == model

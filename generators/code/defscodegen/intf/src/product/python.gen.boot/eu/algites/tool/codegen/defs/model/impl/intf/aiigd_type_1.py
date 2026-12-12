@@ -39,6 +39,7 @@ class AIigdType_1(AIigType_1, AIiSmartDataObject, Generic[TSourceBindings]):
         'Content': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='content', value_kind=AInXmlValueKind.ELEMENT),
         'ResolutionState': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='resolution_state', value_kind=AInXmlValueKind.ELEMENT),
         'SourceBindings': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='source_bindings', value_kind=AInXmlValueKind.ELEMENT),
+        'InheritNongeneratedBusinessParentInterface': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='inherit_nongenerated_business_parent_interface', value_kind=AInXmlValueKind.ELEMENT),
     }
     __field_labels__ = {**getattr(AIigType_1, '__field_labels__', {}),
         'Identity': AIaFieldLabel(label='Identity', roleCode='field.name', labels=()),
@@ -51,6 +52,7 @@ class AIigdType_1(AIigType_1, AIiSmartDataObject, Generic[TSourceBindings]):
         'Content': AIaFieldLabel(label='Content', roleCode='field.name', labels=()),
         'ResolutionState': AIaFieldLabel(label='Resolution state', roleCode='field.name', labels=()),
         'SourceBindings': AIaFieldLabel(label='Source bindings', roleCode='field.name', labels=()),
+        'InheritNongeneratedBusinessParentInterface': AIaFieldLabel(label='Inherit nongenerated business parent interface', roleCode='field.name', labels=()),
     }
 
     @abstractmethod
@@ -196,3 +198,15 @@ class AIigdType_1(AIigType_1, AIiSmartDataObject, Generic[TSourceBindings]):
 
     @abstractmethod
     def _unset_SourceBindings(self) -> None: ...
+
+    @abstractmethod
+    def setInheritNongeneratedBusinessParentInterface(self, a_value: object) -> None: ...
+
+    @abstractmethod
+    def _getRaw_InheritNongeneratedBusinessParentInterface(self) -> object: ...
+
+    @abstractmethod
+    def _isPresent_InheritNongeneratedBusinessParentInterface(self) -> bool: ...
+
+    @abstractmethod
+    def _unset_InheritNongeneratedBusinessParentInterface(self) -> None: ...

@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
@@ -43,6 +46,14 @@ public final class AIcDefsCodegenCanonicalCompiler {
     private final Map<String, String> versions;
     /** Configured package for the compilation units. */
     private final String packageName;
+    private Set<String> targetLanguages = Set.of("java", "python");
+
+    /** Restrict compilation to explicitly requested technologies. */
+    public AIcDefsCodegenCanonicalCompiler withTargetLanguages(Set<String> aLanguages) {
+        targetLanguages = Set.copyOf(aLanguages);
+        return this;
+    }
+
     private IdentityKind identityKind = IdentityKind.SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH;
     private ConflictKind conflictKind = ConflictKind.SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX;
     private DisambiguationKind disambiguationKind = DisambiguationKind.ON_CONFLICT;
@@ -83,7 +94,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
         for (var language : List.of(javaCompositions, pythonCompositions)) {
             for (var key : List.of("interface", "interface_file", "enum", "enum_file")) {
                 if (!language.containsKey(key) || language.get(key).isBlank()) {
-                    throw new IllegalArgumentException("Missing required output composition " + key);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00502__MISSING_REQUIRED_OUTPUT_COMPOSITION, String.valueOf(key)));
                 }
             }
         }
@@ -159,7 +170,8 @@ public final class AIcDefsCodegenCanonicalCompiler {
     private record Target(String language, AIcCodegenNamingProfileResolver.Profile naming,
             List<AIcDefsCanonicalType> roots, List<AIcDefsCanonicalType> declarations,
             Map<String, Description> descriptions, Map<String,Assignment> earlyAssignments,
-            BiFunction<AIcDefsCanonicalType,String,AIcDefsCodegenCanonicalSourceEmitter.Names> resolveName) {}
+            BiFunction<AIcDefsCanonicalType,String,AIcDefsCodegenCanonicalSourceEmitter.Names> resolveName,
+            BiFunction<AIcDefsCanonicalType,String,AIcDefsCodegenCanonicalSourceEmitter.Names> resolveBusinessParent) {}
     public record Prepared(String packageName, ConflictKind conflictKind, DisambiguationKind mode,
             String dialect, Map<String,AIcDefsCodegenCanonicalSourceEmitter.Names> external,
             Map<String,String> schemaUrls, List<Target> targets) {}
@@ -189,19 +201,20 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 continue;
             String previous = publishedSchemaUrls.putIfAbsent(source.resource(), url);
             if (previous != null && !previous.equals(url))
-                throw new IllegalArgumentException("Conflicting published URL for " + source.resource());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00503__CONFLICTING_PUBLISHED_URL_FOR, String.valueOf(source.resource())));
         }
         Map<String, String> sourceVersions = new LinkedHashMap<>();
         for (var source : documents) {
             if (!source.sourceVersion().isBlank()) {
                 String previous = sourceVersions.putIfAbsent(source.resource(), source.sourceVersion());
                 if (previous != null && !previous.equals(source.sourceVersion())) {
-                    throw new IllegalArgumentException("Different filename versions for " + source.resource());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00504__DIFFERENT_FILENAME_VERSIONS_FOR, String.valueOf(source.resource())));
                 }
             }
         }
         List<Target> targets = new ArrayList<>();
         for (String target : List.of("java", "python")) {
+            if (!targetLanguages.contains(target)) continue;
             var naming = target.equals("java") ? javaNaming : pythonNaming;
             var composition = target.equals("java") ? javaCompositions : pythonCompositions;
             var model = new AIcDefsCodegenCanonicalPipeline(naming, contractValidator,
@@ -209,7 +222,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
             var declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(model.types());
             Map<String, String> typeVersions = new LinkedHashMap<>();
             if (!composition.containsKey("common_interface") || !composition.containsKey("common_interface_file"))
-                throw new IllegalArgumentException("Missing required common output naming conventions for " + target);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00505__MISSING_REQUIRED_COMMON_OUTPUT_NAMING_CONVENTIONS_FOR, String.valueOf(target)));
             for (AIcDefsCanonicalType type : declarations) {
                 java.util.Set<String> sourcePaths = new java.util.LinkedHashSet<>();
                 for (var bindings : type.sourceBindings().values()) {
@@ -220,21 +233,18 @@ public final class AIcDefsCodegenCanonicalCompiler {
                     if (sourceVersions.containsKey(path)) selectedVersions.add(sourceVersions.get(path));
                 }
                 if (selectedVersions.size() > 1) {
-                    throw new IllegalArgumentException("Different input filename versions "
-                            + selectedVersions + " for " + type.identity() + " from " + sourcePaths);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00506__DIFFERENT_INPUT_FILENAME_VERSIONS_FOR_FROM, String.valueOf(selectedVersions), String.valueOf(type.identity()), String.valueOf(sourcePaths)));
                 }
                 String sourceVersion = selectedVersions.isEmpty() ? "" : selectedVersions.iterator().next();
                 if (!sourceVersion.isBlank() && !type.schemaVersion().isBlank()
                         && !sourceVersion.equals(type.schemaVersion())) {
-                    throw new IllegalArgumentException("Declared schema version " + type.schemaVersion()
-                            + " disagrees with input filename version " + sourceVersion
-                            + " for " + type.identity() + " from " + sourcePaths);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00507__DECLARED_SCHEMA_VERSION_DISAGREES_WITH_INPUT_FILENAME_VERSION_FOR, String.valueOf(type.schemaVersion()), String.valueOf(sourceVersion), String.valueOf(type.identity()), String.valueOf(sourcePaths)));
                 }
                 String version = !sourceVersion.isBlank() ? sourceVersion
                         : !type.schemaVersion().isBlank() ? type.schemaVersion()
                         : versions.getOrDefault(type.identity(), versions.get("*"));
                 if (version == null || version.isBlank()) {
-                    throw new IllegalArgumentException("Missing schema version for " + type.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00508__MISSING_SCHEMA_VERSION_FOR, String.valueOf(type.identity())));
                 }
                 typeVersions.put(type.identity(), version);
             }
@@ -255,11 +265,44 @@ public final class AIcDefsCodegenCanonicalCompiler {
                     target.equals("java") ? typeName : "AIxUnused" + ordinal,
                     target.equals("python") ? typeName : "AIxUnused" + ordinal,
                     target.equals("python") ? moduleName : "aix_unused_" + ordinal);
+            }, (type, suffix) -> {
+                if (!type.inheritNongeneratedBusinessParentInterface()) return null;
+                if (!composition.containsKey("business_parent") || !composition.containsKey("business_parent_file"))
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00094__MISSING_NONGENERATED_BUSINESS_PARENT_INTF_NAMING_CONVENTION, String.valueOf(target)));
+                String locSemantic = type.name() + suffix;
+                var locVariables = Map.of("version", typeVersions.get(type.identity()));
+                String locName = naming.composedName(composition.get("business_parent"), locSemantic, locVariables);
+                String locModule = naming.composedName(composition.get("business_parent_file"), locSemantic, locVariables);
+                return new AIcDefsCodegenCanonicalSourceEmitter.Names(locName, locName, locModule);
             }));
         }
         return new Prepared(packageName, conflictKind, disambiguationKind,
                 String.join("+", documents.stream().map(d -> d.kind().name()).distinct().sorted().toList()),
-                Map.copyOf(externalParents), Map.copyOf(publishedSchemaUrls), List.copyOf(targets));
+                externalUsed(externalParents, targets), Map.copyOf(publishedSchemaUrls), List.copyOf(targets));
+    }
+
+    private static Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> externalUsed(
+            Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> external, List<Target> targets) {
+        var used = new java.util.LinkedHashSet<String>();
+        for (var target : targets) for (var root : target.roots()) collectReferences(root, used);
+        var result = new LinkedHashMap<>(external);
+        result.entrySet().removeIf(entry -> PENDING_CONTRACT.equals(entry.getValue()) && !used.contains(entry.getKey()));
+        return Map.copyOf(result);
+    }
+
+    private static void collectReferences(AIiDefsCanonicalStructure node, Set<String> used) {
+        if (node instanceof AIcDefsCanonicalType type) {
+            if (!type.targetIdentity().isEmpty()) used.add(type.targetIdentity());
+            else { used.addAll(type.inheritedFromTypes()); collectReferences(type.structure(), used); }
+        } else if (node instanceof AIcDefsCanonicalElementList group) {
+            group.children().forEach(child -> collectReferences(child, used));
+        } else if (node instanceof AIcDefsCanonicalElement element) {
+            collectReferences(element.structure(), used);
+        } else if (node instanceof AIcDefsCanonicalList list) {
+            collectReferences(list.item(), used);
+        } else if (node instanceof AIcDefsCanonicalMap map) {
+            collectReferences(map.keyType(), used); collectReferences(map.valueType(), used);
+        }
     }
 
     private static List<String> key(Target aTarget, AIcDefsCodegenCanonicalSourceEmitter.Names aNames) {
@@ -268,8 +311,41 @@ public final class AIcDefsCodegenCanonicalCompiler {
             : List.of(aNames.pythonType().toLowerCase(Locale.ROOT), aNames.pythonModule().toLowerCase(Locale.ROOT));
     }
 
+    /** Temporary link token, replaced by the allocated public symbol before emission. */
+    public static final AIcDefsCodegenCanonicalSourceEmitter.Names PENDING_CONTRACT =
+            new AIcDefsCodegenCanonicalSourceEmitter.Names("AIxPendingContract", "AIxPendingContract", "aix_pending_contract");
+
+    private static Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> allocatedNames(
+            int index, Target target, Map<CandidateKey,Assignment> assignments) {
+        var names = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+        for (var type : target.declarations()) {
+            var assignment = assignments.get(new CandidateKey(index,type.identity()));
+            var symbol = target.resolveName().apply(type,assignment.postfix());
+            var early = target.earlyAssignments().getOrDefault(type.identity(),Assignment.UNCHANGED);
+            names.put(type.identity(),new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                    symbol.javaType(),symbol.pythonType(),symbol.pythonModule(),
+                    early.subpackage().isEmpty()?assignment.subpackage():early.subpackage(),
+                    early.representative().isEmpty()?assignment.representative():early.representative()));
+        }
+        for (var entry : new ArrayList<>(names.entrySet())) {
+            var symbol=entry.getValue();
+            if (!symbol.representative().isEmpty()) {
+                var primary=names.get(symbol.representative());
+                names.put(entry.getKey(),new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                        primary.javaType(),primary.pythonType(),primary.pythonModule(),
+                        primary.subpackage(),symbol.representative()));
+            }
+        }
+        return names;
+    }
+
     /** Plan across the entire invocation before rendering any source unit. */
     public static List<Compilation> renderPrepared(List<Prepared> aBatches) {
+        return renderPrepared(aBatches, (alias, type) -> false);
+    }
+
+    public static List<Compilation> renderPrepared(List<Prepared> aBatches,
+            java.util.function.BiPredicate<String, AIcDefsCanonicalType> registryMatch) {
         Map<String,List<Candidate>> domains = new LinkedHashMap<>();
         Map<String,Prepared> settings = new LinkedHashMap<>();
         for (int i=0; i<aBatches.size(); i++) {
@@ -279,7 +355,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 var previous = settings.putIfAbsent(domain, batch);
                 if (previous != null && (previous.conflictKind()!=batch.conflictKind()
                         || previous.mode()!=batch.mode())) throw new IllegalArgumentException(
-                                "Conflicting semantic naming strategies for " + domain);
+                                AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00093__CONFLICTING_SEMANTIC_NAMING_STRATEGIES_FOR, String.valueOf(domain)));
                 var candidates = domains.computeIfAbsent(domain, ignored -> new ArrayList<>());
                 for (var type : target.declarations()) {
                     var description = target.descriptions().get(type.identity());
@@ -295,6 +371,43 @@ public final class AIcDefsCodegenCanonicalCompiler {
         Map<String,Map<CandidateKey,Assignment>> plan = new LinkedHashMap<>();
         domains.forEach((domain, candidates) -> plan.put(domain, AIcDefsCodegenSemanticIdentity.allocate(
                 candidates,settings.get(domain).conflictKind(),DisambiguationKind.ON_CONFLICT)));
+        // Resolve forward and cyclic references only after allocating names in every package.
+        var requested = new java.util.LinkedHashSet<String>();
+        for (var batch : aBatches) batch.external().forEach((alias, name) -> {
+            if (PENDING_CONTRACT.equals(name)) requested.add(alias);
+        });
+        var symbols = new LinkedHashMap<String, Map<String,String>>();
+        for (int i=0; i<aBatches.size(); i++) {
+            var batch = aBatches.get(i);
+            for (var target : batch.targets()) {
+                var names = allocatedNames(i, target, plan.get(batch.packageName()+":"+target.language()));
+                for (var type : target.declarations()) {
+                    if (type.structure() instanceof AIcDefsCanonicalScalar || type.structure() instanceof AIcDefsCanonicalList) continue;
+                    for (String alias : requested) {
+                        if (!registryMatch.test(alias,type)) continue;
+                        var name = names.get(type.identity());
+                        String pack = batch.packageName() + (name.subpackage().isEmpty() ? "" : "." + name.subpackage());
+                        var resolved = symbols.computeIfAbsent(alias, k -> new LinkedHashMap<>());
+                        var values = target.language().equals("java")
+                            ? Map.of("java", pack+"."+name.javaType())
+                            : Map.of("python_type", name.pythonType(), "python_module", pack+"."+name.pythonModule());
+                        values.forEach((key,value) -> {
+                            String prior = resolved.putIfAbsent(key,value);
+                            if (prior != null && !prior.equals(value))
+                                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00103__AMBIGUOUS_SELECTED_SCHEMA_CONTRACT, String.valueOf(alias)));
+                        });
+                    }
+                }
+            }
+        }
+        var resolvedContracts = new LinkedHashMap<String,AIcDefsCodegenCanonicalSourceEmitter.Names>();
+        for (String alias : requested) {
+            var values = symbols.get(alias);
+            if (values == null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00081__SELECTED_SCHEMA_DECLARATION_HAS_NO_EMITTED_NOMINAL_CONTRACT, String.valueOf(alias)));
+            resolvedContracts.put(alias,new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                    values.getOrDefault("java","AIxUnusedExternal"), values.getOrDefault("python_type","AIxUnusedExternal"),
+                    values.getOrDefault("python_module","aix_unused_external")));
+        }
         List<Compilation> result = new ArrayList<>();
         for (int i=0; i<aBatches.size(); i++) {
             var batch = aBatches.get(i);
@@ -302,29 +415,21 @@ public final class AIcDefsCodegenCanonicalCompiler {
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.CommonProjection> shared = new LinkedHashMap<>();
             for (var target : batch.targets()) {
                 var assignments = plan.get(batch.packageName()+":"+target.language());
-                Map<String,AIcDefsCodegenCanonicalSourceEmitter.Names> names = new LinkedHashMap<>();
+                var names = allocatedNames(i,target,assignments);
                 Map<String,AIcDefsCanonicalType> registry = new LinkedHashMap<>();
-                for (var type : target.declarations()) {
-                    var assignment=assignments.get(new CandidateKey(i,type.identity()));
-                    var symbol=target.resolveName().apply(type,assignment.postfix());
-                    var early=target.earlyAssignments().getOrDefault(type.identity(),Assignment.UNCHANGED);
-                    names.put(type.identity(),new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                            symbol.javaType(),symbol.pythonType(),symbol.pythonModule(),
-                            early.subpackage().isEmpty()?assignment.subpackage():early.subpackage(),early.representative().isEmpty()?assignment.representative():early.representative()));
-                    registry.put(type.identity(),type);
-                }
-                for (var entry : new ArrayList<>(names.entrySet())) {
-                    var symbol=entry.getValue();
-                    if(!symbol.representative().isEmpty()){
-                        var primary=names.get(symbol.representative());
-                        names.put(entry.getKey(),new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                                primary.javaType(),primary.pythonType(),primary.pythonModule(),
-                                primary.subpackage(),symbol.representative()));
-                    }
+                for (var type : target.declarations()) registry.put(type.identity(),type);
+                var external = new LinkedHashMap<>(batch.external());
+                external.replaceAll((alias,name) -> PENDING_CONTRACT.equals(name) ? resolvedContracts.get(alias) : name);
+                var locBusinessParents = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+                for (var locType : target.declarations()) {
+                    var locAssignment = assignments.get(new CandidateKey(i,locType.identity()));
+                    var locParent = target.resolveBusinessParent().apply(locType, locAssignment.postfix());
+                    if (locParent != null) locBusinessParents.put(locType.identity(), locParent);
                 }
                 var renderer=AIcDefsCodegenCanonicalSourceEmitter.commonOnly(
-                        target.naming(),names,batch.packageName(),batch.external(),batch.schemaUrls())
-                        .withQualifiedReferences(batch.conflictKind().name().endsWith("SUBPACKAGE"));
+                        target.naming(),names,batch.packageName(),external,batch.schemaUrls())
+                        .withQualifiedReferences(batch.conflictKind().name().endsWith("SUBPACKAGE"))
+                        .withBusinessParents(locBusinessParents, target.language());
                 for(var rendered:renderer.render(target.roots())){
                     if(!rendered.language().equals(target.language()))continue;
                     var owner=registry.get(rendered.typeIdentity());
@@ -334,7 +439,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
                     var previous=shared.putIfAbsent(rendered.relativePath(),
                             new AIcDefsCodegenCanonicalSourceEmitter.CommonProjection(
                                     owner,Map.copyOf(registry),renderer,target.language(),rendered));
-                    if(previous!=null)throw new IllegalArgumentException("Duplicate unified declaration: "+rendered.relativePath());
+                    if(previous!=null)throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00509__DUPLICATE_UNIFIED_DECLARATION, String.valueOf(rendered.relativePath())));
                 }
             }
             result.add(new Compilation(List.copyOf(output),Map.copyOf(shared)));

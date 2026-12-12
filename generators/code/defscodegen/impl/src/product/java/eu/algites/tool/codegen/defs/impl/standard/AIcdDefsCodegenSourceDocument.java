@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
@@ -49,13 +52,13 @@ public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
         Objects.requireNonNull(rootName, "rootName");
         Objects.requireNonNull(sourceVersion, "sourceVersion");
         Objects.requireNonNull(semanticFolderPath, "semanticFolderPath");
-        if (resource.isBlank()) throw new IllegalArgumentException("Source resource cannot be empty");
+        if (resource.isBlank()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00678__SOURCE_RESOURCE_CANNOT_BE_EMPTY));
         if (kind == AIngSourceInputKind_1.XMLDEFS) {
             if (!(content instanceof String)) {
-                throw new IllegalArgumentException("XMLDEFS requires XSD XML source text");
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00679__XMLDEFS_REQUIRES_XSD_XML_SOURCE_TEXT));
             }
         } else if (!(content instanceof Map<?, ?>)) {
-            throw new IllegalArgumentException("JSONDEFS and YAMLDEFS require parsed source maps");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00680__JSONDEFS_AND_YAMLDEFS_REQUIRE_PARSED_SOURCE_MAPS));
         }
     }
 }

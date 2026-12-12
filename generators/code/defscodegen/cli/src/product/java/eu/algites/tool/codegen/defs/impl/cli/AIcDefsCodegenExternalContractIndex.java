@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -146,7 +149,7 @@ public final class AIcDefsCodegenExternalContractIndex {
             String pythonModule = null, pythonType = null;
             if (pythonSymbol != null) {
                 int dot = pythonSymbol.lastIndexOf('.');
-                if (dot < 1) throw new IllegalArgumentException("Invalid Python contract: " + pythonSymbol);
+                if (dot < 1) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00483__INVALID_PYTHON_CONTRACT, String.valueOf(pythonSymbol)));
                 pythonModule = pythonSymbol.substring(0, dot);
                 pythonType = pythonSymbol.substring(dot + 1);
             }
@@ -349,9 +352,7 @@ public final class AIcDefsCodegenExternalContractIndex {
         Set<String> previous = group.putIfAbsent(symbol, Set.copyOf(parents));
         Map<String, Path> locations = origins.computeIfAbsent(identity, ignored -> new LinkedHashMap<>());
         if (previous != null && !previous.equals(parents)) {
-            throw new IllegalArgumentException("Conflicting generated contract: " + identity
-                    + " (" + symbol + "); " + locations.get(symbol) + ": parents=" + previous
-                    + "; " + source + ": parents=" + parents);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00484__CONFLICTING_GENERATED_CONTRACT_PARENTS_PARENTS, String.valueOf(identity), String.valueOf(symbol), String.valueOf(locations.get(symbol)), String.valueOf(previous), String.valueOf(source), String.valueOf(parents)));
         }
         if (previous == null) locations.put(symbol, source);
     }
@@ -403,8 +404,7 @@ public final class AIcDefsCodegenExternalContractIndex {
             for (String symbol : group.keySet()) {
                 descriptions.add(symbol + " [" + origins.get(symbol) + "]");
             }
-            throw new IllegalArgumentException("Ambiguous existing generated contract " + identity
-                    + " (" + technology + "): unrelated candidates " + String.join(", ", descriptions));
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00078__AMBIGUOUS_EXISTING_GENERATED_CONTRACT_UNRELATED_CANDIDATES, String.valueOf(identity), String.valueOf(technology), String.valueOf(String.join(", ", descriptions))));
         }
         return winners.get(0);
     }

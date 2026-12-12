@@ -5,6 +5,11 @@ both the input and the sole source of truth. Class inheritance is preserved.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.sdo.impl.standard.ais_sdo_codegen_diagnostic_ids import AIsSdoCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 
 import re
@@ -67,16 +72,12 @@ def _effective_xml_fields(contract: type, fields: dict[str, object]) -> dict[str
         legacy = ancestor.__dict__.get('__xml_data_object_fields__', {}) or {}
         modern = ancestor.__dict__.get('__xml_schema_fields__', {}) or {}
         if not isinstance(legacy, dict) or not isinstance(modern, dict):
-            raise AIxCodegenValidationException(
-                'Invalid XML field metadata on ' + ancestor.__module__ + '.' + ancestor.__name__,
-                'Supply mappings from semantic or data field names to XML field descriptors.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00052__INVALID_XML_FIELD_METADATA_ON, (str(ancestor.__module__), str(ancestor.__name__)))
         for name in legacy.keys() & modern.keys():
             a, b = legacy[name], modern[name]
             if (a.namespace, a.namespace_local_name, a.value_kind) != (
                     b.namespace, b.namespace_local_name, b.value_kind):
-                raise AIxCodegenValidationException(
-                    'Conflicting XML field metadata for ' + str(name) + ' on ' + ancestor.__name__,
-                    'Align modern and compatibility XML QName and value-kind declarations.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00068__CONFLICTING_XML_FIELD_METADATA_FOR_ON, (str(str(name)), str(ancestor.__name__)))
         mapping.update(legacy)
         mapping.update(modern)
     joined = {}
@@ -85,18 +86,13 @@ def _effective_xml_fields(contract: type, fields: dict[str, object]) -> dict[str
         alternatives = (semantic, descriptor.field_name)
         matched = [name for name in dict.fromkeys(alternatives) if name in mapping]
         if len(matched) > 1 and any(mapping[name] != mapping[matched[0]] for name in matched[1:]):
-            raise AIxCodegenValidationException(
-                'Ambiguous XML field projection for ' + semantic + ' on ' + contract.__name__,
-                'Use one unambiguous semantic/data-name mapping for this inherited field.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00053__AMBIGUOUS_XML_FIELD_PROJECTION_FOR_ON, (str(semantic), str(contract.__name__)))
         consumed.update(matched)
         joined[semantic] = _EffectiveXmlField(
             semantic, descriptor, mapping[matched[0]] if matched else None)
     unknown = mapping.keys() - consumed
     if unknown:
-        raise AIxCodegenValidationException(
-            'XML field metadata has no inherited DataObject field on '
-            + contract.__name__ + ': ' + ', '.join(sorted(map(str, unknown))),
-            'Add a matching schema-neutral DataObject field or correct the XML field identity.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00051__XML_FIELD_METADATA_HAS_NO_INHERITED_DATAOBJECT_FIELD_ON, (str(contract.__name__), str(', '.join(sorted(map(str, unknown))))))
     return joined
 
 
@@ -142,17 +138,14 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             return default_module, default_name
         module, _, class_name = value.rpartition('.')
         if not module or not class_name.isidentifier():
-            raise AIxCodegenValidationException('Expected qualified Python class: ' + repr(value),
-                'Use module.path.ClassName for a custom SDO runtime base.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00054__EXPECTED_QUALIFIED_PYTHON_CLASS, (str(repr(value)),))
         import importlib
         from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
         from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
         target = getattr(importlib.import_module(module), class_name)
         parent = AIcSmartDataObject if default_name == 'AIcSmartDataObject' else AIcSmartDataObjectProxy
         if not isinstance(target, type) or not issubclass(target, parent):
-            raise AIxCodegenValidationException(
-                f'Configured SDO base {value} must extend {parent.__module__}.{parent.__name__}',
-                'Select a subclass of the built-in SDO/ROP runtime base.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00055__CONFIGURED_SDO_BASE_MUST_EXTEND, (f'{value}', f'{parent.__module__}', f'{parent.__name__}'))
         return module, class_name
 
     def generate_from_sources(self, source_root: Path, contracts: dict[Path, str],
@@ -165,16 +158,16 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         """
         root = Path(source_root).resolve(strict=True)
         if not root.is_dir():
-            raise AIxCodegenValidationException(f'Not a DO contract source root: {root}', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00056__NOT_A_DO_CONTRACT_SOURCE_ROOT, (f'{root}',))
         if not contracts:
             return {}
         prepared = {}
         for path, name in contracts.items():
             source = (root / path).resolve(strict=True)
             if not source.is_relative_to(root) or source.suffix != '.py' or not source.is_file():
-                raise AIxCodegenValidationException(f'Invalid DO contract source: {path}', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00069__INVALID_DO_CONTRACT_SOURCE, (f'{path}',))
             if not name.isidentifier():
-                raise AIxCodegenValidationException(f'Invalid DO contract class name: {name}', 'Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00070__INVALID_DO_CONTRACT_CLASS_NAME, (f'{name}',))
             prepared[source] = ('.'.join(source.relative_to(root).with_suffix('').parts), name)
         inserted = str(root) not in sys.path
         if inserted:
@@ -211,7 +204,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 module = importlib.import_module(module_name)
                 loaded = Path(module.__file__).resolve() if getattr(module, '__file__', None) else None
                 if loaded != source:
-                    raise AIxCodegenValidationException(f'Imported DO contract is not the requested source: {source} (loaded {loaded})', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00084__IMPORTED_DO_CONTRACT_IS_NOT_THE_REQUESTED_SOURCE_LOADED, (f'{source}', f'{loaded}'))
                 contract = getattr(module, class_name)
                 # The input schema dialect does not select an SDO naming role.
                 # Every annotated read-only DataObject belongs to the one
@@ -233,25 +226,18 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
     def generate(self, read_contract: type, marker: str = 'd', naming=None, mutable_subpackage: str = '', concrete_subpackage: str = '') -> AIcdSdoGenerationResult:
         """Generate native SDO types while preserving inherited field and label annotations."""
         if naming is None or len(naming) not in (3, 4):
-            raise AIxCodegenValidationException('Missing explicit SDO input/mutable/implementation naming profiles', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00057__MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES, ())
         if isclass(read_contract) and issubclass(read_contract, (AIiBoundedList, AIiBoundedSet)):
-            raise AIxCodegenValidationException(
-                'A collection is not a DataObject: ' + read_contract.__name__,
-                'Generate bounded and multi-mapped lists as collection values, not SDO classes.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00058__A_COLLECTION_IS_NOT_A_DATAOBJECT, (str(read_contract.__name__),))
         if not isclass(read_contract) or not issubclass(read_contract, AIiDataObject) or read_contract.__module__.startswith("eu.algites.lib.data.dataobject"):
             # Source-family marker types are infrastructure, not generated schema contracts.
-            raise AIxCodegenValidationException('Read contract must extend AIiDataObject', 'Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00059__READ_CONTRACT_MUST_EXTEND_AIIDATAOBJECT, ())
         if not _is_sdo_input(read_contract):
-            raise AIxCodegenValidationException(
-                'SDO input must declare or inherit schema-neutral __data_object__ '
-                'without being a technology-specific projection: '
-                + read_contract.__module__ + '.' + read_contract.__name__,
-                'Pass an annotated read-only DataObject or its neutral descendant; '
-                'not an XML/JSON/YAML projection or compiler ABI seed.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00060__SDO_INPUT_MUST_DECLARE_OR_INHERIT_SCHEMA_NEUTRAL_DATA, (str(read_contract.__module__), str(read_contract.__name__)))
         if not re.fullmatch(r'[a-z][a-z0-9]*', marker):
-            raise AIxCodegenValidationException(f'Invalid mutable implementation marker: {marker!r}', 'Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00061__INVALID_MUTABLE_IMPLEMENTATION_MARKER, (f'{marker!r}',))
         if '.' not in read_contract.__module__:
-            raise AIxCodegenValidationException('Read contract must live in an importable package', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00062__READ_CONTRACT_MUST_LIVE_IN_AN_IMPORTABLE_PACKAGE, ())
         def role_for_identity(contract):
             """Contract naming is independent of its original source schema."""
             return 'common'
@@ -264,11 +250,11 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             source_metadata = owner.__dict__.get('__data_object__')
             profile = role_profile
             if not profile:
-                raise AIxCodegenValidationException('Missing source getter naming convention for ' + owner.__name__, 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00071__MISSING_SOURCE_GETTER_NAMING_CONVENTION_FOR, (str(owner.__name__),))
             parsed = name_catalog.parse(profile, 'getter_method_name', getter_name)
             identifier = parsed.get('identifier')
             if not identifier:
-                raise AIxCodegenValidationException('Getter naming convention lacks an identifier: ' + getter_name, 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00072__GETTER_NAMING_CONVENTION_LACKS_AN_IDENTIFIER, (str(getter_name),))
             return name_catalog.convert_identifier(identifier,
                 name_catalog.identifier_convention(profile, 'getter_method_name'), 'upper_camel_case_1')
 
@@ -278,6 +264,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         fields = tuple(field for key, field in all_fields.items() if key in owned_identifiers)
         parents = [c for c in read_contract.__bases__ if not c.__module__.startswith('eu.algites.lib.data.dataobject')
                    and issubclass(c, AIiDataObject)
+                   and _is_sdo_input(c)
                    and not (issubclass(c, AIiXmlDataObjectNamespace)
                             and '__data_object__' not in c.__dict__)]
         parent = parents[0] if len(parents) == 1 else None
@@ -297,21 +284,21 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             if isinstance(profiles, dict):
                 result = profiles.get(role)
                 if not result:
-                    raise AIxCodegenValidationException(f'No configured SDO naming convention for {role}/{index}', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00085__NO_CONFIGURED_SDO_NAMING_CONVENTION_FOR, (f'{role}', f'{index}'))
                 return result
-            raise AIxCodegenValidationException(f'SDO naming profile for role {role}/{index} must be explicitly selected', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00063__SDO_NAMING_PROFILE_FOR_ROLE_MUST_BE_EXPLICITLY_SELECTED, (f'{role}', f'{index}'))
 
         def catalog() -> AIiNameConventionCatalog | None:
             """Return the naming catalog through its public contract."""
             chosen = naming[3] if naming is not None and len(naming) == 4 else None
             if chosen is not None and not isinstance(chosen, AIiNameConventionCatalog):
-                raise TypeError('SDO naming catalog must implement AIiNameConventionCatalog')
+                raise TypeError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00073__SDO_NAMING_CATALOG_MUST_IMPLEMENT_AIINAMECONVENTIONCATALOG))
             return chosen
 
         def accessor_profile(contract, index):
             """Require configured naming catalogs and roles for every generated accessor."""
             if naming is None:
-                raise AIxCodegenValidationException('Missing required SDO generator naming profile', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00074__MISSING_REQUIRED_SDO_GENERATOR_NAMING_PROFILE, ())
             return (catalog() or naming[index]), selected(contract, index)
 
         def semantic_identifier(name):
@@ -354,13 +341,11 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         proxy_catalog = catalog() or naming[2]
         proxy_profile = proxy_catalog.generated_method_profile
         if not proxy_profile or proxy_catalog.generated_method_reference('read_only_proxy_class') is None:
-            raise AIxCodegenValidationException('Missing read_only_proxy_class SDO naming role',
-                'Configure a nested read-only proxy class composition in the selected SDO naming profile.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00064__MISSING_READ_ONLY_PROXY_CLASS_SDO_NAMING_ROLE, ())
         proxy_name = proxy_catalog.format(proxy_profile, 'read_only_proxy_class',
                                           {'identifier': concrete_name}, 'upper_camel_case_1')
         if not proxy_name.isidentifier() or __import__('keyword').iskeyword(proxy_name):
-            raise AIxCodegenValidationException('Invalid read-only proxy class identifier: ' + repr(proxy_name),
-                'The read_only_proxy_class composition must produce a legal Python class name.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00065__INVALID_READ_ONLY_PROXY_CLASS_IDENTIFIER, (str(repr(proxy_name)),))
         proxy_methods = []
         # SDO implementations are independent of their original Defs technology.
         # Schema-specific annotations remain on the read-only getter contracts.
@@ -373,13 +358,13 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                                                   {'identifier': 'value'}, 'lower_snake_case_1')
         if naming is not None and not (catalog() or naming[2]).matches(
                 concrete_role, 'method_parameter_name', parameter_name):
-            raise AIxCodegenValidationException('SDO parameter name does not match the implementation naming profile', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00066__SDO_PARAMETER_NAME_DOES_NOT_MATCH_THE_IMPLEMENTATION_NAMING, ())
         package = read_contract.__module__.rsplit('.', 1)[0]
         def subpackage(base, value):
             if not value:
                 return base
             if not all(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', part) for part in value.split('.')):
-                raise AIxCodegenValidationException(f'Invalid generated subpackage: {value!r}', 'Rename the indicated type, method or field to match the selected naming convention and update every reference to the renamed declaration.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00075__INVALID_GENERATED_SUBPACKAGE, (f'{value!r}',))
             return base + '.' + value
 
         mutable_package = subpackage(package, mutable_subpackage)
@@ -415,19 +400,14 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             role = ('generic_list_item_type_parameter_name' if nested[2]
                     else 'generic_field_type_parameter_name')
             if not naming_profile or naming_catalog.generated_method_reference(role) is None:
-                raise AIxCodegenValidationException(
-                    f'Missing SDO generic naming role {role} for {field.name}',
-                    'Select an SDO naming profile with both generic type parameter roles.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00076__MISSING_SDO_GENERIC_NAMING_ROLE_FOR, (f'{role}', f'{field.name}'))
             try:
                 value = naming_catalog.format(naming_profile, role,
                                               {'identifier': field.name}, 'upper_camel_case_1')
             except (KeyError, ValueError) as exc:
-                raise AIxCodegenValidationException(
-                    f'Missing SDO naming composition {role} for {field.name}: {exc}',
-                    'Define both generic parameter naming roles in the selected SDO profile.') from exc
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00086__MISSING_SDO_NAMING_COMPOSITION_FOR, (f'{role}', f'{field.name}', f'{exc}')) from exc
             if not value.isidentifier() or __import__('keyword').iskeyword(value):
-                raise AIxCodegenValidationException('Invalid SDO generic type parameter: ' + repr(value),
-                    'Update the selected SDO type-parameter naming composition.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00077__INVALID_SDO_GENERIC_TYPE_PARAMETER, (str(repr(value)),))
             return value
 
         generic_fields = {}
@@ -454,18 +434,16 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             for name in inherited_names:
                 current = all_fields[name]
                 if current.setter_inheritance_policy is AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER:
-                    raise AIxCodegenValidationException('An inherited generic setter cannot become fixed: ' + name, 'Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00087__AN_INHERITED_GENERIC_SETTER_CANNOT_BECOME_FIXED, (str(name),))
                 if name not in type_variables:
                     getter = current.getter_name or accessor_name(read_contract, current, 'getter_method_name', 0)
                     nested = _nested_contract(read_contract, getter, name)
                     if nested is None:
-                        raise AIxCodegenValidationException('An inherited generic setter cannot lose its value type: ' + name, 'Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.')
+                        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00091__AN_INHERITED_GENERIC_SETTER_CANNOT_LOSE_ITS_VALUE_TYPE, (str(name),))
                     type_variables[name] = generic_parameter_name(current, nested)
                     generic_fields[name] = nested
         if len(set(type_variables.values())) != len(type_variables):
-            raise AIxCodegenValidationException(
-                'Conflicting SDO generic parameter names: ' + repr(type_variables),
-                'Make the configured scalar/list-item naming compositions distinct.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00067__CONFLICTING_SDO_GENERIC_PARAMETER_NAMES, (str(repr(type_variables)),))
         generic_arguments = ', '.join(type_variables.values())
         generic_imports = ['from typing import TypeVar, Generic'] if type_variables else []
         typevar_rows = [f'{var} = TypeVar({var!r}, bound={names_for(generic_fields[name][0])[0]!r})'
@@ -509,7 +487,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                             child_getter = current.getter_name or accessor_name(read_contract, current, 'getter_method_name', 0)
                             child_nested = _nested_contract(read_contract, child_getter, current.name)
                             if child_nested is None or child_nested[0] is not ancestor_nested[0]:
-                                raise AIxCodegenValidationException('Cannot refine a fixed inherited setter parameter: ' + field.name, 'Verify that the referenced type, schema or artifact exists, is included in explicit inputs, and uses the expected namespace/version. Check import and classpath configuration.')
+                                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00097__CANNOT_REFINE_A_FIXED_INHERITED_SETTER_PARAMETER, (str(field.name),))
         if type_variables:
             mutable_bases += ', Generic[' + generic_arguments + ']'
             mutable_lines[2:2] = generic_imports
@@ -527,8 +505,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         if not schema_id:
             identifier = details.get('identifier')
             if not identifier:
-                raise AIxCodegenValidationException('Input naming convention does not identify the contract: '
-                                 + selected_source_profile, 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00078__INPUT_NAMING_CONVENTION_DOES_NOT_IDENTIFY_THE_CONTRACT, (str(selected_source_profile),))
             lexical = input_catalog.identifier_convention(selected_source_profile,
                                                           'type_name')
             logical = input_catalog.convert_identifier(identifier, lexical, 'lower_kebab_case_1')
@@ -536,7 +513,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         if schema_version < 0:
             version = details.get('version')
             if not version or not str(version).isdigit() or int(version) <= 0:
-                raise AIxCodegenValidationException('SchemaVersion requires explicit metadata or a versioned input naming profile', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00079__SCHEMAVERSION_REQUIRES_EXPLICIT_METADATA_OR_A_VERSIONED_INPUT_NAMING, ())
             schema_version = int(version)
         inherited = inherited_definition or AIcdDataObject()
         # Only source-declared schema metadata is copied into the mutable SDO
@@ -637,26 +614,26 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 # Unlike accessor method roles, this is not a composition ID.
                 candidate = composition
                 if not candidate.isidentifier():
-                    raise AIxCodegenValidationException('Invalid synthetic key getter identifier: ' + repr(candidate), 'Rename the indicated type, method or field to match the selected naming convention and update every reference to the renamed declaration.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00088__INVALID_SYNTHETIC_KEY_GETTER_IDENTIFIER, (str(repr(candidate)),))
                 if callable(getattr(read_contract, candidate, None)):
                     if vars(read_contract).get('__xml_schema__') is not None:
-                        raise AIxCodegenValidationException('Virtual object-property key getter is not an XML field', 'Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare the intended virtual map property key explicitly.')
+                        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00092__VIRTUAL_OBJECT_PROPERTY_KEY_GETTER_IS_NOT_AN_XML, ())
                     if candidate in all_fields:
-                        raise AIxCodegenValidationException('Virtual parent property key cannot be a serialized field', 'Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.')
+                        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00093__VIRTUAL_PARENT_PROPERTY_KEY_CANNOT_BE_A_SERIALIZED_FIELD, ())
                     synthetic_key_method = candidate
             value_getter = method_catalog.generated_method_reference(
                 'multi_mapped_list_value_synthetic_getter')
             if value_getter is not None:
                 if not value_getter.isidentifier():
-                    raise AIxCodegenValidationException('Invalid synthetic value getter identifier: ' + repr(value_getter), 'Update the Common method naming catalog and regenerate the contracts.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00089__INVALID_SYNTHETIC_VALUE_GETTER_IDENTIFIER, (str(repr(value_getter)),))
                 method = getattr(read_contract, value_getter, None)
                 if callable(method):
                     if vars(read_contract).get('__xml_schema__') is not None:
-                        raise AIxCodegenValidationException('Virtual map value getter is not an XML field', 'Use the matching source contract and Common naming profile.')
+                        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00094__VIRTUAL_MAP_VALUE_GETTER_IS_NOT_AN_XML_FIELD, ())
                     if value_getter in all_fields or getattr(method, '__data_object_field__', None) is not None:
-                        raise AIxCodegenValidationException('Virtual map value getter cannot be a serialized field', 'Remove the field annotation from the synthetic getter.')
+                        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00095__VIRTUAL_MAP_VALUE_GETTER_CANNOT_BE_A_SERIALIZED_FIELD, ())
                     if synthetic_key_method is None:
-                        raise AIxCodegenValidationException('Virtual map value getter requires a virtual key getter', 'Declare both synthetic map-entry getters in the read-only contract.')
+                        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00096__VIRTUAL_MAP_VALUE_GETTER_REQUIRES_A_VIRTUAL_KEY_GETTER, ())
                     synthetic_value_method = value_getter
         if synthetic_key_method is not None:
             concrete_lines.extend(['',
@@ -730,21 +707,20 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     'isPresent_' + suffix, 'unset_' + suffix)
                 empty_setter = empty_checker = None
             if descriptor.is_empty_allowed and (empty_setter is None or empty_checker is None):
-                raise AIxCodegenValidationException('Missing empty-state naming roles for ' + name,
-                    'Configure raw_empty_setter and raw_empty_checker_method in the selected SDO naming profile.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00080__MISSING_EMPTY_STATE_NAMING_ROLES_FOR, (str(name),))
             active_methods = [item for item in (getter, raw_getter, presence_checker, unsetter,
                                                 empty_setter, empty_checker)
                               if item is not None]
             if (len(set(active_methods)) != len(active_methods)
                     or not all(item.isidentifier() for item in active_methods)):
-                raise AIxCodegenValidationException('Conflicting or invalid SDO method names for ' + name, 'Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00081__CONFLICTING_OR_INVALID_SDO_METHOD_NAMES_FOR, (str(name),))
             # A setter is named independently from its read getter and from the raw SDO API.
             setter = accessor_name(read_contract, descriptor, 'setter_method_name', 1)
             if naming is not None and not (catalog() or naming[2]).matches(
                     concrete_role, 'setter_method_name', setter):
-                raise AIxCodegenValidationException('SDO setter name does not match concrete naming profile: ' + setter, 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00082__SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, (str(setter),))
             if not getter.isidentifier() or not suffix.isidentifier():
-                raise AIxCodegenValidationException('Invalid field getter: ' + getter, 'Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness, type or version at that source rather than editing generated files.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00083__INVALID_FIELD_GETTER, (str(getter),))
             nested_details = _nested_contract(read_contract, getter, name)
             auxiliary_details = (_auxiliary_read_only_contract(read_contract, getter, name)
                                  if nested_details is None else None)
@@ -764,12 +740,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     or (descriptor.embedded and getattr(read_contract, '__xml_schema__', None) is not None)):
                 if (xml_binding is not None and xml_binding.wire is not None and nested_details
                         and getattr(nested_details[0], '__xml_schema__', None) is None):
-                    raise AIxCodegenValidationException(
-                        'XML field references a non-XML DataObject: '
-                        + read_contract.__module__ + '.' + read_contract.__name__ + '.' + getter
-                        + ' -> ' + nested_details[0].__module__ + '.' + nested_details[0].__name__,
-                        'The explicitly XML-mapped getter must reference an XML DataObject. '
-                        'Review its XML Schema declaration and XML field mapping.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00090__XML_FIELD_REFERENCES_A_NON_XML_DATAOBJECT, (str(read_contract.__module__), str(read_contract.__name__), str(getter), str(nested_details[0].__module__), str(nested_details[0].__name__)))
                 if (nested_details and nested_details[2]) or _repeated_contract_field(read_contract, getter, name, descriptor):
                     xml_repeated.add(name)
                 if nested_details and getattr(nested_details[0], '__xml_schema__', None) is not None:
@@ -881,8 +852,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             try:
                 constructor = concrete_lines.index('        super().__init__(aMapping)')
             except ValueError as exc:
-                raise AIxCodegenValidationException('Synthetic SDO constructor lacks super initialization',
-                    'Ensure the proxy can be instantiated once after constructing writable base state.') from exc
+                raise _catalog_fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00002__SYNTHETIC_SDO_CONSTRUCTOR_LACKS_SUPER_INITIALIZATION, ()) from exc
             concrete_lines.insert(constructor + 1,
                 f'        self._sdo_read_only_proxy = self.{proxy_name}(self)')
         concrete_lines.extend(['',

@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard.model;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.impl.*;
 import java.math.*;
@@ -73,20 +76,20 @@ public final class AIcDefsCanonicalElement extends AIcgdElement_1 implements AIi
                 && (xmlWire != null || !defaultKind.isEmpty() || !defaultValue.isEmpty()
                     || emptyAllowed || !(structure instanceof AIcDefsCanonicalType
                     || structure instanceof AIcDefsCanonicalList))) {
-            throw new IllegalArgumentException("EMBEDDED requires an object type without a wire QName/default");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00682__EMBEDDED_REQUIRES_AN_OBJECT_TYPE_WITHOUT_A_WIRE_QNAME));
         }
         Objects.requireNonNull(defaultKind, "defaultKind");
         Objects.requireNonNull(defaultValue, "defaultValue");
         if (!List.of("", "DECLARATION_ONLY", "IF_FIELD_VALUE_NOT_PRESENT",
                 "IF_FIELD_VALUE_EMPTY", "CONSTRAINT_DEFAULT").contains(defaultKind)) {
-            throw new IllegalArgumentException("Unknown field default kind: " + defaultKind);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00683__UNKNOWN_FIELD_DEFAULT_KIND, String.valueOf(defaultKind)));
         }
         if (defaultKind.isEmpty() && !defaultValue.isEmpty()) {
-            throw new IllegalArgumentException("A default literal requires a default kind");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00684__A_DEFAULT_LITERAL_REQUIRES_A_DEFAULT_KIND));
         }
-        if(Objects.requireNonNull(name,"name").isBlank())throw new IllegalArgumentException("ELEMENT name must not be blank");
+        if(Objects.requireNonNull(name,"name").isBlank())throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00685__ELEMENT_NAME_MUST_NOT_BE_BLANK));
         AIcDefsCanonicalBridge.checkItemCountBounds(minItemCount,maxItemCount);
-        if(xmlWire!=null&&xmlWire.valueKind()==AIngXmlWireNameValueKind_1.ATTRIBUTE&&(minItemCount>1||maxItemCount!=1)) throw new IllegalArgumentException("Invalid XML attribute occurrence");
+        if(xmlWire!=null&&xmlWire.valueKind()==AIngXmlWireNameValueKind_1.ATTRIBUTE&&(minItemCount>1||maxItemCount!=1)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00686__INVALID_XML_ATTRIBUTE_OCCURRENCE));
         setName(name);setStructure(AIcDefsCanonicalBridge.select(Objects.requireNonNull(structure,"structure")));
         AIcDefsCanonicalBridge.values(getKeyDefinitionsList()).addAll(List.copyOf(Objects.requireNonNull(keyDefinitions,"keyDefinitions")));
         setSourceBindings(AIcDefsCanonicalBridge.bindings(sourceBindings));

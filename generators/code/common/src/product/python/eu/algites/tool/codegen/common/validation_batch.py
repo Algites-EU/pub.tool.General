@@ -6,6 +6,11 @@ Neither mode publishes generated output while validation has failed.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.common.ais_common_codegen_diagnostic_ids import AIsCommonCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 import os
 from typing import Iterable
 
@@ -22,10 +27,7 @@ def parse_boolean(value: str) -> bool:
         return True
     if value == 'false':
         return False
-    raise AIxCodegenValidationException(
-        f'{OPTION} expects true or false, received {value!r}',
-        'Use --codegen-validate-one-input-at-a-time-only=true or =false.',
-        location=OPTION)
+    raise _catalog_validation(AIsCommonCodegenDiagnosticIds.Error.E00054__EXPECTS_TRUE_OR_FALSE_RECEIVED, (f'{OPTION}', f'{value!r}'), location=OPTION)
 
 
 def selected_policy(arguments: Iterable[str]) -> bool:
@@ -48,10 +50,10 @@ class AIxCodegenBatchValidationException(ValueError):
                  diagnostics: Iterable[AIcdCodegenDiagnostic] | None = None) -> None:
         self.errors = tuple(errors)
         if not self.errors:
-            raise ValueError('Batch error requires at least one issue')
+            raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00006__BATCH_ERROR_REQUIRES_AT_LEAST_ONE_ISSUE, ())
         self.diagnostics = tuple(diagnostics) if diagnostics is not None else tuple(
             AIcdCodegenDiagnostic(AInCodegenDiagnosticSeverity.ERROR, error.message,
-                                  error.hint, error.source, error.location)
+                                  error.hint, error.source, error.location, error.definition_id)
             for error in self.errors)
         super().__init__(f'{len(self.errors)} input validation error(s)')
 
@@ -67,18 +69,25 @@ class AIcCodegenValidationBatch:
     def add(self, exc: AIxCodegenValidationException, *, source: str | None = None,
             location: str | None = None) -> None:
         """Record an issue; defer throwing until the input is fully examined."""
+        from .aix_codegen_fatal_exception import AIxCodegenFatalException
+        if isinstance(exc, AIxCodegenFatalException):
+            raise exc
         enriched = AIxCodegenValidationException(
             exc.message, exc.hint,
             source=exc.source or source, location=exc.location or location)
+        enriched.definition_id = exc.definition_id
         self.errors.append(enriched)
         self.diagnostics.append(AIcdCodegenDiagnostic(
             AInCodegenDiagnosticSeverity.ERROR, enriched.message, enriched.hint,
-            enriched.source, enriched.location))
+            enriched.source, enriched.location, enriched.definition_id))
 
     def add_diagnostic(self, severity: AInCodegenDiagnosticSeverity, message: str,
                        *, hint: str | None = None, source: str | None = None,
                        location: str | None = None) -> None:
         """Collect a structured event; ERROR uses normal typed validation handling."""
+        if severity is AInCodegenDiagnosticSeverity.FATAL:
+            from .aix_codegen_fatal_exception import AIxCodegenFatalException
+            raise AIxCodegenFatalException(message, hint, source=source, location=location)
         if severity is AInCodegenDiagnosticSeverity.ERROR:
             self.add(AIxCodegenValidationException(message, hint or '',
                      source=source, location=location))

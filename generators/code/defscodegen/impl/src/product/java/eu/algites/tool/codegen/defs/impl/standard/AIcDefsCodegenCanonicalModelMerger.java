@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalSourceBindings;
@@ -45,7 +48,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
         for (AIcDefsCanonicalType type : declarations) {
             Objects.requireNonNull(type, "declaration");
             if (!type.targetIdentity().isEmpty()) {
-                throw new IllegalArgumentException("Source declarations must not already be reference-linked");
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00512__SOURCE_DECLARATIONS_MUST_NOT_ALREADY_BE_REFERENCE_LINKED));
             }
             AIcDefsCanonicalType previous = output.get(type.identity());
             if (previous == null) {
@@ -55,8 +58,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                     output.put(type.identity(),
                             (AIcDefsCanonicalType) combine(previous, type, type.identity()));
                 } catch (IllegalArgumentException exception) {
-                    throw new IllegalArgumentException(exception.getMessage() + " [sources: "
-                            + provenance(previous) + "; " + provenance(type) + "]", exception);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00167__SOURCES, String.valueOf(exception.getMessage()), String.valueOf(provenance(previous)), String.valueOf(provenance(type))), exception);
                 }
             }
         }
@@ -83,6 +85,11 @@ public final class AIcDefsCodegenCanonicalModelMerger {
      * @return merged immutable canonical node
      * @throws IllegalArgumentException on a structural or semantic disagreement
      */
+    private static boolean embeddedGroup(AIcDefsCanonicalType type) {
+        return type.sourceBindings().values().stream().flatMap(List::stream)
+                .anyMatch(binding -> binding.representationKind().equals("embedded_group"));
+    }
+
     private static AIiDefsCanonicalStructure combine(AIiDefsCanonicalStructure a,
             AIiDefsCanonicalStructure b, String path) {
         if (a.getClass() != b.getClass()) {
@@ -92,10 +99,12 @@ public final class AIcDefsCodegenCanonicalModelMerger {
             if (left.origin() != right.origin() || !left.name().equals(right.name())
                     || !left.pathSegments().equals(right.pathSegments())
                     || !left.inheritedFromTypes().equals(right.inheritedFromTypes())
+                    || left.inheritNongeneratedBusinessParentInterface() != right.inheritNongeneratedBusinessParentInterface()
                     || left.resolutionState() != right.resolutionState()
                     || !left.targetIdentity().equals(right.targetIdentity())
                     || !left.identity().equals(right.identity())
                         && left.origin() != AIngTypeOrigin_1.SYNTHETIC
+                        && !(embeddedGroup(left) && embeddedGroup(right))
                     || (left.structure() == null) != (right.structure() == null)
                     || (!left.schemaVersion().isEmpty() && !right.schemaVersion().isEmpty()
                             && !left.schemaVersion().equals(right.schemaVersion()))
@@ -111,7 +120,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                     left.resolutionState(), AIcDefsCanonicalSourceBindings.merge(
                             left.sourceBindings(), right.sourceBindings()), left.targetIdentity(),
                     left.schemaVersion().isEmpty() ? right.schemaVersion() : left.schemaVersion(),
-                    left.description().isEmpty() ? right.description() : left.description());
+                    left.description().isEmpty() ? right.description() : left.description(), left.inheritNongeneratedBusinessParentInterface());
         }
         if (a instanceof AIcDefsCanonicalElementList left && b instanceof AIcDefsCanonicalElementList right) {
             if (left.composition() != right.composition() || left.children().size() != right.children().size()
@@ -181,6 +190,6 @@ public final class AIcDefsCodegenCanonicalModelMerger {
      * @return exception to be thrown by the merging caller
      */
     private static IllegalArgumentException conflict(String path, String description) {
-        return new IllegalArgumentException("Conflicting canonical definitions at " + path + ": " + description);
+        return new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00165__CONFLICTING_CANONICAL_DEFINITIONS_AT, String.valueOf(path), String.valueOf(description)));
     }
 }

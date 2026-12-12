@@ -7,6 +7,9 @@ needed; no dependency classes are loaded and no arbitrary class initializer runs
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from pathlib import Path
 import struct
 
@@ -19,7 +22,7 @@ class _Reader:
 
     def take(self, size: int) -> bytes:
         if size < 0 or self.pos + size > len(self.data):
-            raise ValueError(f'{self.source}: truncated class file at byte {self.pos}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00005__TRUNCATED_CLASS_FILE_AT_BYTE, f'{self.source}', f'{self.pos}'))
         result = self.data[self.pos:self.pos + size]
         self.pos += size
         return result
@@ -41,10 +44,10 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
     class files rather than silently accepting a possibly misleading identity.
     """
     if path.stat().st_size > 8_000_000:
-        raise ValueError(f'{path}: oversized class-file metadata')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00001__OVERSIZED_CLASS_FILE_METADATA, f'{path}'))
     reader = _Reader(path.read_bytes(), path)
     if reader.u4() != 0xCAFEBABE:
-        raise ValueError(f'{path}: invalid Java class-file magic')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00002__INVALID_JAVA_CLASS_FILE_MAGIC, f'{path}'))
     reader.u2(); reader.u2()  # minor and major version
     count = reader.u2()
     cp: list[tuple[int, object] | None] = [None] * count
@@ -66,19 +69,19 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
         elif tag == 15:
             reader.take(3)
         else:
-            raise ValueError(f'{path}: unsupported JVM constant-pool tag {tag}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00009__UNSUPPORTED_JVM_CONSTANT_POOL_TAG, f'{path}', f'{tag}'))
         index += 1
 
     def utf8(i):
         value = cp[i] if 0 < i < len(cp) else None
         if value is None or value[0] != 1:
-            raise ValueError(f'{path}: invalid JVM UTF8 constant {i}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00006__INVALID_JVM_UTF8_CONSTANT, f'{path}', f'{i}'))
         return value[1]
 
     def class_name(i):
         value = cp[i] if 0 < i < len(cp) else None
         if value is None or value[0] != 7:
-            raise ValueError(f'{path}: invalid JVM class constant {i}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00007__INVALID_JVM_CLASS_CONSTANT, f'{path}', f'{i}'))
         return utf8(value[1]).replace('/', '.')
 
     def element_value():
@@ -97,7 +100,7 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
             return annotation()[1]
         if tag == '[':
             return [element_value() for _ in range(reader.u2())]
-        raise ValueError(f'{path}: invalid annotation element tag {tag}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00003__INVALID_ANNOTATION_ELEMENT_TAG, f'{path}', f'{tag}'))
 
     def annotation():
         typ = utf8(reader.u2())
@@ -133,11 +136,11 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
                 descriptor, values = annotation()
                 attributes[descriptor.rsplit('/', 1)[-1].removesuffix(';').removeprefix('L')] = values
             if reader.pos != end:
-                raise ValueError(f'{path}: unexpected annotation-attribute length')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00008__UNEXPECTED_ANNOTATION_ATTRIBUTE_LENGTH, f'{path}'))
         else:
             reader.take(length)
     if reader.pos != len(reader.data):
-        raise ValueError(f'{path}: unexpected trailing class-file data')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00004__UNEXPECTED_TRAILING_CLASS_FILE_DATA, f'{path}'))
     if not access & 0x0200 or mutations or any(name.endswith('.AIiSmartDataObject') for name in parents):
         return ()
     # One unified read-only interface can provide independent identities for

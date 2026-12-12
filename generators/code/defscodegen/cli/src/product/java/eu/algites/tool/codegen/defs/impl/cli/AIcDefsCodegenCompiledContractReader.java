@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -61,13 +64,14 @@ public final class AIcDefsCodegenCompiledContractReader {
      */
     public static java.util.List<Contract> readAll(Path path) throws IOException {
         if (Files.size(path) > MAX_BYTES) {
-            throw new IOException(path + ": class-file metadata exceeds size limit");
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00712__CLASS_FILE_METADATA_EXCEEDS_SIZE_LIMIT, String.valueOf(path)));
         }
         try {
             return parseAll(path, Files.readAllBytes(path));
         } catch (RuntimeException exception) {
-            throw new IOException(path + ": invalid compiled Defs contract at class-file byte offset: "
-                    + exception.getMessage(), exception);
+            var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(exception);
+            if (locFatal != null) throw locFatal;
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00713__INVALID_COMPILED_DEFS_CONTRACT_AT_CLASS_FILE_BYTE_OFFSET, String.valueOf(path), String.valueOf(exception.getMessage())), exception);
         }
     }
 
@@ -81,7 +85,7 @@ public final class AIcDefsCodegenCompiledContractReader {
      */
     private static java.util.List<Contract> parseAll(Path path, byte[] bytes) throws IOException {
         var in = new DataInputStream(new ByteArrayInputStream(bytes));
-        if (in.readInt() != MAGIC) throw new IOException(path + ": invalid class-file magic");
+        if (in.readInt() != MAGIC) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00714__INVALID_CLASS_FILE_MAGIC, String.valueOf(path)));
         in.readUnsignedShort(); // minor version
         in.readUnsignedShort(); // major version
         int count = in.readUnsignedShort();
@@ -95,7 +99,7 @@ public final class AIcDefsCodegenCompiledContractReader {
                 case 7, 8, 16, 19, 20 -> pool[entry] = in.readUnsignedShort();
                 case 9, 10, 11, 12, 17, 18 -> in.skipNBytes(4);
                 case 15 -> in.skipNBytes(3);
-                default -> throw new IOException(path + ": invalid JVM constant-pool tag " + tag);
+                default -> throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00715__INVALID_JVM_CONSTANT_POOL_TAG, String.valueOf(path), String.valueOf(tag)));
             }
         }
         int access = in.readUnsignedShort();
@@ -125,7 +129,7 @@ public final class AIcDefsCodegenCompiledContractReader {
         for (int i = in.readUnsignedShort(); i > 0; i--) {
             String attribute = utf8(in.readUnsignedShort(), pool);
             int size = in.readInt();
-            if (size < 0) throw new IOException(path + ": negative attribute length");
+            if (size < 0) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00716__NEGATIVE_ATTRIBUTE_LENGTH, String.valueOf(path)));
             if (attribute.equals("RuntimeVisibleAnnotations")
                     || attribute.equals("RuntimeInvisibleAnnotations")) {
                 byte[] content = new byte[size];
@@ -142,13 +146,13 @@ public final class AIcDefsCodegenCompiledContractReader {
                     annotations.put(name, decoded.getValue());
                 }
                 if (annotationStream.available() != 0) {
-                    throw new IOException(path + ": annotation size mismatch");
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00717__ANNOTATION_SIZE_MISMATCH, String.valueOf(path)));
                 }
             } else {
                 in.skipNBytes(size);
             }
         }
-        if (in.available() != 0) throw new IOException(path + ": trailing JVM class-file data");
+        if (in.available() != 0) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00718__TRAILING_JVM_CLASS_FILE_DATA, String.valueOf(path)));
         if ((access & INTERFACE) == 0 || mutation || parents.stream()
                 .anyMatch(name -> name.endsWith(".AIiSmartDataObject"))) {
             return java.util.List.of();
@@ -186,7 +190,7 @@ public final class AIcDefsCodegenCompiledContractReader {
      */
     private static String utf8(int index, Object[] pool) throws IOException {
         if (index <= 0 || index >= pool.length || !(pool[index] instanceof String value)) {
-            throw new IOException("Invalid UTF8 pool reference " + index);
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00478__INVALID_UTF8_POOL_REFERENCE, String.valueOf(index)));
         }
         return value;
     }
@@ -200,7 +204,7 @@ public final class AIcDefsCodegenCompiledContractReader {
      */
     private static String className(int index, Object[] pool) throws IOException {
         if (index <= 0 || index >= pool.length || !(pool[index] instanceof Integer offset)) {
-            throw new IOException("Invalid class pool reference " + index);
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00479__INVALID_CLASS_POOL_REFERENCE, String.valueOf(index)));
         }
         return utf8(offset, pool).replace('/', '.');
     }
@@ -214,7 +218,7 @@ public final class AIcDefsCodegenCompiledContractReader {
         for (int i = in.readUnsignedShort(); i > 0; i--) {
             in.readUnsignedShort();
             int size = in.readInt();
-            if (size < 0) throw new IOException("Negative class-file attribute size");
+            if (size < 0) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00480__NEGATIVE_CLASS_FILE_ATTRIBUTE_SIZE));
             in.skipNBytes(size);
         }
     }
@@ -265,7 +269,7 @@ public final class AIcDefsCodegenCompiledContractReader {
                 }
                 yield values;
             }
-            default -> throw new IOException("Invalid annotation element tag " + tag);
+            default -> throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00481__INVALID_ANNOTATION_ELEMENT_TAG, String.valueOf(tag)));
         };
     }
 }

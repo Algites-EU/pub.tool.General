@@ -163,3 +163,13 @@ def test_legacy_embedded_choice_syntax(draft):
     assert validator.is_valid(schema)
     assert not validator.is_valid({**schema,key:{'Selection':['A']}})
     assert not validator.is_valid({**schema,key:{'Selection':['A','A']}})
+
+
+@pytest.mark.parametrize('draft', DRAFTS)
+def test_business_parent_annotation_requires_boolean(draft):
+    validator = _validation(draft)
+    key = 'x-algites-defscodegen-inherit-nongenerated-business-parent-interface'
+    for value in (True, False):
+        assert validator.is_valid({'type': 'object', 'properties': {'Nested': {'type': 'object', key: value}}})
+    for value in ('true', 1, None, {}):
+        assert not validator.is_valid({'type': 'object', 'properties': {'Nested': {'type': 'object', key: value}}})

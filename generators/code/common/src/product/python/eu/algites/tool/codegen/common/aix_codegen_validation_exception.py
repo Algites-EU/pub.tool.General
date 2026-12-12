@@ -1,6 +1,11 @@
 """Shared, actionable validation failures for Python Defs and SDO Codegen."""
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.common.ais_common_codegen_diagnostic_ids import AIsCommonCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 
 class AIxCodegenValidationException(ValueError):
     """Expected invalid configuration or input with a separate corrective hint.
@@ -20,9 +25,10 @@ class AIxCodegenValidationException(ValueError):
     def __init__(self, message: str, hint: str, *, source: str | None = None,
                  location: str | None = None) -> None:
         if not hint or not hint.strip():
-            raise ValueError('Validation hint must not be blank')
+            raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00001__VALIDATION_HINT_MUST_NOT_BE_BLANK, ())
         super().__init__(message)
         self.message = message
         self.hint = hint
         self.source = source
         self.location = location
+        self.definition_id: str | None = None

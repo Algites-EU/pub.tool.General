@@ -1,6 +1,10 @@
 """One generated SmartDataObject source with its importable type identity."""
 
-from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.common.ais_common_codegen_diagnostic_ids import AIsCommonCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_validation as _catalog_validation
+
 from dataclasses import dataclass
 
 
@@ -21,5 +25,5 @@ class AIcdGeneratedSdoSource:
     def primary_type(self):
         """Return the source identity, rejecting absent fully qualified type information."""
         if not self.fully_qualified_type_name:
-            raise AIxCodegenValidationException('Generated SDO type identity is missing', 'Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness, type or version at that source rather than editing generated files.')
+            raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00011__GENERATED_TYPE_IDENTITY_IS_MISSING, ('SDO',))
         return self

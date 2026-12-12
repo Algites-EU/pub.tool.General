@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
@@ -59,7 +62,7 @@ public final class AIcCodegenNamingProfileResolver {
             sdoRoles = Map.copyOf(sdoRoles);
             schemaMetadata = Map.copyOf(schemaMetadata);
             nameCompositions = Map.copyOf(nameCompositions);
-            if (indexesStartingFrom < 0) throw new IllegalArgumentException("IndexesStartingFrom must be non-negative");
+            if (indexesStartingFrom < 0) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00075__INDEXESSTARTINGFROM_MUST_BE_NON_NEGATIVE));
         }
 
         /**
@@ -71,7 +74,7 @@ public final class AIcCodegenNamingProfileResolver {
          * @throws ArithmeticException if the resulting suffix overflows an integer
          */
         public int positionalNumber(int zeroBasedIndex) {
-            if (zeroBasedIndex < 0) throw new IllegalArgumentException("Position must not be negative");
+            if (zeroBasedIndex < 0) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00076__POSITION_MUST_NOT_BE_NEGATIVE));
             return Math.addExact(zeroBasedIndex, indexesStartingFrom);
         }
 
@@ -92,7 +95,7 @@ public final class AIcCodegenNamingProfileResolver {
             String name = COMMON_ROLES.contains(role) ? commonRoles.get(role)
                     : DEFS_ROLES.contains(role) ? defsRoles.get(role)
                     : SDO_ROLES.contains(role) ? sdoRoles.get(role) : null;
-            if (name == null) throw new IllegalArgumentException("Unknown or unconfigured naming role " + role);
+            if (name == null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00077__UNKNOWN_OR_UNCONFIGURED_NAMING_ROLE, String.valueOf(role)));
             if (role.equals("multi_mapped_list_key_synthetic_getter") ||
                     role.equals("multi_mapped_list_value_synthetic_getter")) return name;
             return renderComposition(name, identifier, variables, Set.of());
@@ -128,7 +131,7 @@ public final class AIcCodegenNamingProfileResolver {
          */
         public String syntheticTypeName(String role, String ownerType, String identifier, Integer zeroBasedIndex) {
             if (!DEFS_ROLES.contains(role) || !role.startsWith("synthetic_")) {
-                throw new IllegalArgumentException("Expected a synthetic Defs type role");
+                throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00008__EXPECTED_A_SYNTHETIC_DEFS_TYPE_ROLE, new String[]{});
             }
             Map<String, String> variables = new HashMap<>();
             variables.put("owner_type", Objects.requireNonNull(ownerType, "ownerType"));
@@ -139,11 +142,11 @@ public final class AIcCodegenNamingProfileResolver {
         @SuppressWarnings("unchecked")
         private String renderComposition(String id, String identifier, Map<String, String> variables,
                 Set<String> visited) {
-            if (visited.contains(id)) throw new IllegalArgumentException("Circular composition reference " + id);
+            if (visited.contains(id)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00078__CIRCULAR_COMPOSITION_REFERENCE, String.valueOf(id)));
             Map<String, Object> composition = nameCompositions.get(id);
-            if (composition == null) throw new IllegalArgumentException("Missing or external composition " + id);
+            if (composition == null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00079__MISSING_OR_EXTERNAL_COMPOSITION, String.valueOf(id)));
             Object segments = composition.get("Segments");
-            if (!(segments instanceof List<?> list)) throw new IllegalArgumentException("Expected Segments in " + id);
+            if (!(segments instanceof List<?> list)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00080__EXPECTED_SEGMENTS_IN, String.valueOf(id)));
             var result = new StringBuilder();
             var path = new java.util.HashSet<>(visited);
             path.add(id);
@@ -156,22 +159,22 @@ public final class AIcCodegenNamingProfileResolver {
                 Map<String, Object> value = asMap(segment.get("NameFragmentsSegmentValue"), "segment value");
                 if (value.containsKey("Content")) {
                     if (value.size() != 2 || !value.containsKey("Kind"))
-                        throw new IllegalArgumentException("Inline naming segment requires Kind and Content");
+                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00044__INLINE_NAMING_SEGMENT_REQUIRES_KIND_AND_CONTENT));
                     Map<String, Object> content = asMap(value.get("Content"), "segment Content");
                     if (content.size() != 1)
-                        throw new IllegalArgumentException("Inline naming Content requires exactly one alternative");
+                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00045__INLINE_NAMING_CONTENT_REQUIRES_EXACTLY_ONE_ALTERNATIVE));
                     var selected = content.entrySet().iterator().next();
                     Map<String, Object> normalized = new HashMap<>();
                     normalized.put("Kind", value.get("Kind"));
                     if ("NameRegexp".equals(selected.getKey())) {
                         Map<String, Object> pair = asMap(selected.getValue(), "NameRegexp");
                         if (pair.size() != 2 || !pair.containsKey("Name") || !pair.containsKey("Regexp"))
-                            throw new IllegalArgumentException("NameRegexp must contain Name and Regexp");
+                            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00048__NAMEREGEXP_MUST_CONTAIN_NAME_AND_REGEXP));
                         normalized.putAll(pair);
                     } else if (Set.of("Value", "Convention", "CustomConventionRegexp").contains(selected.getKey())) {
                         normalized.put(selected.getKey(), selected.getValue());
                     } else {
-                        throw new IllegalArgumentException("Unsupported naming Content alternative " + selected.getKey());
+                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00049__UNSUPPORTED_NAMING_CONTENT_ALTERNATIVE, String.valueOf(selected.getKey())));
                     }
                     value = normalized;
                 }
@@ -183,15 +186,15 @@ public final class AIcCodegenNamingProfileResolver {
                         String variableName = String.valueOf(value.get("Name"));
                         String text = variables.get(variableName);
                         if (text == null || !Pattern.compile(String.valueOf(value.get("Regexp"))).matcher(text).matches()) {
-                            throw new IllegalArgumentException("Missing or invalid naming variable " + variableName);
+                            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00081__MISSING_OR_INVALID_NAMING_VARIABLE, String.valueOf(variableName)));
                         }
                         result.append(text);
                     }
                     case "version" -> {
-                        if (!variables.containsKey("version")) throw new IllegalArgumentException("Missing version segment");
+                        if (!variables.containsKey("version")) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00082__MISSING_VERSION_SEGMENT));
                         result.append(variables.get("version"));
                     }
-                    default -> throw new IllegalArgumentException("Unknown composition segment " + kind);
+                    default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00083__UNKNOWN_COMPOSITION_SEGMENT, String.valueOf(kind)));
                 }
             }
             return result.toString();
@@ -220,19 +223,19 @@ public final class AIcCodegenNamingProfileResolver {
         var commonRoles = roles(commonProfile, COMMON_ROLES, "Common");
         if (!commonRoles.containsKey("standard_getter") || !commonRoles.containsKey("standard_setter")
                 || !commonRoles.containsKey("list_getter")) {
-            throw new IllegalArgumentException("Common getter/setter/list getter compositions required");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00084__COMMON_GETTER_SETTER_LIST_GETTER_COMPOSITIONS_REQUIRED));
         }
         var metadata = namingRules(commonProfile.getOrDefault("SchemaMetadataNaming", Map.of()), "SchemaMetadataNaming");
-        if (!METADATA_ROLES.containsAll(metadata.keySet())) throw new IllegalArgumentException("Foreign metadata role");
+        if (!METADATA_ROLES.containsAll(metadata.keySet())) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00085__FOREIGN_METADATA_ROLE));
         for (String suffix : List.of("url", "identifier", "version")) {
             if (!metadata.getOrDefault("data_source_schema_" + suffix, "").isBlank() &&
                     metadata.getOrDefault("schema_source_schema_" + suffix, "").isBlank()) {
-                throw new IllegalArgumentException("Missing source metadata mapping for " + suffix);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00086__MISSING_SOURCE_METADATA_MAPPING_FOR, String.valueOf(suffix)));
             }
         }
         Object indexValue = commonProfile.getOrDefault("IndexesStartingFrom", 1);
         if (!(indexValue instanceof Integer index) || index < 0) {
-            throw new IllegalArgumentException("IndexesStartingFrom must be a non-negative integer");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00037__INDEXESSTARTINGFROM_MUST_BE_A_NON_NEGATIVE_INTEGER));
         }
         Map<String, String> defs = Map.of();
         Map<String, String> sdo = Map.of();
@@ -241,7 +244,7 @@ public final class AIcCodegenNamingProfileResolver {
         if (defsDoc != null) {
             var profile = select(defsDoc, "DefsCodegenNameConventions", Objects.requireNonNull(defsId, "defsId"));
             if (!commonId.equals(profile.get("CommonNamingConvention"))) {
-                throw new IllegalArgumentException("Defs must reference the selected common profile");
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00087__DEFS_MUST_REFERENCE_THE_SELECTED_COMMON_PROFILE));
             }
             defs = roles(profile, DEFS_ROLES, "Defs");
             collectCompositions(defsDoc, compositions);
@@ -249,7 +252,7 @@ public final class AIcCodegenNamingProfileResolver {
         if (sdoDoc != null) {
             var profile = select(sdoDoc, "SdoCodegenNameConventions", Objects.requireNonNull(sdoId, "sdoId"));
             if (!commonId.equals(profile.get("CommonNamingConvention"))) {
-                throw new IllegalArgumentException("SDO must reference the selected common profile");
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00088__SDO_MUST_REFERENCE_THE_SELECTED_COMMON_PROFILE));
             }
             sdo = roles(profile, SDO_ROLES, "SDO");
             collectCompositions(sdoDoc, compositions);
@@ -262,7 +265,7 @@ public final class AIcCodegenNamingProfileResolver {
         Map<String, Object> envelope = asMap(source, path);
         if (!envelope.containsKey(label)) return envelope; // Already indexed in-memory.
         if (envelope.size() != 1 || !(envelope.get(label) instanceof List<?> list))
-            throw new IllegalArgumentException(path + "/" + label + ": expected an array");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00105__EXPECTED_AN_ARRAY, String.valueOf(path), String.valueOf(label)));
         Map<String, Object> result = new LinkedHashMap<>();
         int index = 0;
         for (Object raw : list) {
@@ -270,11 +273,11 @@ public final class AIcCodegenNamingProfileResolver {
             Map<String, Object> entry = asMap(raw, location);
             Object key = entry.get(field);
             if (!(key instanceof String name) || name.isBlank())
-                throw new IllegalArgumentException(location + ": missing " + field);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00026__MISSING, String.valueOf(location), String.valueOf(field)));
             Map<String, Object> body = new LinkedHashMap<>(entry);
             body.remove(field);
             if (result.putIfAbsent(name, body) != null)
-                throw new IllegalArgumentException(location + ": duplicate " + field + " " + name);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00027__DUPLICATE, String.valueOf(location), String.valueOf(field), String.valueOf(name)));
         }
         return result;
     }
@@ -287,7 +290,7 @@ public final class AIcCodegenNamingProfileResolver {
             else {
                 Map<String, Object> item = asMap(raw, path + "/" + kind);
                 if (item.size() != 1 || !(item.get("Value") instanceof String value))
-                    throw new IllegalArgumentException(path + "/" + kind + ": expected string Value");
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00106__EXPECTED_STRING_VALUE, String.valueOf(path), String.valueOf(kind)));
                 result.put(kind, value);
             }
         });
@@ -303,7 +306,7 @@ public final class AIcCodegenNamingProfileResolver {
     private static Map<String, String> roles(Map<String, Object> profile, Set<String> allowed, String domain) {
         var result = namingRules(profile.get("StructureNaming"), domain + "/StructureNaming");
         if (!allowed.containsAll(result.keySet()) || result.values().stream().anyMatch(String::isBlank)) {
-            throw new IllegalArgumentException("Unknown or empty naming role in " + domain);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00089__UNKNOWN_OR_EMPTY_NAMING_ROLE_IN, String.valueOf(domain)));
         }
         return result;
     }
@@ -313,7 +316,7 @@ public final class AIcCodegenNamingProfileResolver {
         Map<String, String> result = new LinkedHashMap<>();
         for (var entry : map.entrySet()) {
             if (entry.getValue() != null && !(entry.getValue() instanceof String)) {
-                throw new IllegalArgumentException("Non-string role value " + entry.getKey());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00090__NON_STRING_ROLE_VALUE, String.valueOf(entry.getKey())));
             }
             result.put(entry.getKey(), entry.getValue() == null ? "" : (String) entry.getValue());
         }
@@ -322,9 +325,9 @@ public final class AIcCodegenNamingProfileResolver {
 
     @SuppressWarnings("unchecked")
     private static Map<String, Object> asMap(Object object, String location) {
-        if (!(object instanceof Map<?, ?> map)) throw new IllegalArgumentException("Missing or invalid " + location);
+        if (!(object instanceof Map<?, ?> map)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00091__MISSING_OR_INVALID, String.valueOf(location)));
         for (Object key : map.keySet()) {
-            if (!(key instanceof String)) throw new IllegalArgumentException("Non-string map key in " + location);
+            if (!(key instanceof String)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00092__NON_STRING_MAP_KEY_IN, String.valueOf(location)));
         }
         return (Map<String, Object>) map;
     }
@@ -334,7 +337,7 @@ public final class AIcCodegenNamingProfileResolver {
         for (var entry : values.entrySet()) {
             var value = asMap(entry.getValue(), entry.getKey());
             var old = result.putIfAbsent(entry.getKey(), value);
-            if (old != null && !old.equals(value)) throw new IllegalArgumentException("Conflicting naming composition " + entry.getKey());
+            if (old != null && !old.equals(value)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00093__CONFLICTING_NAMING_COMPOSITION, String.valueOf(entry.getKey())));
         }
     }
 
@@ -363,7 +366,7 @@ public final class AIcCodegenNamingProfileResolver {
                 Map<String, Object> definition = asMap(entry.getValue(), entry.getKey());
                 Object rawSegments = definition.get("Segments");
                 if (!(rawSegments instanceof List<?> segments)) {
-                    throw new IllegalArgumentException("Invalid source-code composition " + entry.getKey());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00039__INVALID_SOURCE_CODE_COMPOSITION, String.valueOf(entry.getKey())));
                 }
                 List<Map<String, Object>> normalized = new ArrayList<>();
                 for (Object raw : segments) {
@@ -372,7 +375,7 @@ public final class AIcCodegenNamingProfileResolver {
                         Map<String, Object> ref = asMap(segment.get("NameFragmentsSegmentReference"), "reference");
                         Object reference = ref.get("Ref");
                         if (!(reference instanceof String identifier)) {
-                            throw new IllegalArgumentException("Invalid source-code naming reference " + reference);
+                            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00094__INVALID_SOURCE_CODE_NAMING_REFERENCE, String.valueOf(reference)));
                         }
                         normalized.add(Map.of("Ref", identifier));
                     } else if (segment.containsKey("Ref")) {
@@ -381,13 +384,13 @@ public final class AIcCodegenNamingProfileResolver {
                         normalized.add(Map.of("NameFragmentsSegmentValue",
                                 asMap(segment.get("NameFragmentsSegmentValue"), "value")));
                     } else {
-                        throw new IllegalArgumentException("Invalid source-code naming segment " + segment);
+                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00095__INVALID_SOURCE_CODE_NAMING_SEGMENT, String.valueOf(segment)));
                     }
                 }
                 Map<String, Object> canonical = Map.of("Segments", List.copyOf(normalized));
                 Map<String, Object> previous = merged.putIfAbsent(entry.getKey(), canonical);
                 if (previous != null && !previous.equals(canonical)) {
-                    throw new IllegalArgumentException("Conflicting source-code composition " + entry.getKey());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00040__CONFLICTING_SOURCE_CODE_COMPOSITION, String.valueOf(entry.getKey())));
                 }
             }
         }
@@ -406,7 +409,7 @@ public final class AIcCodegenNamingProfileResolver {
         String[] parts = text.split("[^A-Za-z0-9]+");
         List<String> words = new ArrayList<>();
         for (String part : parts) if (!part.isBlank()) words.add(part);
-        if (words.isEmpty()) throw new IllegalArgumentException("Empty identifier");
+        if (words.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00096__EMPTY_IDENTIFIER));
         boolean upperCamel = convention.contains("upper_camel") || convention.contains("upper-camel");
         boolean lowerCamel = convention.contains("lower_camel") || convention.contains("lower-camel");
         if (upperCamel || lowerCamel) {
@@ -422,7 +425,7 @@ public final class AIcCodegenNamingProfileResolver {
         if (convention.contains("snake")) separator = "_";
         else if (convention.contains("kebab")) separator = "-";
         else if (convention.contains("flat")) separator = "";
-        else throw new IllegalArgumentException("Unknown lexical conversion " + convention);
+        else throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00097__UNKNOWN_LEXICAL_CONVERSION, String.valueOf(convention)));
         String joined = String.join(separator, words);
         return convention.startsWith("upper_") ? joined.toUpperCase(java.util.Locale.ROOT)
                 : joined.toLowerCase(java.util.Locale.ROOT);

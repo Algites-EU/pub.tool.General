@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.sdo.impl.standard;
 
+import eu.algites.tool.codegen.sdo.impl.standard.AIsSdoCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 
 
@@ -74,7 +77,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
 
     private static String requireJavaTypeName(String name) {
         if (name == null || !name.matches("[a-zA-Z_$][a-zA-Z0-9_$]*(\\.[a-zA-Z_$][a-zA-Z0-9_$]*)+"))
-            throw new IllegalArgumentException("Expected fully qualified Java SDO base class: " + name);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00127__EXPECTED_FULLY_QUALIFIED_JAVA_SDO_BASE_CLASS, String.valueOf(name)));
         return name;
     }
 
@@ -169,7 +172,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 if (locResults.putIfAbsent(locCanonical, generate(locClass, aImplementationMarker,
                         aInputNames, aMutableNames, aConcreteNames,
                         aMutableSubpackage, aConcreteSubpackage)) != null)
-                    throw new AIxCodegenValidationException("Duplicate read contract source: " + locCanonical, "Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00128__DUPLICATE_READ_CONTRACT_SOURCE, new String[]{String.valueOf(locCanonical)});
             }
             return Map.copyOf(locResults);
         }
@@ -200,31 +203,26 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog aConcreteNames,
             String aMutableSubpackage, String aConcreteSubpackage) {
         if (aInputNames == null || aMutableNames == null || aConcreteNames == null)
-            throw new AIxCodegenValidationException("Missing explicit SDO input/mutable/implementation naming profiles", "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00057__MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES, new String[]{});
         Objects.requireNonNull(aReadContract, "read contract");
         String locMarker = Objects.requireNonNull(aImplementationMarker, "marker");
         if (!locMarker.matches("[a-z][a-z0-9]*")) {
-            throw new AIxCodegenValidationException("Invalid implementation marker: " + locMarker, "Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00129__INVALID_IMPLEMENTATION_MARKER, new String[]{String.valueOf(locMarker)});
         }
         if ((eu.algites.lib.common.list.AIiBoundedList.class.isAssignableFrom(aReadContract) || eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(aReadContract)))
-            throw new AIxCodegenValidationException("A collection is not a DataObject: " + aReadContract,
-                    "Generate bounded and multi-mapped lists as collection values, not SDO classes.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00058__A_COLLECTION_IS_NOT_A_DATAOBJECT, new String[]{String.valueOf(aReadContract)});
         if (!aReadContract.isInterface() || !AIiDataObject.class.isAssignableFrom(aReadContract)
                 || !isReadContract(aReadContract)) {
-            throw new AIxCodegenValidationException("Expected an interface extending AIiDataObject: " + aReadContract, "Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00130__EXPECTED_AN_INTERFACE_EXTENDING_AIIDATAOBJECT, new String[]{String.valueOf(aReadContract)});
         }
         // Recognize the shared annotation on this interface or on any of its
         // read-only DataObject ancestors. A separate XML/JSON/YAML projection
         // is never an independent SDO input merely because it inherits one.
         if (!isSdoInput(aReadContract)) {
-            throw new AIxCodegenValidationException(
-                    "SDO input must declare or inherit schema-neutral @AIaDataObject "
-                    + "without being a technology-specific projection: " + aReadContract.getName(),
-                    "Pass an annotated read-only DataObject interface or its neutral descendant; "
-                    + "do not pass technology-specific projections or compiler ABI seeds.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00175__SDO_INPUT_MUST_DECLARE_OR_INHERIT_SCHEMA_NEUTRAL_AIADATAOBJECT, new String[]{String.valueOf(aReadContract.getName())});
         }
         var locParents = Arrays.stream(aReadContract.getInterfaces())
-                .filter(AIcSdoCodegenService::isReadContract).toList();
+                .filter(AIcSdoCodegenService::isSdoInput).toList();
         LinkedHashMap<String, AIcdGetter> locAll = inheritedFields(aReadContract, aInputNames);
         // Join the schema-neutral structural fields and the XML-only wire
         // projections once, before producing methods or nested-type metadata.
@@ -256,13 +254,13 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 : locYamlAnnotation != null ? locYamlAnnotation.schemaVersion() : -1;
         String locSourceConvention = aInputNames.selectedRole(locContractRole);
         if (locSourceConvention == null || locSourceConvention.isBlank())
-            throw new AIxCodegenValidationException("Missing explicit input naming convention for " + locContractRole, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00131__MISSING_EXPLICIT_INPUT_NAMING_CONVENTION_FOR, new String[]{String.valueOf(locContractRole)});
         Map<String, String> locParsedNames = aInputNames.parse(locSourceConvention,
                 "type_name", aReadContract.getSimpleName());
         if (locSchemaId.isBlank()) {
             String locIdentifier = locParsedNames.get("identifier");
             if (locIdentifier == null || locIdentifier.isBlank())
-                throw new AIxCodegenValidationException("Input naming profile has no identifier: " + locSourceConvention, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00132__INPUT_NAMING_PROFILE_HAS_NO_IDENTIFIER, new String[]{String.valueOf(locSourceConvention)});
             locSchemaId = locPackage + "." + aInputNames.convertIdentifierByDeclaredStyle(
                     locIdentifier, aInputNames.identifierConvention(locSourceConvention, "type_name"),
                     "lower_kebab_case_1");
@@ -270,7 +268,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (locSchemaVersion < 0) {
             String locVersion = locParsedNames.get("version");
             if (locVersion == null || !locVersion.matches("[1-9][0-9]*"))
-                throw new AIxCodegenValidationException("Handwritten DataObject requires a schemaVersion or selected versioned naming convention: " + aReadContract, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00133__HANDWRITTEN_DATAOBJECT_REQUIRES_A_SCHEMAVERSION_OR_SELECTED_VERSIONED_NAMING, new String[]{String.valueOf(aReadContract)});
             locSchemaVersion = Integer.parseInt(locVersion);
         }
         String locAnnotationLiteral = "@eu.algites.lib.data.dataobject.AIaDataObject("
@@ -304,14 +302,13 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 AInFieldSetterInheritancePolicy locParentPolicy = setterPolicy(locInheritedField);
                 if (locParentPolicy != locPolicy) {
                     if (locDefinition.field().setterInheritancePolicy() != AInFieldSetterInheritancePolicy.DEFAULT)
-                        throw new AIxCodegenValidationException("Setter inheritance policy of " + locFieldName
-                                + " conflicts with published parent contract " + locInheritedField.method().getDeclaringClass(), "Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.");
+                        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00134__SETTER_INHERITANCE_POLICY_OF_CONFLICTS_WITH_PUBLISHED_PARENT_CONTRACT, new String[]{String.valueOf(locFieldName), String.valueOf(locInheritedField.method().getDeclaringClass())});
                     locPolicy = locParentPolicy;
                 }
                 if (locParentPolicy == AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER
                         && !locInheritedField.method().getGenericReturnType().getTypeName().equals(
                                 locDefinition.method().getGenericReturnType().getTypeName()))
-                    throw new AIxCodegenValidationException("Cannot narrow a fixed inherited setter parameter: " + locFieldName, "Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00135__CANNOT_NARROW_A_FIXED_INHERITED_SETTER_PARAMETER, new String[]{String.valueOf(locFieldName)});
             }
             locFieldPolicies.put(locFieldName, locPolicy.name());
             if (locPolicy == AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER
@@ -322,8 +319,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         // A list field named X and a scalar field named XItem may otherwise
         // produce the same type variable. Never emit an ambiguous declaration.
         if (new LinkedHashSet<>(locTypeVariables.values()).size() != locTypeVariables.size())
-            throw new AIxCodegenValidationException("Conflicting SDO generic parameter names: "
-                    + locTypeVariables, "Make the configured scalar/list-item naming compositions distinct.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00067__CONFLICTING_SDO_GENERIC_PARAMETER_NAMES, new String[]{String.valueOf(locTypeVariables)});
         List<String> locTypeBounds = new ArrayList<>();
         for (var locEntry : locTypeVariables.entrySet()) {
             AIcdGetter locDefinition = locAll.get(locEntry.getKey());
@@ -339,8 +335,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 if (setterPolicy(locAncestorField.getValue()) != AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER
                         || !supportsGenericSetterValue(locAncestorField.getValue().method())) continue;
                 String locVariable = locTypeVariables.get(locAncestorField.getKey());
-                if (locVariable == null) throw new AIxCodegenValidationException("Missing inherited setter type argument for "
-                        + locAncestorField.getKey() + " in " + aReadContract, "Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.");
+                if (locVariable == null) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00136__MISSING_INHERITED_SETTER_TYPE_ARGUMENT_FOR_IN, new String[]{String.valueOf(locAncestorField.getKey()), String.valueOf(aReadContract)});
                 locParentArguments.add(locVariable);
             }
             String locParentType = qualifiedName(locAncestor, typeName(locAncestor, locMarker, true,
@@ -352,14 +347,12 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 .reduce("", (aLeft, aRight) -> aLeft + ", " + aRight);
         String locProxyProfile = aConcreteNames.generatedMethodProfile();
         if (locProxyProfile == null || aConcreteNames.generatedMethodReference("read_only_proxy_class") == null)
-            throw new AIxCodegenValidationException("Missing read_only_proxy_class SDO naming role",
-                    "Configure the nested read-only proxy naming composition in the selected SDO profile.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00137__MISSING_READ_ONLY_PROXY_CLASS_SDO_NAMING_ROLE, new String[]{});
         String locProxyName = aConcreteNames.format(locProxyProfile, "read_only_proxy_class",
                 Map.of("identifier", locConcrete), "upper_camel_case_1");
         if (!javax.lang.model.SourceVersion.isIdentifier(locProxyName)
                 || javax.lang.model.SourceVersion.isKeyword(locProxyName))
-            throw new AIxCodegenValidationException("Invalid read-only proxy identifier: " + locProxyName,
-                    "Choose a legal nested-class name using read_only_proxy_class in the naming profile.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00138__INVALID_READ_ONLY_PROXY_IDENTIFIER, new String[]{String.valueOf(locProxyName)});
         String locConcreteParent = implementationBaseClass;
         String locConcreteArguments = locTypeVariables.isEmpty() ? "" : "<" + String.join(", ",
                 locTypeVariables.keySet().stream().map(aName -> {
@@ -403,8 +396,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         Method locSyntheticKeyGetter = syntheticGetter(aReadContract, locSyntheticKeyName);
         if (locSyntheticKeyGetter != null) {
             if (hasXmlSchema(aReadContract))
-                throw new AIxCodegenValidationException("Virtual JSON/YAML map-entry keys cannot be XML fields: "
-                        + aReadContract.getName(), "Check xs:key/xs:unique selectors and all xs:field paths against the selected repeated element. A key requires complete values; a unique constraint permits absent values.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00139__VIRTUAL_JSON_YAML_MAP_ENTRY_KEYS_CANNOT_BE_XML, new String[]{String.valueOf(aReadContract.getName())});
             locImplementation.append("    /** Actual parent JSON/YAML object property name; never an embedded field. */\n")
                     .append("    private String parentPropertyKey;\n")
                     .append("    /** Construct an entry with its parent object's property name.\n")
@@ -448,9 +440,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         Method locSyntheticValueGetter = syntheticValueGetter(aReadContract, locSyntheticValueName);
         if (locSyntheticValueGetter != null) {
             if (locSyntheticKeyGetter == null)
-                throw new AIxCodegenValidationException(
-                        "A virtual map-entry value getter requires a virtual key getter: " + aReadContract.getName(),
-                        "Declare both nonserialized synthetic getters in the read-only JSON/YAML contract.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00140__A_VIRTUAL_MAP_ENTRY_VALUE_GETTER_REQUIRES_A_VIRTUAL, new String[]{String.valueOf(aReadContract.getName())});
             String locValueType = locSyntheticValueGetter.getGenericReturnType().getTypeName();
             locImplementation.append("    /** Virtual map-entry value, never an embedded serialized field. */\n")
                     .append("    private ").append(locValueType).append(" parentPropertyValue;\n")
@@ -532,8 +522,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     ? null : locAccessorCatalog.format(locMethodProfile, "raw_empty_checker_method",
                             Map.of("identifier", locName), locIdentifierConvention);
             if (locField.field().isEmptyAllowed() && (locEmptySetter == null || locEmptyChecker == null))
-                throw new AIxCodegenValidationException("Missing empty-state SDO naming roles for " + locName,
-                        "Configure raw_empty_setter and raw_empty_checker_method in the selected SDO naming profile.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00141__MISSING_EMPTY_STATE_SDO_NAMING_ROLES_FOR, new String[]{String.valueOf(locName)});
             var locGeneratedNames = new java.util.ArrayList<String>();
             if (!locCollection) locGeneratedNames.add(locSetterName);
             for (String locGenerated : new String[] {locRawGetter, locPresenceChecker, locUnsetter,
@@ -541,20 +530,20 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 if (locGenerated == null) continue;
                 if (!javax.lang.model.SourceVersion.isIdentifier(locGenerated)
                         || javax.lang.model.SourceVersion.isKeyword(locGenerated))
-                    throw new AIxCodegenValidationException("Invalid generated SDO method identifier: " + locGenerated, "Rename the indicated type, method or field to match the selected naming convention and update every reference to the renamed declaration.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00142__INVALID_GENERATED_SDO_METHOD_IDENTIFIER, new String[]{String.valueOf(locGenerated)});
                 locGeneratedNames.add(locGenerated);
             }
             if (new java.util.HashSet<>(locGeneratedNames).size() != locGeneratedNames.size()
                     || locGeneratedNames.contains(locGetter.getName()))
-                throw new AIxCodegenValidationException("Conflicting generated field methods for " + locName, "Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00143__CONFLICTING_GENERATED_FIELD_METHODS_FOR, new String[]{String.valueOf(locName)});
             if (aConcreteNames != null && !aConcreteNames.matches(
                     locConcreteConvention, "setter_method_name", locSetterName))
-                throw new AIxCodegenValidationException("SDO setter name does not match concrete naming profile: " + locSetterName, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00082__SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, new String[]{String.valueOf(locSetterName)});
             String locParameter = locAccessorCatalog.format(locSetterProfile, "method_parameter_name",
                     Map.of("identifier", locName), locIdentifierConvention);
             if (aConcreteNames != null && !aConcreteNames.matches(
                     locConcreteConvention, "method_parameter_name", locParameter))
-                throw new AIxCodegenValidationException("SDO parameter name does not match concrete naming profile: " + locParameter, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00144__SDO_PARAMETER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, new String[]{String.valueOf(locParameter)});
             String locLiteral = "\"" + escape(locName) + "\"";
             String locBoxed = boxed(locGetter.getReturnType(), locType);
             locInterface.append("    /** Typed writable access to field ")
@@ -850,7 +839,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         }
         if (locMethod.getParameterCount() != 0 || locMethod.getReturnType() != String.class
                 || locMethod.getAnnotation(AIaDataObjectField.class) != null)
-            throw new AIxCodegenValidationException("Invalid synthetic map key accessor: " + locMethod, "Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare the intended virtual map property key explicitly.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00145__INVALID_SYNTHETIC_MAP_KEY_ACCESSOR, new String[]{String.valueOf(locMethod)});
         return locMethod;
     }
 
@@ -875,11 +864,9 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (locMethod.getParameterCount() != 0 || locMethod.getReturnType() == void.class
                 || locMethod.getReturnType().isPrimitive()
                 || locMethod.getAnnotation(AIaDataObjectField.class) != null)
-            throw new AIxCodegenValidationException("Invalid synthetic map value accessor: " + locMethod,
-                    "Use a nonprimitive typed getter with no data-field annotation.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00146__INVALID_SYNTHETIC_MAP_VALUE_ACCESSOR, new String[]{String.valueOf(locMethod)});
         if (hasXmlSchema(aReadContract))
-            throw new AIxCodegenValidationException("Virtual map value getters cannot be XML DataObject fields: "
-                    + aReadContract.getName(), "Remove virtual map getters from XML contracts.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00147__VIRTUAL_MAP_VALUE_GETTERS_CANNOT_BE_XML_DATAOBJECT_FIELDS, new String[]{String.valueOf(aReadContract.getName())});
         return locMethod;
     }
 
@@ -1062,18 +1049,12 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String fieldName = semanticFieldId(xmlGetter, names);
             AIcdGetter inherited = fields.get(fieldName);
             if (inherited == null)
-                throw new AIxCodegenValidationException("XML wire getter has no semantic DataObject field: "
-                        + xmlGetter + " (" + contract.getName() + ")",
-                        "Declare the schema-neutral DataObject field on a compatible ancestor; "
-                        + "use the XML projection only for QName and covariant return type metadata.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00176__XML_WIRE_GETTER_HAS_NO_SEMANTIC_DATAOBJECT_FIELD, new String[]{String.valueOf(xmlGetter), String.valueOf(contract.getName())});
             Method original = inherited.dataMethod();
             if (!original.getName().equals(xmlGetter.getName())
                     || xmlGetter.getParameterCount() != 0
                     || !original.getReturnType().isAssignableFrom(xmlGetter.getReturnType()))
-                throw new AIxCodegenValidationException("Incompatible XML field projection: "
-                        + xmlGetter + " for " + original,
-                        "The XML getter must preserve the semantic field identity and "
-                        + "narrow, never widen, the original DataObject return type.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00177__INCOMPATIBLE_XML_FIELD_PROJECTION_FOR, new String[]{String.valueOf(xmlGetter), String.valueOf(original)});
             // Reject contradictory modern and legacy XML annotations even if
             // this field does not refer to a nested DataObject.
             xmlFieldAnnotation(xmlGetter);
@@ -1151,7 +1132,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     private static String appendedPackage(String aPackage, String aSubpackage) {
         if (aSubpackage == null || aSubpackage.isBlank()) return aPackage;
         if (!aSubpackage.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*"))
-            throw new AIxCodegenValidationException("Invalid output subpackage: " + aSubpackage, "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00148__INVALID_OUTPUT_SUBPACKAGE, new String[]{String.valueOf(aSubpackage)});
         return aPackage + "." + aSubpackage;
     }
 
@@ -1181,9 +1162,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 AIcdGetter locInherited = locEntry.getValue();
                 if (!locMethod.getName().equals(locInherited.method().getName())) continue;
                 if (!locInherited.method().getReturnType().isAssignableFrom(locMethod.getReturnType()))
-                    throw new AIxCodegenValidationException(
-                            "Incompatible format-specific DataObject getter: " + locMethod,
-                            "Preserve the inherited getter name and use a covariant return type.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00149__INCOMPATIBLE_FORMAT_SPECIFIC_DATAOBJECT_GETTER, new String[]{String.valueOf(locMethod)});
                 // The format field is a refinement of the neutral source field;
                 // its original annotation continues to govern cardinality etc.
                 locEntry.setValue(new AIcdGetter(
@@ -1255,7 +1234,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             if (locPrevious != null &&
                     (!locPrevious.method().getGenericReturnType().equals(aField.method().getGenericReturnType())
                     || !locPrevious.field().equals(aField.field()))) {
-                throw new AIxCodegenValidationException("Conflicting inherited field: " + aName, "Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00150__CONFLICTING_INHERITED_FIELD, new String[]{String.valueOf(aName)});
             }
         });
     }
@@ -1267,7 +1246,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIcdGetter locParent = aResult.get(aName);
             if (locParent != null) {
                 if (!locParent.method().getReturnType().isAssignableFrom(aField.method().getReturnType()))
-                    throw new AIxCodegenValidationException("Incompatible restricted field type: " + aName, "Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness, type or version at that source rather than editing generated files.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00151__INCOMPATIBLE_RESTRICTED_FIELD_TYPE, new String[]{String.valueOf(aName)});
                 var locBefore = locParent.field();
                 var locAfter = aField.field();
                 if (locBefore.presence() == eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED
@@ -1275,7 +1254,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                         || locBefore.presence() == eu.algites.lib.data.dataobject.AInFieldPresenceKind.FORBIDDEN
                         && locAfter.presence() != eu.algites.lib.data.dataobject.AInFieldPresenceKind.FORBIDDEN
                         || !locBefore.allowsNull() && locAfter.allowsNull())
-                    throw new AIxCodegenValidationException("Invalid relaxation of field restriction: " + aName, "Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness, type or version at that source rather than editing generated files.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00152__INVALID_RELAXATION_OF_FIELD_RESTRICTION, new String[]{String.valueOf(aName)});
             }
             aResult.put(aName, aField);
         });
@@ -1293,13 +1272,11 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             // configured instance-metadata fields in the most-derived context.
             if (aMethod.getParameterCount() != 0 || Modifier.isStatic(aMethod.getModifiers())
                     || aMethod.getReturnType() == void.class) {
-                throw new AIxCodegenValidationException("Annotated method is not a value getter: " + aMethod, "Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00153__ANNOTATED_METHOD_IS_NOT_A_VALUE_GETTER, new String[]{String.valueOf(aMethod)});
             }
             AIcdGetter locPrevious = locResult.putIfAbsent(semanticFieldId(aMethod, aInputNames), new AIcdGetter(aMethod, locAnnotation));
             if (locPrevious != null) {
-                throw new AIxCodegenValidationException("Two annotated getters resolve to the same semantic field: "
-                        + semanticFieldId(aMethod, aInputNames) + " (" + locPrevious.method().getName()
-                        + ", " + aMethod.getName() + ")", "Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness, type or version at that source rather than editing generated files.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00154__TWO_ANNOTATED_GETTERS_RESOLVE_TO_THE_SAME_SEMANTIC_FIELD, new String[]{String.valueOf(semanticFieldId(aMethod, aInputNames)), String.valueOf(locPrevious.method().getName()), String.valueOf(aMethod.getName())});
             }
         });
         return locResult;
@@ -1320,17 +1297,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         AIiNameConventionCatalog locCatalog = Objects.requireNonNull(aInputNames, "input naming profile");
         String locProfile = locCatalog.selectedRole(locRole);
         if (locProfile == null || locProfile.isBlank())
-            throw new AIxCodegenValidationException("Missing input getter naming profile for " + locOwner.getName(), "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00155__MISSING_INPUT_GETTER_NAMING_PROFILE_FOR, new String[]{String.valueOf(locOwner.getName())});
         String locIdentifier = locCatalog.parse(locProfile, "getter_method_name", aGetter.getName())
                 .get("identifier");
         if (locIdentifier == null || locIdentifier.isBlank())
-            throw new AIxCodegenValidationException("Getter naming convention has no semantic identifier: " + aGetter, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00156__GETTER_NAMING_CONVENTION_HAS_NO_SEMANTIC_IDENTIFIER, new String[]{String.valueOf(aGetter)});
         String locSourceConvention = locCatalog.identifierConvention(locProfile, "getter_method_name");
         String locCanonical = "upper_camel_case_1".equals(locSourceConvention)
                 ? locIdentifier : locCatalog.convertIdentifierByDeclaredStyle(
                         locIdentifier, locSourceConvention, "upper_camel_case_1");
         if (!locCanonical.matches("[A-Z][A-Za-z0-9]*"))
-            throw new AIxCodegenValidationException("Invalid canonical field identifier for " + aGetter + ": " + locCanonical, "Rename the indicated type, method or field to match the selected naming convention and update every reference to the renamed declaration.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00157__INVALID_CANONICAL_FIELD_IDENTIFIER_FOR, new String[]{String.valueOf(aGetter), String.valueOf(locCanonical)});
         return locCanonical;
     }
 
@@ -1350,7 +1327,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             effectiveDataNames(locParent, aInputNames).forEach((aSemantic, aData) -> {
                 String locExisting = locNames.putIfAbsent(aSemantic, aData);
                 if (locExisting != null && !locExisting.equals(aData))
-                    throw new AIxCodegenValidationException("Conflicting inherited dataFieldName for " + aSemantic, "Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00158__CONFLICTING_INHERITED_DATAFIELDNAME_FOR, new String[]{String.valueOf(aSemantic)});
             });
         }
         for (var locEntry : fields(aType.getDeclaredMethods(), aInputNames).entrySet()) {
@@ -1359,12 +1336,11 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locPrevious = locNames.get(locSemantic);
             boolean locEmbedded = locEntry.getValue().field().embedded();
             if (locEmbedded && !locExplicit.isBlank())
-                throw new AIxCodegenValidationException("Embedded field cannot have a serialized dataFieldName: " + locSemantic, "Remove the serialized name from the embedded field.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00159__EMBEDDED_FIELD_CANNOT_HAVE_A_SERIALIZED_DATAFIELDNAME, new String[]{String.valueOf(locSemantic)});
             if (locPrevious != null && locPrevious.isEmpty() != locEmbedded)
-                throw new AIxCodegenValidationException("Inherited getter changed embedding: " + locSemantic, "Preserve the inherited embedding metadata.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00160__INHERITED_GETTER_CHANGED_EMBEDDING, new String[]{String.valueOf(locSemantic)});
             if (locPrevious != null && !locExplicit.isBlank() && !locPrevious.equals(locExplicit))
-                throw new AIxCodegenValidationException("Inherited dataFieldName cannot be changed for " + locSemantic
-                        + " from " + locPrevious + " to " + locExplicit, "Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00161__INHERITED_DATAFIELDNAME_CANNOT_BE_CHANGED_FOR_FROM_TO, new String[]{String.valueOf(locSemantic), String.valueOf(locPrevious), String.valueOf(locExplicit)});
             locNames.put(locSemantic, locEmbedded ? "" : (locExplicit.isBlank()
                     ? locPrevious == null ? locSemantic : locPrevious : locExplicit));
         }
@@ -1373,8 +1349,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             if (aData.isEmpty()) return; // Embedded fields have no serialized name.
             String locPrevious = locOwners.putIfAbsent(aData, aSemantic);
             if (locPrevious != null && !locPrevious.equals(aSemantic))
-                throw new AIxCodegenValidationException("Duplicate dataFieldName '" + aData + "' for getters "
-                        + locPrevious + " and " + aSemantic, "Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00162__DUPLICATE_DATAFIELDNAME_FOR_GETTERS_AND, new String[]{String.valueOf(aData), String.valueOf(locPrevious), String.valueOf(aSemantic)});
         });
         return locNames;
     }
@@ -1383,7 +1358,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog aInput, AIiNameConventionCatalog aMutableCatalog,
             AIiNameConventionCatalog aConcreteCatalog) {
         if (aInput == null || aMutableCatalog == null || aConcreteCatalog == null)
-            throw new AIxCodegenValidationException("Missing required input/mutable/concrete SDO naming profiles", "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00163__MISSING_REQUIRED_INPUT_MUTABLE_CONCRETE_SDO_NAMING_PROFILES, new String[]{});
         String locSemanticRole = dataObjectRole(aContract);
         AIaDataObject locMetadata = aContract.getDeclaredAnnotation(AIaDataObject.class);
         String locSourceRole = aInput.selectedRole(locSemanticRole);
@@ -1398,7 +1373,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog aMutableCatalog, AIiNameConventionCatalog aConcreteCatalog,
             String aContractRole) {
         AIiNameConventionCatalog locTarget = aMutable ? aMutableCatalog : aConcreteCatalog;
-        if (locTarget == null) throw new AIxCodegenValidationException("Missing SDO output naming profile", "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+        if (locTarget == null) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00164__MISSING_SDO_OUTPUT_NAMING_PROFILE, new String[]{});
         String locRole = locTarget.selectedRole(aContractRole);
         var locVars = locTarget.parse(locRole, "type_name", aType);
         String locConvention = locTarget.identifierConvention(locRole, "type_name");
@@ -1482,7 +1457,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             }
             return "java.lang.Object";
         }
-        throw new AIxCodegenValidationException("Field has no generically typed setter: " + aGetter, "Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.");
+        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00165__FIELD_HAS_NO_GENERICALLY_TYPED_SETTER, new String[]{String.valueOf(aGetter)});
     }
 
     /**
@@ -1496,22 +1471,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 ? "generic_list_item_type_parameter_name" : "generic_field_type_parameter_name";
         if (aMutableNames == null || aMutableNames.generatedMethodProfile() == null
                 || aMutableNames.generatedMethodReference(locRole) == null)
-            throw new AIxCodegenValidationException("Missing SDO generic naming role " + locRole
-                    + " for " + aFieldName,
-                    "Select an explicit SDO naming profile with both generic type parameter roles.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00166__MISSING_SDO_GENERIC_NAMING_ROLE_FOR, new String[]{String.valueOf(locRole), String.valueOf(aFieldName)});
         final String locName;
         try {
             locName = aMutableNames.format(aMutableNames.generatedMethodProfile(), locRole,
                     Map.of("identifier", aFieldName), "upper_camel_case_1");
         } catch (IllegalArgumentException locError) {
-            throw new AIxCodegenValidationException("Missing SDO naming composition " + locRole
-                    + " for " + aFieldName + ": " + locError.getMessage(),
-                    "Define the scalar and list-item type parameter roles in the SDO naming profile.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00167__MISSING_SDO_NAMING_COMPOSITION_FOR, new String[]{String.valueOf(locRole), String.valueOf(aFieldName), String.valueOf(locError.getMessage())});
         }
         if (!javax.lang.model.SourceVersion.isIdentifier(locName)
                 || javax.lang.model.SourceVersion.isKeyword(locName))
-            throw new AIxCodegenValidationException("Invalid SDO generic type parameter: " + locName,
-                    "Update the selected SDO type-parameter naming composition.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00077__INVALID_SDO_GENERIC_TYPE_PARAMETER, new String[]{String.valueOf(locName)});
         return locName;
     }
 
@@ -1636,10 +1606,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         // their original Java type; naming a hypothetical AIigd type would leave
         // the generated source uncompilable.
         if (!isSdoInput(aRead))
-            throw new AIxCodegenValidationException(
-                    "No writable SDO contract exists for unannotated auxiliary type: " + aRead.getName(),
-                    "Keep the source read-only type for helper interfaces, or explicitly declare "
-                    + "an annotated DataObject contract if an SDO is intended.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00178__NO_WRITABLE_SDO_CONTRACT_EXISTS_FOR_UNANNOTATED_AUXILIARY_TYPE, new String[]{String.valueOf(aRead.getName())});
         String locName = qualifiedName(aRead, typeName(aRead, aMarker, true,
                 aInput, aMutableNames, aConcreteNames), aSubpackage);
         long locCount = inheritedFields(aRead, aInput).values().stream()

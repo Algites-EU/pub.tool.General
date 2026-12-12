@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.sdo.impl.cli;
 
+import eu.algites.tool.codegen.sdo.impl.standard.AIsSdoCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import com.sun.source.util.JavacTask;
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 import java.io.IOException;
@@ -24,7 +27,7 @@ final class AIsJavaSourceRoot {
     static Path forFile(Path aSource) throws IOException {
         Path locSource = aSource.toAbsolutePath().normalize();
         var locCompiler = ToolProvider.getSystemJavaCompiler();
-        if (locCompiler == null) throw new IllegalStateException("Java SDO Codegen requires a JDK");
+        if (locCompiler == null) throw AIsCatalogDiagnostics.fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00004__JAVA_SDO_CODEGEN_REQUIRES_A_JDK, new String[]{});
         var locDiagnostics = new DiagnosticCollector<JavaFileObject>();
         try (var locManager = locCompiler.getStandardFileManager(
                 locDiagnostics, Locale.ROOT, StandardCharsets.UTF_8)) {

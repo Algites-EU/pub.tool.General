@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
@@ -142,7 +145,7 @@ public final class AIcDefsCodegenCanonicalPipeline {
             }
         }
         if (sourceTypes.isEmpty()) {
-            throw new IllegalArgumentException("No canonical TYPE declarations found in source documents");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00513__NO_CANONICAL_TYPE_DECLARATIONS_FOUND_IN_SOURCE_DOCUMENTS));
         }
         var scoped = prepareDeclarations(sourceTypes,documents,identityKind);
         var merged = AIcDefsCodegenCanonicalModelMerger.merge(scoped);

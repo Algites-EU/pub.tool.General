@@ -9,6 +9,11 @@ process's workspace (including on cancellation or process crash).
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.common.ais_common_codegen_diagnostic_ids import AIsCommonCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from contextlib import contextmanager
 import fcntl
 import hashlib
@@ -25,7 +30,7 @@ def artifact_root(repository: Path, output: Path) -> Path:
     repository = repository.resolve(strict=True)
     path = output.resolve(strict=False)
     if not path.is_relative_to(repository):
-        raise ValueError(f'Output outside repository: {output}')
+        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00055__OUTPUT_OUTSIDE_REPOSITORY, f'{output}'))
     for candidate in [path, *path.parents]:
         if (candidate / 'modustro-artifact.yml').is_file():
             return candidate
@@ -37,11 +42,11 @@ def artifact_root(repository: Path, output: Path) -> Path:
 def workspace_base(repository: Path, artifact: Path, generator: str) -> Path:
     """Return a private generator base under the repository's build tree."""
     if generator not in {'defscodegen', 'sdocodegen'}:
-        raise ValueError(f'Unknown generator: {generator}')
+        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00056__UNKNOWN_GENERATOR, f'{generator}'))
     repository = repository.resolve(strict=True)
     artifact = artifact.resolve(strict=True)
     if not artifact.is_relative_to(repository):
-        raise ValueError(f'Artifact outside repository: {artifact}')
+        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00057__ARTIFACT_OUTSIDE_REPOSITORY, f'{artifact}'))
     return repository / 'build' / artifact.relative_to(repository) / generator
 
 
@@ -143,12 +148,12 @@ def publish_sources(repository: Path, artifact: Path, generator: str,
     for path, content in contents.items():
         dst = path.absolute()
         if dst.resolve(strict=False) != dst or not dst.is_relative_to(artifact):
-            raise ValueError(f'Unowned or symlinked generated path: {dst}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00058__UNOWNED_OR_SYMLINKED_GENERATED_PATH, f'{dst}'))
         if not any(part.endswith('.gen') for part in dst.relative_to(artifact).parts):
-            raise ValueError(f'Generated destination is not a *.gen tree: {dst}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00059__GENERATED_DESTINATION_IS_NOT_A_GEN_TREE, f'{dst}'))
         key = dst.relative_to(repository).as_posix()
         if key in outputs and outputs[key] != content:
-            raise ValueError(f'Conflicting generated content: {dst}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00060__CONFLICTING_GENERATED_CONTENT, f'{dst}'))
         outputs[key] = content
     hashes = {key: hashlib.sha256(value.encode('utf-8')).hexdigest()
               for key, value in sorted(outputs.items())}
@@ -156,12 +161,12 @@ def publish_sources(repository: Path, artifact: Path, generator: str,
         old = json.loads(state.read_text(encoding='utf-8')) if state.is_file() else {}
         if not isinstance(old, dict) or any(not isinstance(k, str) or not isinstance(v, str)
                                              for k, v in old.items()):
-            raise ValueError(f'Invalid Codegen ownership index: {state}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00061__INVALID_CODEGEN_OWNERSHIP_INDEX, f'{state}'))
         for key in old:
             old_path = repository / key
             if (not old_path.is_relative_to(artifact) or old_path.resolve(strict=False) != old_path
                     or not any(part.endswith('.gen') for part in old_path.relative_to(artifact).parts)):
-                raise ValueError(f'Invalid owned path in {state}: {key}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00062__INVALID_OWNED_PATH_IN, f'{state}', f'{key}'))
         # A recorded file belongs to Codegen and may not be silently
         # overwritten after an external modification. A missing file is safe
         # to regenerate (for example after a clean), whereas an existing
@@ -171,16 +176,15 @@ def publish_sources(repository: Path, artifact: Path, generator: str,
         for key, expected_hash in old.items():
             dst = repository / key
             if dst.is_file() and hashlib.sha256(dst.read_bytes()).hexdigest() != expected_hash:
-                raise ValueError(f'Generated source modified outside Codegen: {dst}; '
-                                 'remove the stale generated file or restore the original')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00063__GENERATED_SOURCE_MODIFIED_OUTSIDE_CODEGEN_REMOVE_THE_STALE_GENERATED, f'{dst}'))
         # Archive extraction does not restore build/ ownership indexes.
         # Only paths in the freshly requested output set may be overwritten.
         for key, content in outputs.items():
             dst = repository / key
             if dst.is_symlink() or (dst.exists() and not dst.is_file()):
-                raise ValueError(f'Unsafe generated destination: {dst}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00064__UNSAFE_GENERATED_DESTINATION, f'{dst}'))
             if check and (not dst.is_file() or dst.read_bytes() != content.encode('utf-8')):
-                raise ValueError(f'Missing or outdated generated source: {dst}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00065__MISSING_OR_OUTDATED_GENERATED_SOURCE, f'{dst}'))
         if check:
             return [repository / key for key in sorted(outputs)]
         # Preserve mtime of byte-identical sources across repeated builds.
@@ -207,7 +211,7 @@ def publish_sources(repository: Path, artifact: Path, generator: str,
         for key in changed:
             dst = repository / key
             if dst.is_symlink():
-                raise ValueError(f'Refusing symlinked generated source: {dst}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00066__REFUSING_SYMLINKED_GENERATED_SOURCE, f'{dst}'))
             if dst.is_file():
                 backup = rollback / key
                 backup.parent.mkdir(parents=True, exist_ok=True)
@@ -244,7 +248,7 @@ def publish_sources(repository: Path, artifact: Path, generator: str,
             except OSError as exc:
                 failures.append(f'{state}: {exc}')
             if failures:
-                raise RuntimeError('Codegen publish rollback incomplete: ' + '; '.join(failures)) from error
+                raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00007__CODEGEN_PUBLISH_ROLLBACK_INCOMPLETE, (str('; '.join(failures)),)) from error
             raise
         return [repository / key for key in sorted(outputs)]
 

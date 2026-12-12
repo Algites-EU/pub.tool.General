@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.*;
@@ -36,7 +39,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
         for (var type : types) {
             Objects.requireNonNull(type, "type");
             if (!identities.add(type.identity())) {
-                throw new IllegalArgumentException("Duplicate canonical TYPE identity: " + type.identity());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, String.valueOf(type.identity())));
             }
             result.add(typeFields(type));
         }
@@ -52,14 +55,14 @@ public final class AIcDefsCodegenCanonicalContractPayload {
      */
     static Map<String, Object> typeFields(AIcDefsCanonicalType type) {
         if (type.resolutionState() != AIngResolutionState_1.RESOLVED) {
-            throw new IllegalArgumentException("Unresolved canonical TYPE at " + type.identity()
-                    + ": " + type.resolutionState() + "; resolve references before contract emission");
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00007__UNRESOLVED_CANONICAL_TYPE_AT_RESOLVE_REFERENCES_BEFORE_CONTRACT_EMISSION, new String[]{String.valueOf(type.identity()), String.valueOf(type.resolutionState())});
         }
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("identity", type.identity());
         fields.put("name", type.name());
         fields.put("origin", type.origin().name());
         fields.put("schema_version", type.schemaVersion());
+        if (type.inheritNongeneratedBusinessParentInterface()) fields.put("inherit_nongenerated_business_parent_interface", true);
         fields.put("description", type.description());
         fields.put("path_segments", type.pathSegments());
         fields.put("inherited_from_types", type.inheritedFromTypes());
@@ -68,8 +71,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
         } else if (type.structure() != null) {
             fields.put("content", Map.of("structure", structure(type.structure())));
         } else {
-            throw new IllegalArgumentException("Resolved canonical TYPE has neither nested structure nor target: "
-                    + type.identity());
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00048__RESOLVED_CANONICAL_TYPE_HAS_NEITHER_NESTED_STRUCTURE_NOR_TARGET, new String[]{String.valueOf(type.identity())});
         }
         fields.put("resolution_state", type.resolutionState().name());
         fields.put("source_bindings", bindings(type.sourceBindings()));
@@ -169,7 +171,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
                     "values", values.values().stream().map(item -> Map.of(
                             "wire_value", item.wireValue(), "display_name", item.displayName(), "description", item.description())).toList()));
         }
-        throw new IllegalArgumentException("Unknown canonical structure " + node.getClass());
+        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00049__UNKNOWN_CANONICAL_STRUCTURE, new String[]{String.valueOf(node.getClass())});
     }
 
     /**

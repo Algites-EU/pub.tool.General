@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard.model;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.impl.*;
 import java.math.*;
@@ -30,7 +33,7 @@ public final class AIcDefsCanonicalBridge {
         } else if (node instanceof AIcDefsCanonicalEnum x) {
             return new AIigStructureVariantEnum7_1(x);
         }
-        throw new IllegalArgumentException("Unrecognized schema-generated canonical structure: " + node);
+        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00057__UNRECOGNIZED_SCHEMA_GENERATED_CANONICAL_STRUCTURE, new String[]{String.valueOf(node)});
     }
     /** Unwrap a generated sealed choice with its typed SDO inside. @param selected variant @return SDO node */
     public static AIiDefsCanonicalStructure unselect(AIigStructure_1 selected) {
@@ -43,9 +46,9 @@ public final class AIcDefsCanonicalBridge {
         else if (selected instanceof AIigStructureVariantMap5_1 x) node=x.getMap();
         else if (selected instanceof AIigStructureVariantScalar6_1 x) node=x.getScalar();
         else if (selected instanceof AIigStructureVariantEnum7_1 x) node=x.getEnum();
-        else throw new IllegalArgumentException("Unsupported sealed Structure variant: " + selected.getClass());
+        else throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00058__UNSUPPORTED_SEALED_STRUCTURE_VARIANT, new String[]{String.valueOf(selected.getClass())});
         if (!(node instanceof AIiDefsCanonicalStructure view))
-            throw new IllegalStateException("Expected the typed generated SDO view, received " + node);
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00059__EXPECTED_THE_TYPED_GENERATED_SDO_VIEW_RECEIVED, new String[]{String.valueOf(node)});
         return view;
     }
     /** Choose a generated ELEMENTLIST child alternative. @param node child @return selected alternative */
@@ -60,7 +63,7 @@ public final class AIcDefsCanonicalBridge {
         } else if (node instanceof AIcDefsCanonicalMap x) {
             return new AIigElementListChildVariantMap4_1(x);
         }
-        throw new IllegalArgumentException("Invalid ELEMENTLIST child structure: " + node.kind());
+        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00060__INVALID_ELEMENTLIST_CHILD_STRUCTURE, new String[]{String.valueOf(node.kind())});
     }
     /** Unwrap a generated ELEMENTLIST child. @param selected child @return typed node */
     public static AIiDefsCanonicalStructure unselectChild(AIigElementListChild_1 selected) {
@@ -69,9 +72,9 @@ public final class AIcDefsCanonicalBridge {
         else if (selected instanceof AIigElementListChildVariantElement1_1 x) node=x.getElement();
         else if (selected instanceof AIigElementListChildVariantList3_1 x) node=x.getList();
         else if (selected instanceof AIigElementListChildVariantMap4_1 x) node=x.getMap();
-        else throw new IllegalArgumentException("Unexpected ELEMENTLIST child: " + selected);
+        else throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00061__UNEXPECTED_ELEMENTLIST_CHILD, new String[]{String.valueOf(selected)});
         if (!(node instanceof AIiDefsCanonicalStructure view))
-            throw new IllegalStateException("Unexpected generated SDO child: " + node);
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00062__UNEXPECTED_GENERATED_SDO_CHILD, new String[]{String.valueOf(node)});
         return view;
     }
     /**
@@ -95,7 +98,7 @@ public final class AIcDefsCanonicalBridge {
             var kind = Objects.requireNonNull(entry.getKey(), "source kind");
             var sourceEntries = List.copyOf(Objects.requireNonNull(entry.getValue(), "source entries"));
             if (sourceEntries.isEmpty()) {
-                throw new IllegalArgumentException("Source binding group " + kind + " must not be empty");
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00681__SOURCE_BINDING_GROUP_MUST_NOT_BE_EMPTY, String.valueOf(kind)));
             }
             var group = new AIcgdSourceBindingGroup_1();
             group.setInputKind(kind);
@@ -134,7 +137,7 @@ public final class AIcDefsCanonicalBridge {
                         binding.getReferenceIdentitiesList() == null ? List.of() : List.copyOf(binding.getReferenceIdentitiesList())));
             }
             if (out.putIfAbsent(kind, List.copyOf(items)) != null)
-                throw new IllegalStateException("Repeated provenance kind " + kind);
+                throw new IllegalStateException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00117__REPEATED_PROVENANCE_KIND, String.valueOf(kind)));
         }
         return Collections.unmodifiableMap(out);
     }
@@ -147,11 +150,11 @@ public final class AIcDefsCanonicalBridge {
         for (var kind : AIngSourceInputKind_1.values()) {
             if (kind.code().equals(code)) return kind;
         }
-        throw new IllegalArgumentException("Unknown canonical source binding kind: " + code);
+        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00063__UNKNOWN_CANONICAL_SOURCE_BINDING_KIND, new String[]{String.valueOf(code)});
     }
     /** Validate occurrence limits before storing them in generated Long fields. @param min lower @param max upper */
     public static void checkItemCountBounds(int min,int max) {
-        if (min<0 || max<-1 || (max != -1 && max<min)) throw new IllegalArgumentException("Invalid occurrence bounds: "+min+".."+max);
+        if (min<0 || max<-1 || (max != -1 && max<min)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00115__INVALID_OCCURRENCE_BOUNDS, String.valueOf(min), String.valueOf(max)));
     }
     /** Convert source occurrence bound into generated Long representation. @param number integer @return bound as Long */
     public static Long number(int number) { return (long) number; }

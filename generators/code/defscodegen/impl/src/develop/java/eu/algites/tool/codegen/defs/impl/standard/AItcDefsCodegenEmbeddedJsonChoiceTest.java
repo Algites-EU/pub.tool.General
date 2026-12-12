@@ -102,4 +102,68 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
         Assert.assertTrue(locObject.children().stream().allMatch(locField ->
                 ((AIcDefsCanonicalElement) locField).elementKind() == AIngElementKind_1.EMBEDDED));
     }
+    @Test
+    public void choiceCardinalityIsOnUseNotOnVariant() {
+        for (int[] bounds : List.of(new int[]{0, 0}, new int[]{0, 1}, new int[]{1, 1},
+                new int[]{2, 2}, new int[]{2, 5}, new int[]{0, -1}, new int[]{3, -1})) {
+            int min = bounds[0], max = bounds[1];
+            String xsd = """
+                    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                      <xs:complexType name="Test"><xs:sequence>
+                        <xs:choice minOccurs="%d" maxOccurs="%s">
+                          <xs:element name="A" type="xs:string"/>
+                          <xs:element name="B" type="xs:integer" nillable="true"/>
+                        </xs:choice>
+                      </xs:sequence></xs:complexType>
+                    </xs:schema>
+                    """.formatted(min, max == -1 ? "unbounded" : Integer.toString(max));
+            var root = frontend().loadXsd(xsd, "test.xsd").get(0);
+            assertChoiceBounds(root, min, max);
+            for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+                Map<String, Object> alternatives = new LinkedHashMap<>();
+                alternatives.put("A", Map.of("type", "string"));
+                alternatives.put("B", Map.of("type", List.of("integer", "null")));
+                Map<String, Object> schema = new LinkedHashMap<>();
+                schema.put("type", "object");
+                if (max == 1) {
+                    schema.put("properties", alternatives);
+                    schema.put(CHOICE, Map.of("Choice1", Map.of("Alternatives", List.of("A", "B"), "MinOccurs", min)));
+                } else {
+                    Map<String, Object> array = new LinkedHashMap<>();
+                    array.put("type", "array");
+                    array.put("minItems", min);
+                    if (max != -1) array.put("maxItems", max);
+                    array.put("items", Map.of("type", "object", "properties", alternatives, CHOICE, true,
+                            "minProperties", 1, "maxProperties", 1, "additionalProperties", false));
+                    schema.put("properties", Map.of("Choice1", array));
+                    if (min > 0) schema.put("required", List.of("Choice1"));
+                }
+                assertChoiceBounds(frontend().loadJsonOrYaml(schema, "test.schema.json", kind), min, max);
+            }
+        }
+    }
+
+    private static void assertChoiceBounds(AIcDefsCanonicalType root, int min, int max) {
+        var field = ((AIcDefsCanonicalElementList) root.structure()).children().get(0);
+        if (max == 1) {
+            var element = (AIcDefsCanonicalElement) field;
+            Assert.assertEquals(element.minItemCount(), min);
+            Assert.assertEquals(element.maxItemCount(), max);
+            assertUnitChoice((AIcDefsCanonicalType) element.structure());
+        } else {
+            var list = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList) field;
+            Assert.assertEquals(list.minItemCount(), min);
+            Assert.assertEquals(list.maxItemCount(), max);
+            assertUnitChoice((AIcDefsCanonicalType) list.item());
+        }
+    }
+
+
+    private static void assertUnitChoice(AIcDefsCanonicalType type) {
+        var choice = (AIcDefsCanonicalElementList) type.structure();
+        Assert.assertEquals(choice.composition(), AIngComposition_1.CHOICE);
+        Assert.assertEquals(choice.minItemCount(), 1);
+        Assert.assertEquals(choice.maxItemCount(), 1);
+        Assert.assertEquals(choice.children().size(), 2);
+    }
 }

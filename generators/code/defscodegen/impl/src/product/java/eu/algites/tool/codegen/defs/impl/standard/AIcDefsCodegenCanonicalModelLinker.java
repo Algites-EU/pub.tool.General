@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalStructureNormalizer;
@@ -119,11 +122,11 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             Objects.requireNonNull(type, "declaration");
             if (type.resolutionState() != AIngResolutionState_1.RESOLVED
                     || type.structure() == null || !type.targetIdentity().isEmpty()) {
-                errors.add("Invalid top-level TYPE declaration: " + type.identity());
+                errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00703__INVALID_TOP_LEVEL_TYPE_DECLARATION, String.valueOf(type.identity())));
                 continue;
             }
             if (types.putIfAbsent(type.identity(), type) != null) {
-                errors.add("Duplicate canonical TYPE declaration: " + type.identity());
+                errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00704__DUPLICATE_CANONICAL_TYPE_DECLARATION, String.valueOf(type.identity())));
                 continue;
             }
             alias(aliases, type.identity(), type.identity());
@@ -155,7 +158,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
         }
         for (var locEntry : locExplicitAliases.entrySet()) {
             if (locEntry.getValue().size() > 1 && !(locEntry.getKey().startsWith("xml:") && !locEntry.getKey().contains("{") && locEntry.getValue().stream().allMatch(t->t.startsWith("local:"))) && !(locEntry.getKey().startsWith("xml:") && locEntry.getValue().stream().map(t->types.get(t).schemaVersion()).distinct().count()==locEntry.getValue().size())) {
-                errors.add("Duplicate source reference identity " + locEntry.getKey() + ": " + locEntry.getValue());
+                errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00705__DUPLICATE_SOURCE_REFERENCE_IDENTITY, String.valueOf(locEntry.getKey()), String.valueOf(locEntry.getValue())));
             }
             aliases.computeIfAbsent(locEntry.getKey(), locKey -> new LinkedHashSet<>()).addAll(locEntry.getValue());
         }
@@ -163,7 +166,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             String locResource = locEntry.getKey();
             var locTargets = aliases.getOrDefault(locResource + locEntry.getValue(), Set.of());
             if (locTargets.size() != 1) {
-                errors.add(locResource + ": invalid root alias " + locEntry.getValue());
+                errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00706__INVALID_ROOT_ALIAS, String.valueOf(locResource), String.valueOf(locEntry.getValue())));
                 continue;
             }
             String locIdentity = locTargets.iterator().next();
@@ -174,13 +177,12 @@ public final class AIcDefsCodegenCanonicalModelLinker {
         }
         for (String parent : externalParentIds) {
             if (types.containsKey(parent)) {
-                throw new IllegalArgumentException("External parent overlaps local declaration: " + parent);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00510__EXTERNAL_PARENT_OVERLAPS_LOCAL_DECLARATION, String.valueOf(parent)));
             }
             alias(aliases, parent, parent);
         }
         if (!errors.isEmpty()) {
-            throw new IllegalArgumentException("Canonical declarations are invalid:\n"
-                    + String.join("\n", errors));
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00511__CANONICAL_DECLARATIONS_ARE_INVALID, String.valueOf(String.join("\n", errors))));
         }
         List<AIcDefsCanonicalType> linked = new ArrayList<>();
         for (AIcDefsCanonicalType type : declarations) {
@@ -188,8 +190,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
         }
         checkInheritance(linked, errors);
         if (!errors.isEmpty()) {
-            throw new IllegalArgumentException("Canonical model reference resolution failed:\n"
-                    + String.join("\n", errors));
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00163__CANONICAL_MODEL_REFERENCE_RESOLUTION_FAILED, String.valueOf(String.join("\n", errors))));
         }
         validateUnnormalizedContract.accept(AIcDefsCodegenCanonicalContractPayload.emit(linked));
         return linked.stream().map(node ->
@@ -256,14 +257,12 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             Set<String> matches = aliases.get(name);
             if (matches == null || matches.isEmpty()) continue;
             if (matches.size() != 1) {
-                errors.add(location + ": ambiguous TYPE reference '" + reference + "': "
-                        + String.join(", ", matches));
+                errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00731__AMBIGUOUS_TYPE_REFERENCE, String.valueOf(location), String.valueOf(reference), String.valueOf(String.join(", ", matches))));
                 return reference;
             }
             return matches.iterator().next();
         }
-        errors.add(location + ": unresolved TYPE reference '" + reference
-                + "'; include the declared type or an explicitly supported source dependency");
+        errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00732__UNRESOLVED_TYPE_REFERENCE_INCLUDE_THE_DECLARED_TYPE_OR_AN, String.valueOf(location), String.valueOf(reference)));
         return reference;
     }
 
@@ -281,7 +280,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             List<String> errors, Set<String> externalIds, Map<String, String> documentUris) {
         if (node instanceof AIcDefsCanonicalType type) {
             if (type.resolutionState() == AIngResolutionState_1.UNDEFINED) {
-                errors.add("Undefined canonical TYPE: " + type.identity());
+                errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00708__UNDEFINED_CANONICAL_TYPE, String.valueOf(type.identity())));
                 return type;
             }
             if (type.resolutionState() == AIngResolutionState_1.REFERENCE) {
@@ -291,7 +290,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
                     if (!externalIds.contains(id)) return type;
                     return new AIcDefsCanonicalType(id, type.name(), type.origin(),
                             type.pathSegments(), List.of(), null, AIngResolutionState_1.RESOLVED,
-                            type.sourceBindings(), id, type.schemaVersion(), type.description());
+                            type.sourceBindings(), id, type.schemaVersion(), type.description(), type.inheritNongeneratedBusinessParentInterface());
                 }
                 return new AIcDefsCanonicalType(target.identity(), target.name(), target.origin(),
                         type.pathSegments(), List.of(), null, AIngResolutionState_1.RESOLVED,
@@ -300,8 +299,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             }
             if (!type.targetIdentity().isEmpty()) {
                 if (!declarations.containsKey(type.targetIdentity()) && !externalIds.contains(type.targetIdentity())) {
-                    errors.add("Linked TYPE '" + type.identity() + "' refers to an unknown target '"
-                            + type.targetIdentity() + "'");
+                    errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00733__LINKED_TYPE_REFERS_TO_AN_UNKNOWN_TARGET, String.valueOf(type.identity()), String.valueOf(type.targetIdentity())));
                 }
                 return type;
             }
@@ -312,7 +310,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             return new AIcDefsCanonicalType(type.identity(), type.name(), type.origin(),
                     type.pathSegments(), inherited, visit(type.structure(), declarations, aliases, errors, externalIds, documentUris),
                     type.resolutionState(), type.sourceBindings(), "",
-                    type.schemaVersion(), type.description());
+                    type.schemaVersion(), type.description(), type.inheritNongeneratedBusinessParentInterface());
         }
         if (node instanceof AIcDefsCanonicalElementList list) {
             return new AIcDefsCanonicalElementList(list.composition(), list.children().stream()
@@ -369,7 +367,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
             Set<String> active, Set<String> completed, List<String> errors) {
         if (completed.contains(id)) return;
         if (!active.add(id)) {
-            errors.add("Cyclic TYPE inheritance: " + String.join(" -> ", active) + " -> " + id);
+            errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00734__CYCLIC_TYPE_INHERITANCE, String.valueOf(String.join(" -> ", active)), String.valueOf(id)));
             return;
         }
         AIcDefsCanonicalType type = types.get(id);

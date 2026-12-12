@@ -6,6 +6,11 @@ and preserve configurable helper segments, including tuple position numbering.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.common.ais_common_codegen_diagnostic_ids import AIsCommonCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from dataclasses import dataclass
 import re
 from types import MappingProxyType
@@ -45,7 +50,7 @@ def _format_identifier(value: str, convention: str) -> str:
             return value.replace(':', '__').upper()
     words = _camel_words(value)
     if not words:
-        raise ValueError('Empty identifier after splitting')
+        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00017__EMPTY_IDENTIFIER_AFTER_SPLITTING))
     if 'upper_camel' in convention or 'upper-camel' in convention:
         return ''.join(word[0].upper() + word[1:].lower() for word in words)
     if 'lower_camel' in convention or 'lower-camel' in convention:
@@ -62,7 +67,7 @@ def _format_identifier(value: str, convention: str) -> str:
         return ''.join(w.upper() for w in words)
     if 'lower_flat' in convention:
         return ''.join(w.lower() for w in words)
-    raise ValueError(f'Unsupported lexical convention {convention!r}; use the naming catalog for custom conventions')
+    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00016__UNSUPPORTED_LEXICAL_CONVENTION_USE_THE_NAMING_CATALOG_FOR_CUSTOM, f'{convention!r}'))
 
 
 @dataclass(frozen=True)
@@ -79,7 +84,7 @@ class AIcdCodegenNamingProfile:
     def positional_number(self, zero_based_index: int) -> int:
         """Convert a zero-based position to the configurable display suffix."""
         if not isinstance(zero_based_index, int) or isinstance(zero_based_index, bool) or zero_based_index < 0:
-            raise ValueError('Position must be a non-negative integer')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00022__POSITION_MUST_BE_A_NON_NEGATIVE_INTEGER))
         return zero_based_index + self.indexes_starting_from
 
     def method_name(self, role: str, identifier: str = '', **variables: str) -> str:
@@ -95,14 +100,14 @@ class AIcdCodegenNamingProfile:
         elif role in SDO_ROLES:
             target = self.sdo_roles.get(role)
         else:
-            raise KeyError(f'Unknown naming role {role!r}')
+            raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00041__UNKNOWN_NAMING_ROLE, f'{role!r}'))
         if not target:
-            raise KeyError(f'Role {role!r} is not configured')
+            raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00023__ROLE_IS_NOT_CONFIGURED, f'{role!r}'))
         if role in ('multi_mapped_list_key_synthetic_getter', 'multi_mapped_list_value_synthetic_getter'):
             return target
         composition = self.name_compositions.get(target)
         if composition is None:
-            raise KeyError(f'Composition {target!r} is external or absent from the loaded profile documents')
+            raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00024__COMPOSITION_IS_EXTERNAL_OR_ABSENT_FROM_THE_LOADED_PROFILE, f'{target!r}'))
         return self._render_segments(composition['Segments'], identifier, variables, frozenset((target,)))
 
     def _render_segments(self, segments: list[dict], identifier: str,
@@ -112,29 +117,29 @@ class AIcdCodegenNamingProfile:
             if 'Ref' in segment:
                 target = segment['Ref']
                 if target in visited:
-                    raise ValueError(f'Cyclic naming composition reference: {target}')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00042__CYCLIC_NAMING_COMPOSITION_REFERENCE, f'{target}'))
                 composition = self.name_compositions.get(target)
                 if composition is None:
-                    raise KeyError(f'Unknown referenced composition {target!r}')
+                    raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00043__UNKNOWN_REFERENCED_COMPOSITION, f'{target!r}'))
                 rendered.append(self._render_segments(composition['Segments'], identifier,
                                                       variables, visited | {target}))
                 continue
             value = segment['NameFragmentsSegmentValue']
             if 'Content' in value:
                 if set(value) != {'Kind', 'Content'}:
-                    raise ValueError('Inline naming segment requires Kind and Content')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00044__INLINE_NAMING_SEGMENT_REQUIRES_KIND_AND_CONTENT))
                 content = value['Content']
                 if not isinstance(content, Mapping) or len(content) != 1:
-                    raise ValueError('Inline naming Content requires exactly one alternative')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00045__INLINE_NAMING_CONTENT_REQUIRES_EXACTLY_ONE_ALTERNATIVE))
                 variant, selected = next(iter(content.items()))
                 if variant == 'NameRegexp':
                     if not isinstance(selected, Mapping) or set(selected) != {'Name', 'Regexp'}:
-                        raise ValueError('NameRegexp must contain Name and Regexp')
+                        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00048__NAMEREGEXP_MUST_CONTAIN_NAME_AND_REGEXP))
                     value = {'Kind': value['Kind'], **selected}
                 elif variant in {'Value', 'Convention', 'CustomConventionRegexp'}:
                     value = {'Kind': value['Kind'], variant: selected}
                 else:
-                    raise ValueError(f'Unsupported naming Content alternative {variant}')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00049__UNSUPPORTED_NAMING_CONTENT_ALTERNATIVE, f'{variant}'))
             kind = value['Kind']
             if kind == 'constant_string':
                 rendered.append(value['Value'])
@@ -144,12 +149,12 @@ class AIcdCodegenNamingProfile:
                 name = value['Name']
                 text = str(variables[name])
                 if re.fullmatch(value['Regexp'], text) is None:
-                    raise ValueError(f'Variable {name!r} does not match its naming rule')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00051__VARIABLE_DOES_NOT_MATCH_ITS_NAMING_RULE, f'{name!r}'))
                 rendered.append(text)
             elif kind == 'version':
                 rendered.append(str(variables['version']))
             else:
-                raise ValueError(f'Unknown naming segment kind {kind!r}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00052__UNKNOWN_NAMING_SEGMENT_KIND, f'{kind!r}'))
         return ''.join(rendered)
 
     def composed_name(self, composition_id: str, identifier: str, **variables: str) -> str:
@@ -161,7 +166,7 @@ class AIcdCodegenNamingProfile:
         """
         composition = self.name_compositions.get(composition_id)
         if composition is None:
-            raise KeyError(f'Unknown output naming composition {composition_id!r}')
+            raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00025__UNKNOWN_OUTPUT_NAMING_COMPOSITION, f'{composition_id!r}'))
         return self._render_segments(composition['Segments'], identifier, variables,
                                      frozenset((composition_id,)))
 
@@ -169,7 +174,7 @@ class AIcdCodegenNamingProfile:
                             zero_based_index: int | None = None) -> str:
         """Use configurable semantic segments and optional position to name a synthetic type."""
         if role not in DEFS_ROLES or not role.startswith('synthetic_'):
-            raise ValueError('Expected a synthetic Defs role')
+            raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00005__EXPECTED_A_SYNTHETIC_DEFS_ROLE, ())
         variables = {'owner_type': owner_type}
         if zero_based_index is not None:
             variables['position'] = str(self.positional_number(zero_based_index))
@@ -180,18 +185,18 @@ class AIcdCodegenNamingProfile:
 def _catalog_entries(value: Mapping[str, Any], singular: str, field: str, path: str) -> dict[str, Any]:
     """Convert serialized named arrays into indexed runtime entries, rejecting duplicates."""
     if not isinstance(value, Mapping):
-        raise ValueError(f'{path}: expected mapping')
+        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00018__EXPECTED_MAPPING, f'{path}'))
     if singular not in value:
         return dict(value)  # Allow already indexed in-memory callers.
     if len(value) != 1 or not isinstance(value[singular], list):
-        raise ValueError(f'{path}/{singular}: expected array')
+        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00019__EXPECTED_ARRAY, f'{path}', f'{singular}'))
     result = {}
     for index, item in enumerate(value[singular]):
         location = f'{path}/{singular}[{index}]'
         if not isinstance(item, Mapping) or not isinstance(item.get(field), str) or not item[field]:
-            raise ValueError(f'{location}: missing {field}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00026__MISSING, f'{location}', f'{field}'))
         if item[field] in result:
-            raise ValueError(f'{location}: duplicate {field} {item[field]!r}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00027__DUPLICATE, f'{location}', f'{field}', f'{item[field]!r}'))
         result[item[field]] = {k: v for k, v in item.items() if k != field}
     return result
 
@@ -202,12 +207,12 @@ def _profile_roles(profile: Mapping[str, Any], collection: str, location: str) -
     for kind, item in named.items():
         if isinstance(item, Mapping):
             if set(item) != {'Value'} or not isinstance(item['Value'], str):
-                raise ValueError(f'{location}/{collection}/{kind}: expected string Value')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00033__EXPECTED_STRING_VALUE, f'{location}', f'{collection}', f'{kind}'))
             roles[kind] = item['Value']
         elif isinstance(item, str):
             roles[kind] = item
         else:
-            raise ValueError(f'{location}/{collection}/{kind}: invalid value')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00034__INVALID_VALUE, f'{location}', f'{collection}', f'{kind}'))
     return roles
 
 def resolve_codegen_naming_profiles(common_doc: Mapping, common_id: str,
@@ -231,31 +236,31 @@ def resolve_codegen_naming_profiles(common_doc: Mapping, common_id: str,
     for domain, doc, profile_id in documents:
         profiles = _catalog_entries(doc[ROOTS[domain]]['NameConventions'], 'NameConvention', 'name', domain+'/NameConventions')
         if not profile_id or profile_id not in profiles:
-            raise ValueError(f'Missing {domain} naming profile {profile_id!r}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00028__MISSING_NAMING_PROFILE, f'{domain}', f'{profile_id!r}'))
         profile = profiles[profile_id]
         if domain != 'common' and profile.get('CommonNamingConvention') != common_id:
-            raise ValueError(f'{domain} must reference existing common profile {common_id!r}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00029__MUST_REFERENCE_EXISTING_COMMON_PROFILE, f'{domain}', f'{common_id!r}'))
         mapping = _profile_roles(profile, 'StructureNaming', domain+'/'+profile_id)
         if not isinstance(mapping, dict) or set(mapping) - DOMAINS[domain]:
-            raise ValueError(f'Unknown or foreign {domain} naming roles: {set(mapping) - DOMAINS[domain]}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00030__UNKNOWN_OR_FOREIGN_NAMING_ROLES, f'{domain}', f'{set(mapping) - DOMAINS[domain]}'))
         if any(not isinstance(value, str) or not value for value in mapping.values()):
-            raise ValueError(f'Empty {domain} naming composition identifier')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00031__EMPTY_NAMING_COMPOSITION_IDENTIFIER, f'{domain}'))
         if domain == 'common':
             if not {'standard_getter', 'standard_setter', 'list_getter'} <= set(mapping):
-                raise ValueError('Common getter, setter and list getter roles are required')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00035__COMMON_GETTER_SETTER_AND_LIST_GETTER_ROLES_ARE_REQUIRED))
             source_meta = _profile_roles(profile, 'SchemaMetadataNaming', domain+'/'+profile_id)
             if set(source_meta) - METADATA_ROLES:
-                raise ValueError('Unknown schema metadata role')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00036__UNKNOWN_SCHEMA_METADATA_ROLE))
             for suffix in ('url', 'identifier', 'version'):
                 if source_meta.get('data_source_schema_' + suffix) and not source_meta.get('schema_source_schema_' + suffix):
-                    raise ValueError(f'Configured data_source_schema_{suffix} requires source metadata mapping')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00046__CONFIGURED_DATA_SOURCE_SCHEMA_REQUIRES_SOURCE_METADATA_MAPPING, f'{suffix}'))
             metadata = MappingProxyType(dict(source_meta))
             starting_from = profile.get('IndexesStartingFrom', 1)
             if isinstance(starting_from, bool) or not isinstance(starting_from, int) or starting_from < 0:
-                raise ValueError('IndexesStartingFrom must be a non-negative integer')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00037__INDEXESSTARTINGFROM_MUST_BE_A_NON_NEGATIVE_INTEGER))
         for name, composition in _catalog_entries(doc.get('NameCompositions', {}), 'NameComposition', 'name', domain+'/NameCompositions').items():
             if name in compositions and compositions[name] != composition:
-                raise ValueError(f'Conflicting composition {name!r}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00038__CONFLICTING_COMPOSITION, f'{name!r}'))
             compositions[name] = composition
         roles[domain] = MappingProxyType(dict(mapping))
     return AIcdCodegenNamingProfile(common_id, roles['common'], roles.get('defs', MappingProxyType({})),
@@ -280,35 +285,35 @@ def with_external_sourcecode_conventions(
     unchanged.
     """
     if not isinstance(profile, AIcdCodegenNamingProfile):
-        raise TypeError('Expected an explicit resolved Common naming profile')
+        raise TypeError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00020__EXPECTED_AN_EXPLICIT_RESOLVED_COMMON_NAMING_PROFILE))
     if not isinstance(source_document, Mapping):
-        raise TypeError('Source-code naming catalog must be a mapping')
+        raise TypeError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00021__SOURCE_CODE_NAMING_CATALOG_MUST_BE_A_MAPPING))
     from dataclasses import replace
     compositions = dict(profile.name_compositions)
     for domain in ('NameFragments', 'NameCompositions'):
         group = _catalog_entries(source_document.get(domain, {}), 'NameFragment' if domain == 'NameFragments' else 'NameComposition', 'name', domain)
         if not isinstance(group, Mapping):
-            raise ValueError(f'Invalid source-code naming catalog {domain}')
+            raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00032__INVALID_SOURCE_CODE_NAMING_CATALOG, f'{domain}'))
         for identifier, definition in group.items():
             if not isinstance(definition, Mapping) or not isinstance(definition.get('Segments'), list):
-                raise ValueError(f'Invalid source-code composition {identifier!r}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00039__INVALID_SOURCE_CODE_COMPOSITION, f'{identifier!r}'))
             segments = []
             for segment in definition['Segments']:
                 if not isinstance(segment, Mapping):
-                    raise ValueError(f'Invalid source-code naming segment in {identifier!r}')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00047__INVALID_SOURCE_CODE_NAMING_SEGMENT_IN, f'{identifier!r}'))
                 if 'NameFragmentsSegmentReference' in segment:
                     reference = segment['NameFragmentsSegmentReference']
                     if not isinstance(reference, Mapping) or not isinstance(reference.get('Ref'), str):
-                        raise ValueError(f'Invalid source-code fragment reference in {identifier!r}')
+                        raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00050__INVALID_SOURCE_CODE_FRAGMENT_REFERENCE_IN, f'{identifier!r}'))
                     segments.append({'Ref': reference['Ref']})
                 elif 'Ref' in segment:
                     segments.append({'Ref': segment['Ref']})
                 elif 'NameFragmentsSegmentValue' in segment:
                     segments.append({'NameFragmentsSegmentValue': dict(segment['NameFragmentsSegmentValue'])})
                 else:
-                    raise ValueError(f'Unsupported source-code naming segment in {identifier!r}')
+                    raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00053__UNSUPPORTED_SOURCE_CODE_NAMING_SEGMENT_IN, f'{identifier!r}'))
             normalized = {'Segments': segments}
             if identifier in compositions and compositions[identifier] != normalized:
-                raise ValueError(f'Conflicting source-code composition {identifier!r}')
+                raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00040__CONFLICTING_SOURCE_CODE_COMPOSITION, f'{identifier!r}'))
             compositions[identifier] = normalized
     return replace(profile, name_compositions=MappingProxyType(compositions))

@@ -6,6 +6,9 @@ resolver does not synthesize or publish a DataObject for a referenced schema.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from dataclasses import dataclass
 import hashlib
 import json
@@ -65,7 +68,7 @@ class SchemaReferenceResolver:
             ValueError: Invalid resource limits or cache directory.
         """
         if max_bytes < 1 or timeout <= 0 or attempts < 1:
-            raise ValueError('Invalid schema reference resource limits')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00439__INVALID_SCHEMA_REFERENCE_RESOURCE_LIMITS))
         self.source_roots = tuple(Path(p).resolve(strict=True) for p in source_roots)
         self.cache_dir = Path(cache_dir or Path.home() / '.modustro/cache/defs-schemas').expanduser()
         self.max_bytes = max_bytes
@@ -85,22 +88,22 @@ class SchemaReferenceResolver:
         """
         location = Path(filename).expanduser().resolve(strict=True)
         if not location.is_file():
-            raise ValueError(f'Not a schema locations property file: {location}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00440__NOT_A_SCHEMA_LOCATIONS_PROPERTY_FILE, f'{location}'))
         result: dict[str, Path] = {}
         for number, raw in enumerate(location.read_text(encoding='utf-8').splitlines(), 1):
             line = raw.strip()
             if not line or line.startswith(('#', '!')):
                 continue
             if '=' not in line:
-                raise ValueError(f'{location}:{number}: expected HTTPS_URL=absolute_local_path')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00445__EXPECTED_HTTPS_URL_ABSOLUTE_LOCAL_PATH, f'{location}', f'{number}'))
             uri, value = (piece.strip() for piece in line.split('=', 1))
             if cls._validate_uri(uri) != uri:
-                raise ValueError(f'{location}:{number}: schema location key must omit fragments')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00446__SCHEMA_LOCATION_KEY_MUST_OMIT_FRAGMENTS, f'{location}', f'{number}'))
             target = Path(value).expanduser()
             if not target.is_absolute() or not target.is_file() or target.is_symlink():
-                raise ValueError(f'{location}:{number}: missing or unsafe local schema: {value}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00447__MISSING_OR_UNSAFE_LOCAL_SCHEMA, f'{location}', f'{number}', f'{value}'))
             if uri in result:
-                raise ValueError(f'{location}:{number}: duplicate schema URL {uri}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00448__DUPLICATE_SCHEMA_URL, f'{location}', f'{number}', f'{uri}'))
             result[uri] = target.resolve(strict=True)
         return result
 
@@ -111,9 +114,9 @@ class SchemaReferenceResolver:
         parsed = urlsplit(document)
         if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
                 or parsed.query or not any(parsed.path.endswith(s) for s in _SUFFIXES)):
-            raise ValueError('Schema reference requires an absolute HTTPS schema URI: ' + uri)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00441__SCHEMA_REFERENCE_REQUIRES_AN_ABSOLUTE_HTTPS_SCHEMA_URI, str(uri)))
         if fragment and not fragment.startswith('/'):
-            raise ValueError('Unsupported non-JSON-Pointer schema fragment: ' + uri)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00442__UNSUPPORTED_NON_JSON_POINTER_SCHEMA_FRAGMENT, str(uri)))
         return document
 
     @staticmethod
@@ -121,14 +124,14 @@ class SchemaReferenceResolver:
         """Read the published JSON $id or XSD targetNamespace, without fetching imports."""
         if suffix == '.xsd':
             if b'<!DOCTYPE' in blob.upper() or b'<!ENTITY' in blob.upper():
-                raise ValueError('DTD/entity declarations forbidden in XSD references')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00449__DTD_ENTITY_DECLARATIONS_FORBIDDEN_IN_XSD_REFERENCES))
             root = ET.fromstring(blob)
             if root.tag != _XS + 'schema':
-                raise ValueError('Referenced document is not an XSD schema')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00450__REFERENCED_DOCUMENT_IS_NOT_AN_XSD_SCHEMA))
             return root.attrib.get('targetNamespace', '')
         doc = json.loads(blob.decode('utf-8'))
         if not isinstance(doc, dict) or not isinstance(doc.get('$id'), str):
-            raise ValueError('Referenced JSON/YAMLDEFS schema requires an explicit $id')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00443__REFERENCED_JSON_YAMLDEFS_SCHEMA_REQUIRES_AN_EXPLICIT_ID))
         return doc['$id']
 
     @staticmethod
@@ -137,13 +140,13 @@ class SchemaReferenceResolver:
 
     def _verify(self, uri: str, data: bytes, namespace: str | None = None) -> bytes:
         if not data or len(data) > self.max_bytes:
-            raise ValueError('Referenced schema is empty or exceeds configured limit: ' + uri)
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00444__REFERENCED_SCHEMA_IS_EMPTY_OR_EXCEEDS_CONFIGURED_LIMIT, str(uri)))
         identity = self._schema_identity(data, self._suffix(uri))
         if uri.endswith('.xsd'):
             if namespace is not None and identity != namespace:
-                raise ValueError(f'Imported XSD targetNamespace mismatch for {uri}: {identity!r} != {namespace!r}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00451__IMPORTED_XSD_TARGETNAMESPACE_MISMATCH_FOR, f'{uri}', f'{identity!r}', f'{namespace!r}'))
         elif identity != uri:
-            raise ValueError(f'Referenced schema $id mismatch: requested {uri!r}, got {identity!r}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00452__REFERENCED_SCHEMA_ID_MISMATCH_REQUESTED_GOT, f'{uri!r}', f'{identity!r}'))
         return data
 
     def _local_index(self) -> dict[str, Path]:
@@ -193,8 +196,7 @@ class SchemaReferenceResolver:
                 except (ValueError, ET.ParseError, UnicodeError, OSError):
                     continue
                 if uri in result and result[uri].read_bytes() != blob:
-                    raise ValueError('Conflicting published local schema declarations for '
-                                     + uri + ': ' + str(result[uri]) + ' and ' + str(source))
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00455__CONFLICTING_PUBLISHED_LOCAL_SCHEMA_DECLARATIONS_FOR_AND, str(uri), str(str(result[uri])), str(str(source))))
                 result[uri] = source
         self._indexed = result
         return result
@@ -203,7 +205,7 @@ class SchemaReferenceResolver:
         class HTTPSOnlyRedirect(__import__('urllib.request', fromlist=['HTTPRedirectHandler']).HTTPRedirectHandler):
             def redirect_request(self, request, fp, code, message, headers, newurl):
                 if urlsplit(newurl).scheme != 'https':
-                    raise ValueError('Schema redirect to non-HTTPS URL refused')
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00456__SCHEMA_REDIRECT_TO_NON_HTTPS_URL_REFUSED))
                 return super().redirect_request(request, fp, code, message, headers, newurl)
         from urllib.request import build_opener
         opener = build_opener(HTTPSOnlyRedirect)
@@ -236,8 +238,7 @@ class SchemaReferenceResolver:
             source = self._locations.get(document)
             if source is None:
                 raise FileNotFoundError(
-                    f'Schema URL {document} is absent from --schema-locations-property-file; '
-                    'bootstrap must provide its declaring dependency (network fallback disabled)')
+                    _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00453__SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE, f'{document}'))
             return ResolvedSchema(document,
                                   self._verify(document, source.read_bytes(), namespace),
                                   str(source))
@@ -248,7 +249,7 @@ class SchemaReferenceResolver:
         cache = self.cache_dir / (hashlib.sha256(document.encode('utf-8')).hexdigest() + self._suffix(document))
         if cache.exists():
             if cache.is_symlink():
-                raise ValueError('Refusing symlinked schema cache entry: ' + str(cache))
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00454__REFUSING_SYMLINKED_SCHEMA_CACHE_ENTRY, str(str(cache))))
             return ResolvedSchema(document, self._verify(document, cache.read_bytes(), namespace), str(cache))
         last: Exception | None = None
         for number in range(self.attempts):
@@ -266,4 +267,4 @@ class SchemaReferenceResolver:
                 last = error
                 if number + 1 < self.attempts:
                     time.sleep(0.2)
-        raise RuntimeError(f'Cannot resolve HTTPS schema {document} after {self.attempts} attempts: {last}') from last
+        raise RuntimeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00438__CANNOT_RESOLVE_HTTPS_SCHEMA_AFTER_ATTEMPTS, f'{document}', f'{self.attempts}', f'{last}')) from last

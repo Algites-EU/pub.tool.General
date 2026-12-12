@@ -28,7 +28,7 @@ public final class AIcDefsCanonicalStructureNormalizer {
                     !type.targetIdentity().isEmpty()) return type;
             return new AIcDefsCanonicalType(type.identity(), type.name(), type.origin(), type.pathSegments(),
                     type.inheritedFromTypes(), normalize(type.structure()), type.resolutionState(),
-                    type.sourceBindings(), type.targetIdentity(), type.schemaVersion(), type.description());
+                    type.sourceBindings(), type.targetIdentity(), type.schemaVersion(), type.description(), type.inheritNongeneratedBusinessParentInterface());
         }
         if (node instanceof AIcDefsCanonicalElementList list) {
             List<AIiDefsCanonicalStructure> children = new ArrayList<>();

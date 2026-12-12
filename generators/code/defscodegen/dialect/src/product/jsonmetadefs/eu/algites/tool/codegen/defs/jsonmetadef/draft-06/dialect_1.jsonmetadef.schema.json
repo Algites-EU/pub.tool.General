@@ -214,6 +214,7 @@
     "x-algites-defscodegen-extends": {
       "$ref": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/draft-06/vocabulary_1.jsonmetadef.schema.json#/properties/x-algites-defscodegen-extends"
     },
+    "x-algites-defscodegen-inherit-nongenerated-business-parent-interface": { "type": "boolean", "default": false },
     "x-algites-defscodegen-choice": {
       "$ref": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/draft-06/vocabulary_1.jsonmetadef.schema.json#/properties/x-algites-defscodegen-choice"
     },

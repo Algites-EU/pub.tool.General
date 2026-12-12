@@ -36,6 +36,11 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
     @Override public void _unset_Identity() { unset_Field("Identity"); }
     @Override public void _setEmpty_Identity() { set_EmptyField("Identity"); }
     @Override public boolean _isEmpty_Identity() { return isEmpty_Field("Identity"); }
+    @Override public java.lang.Boolean getInheritNongeneratedBusinessParentInterface() { return (java.lang.Boolean) get_EffectiveField("InheritNongeneratedBusinessParentInterface"); }
+    @Override public void setInheritNongeneratedBusinessParentInterface(java.lang.Boolean aInheritNongeneratedBusinessParentInterface) { set_RawField("InheritNongeneratedBusinessParentInterface", aInheritNongeneratedBusinessParentInterface); }
+    @Override public java.lang.Boolean _getRaw_InheritNongeneratedBusinessParentInterface() { return (java.lang.Boolean) get_RawField("InheritNongeneratedBusinessParentInterface"); }
+    @Override public boolean _isPresent_InheritNongeneratedBusinessParentInterface() { return isPresent_Field("InheritNongeneratedBusinessParentInterface"); }
+    @Override public void _unset_InheritNongeneratedBusinessParentInterface() { unset_Field("InheritNongeneratedBusinessParentInterface"); }
     @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> getInheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_OrCreateCollectionField("InheritedFromTypesList", false); }
     @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> _getRaw_InheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_RawField("InheritedFromTypesList"); }
     @Override public boolean _isPresent_InheritedFromTypesList() { return isPresent_Field("InheritedFromTypesList"); }
@@ -91,6 +96,10 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
          * @return read-only view of the schema field
          */
         @Override @SuppressWarnings("unchecked") public java.lang.String getIdentity() { return (java.lang.String) getReadOnlyEffectiveField("Identity"); }
+        /** Read InheritNongeneratedBusinessParentInterface without exposing mutable SDOs or materializing unset fields.
+         * @return read-only view of the schema field
+         */
+        @Override @SuppressWarnings("unchecked") public java.lang.Boolean getInheritNongeneratedBusinessParentInterface() { return (java.lang.Boolean) getReadOnlyEffectiveField("InheritNongeneratedBusinessParentInterface"); }
         /** Read InheritedFromTypesList without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

@@ -1,3 +1,751 @@
-# Diagnostic catalog; definitions are migrated separately.
-Id: algites-codegen-common-error
-Definitions: []
+Id: ALG-CDG-CMN-ERR
+Definitions:
+- Id: ALG-CDG-CMN-ERR-00001
+  SymbolicName: UNSUPPORTED_TECHNOLOGY
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported technology: {p1}'
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00002
+  SymbolicName: DUPLICATE_RESOLVED_ARTIFACT_IN_INPUT_LIST
+  LifecycleStatus: ACTIVE
+  Message: Duplicate resolved artifact in input list
+  Hint: Remove repeated artifact coordinates from the semicolon-separated input list; each resolved artifact must occur only
+    once.
+- Id: ALG-CDG-CMN-ERR-00003
+  SymbolicName: EMPTY_ARTIFACT_SELECTOR_IN
+  LifecycleStatus: ACTIVE
+  Message: Empty artifact selector in {p1}
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00004
+  SymbolicName: INVALID_MODUSTRO_ARTIFACT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid Modustro artifact: {p1}'
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00005
+  SymbolicName: SOURCE_INPUT_IS_NOT_DECLARED_IN_THE_PREPARED_MODUSTRO
+  LifecycleStatus: ACTIVE
+  Message: Source input {p1} is not declared in the prepared Modustro dependency graph; add it to the artifact build-time
+    dependencies
+  Hint: Declare this source artifact as a build-time dependency in the current Modustro artifact and prepare the dependency
+    graph before running Codegen in source mode.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00006
+  SymbolicName: PYTHON_REQUIREMENT_CANNOT_SELECT_A_JAVA_ARTIFACT
+  LifecycleStatus: ACTIVE
+  Message: 'Python requirement cannot select a Java artifact: {p1}'
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00007
+  SymbolicName: EXPECTED_ONE_LOCAL_JAVA_ARTIFACT_FOR_FOUND
+  LifecycleStatus: ACTIVE
+  Message: Expected one local Java artifact for {p1}, found {p2}
+  Hint: Prepare the selected Maven/Modustro JAR in the local artifact repository and check its group, artifact ID and version.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00008
+  SymbolicName: MAVEN_COORDINATES_CANNOT_SELECT_A_PYTHON_DISTRIBUTION
+  LifecycleStatus: ACTIVE
+  Message: 'Maven coordinates cannot select a Python distribution: {p1}'
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00009
+  SymbolicName: NO_LOCAL_PYTHON_WHEEL_SATISFIES
+  LifecycleStatus: ACTIVE
+  Message: No local Python wheel satisfies {p1}
+  Hint: Prepare a wheel matching this Python distribution and version requirement, or adjust the selected input artifact requirement.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00010
+  SymbolicName: MAVEN_COORDINATES_ARE_ONLY_VALID_FOR_JAVA_INPUTS
+  LifecycleStatus: ACTIVE
+  Message: Maven coordinates are only valid for Java inputs
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+- Id: ALG-CDG-CMN-ERR-00011
+  SymbolicName: EXPECTED_GROUPID_ARTIFACTID_VERSION
+  LifecycleStatus: ACTIVE
+  Message: 'Expected groupId:artifactId:version: {p1}'
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00012
+  SymbolicName: PYTHON_REQUIREMENTS_ARE_ONLY_VALID_FOR_PYTHON_INPUTS
+  LifecycleStatus: ACTIVE
+  Message: Python requirements are only valid for Python inputs
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+- Id: ALG-CDG-CMN-ERR-00013
+  SymbolicName: ENVIRONMENT_MARKERS_URLS_AND_EXTRAS_ARE_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'Environment markers, URLs and extras are unsupported: {p1}'
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00014
+  SymbolicName: PYTHON_DISTRIBUTION_REQUIRES_A_VERSION_SELECTOR
+  LifecycleStatus: ACTIVE
+  Message: 'Python distribution requires a version selector: {p1}'
+  Hint: Check the selected artifact coordinates, version and selected technology. For Modustro use artifactId@version; for
+    Maven use groupId:artifactId:version; for Python use a PEP 508 distribution requirement. Separate artifacts with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00015
+  SymbolicName: AMBIGUOUS_MODUSTRO_PYTHON_DISTRIBUTION
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous Modustro Python distribution {p1}: {p2}'
+  Hint: Use a more specific distribution identity so that exactly one matching Modustro artifact can be resolved.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00016
+  SymbolicName: UNSUPPORTED_LEXICAL_CONVENTION_USE_THE_NAMING_CATALOG_FOR_CUSTOM
+  LifecycleStatus: ACTIVE
+  Message: Unsupported lexical convention {p1}; use the naming catalog for custom conventions
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00017
+  SymbolicName: EMPTY_IDENTIFIER_AFTER_SPLITTING
+  LifecycleStatus: ACTIVE
+  Message: Empty identifier after splitting
+- Id: ALG-CDG-CMN-ERR-00018
+  SymbolicName: EXPECTED_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: expected mapping'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00019
+  SymbolicName: EXPECTED_ARRAY
+  LifecycleStatus: ACTIVE
+  Message: '{p1}/{p2}: expected array'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00020
+  SymbolicName: EXPECTED_AN_EXPLICIT_RESOLVED_COMMON_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: Expected an explicit resolved Common naming profile
+- Id: ALG-CDG-CMN-ERR-00021
+  SymbolicName: SOURCE_CODE_NAMING_CATALOG_MUST_BE_A_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: Source-code naming catalog must be a mapping
+- Id: ALG-CDG-CMN-ERR-00022
+  SymbolicName: POSITION_MUST_BE_A_NON_NEGATIVE_INTEGER
+  LifecycleStatus: ACTIVE
+  Message: Position must be a non-negative integer
+- Id: ALG-CDG-CMN-ERR-00023
+  SymbolicName: ROLE_IS_NOT_CONFIGURED
+  LifecycleStatus: ACTIVE
+  Message: Role {p1} is not configured
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00024
+  SymbolicName: COMPOSITION_IS_EXTERNAL_OR_ABSENT_FROM_THE_LOADED_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: Composition {p1} is external or absent from the loaded profile documents
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00025
+  SymbolicName: UNKNOWN_OUTPUT_NAMING_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Unknown output naming composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00026
+  SymbolicName: MISSING
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00027
+  SymbolicName: DUPLICATE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: duplicate {p2} {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00028
+  SymbolicName: MISSING_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: Missing {p1} naming profile {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00029
+  SymbolicName: MUST_REFERENCE_EXISTING_COMMON_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: '{p1} must reference existing common profile {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00030
+  SymbolicName: UNKNOWN_OR_FOREIGN_NAMING_ROLES
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown or foreign {p1} naming roles: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00031
+  SymbolicName: EMPTY_NAMING_COMPOSITION_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: Empty {p1} naming composition identifier
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00032
+  SymbolicName: INVALID_SOURCE_CODE_NAMING_CATALOG
+  LifecycleStatus: ACTIVE
+  Message: Invalid source-code naming catalog {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00033
+  SymbolicName: EXPECTED_STRING_VALUE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}/{p2}/{p3}: expected string Value'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00034
+  SymbolicName: INVALID_VALUE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}/{p2}/{p3}: invalid value'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00035
+  SymbolicName: COMMON_GETTER_SETTER_AND_LIST_GETTER_ROLES_ARE_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: Common getter, setter and list getter roles are required
+- Id: ALG-CDG-CMN-ERR-00036
+  SymbolicName: UNKNOWN_SCHEMA_METADATA_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Unknown schema metadata role
+- Id: ALG-CDG-CMN-ERR-00037
+  SymbolicName: INDEXESSTARTINGFROM_MUST_BE_A_NON_NEGATIVE_INTEGER
+  LifecycleStatus: ACTIVE
+  Message: IndexesStartingFrom must be a non-negative integer
+- Id: ALG-CDG-CMN-ERR-00038
+  SymbolicName: CONFLICTING_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Conflicting composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00039
+  SymbolicName: INVALID_SOURCE_CODE_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Invalid source-code composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00040
+  SymbolicName: CONFLICTING_SOURCE_CODE_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Conflicting source-code composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00041
+  SymbolicName: UNKNOWN_NAMING_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Unknown naming role {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00042
+  SymbolicName: CYCLIC_NAMING_COMPOSITION_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Cyclic naming composition reference: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00043
+  SymbolicName: UNKNOWN_REFERENCED_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Unknown referenced composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00044
+  SymbolicName: INLINE_NAMING_SEGMENT_REQUIRES_KIND_AND_CONTENT
+  LifecycleStatus: ACTIVE
+  Message: Inline naming segment requires Kind and Content
+- Id: ALG-CDG-CMN-ERR-00045
+  SymbolicName: INLINE_NAMING_CONTENT_REQUIRES_EXACTLY_ONE_ALTERNATIVE
+  LifecycleStatus: ACTIVE
+  Message: Inline naming Content requires exactly one alternative
+- Id: ALG-CDG-CMN-ERR-00046
+  SymbolicName: CONFIGURED_DATA_SOURCE_SCHEMA_REQUIRES_SOURCE_METADATA_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: Configured data_source_schema_{p1} requires source metadata mapping
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00047
+  SymbolicName: INVALID_SOURCE_CODE_NAMING_SEGMENT_IN
+  LifecycleStatus: ACTIVE
+  Message: Invalid source-code naming segment in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00048
+  SymbolicName: NAMEREGEXP_MUST_CONTAIN_NAME_AND_REGEXP
+  LifecycleStatus: ACTIVE
+  Message: NameRegexp must contain Name and Regexp
+- Id: ALG-CDG-CMN-ERR-00049
+  SymbolicName: UNSUPPORTED_NAMING_CONTENT_ALTERNATIVE
+  LifecycleStatus: ACTIVE
+  Message: Unsupported naming Content alternative {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00050
+  SymbolicName: INVALID_SOURCE_CODE_FRAGMENT_REFERENCE_IN
+  LifecycleStatus: ACTIVE
+  Message: Invalid source-code fragment reference in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00051
+  SymbolicName: VARIABLE_DOES_NOT_MATCH_ITS_NAMING_RULE
+  LifecycleStatus: ACTIVE
+  Message: Variable {p1} does not match its naming rule
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00052
+  SymbolicName: UNKNOWN_NAMING_SEGMENT_KIND
+  LifecycleStatus: ACTIVE
+  Message: Unknown naming segment kind {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00053
+  SymbolicName: UNSUPPORTED_SOURCE_CODE_NAMING_SEGMENT_IN
+  LifecycleStatus: ACTIVE
+  Message: Unsupported source-code naming segment in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00054
+  SymbolicName: EXPECTS_TRUE_OR_FALSE_RECEIVED
+  LifecycleStatus: ACTIVE
+  Message: '{p1} expects true or false, received {p2}'
+  Hint: Use --codegen-validate-one-input-at-a-time-only=true or =false.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00055
+  SymbolicName: OUTPUT_OUTSIDE_REPOSITORY
+  LifecycleStatus: ACTIVE
+  Message: 'Output outside repository: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00056
+  SymbolicName: UNKNOWN_GENERATOR
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown generator: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00057
+  SymbolicName: ARTIFACT_OUTSIDE_REPOSITORY
+  LifecycleStatus: ACTIVE
+  Message: 'Artifact outside repository: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00058
+  SymbolicName: UNOWNED_OR_SYMLINKED_GENERATED_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'Unowned or symlinked generated path: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00059
+  SymbolicName: GENERATED_DESTINATION_IS_NOT_A_GEN_TREE
+  LifecycleStatus: ACTIVE
+  Message: 'Generated destination is not a *.gen tree: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00060
+  SymbolicName: CONFLICTING_GENERATED_CONTENT
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting generated content: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00061
+  SymbolicName: INVALID_CODEGEN_OWNERSHIP_INDEX
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid Codegen ownership index: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00062
+  SymbolicName: INVALID_OWNED_PATH_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid owned path in {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00063
+  SymbolicName: GENERATED_SOURCE_MODIFIED_OUTSIDE_CODEGEN_REMOVE_THE_STALE_GENERATED
+  LifecycleStatus: ACTIVE
+  Message: 'Generated source modified outside Codegen: {p1}; remove the stale generated file or restore the original'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00064
+  SymbolicName: UNSAFE_GENERATED_DESTINATION
+  LifecycleStatus: ACTIVE
+  Message: 'Unsafe generated destination: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00065
+  SymbolicName: MISSING_OR_OUTDATED_GENERATED_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Missing or outdated generated source: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00066
+  SymbolicName: REFUSING_SYMLINKED_GENERATED_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Refusing symlinked generated source: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00067
+  SymbolicName: JAVA_ARTIFACT_SELECTORS_MUST_NOT_BE_EMPTY
+  LifecycleStatus: ACTIVE
+  Message: Java artifact selectors must not be empty
+  Hint: Check Maven groupId:artifactId:version or Modustro artifactId@version, ensure the selected JAR is present in the local
+    repository and separate multiple entries with semicolons.
+- Id: ALG-CDG-CMN-ERR-00068
+  SymbolicName: EMPTY_JAVA_ARTIFACT_SELECTOR
+  LifecycleStatus: ACTIVE
+  Message: Empty Java artifact selector
+  Hint: Check Maven groupId:artifactId:version or Modustro artifactId@version, ensure the selected JAR is present in the local
+    repository and separate multiple entries with semicolons.
+- Id: ALG-CDG-CMN-ERR-00069
+  SymbolicName: INVALID_MODUSTRO_SELECTOR
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid Modustro selector: {p1}'
+  Hint: Check Maven groupId:artifactId:version or Modustro artifactId@version, ensure the selected JAR is present in the local
+    repository and separate multiple entries with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00070
+  SymbolicName: EXPECTED_ONE_LOCAL_MODUSTRO_JAR_FOR_FOUND
+  LifecycleStatus: ACTIVE
+  Message: Expected one local Modustro JAR for {p1}, found {p2}
+  Hint: Check Maven groupId:artifactId:version or Modustro artifactId@version, ensure the selected JAR is present in the local
+    repository and separate multiple entries with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00071
+  SymbolicName: EXPECTED_MAVEN_GROUP_ARTIFACT_VERSION
+  LifecycleStatus: ACTIVE
+  Message: 'Expected Maven group:artifact:version: {p1}'
+  Hint: Check Maven groupId:artifactId:version or Modustro artifactId@version, ensure the selected JAR is present in the local
+    repository and separate multiple entries with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00072
+  SymbolicName: MISSING_LOCAL_MAVEN_INPUT_JAR
+  LifecycleStatus: ACTIVE
+  Message: 'Missing local Maven input JAR: {p1}'
+  Hint: Check Maven groupId:artifactId:version or Modustro artifactId@version, ensure the selected JAR is present in the local
+    repository and separate multiple entries with semicolons.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00073
+  SymbolicName: UNDECLARED_SOURCE_INPUT_ARTIFACT_ADD_IT_TO_THE_MODUSTRO
+  LifecycleStatus: ACTIVE
+  Message: Undeclared source input artifact {p1}; add it to the Modustro build-time dependency graph
+  Hint: Declare the input as a build-time dependency in the Modustro artifact graph before running source-mode Codegen.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00074
+  SymbolicName: DUPLICATE_JAVA_ARTIFACT_SELECTOR
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate Java artifact selector: {p1}'
+  Hint: Remove repeated entries from the semicolon-separated Java artifact list.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00075
+  SymbolicName: INDEXESSTARTINGFROM_MUST_BE_NON_NEGATIVE
+  LifecycleStatus: ACTIVE
+  Message: IndexesStartingFrom must be non-negative
+- Id: ALG-CDG-CMN-ERR-00076
+  SymbolicName: POSITION_MUST_NOT_BE_NEGATIVE
+  LifecycleStatus: ACTIVE
+  Message: Position must not be negative
+- Id: ALG-CDG-CMN-ERR-00077
+  SymbolicName: UNKNOWN_OR_UNCONFIGURED_NAMING_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Unknown or unconfigured naming role {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00078
+  SymbolicName: CIRCULAR_COMPOSITION_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: Circular composition reference {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00079
+  SymbolicName: MISSING_OR_EXTERNAL_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Missing or external composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00080
+  SymbolicName: EXPECTED_SEGMENTS_IN
+  LifecycleStatus: ACTIVE
+  Message: Expected Segments in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00081
+  SymbolicName: MISSING_OR_INVALID_NAMING_VARIABLE
+  LifecycleStatus: ACTIVE
+  Message: Missing or invalid naming variable {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00082
+  SymbolicName: MISSING_VERSION_SEGMENT
+  LifecycleStatus: ACTIVE
+  Message: Missing version segment
+- Id: ALG-CDG-CMN-ERR-00083
+  SymbolicName: UNKNOWN_COMPOSITION_SEGMENT
+  LifecycleStatus: ACTIVE
+  Message: Unknown composition segment {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00084
+  SymbolicName: COMMON_GETTER_SETTER_LIST_GETTER_COMPOSITIONS_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: Common getter/setter/list getter compositions required
+- Id: ALG-CDG-CMN-ERR-00085
+  SymbolicName: FOREIGN_METADATA_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Foreign metadata role
+- Id: ALG-CDG-CMN-ERR-00086
+  SymbolicName: MISSING_SOURCE_METADATA_MAPPING_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing source metadata mapping for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00087
+  SymbolicName: DEFS_MUST_REFERENCE_THE_SELECTED_COMMON_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: Defs must reference the selected common profile
+- Id: ALG-CDG-CMN-ERR-00088
+  SymbolicName: SDO_MUST_REFERENCE_THE_SELECTED_COMMON_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: SDO must reference the selected common profile
+- Id: ALG-CDG-CMN-ERR-00089
+  SymbolicName: UNKNOWN_OR_EMPTY_NAMING_ROLE_IN
+  LifecycleStatus: ACTIVE
+  Message: Unknown or empty naming role in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00090
+  SymbolicName: NON_STRING_ROLE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: Non-string role value {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00091
+  SymbolicName: MISSING_OR_INVALID
+  LifecycleStatus: ACTIVE
+  Message: Missing or invalid {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00092
+  SymbolicName: NON_STRING_MAP_KEY_IN
+  LifecycleStatus: ACTIVE
+  Message: Non-string map key in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00093
+  SymbolicName: CONFLICTING_NAMING_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Conflicting naming composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00094
+  SymbolicName: INVALID_SOURCE_CODE_NAMING_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: Invalid source-code naming reference {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00095
+  SymbolicName: INVALID_SOURCE_CODE_NAMING_SEGMENT
+  LifecycleStatus: ACTIVE
+  Message: Invalid source-code naming segment {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00096
+  SymbolicName: EMPTY_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: Empty identifier
+- Id: ALG-CDG-CMN-ERR-00097
+  SymbolicName: UNKNOWN_LEXICAL_CONVERSION
+  LifecycleStatus: ACTIVE
+  Message: Unknown lexical conversion {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00098
+  SymbolicName: EXPECTS_TRUE_OR_FALSE
+  LifecycleStatus: ACTIVE
+  Message: '--{p1} expects true or false: {p2}'
+  Hint: Use --codegen-validate-one-input-at-a-time-only=true or =false.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00099
+  SymbolicName: INVALID_BOOTSTRAP_RUN_ID
+  LifecycleStatus: ACTIVE
+  Message: Invalid bootstrap run ID
+- Id: ALG-CDG-CMN-ERR-00100
+  SymbolicName: DUPLICATED_GENERATED_SOURCE_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicated generated source path: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00101
+  SymbolicName: REFUSING_SYMLINKED_GENERATED_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: Refusing symlinked generated source {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00102
+  SymbolicName: CODEGEN_PUBLICATION_FAILED
+  LifecycleStatus: ACTIVE
+  Message: Codegen publication failed
+- Id: ALG-CDG-CMN-ERR-00103
+  SymbolicName: UNSAFE_GENERATED_SOURCE_DESTINATION
+  LifecycleStatus: ACTIVE
+  Message: Unsafe generated source destination {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00104
+  SymbolicName: SYMLINK_IN_GENERATED_SOURCE_PATH
+  LifecycleStatus: ACTIVE
+  Message: Symlink in generated source path {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00105
+  SymbolicName: EXPECTED_AN_ARRAY
+  LifecycleStatus: ACTIVE
+  Message: '{p1}/{p2}: expected an array'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-CMN-ERR-00106
+  SymbolicName: EXPECTED_STRING_VALUE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}/{p2}: expected string Value'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING

@@ -1,3 +1,5363 @@
-# Diagnostic catalog; definitions are migrated separately.
-Id: algites-codegen-defs-error
-Definitions: []
+Id: ALG-CDG-DEFS-ERR
+Definitions:
+- Id: ALG-CDG-DEFS-ERR-00001
+  SymbolicName: OVERSIZED_CLASS_FILE_METADATA
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: oversized class-file metadata'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00002
+  SymbolicName: INVALID_JAVA_CLASS_FILE_MAGIC
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid Java class-file magic'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00003
+  SymbolicName: INVALID_ANNOTATION_ELEMENT_TAG
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid annotation element tag {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00004
+  SymbolicName: UNEXPECTED_TRAILING_CLASS_FILE_DATA
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: unexpected trailing class-file data'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00005
+  SymbolicName: TRUNCATED_CLASS_FILE_AT_BYTE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: truncated class file at byte {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00006
+  SymbolicName: INVALID_JVM_UTF8_CONSTANT
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid JVM UTF8 constant {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00007
+  SymbolicName: INVALID_JVM_CLASS_CONSTANT
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid JVM class constant {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00008
+  SymbolicName: UNEXPECTED_ANNOTATION_ATTRIBUTE_LENGTH
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: unexpected annotation-attribute length'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00009
+  SymbolicName: UNSUPPORTED_JVM_CONSTANT_POOL_TAG
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: unsupported JVM constant-pool tag {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00010
+  SymbolicName: ONLY_ONE_SETTINGS_FILE_IS_PERMITTED
+  LifecycleStatus: ACTIVE
+  Message: Only one --settings-file is permitted
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-DEFS-ERR-00011
+  SymbolicName: AMBIGUOUS_CODEGEN_NAMING_PROFILE_OVERLAYS
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous Codegen naming profile overlays: {p1}'
+  Hint: Select one profile family explicitly with qualified naming profile arguments or --settings-file; profiles are alternatives.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00012
+  SymbolicName: INVALID_SETTINGS_ARGUMENT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid settings argument: {p1}'
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00013
+  SymbolicName: NESTED_SETTINGS_FILE_IS_NOT_SUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: Nested settings-file is not supported
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-DEFS-ERR-00014
+  SymbolicName: CONFLICTING_NAMING_PROFILE_SELECTION_NO_SINGLE_INSTALLED_PROFILE_MATCHES
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting naming profile selection: no single installed profile matches the explicitly selected profile IDs'
+  Hint: Select one Common/Defs/SDO naming family. A custom input interface convention may override the selected family.
+- Id: ALG-CDG-DEFS-ERR-00015
+  SymbolicName: CONFLICTING_NAMING_PROFILE_SELECTION_MULTIPLE_INSTALLED_FAMILIES_MATCH_THE
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting naming profile selection: multiple installed families match the explicitly selected profile IDs'
+  Hint: Choose only one installed naming profile family.
+- Id: ALG-CDG-DEFS-ERR-00016
+  SymbolicName: MALFORMED_SETTINGS_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Malformed settings at {p1}:{p2}: {p3}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00017
+  SymbolicName: EXPECTED_BOOLEAN_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Expected boolean for {p1}: {p2}'
+  Hint: Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare
+    the intended virtual map property key explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00018
+  SymbolicName: EXPECTED_A_SCHEMA_BELOW_SRC_PRODUCT_OR_SRC_DEVELOP
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: expected a schema below src/product or src/develop'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00019
+  SymbolicName: NOT_A_DIRECT_ARTIFACT_SOURCE_SELECTION
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: not a direct artifact source selection'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00020
+  SymbolicName: NO_DIRECT_SRC_PRODUCT_OR_SRC_DEVELOP_DEFS_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: no direct src/product or src/develop Defs source roots'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00021
+  SymbolicName: INVALID_PACKAGE_PATH_BENEATH
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid package path beneath {p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00022
+  SymbolicName: SYMLINKED_SOURCE_PATH
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: symlinked source path {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00023
+  SymbolicName: MISSING_NAMING_CONVENTIONS_FILE_ENTRY_CATALOGS
+  LifecycleStatus: ACTIVE
+  Message: Missing --naming-conventions-file:<entry> catalogs
+- Id: ALG-CDG-DEFS-ERR-00024
+  SymbolicName: EXPECTED_ARRAY
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: expected array'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00025
+  SymbolicName: MISSING_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing naming profile {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00026
+  SymbolicName: MISSING_NONEMPTY_FILE_NAME_STEM_FOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing nonempty file_name_stem for {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00027
+  SymbolicName: MISSING_TECHNOLOGY_DOINTF_OUTPUT_DIR_JAVA_PYTHON
+  LifecycleStatus: ACTIVE
+  Message: Missing --technology-dointf-output-dir:java|python
+- Id: ALG-CDG-DEFS-ERR-00028
+  SymbolicName: CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_MUST_BE_TRUE_OR
+  LifecycleStatus: ACTIVE
+  Message: --cleanup-output-folder-before-generation must be true or false
+- Id: ALG-CDG-DEFS-ERR-00029
+  SymbolicName: CHECK_CONFLICTS_WITH_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE
+  LifecycleStatus: ACTIVE
+  Message: --check conflicts with --cleanup-output-folder-before-generation=true
+- Id: ALG-CDG-DEFS-ERR-00030
+  SymbolicName: CHECK_CONFLICTS_WITH_CLEAN_ONLY
+  LifecycleStatus: ACTIVE
+  Message: --check conflicts with --clean-only
+- Id: ALG-CDG-DEFS-ERR-00031
+  SymbolicName: NO_DEFS_OUTPUT_TECHNOLOGY_SELECTED
+  LifecycleStatus: ACTIVE
+  Message: No Defs output technology selected
+- Id: ALG-CDG-DEFS-ERR-00032
+  SymbolicName: ONE_DEFS_INVOCATION_MUST_TARGET_ONE_ARTIFACT_INVOKE_PER
+  LifecycleStatus: ACTIVE
+  Message: One Defs invocation must target one artifact; invoke per artifact
+- Id: ALG-CDG-DEFS-ERR-00033
+  SymbolicName: INVALID_QUALIFIED_SOURCE_SELECTOR
+  LifecycleStatus: ACTIVE
+  Message: Invalid qualified source selector --{p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00034
+  SymbolicName: UNKNOWN_DEFS_CODEGEN_OPTION
+  LifecycleStatus: ACTIVE
+  Message: Unknown Defs Codegen option --{p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00035
+  SymbolicName: EXPECTED_JAVA_OR_PYTHON
+  LifecycleStatus: ACTIVE
+  Message: Expected --{p1}:java or --{p2}:python
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00036
+  SymbolicName: SYMLINKED_SOURCE_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: symlinked source entry {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00037
+  SymbolicName: EXTERNAL_DEFS_SOURCE_TRAVERSES_SYMLINK
+  LifecycleStatus: ACTIVE
+  Message: 'External Defs source traverses symlink: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00038
+  SymbolicName: NAMING_CATALOG_SELECTED_BY
+  LifecycleStatus: ACTIVE
+  Message: Naming catalog {p1} selected by {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00039
+  SymbolicName: AMBIGUOUS_DIFFERENT_NAMING_CATALOG_RESOURCES_FOR
+  LifecycleStatus: ACTIVE
+  Message: Ambiguous different naming catalog resources for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00040
+  SymbolicName: EXPECTED_NAMED_PROFILE_LIST
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: expected named profile list'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00041
+  SymbolicName: MISSING_NONEMPTY_NAME
+  LifecycleStatus: ACTIVE
+  Message: '{p1}[{p2}]: missing nonempty name'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00042
+  SymbolicName: DUPLICATE_NAME
+  LifecycleStatus: ACTIVE
+  Message: '{p1}[{p2}]: duplicate name {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00043
+  SymbolicName: EXPECTED_RULES_LIST
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: expected rules list'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00044
+  SymbolicName: MISSING_NONEMPTY_KIND
+  LifecycleStatus: ACTIVE
+  Message: '{p1}[{p2}]: missing nonempty kind'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00045
+  SymbolicName: DUPLICATE_KIND
+  LifecycleStatus: ACTIVE
+  Message: '{p1}[{p2}]: duplicate kind {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00046
+  SymbolicName: MISSING_DEFS_NAMING_CATALOGS_FOR_CODEGEN_COMMON_CODEGEN_DEFS
+  LifecycleStatus: ACTIVE
+  Message: 'Missing Defs naming catalogs for {p1}: codegen_common/codegen_defs/{p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00047
+  SymbolicName: MISSING_SOURCE_NAMING_CATALOG_PROFILE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing source naming catalog/profile for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00048
+  SymbolicName: UNSAFE_ARCHIVE_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: unsafe archive entry {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00049
+  SymbolicName: SYMLINK_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: symlink entry {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00050
+  SymbolicName: OVERSIZED_RESOURCE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: oversized resource {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00051
+  SymbolicName: MISSING_DEFS_CODEGEN_NAMING_OPTION
+  LifecycleStatus: ACTIVE
+  Message: Missing Defs Codegen naming option --{p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00052
+  SymbolicName: NO_DEFS_INPUT_SCHEMAS_SELECTED_BY_DEFS_INPUT
+  LifecycleStatus: ACTIVE
+  Message: No Defs input schemas selected by --defs-input-*
+- Id: ALG-CDG-DEFS-ERR-00053
+  SymbolicName: DEFS
+  LifecycleStatus: ACTIVE
+  Message: '--defs-{p1} ({p2}): {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00054
+  SymbolicName: SYMLINKED_DEFS_INPUT
+  LifecycleStatus: ACTIVE
+  Message: 'Symlinked Defs input: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00055
+  SymbolicName: EXPECTED_MAPPING_DOCUMENT_IN
+  LifecycleStatus: ACTIVE
+  Message: Expected mapping document in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00056
+  SymbolicName: PATH_ESCAPES_REPOSITORY_OR_TRAVERSES_A_SYMLINK
+  LifecycleStatus: ACTIVE
+  Message: 'Path escapes repository or traverses a symlink: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00057
+  SymbolicName: OUTPUT_DIRECTORY_IS_NOT_A_GENERATED_SOURCE_ROOT
+  LifecycleStatus: ACTIVE
+  Message: 'Output directory is not a generated-source root: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00058
+  SymbolicName: SDO_NAMING_BELONGS_TO_THE_INDEPENDENT_SDO_CODEGEN_NOT
+  LifecycleStatus: ACTIVE
+  Message: SDO naming belongs to the independent SDO Codegen, not Defs Codegen
+- Id: ALG-CDG-DEFS-ERR-00059
+  SymbolicName: AT_LEAST_ONE_INPUT_SCHEMA_IS_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: At least one input schema is required
+- Id: ALG-CDG-DEFS-ERR-00060
+  SymbolicName: DEFS_CODEGEN_PRODUCES_READ_ONLY_DATAOBJECT_CONTRACTS_ONLY_RUN
+  LifecycleStatus: ACTIVE
+  Message: Defs Codegen produces read-only DataObject contracts only; run SDO Codegen separately on generated or manually
+    written interfaces
+- Id: ALG-CDG-DEFS-ERR-00061
+  SymbolicName: REPOSITORY_ROOT_DOES_NOT_EXIST
+  LifecycleStatus: ACTIVE
+  Message: Repository root does not exist
+- Id: ALG-CDG-DEFS-ERR-00062
+  SymbolicName: CONFLICTING_DEFS_OUTPUTS_AT_NON_ENUM_DECLARATION_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting Defs outputs at {p1}: non-enum declaration collision'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00063
+  SymbolicName: CONFLICTING_DEFS_ENUM_DECLARATIONS_AT_VERSUS_ENUM_VALUES_VERSION
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting Defs enum declarations at {p1}: {p2} versus {p3}; enum values, version or public API differ'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00064
+  SymbolicName: CONFLICTING_DEFS_ENUM_SCHEMA_VERSIONS_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting Defs enum schema versions at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00065
+  SymbolicName: CONFLICTING_SCALAR_TYPE_IN_COMMON_DATAOBJECT_PROJECTION
+  LifecycleStatus: ACTIVE
+  Message: Conflicting scalar type in common DataObject projection
+- Id: ALG-CDG-DEFS-ERR-00066
+  SymbolicName: CONFLICTING_BUSINESS_PARENT_INHERITANCE_ACROSS_SCHEMA_FORMATS
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: conflicting business parent inheritance across schema formats'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00067
+  SymbolicName: CONFLICTING_BUSINESS_PARENT_NAMES_ACROSS_SCHEMA_FORMATS
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: conflicting business parent names across schema formats'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00068
+  SymbolicName: NO_DEFS_INPUT_SCHEMAS_SELECTED
+  LifecycleStatus: ACTIVE
+  Message: No Defs input schemas selected
+- Id: ALG-CDG-DEFS-ERR-00069
+  SymbolicName: MISSING_EXPLICIT_SOURCE_FILENAME_NAMING_CATALOG_PROFILE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing explicit source filename naming catalog/profile for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00070
+  SymbolicName: UNKNOWN_CANONICAL_INPUT_TECHNOLOGY
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown canonical input technology: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00071
+  SymbolicName: UNEXPECTED_SCHEMA_EXTENSION
+  LifecycleStatus: ACTIVE
+  Message: 'Unexpected {p1} schema extension: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00072
+  SymbolicName: FILENAME_DOES_NOT_MATCH_CONFIGURED_PROFILE_WITH_IDENTIFIER_AND
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: filename does not match configured {p2} profile {p3} with identifier and version'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00073
+  SymbolicName: DIFFERENT_INPUT_FILENAME_VERSIONS_FROM
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: different input filename versions {p2} from {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00074
+  SymbolicName: DECLARED_SCHEMA_VERSION_DOES_NOT_MATCH_FILENAME_VERSION
+  LifecycleStatus: ACTIVE
+  Message: '{p1} ({p2}): declared schema version {p3} does not match filename version {p4}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00075
+  SymbolicName: MISSING_SOURCE_VERSION_AND_EXPLICIT_DEFAULT_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing source version and explicit default for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00076
+  SymbolicName: CONFLICTING_GENERATED_CONTRACT_DEFINITIONS_FOR_PARENTS_PARENTS
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting generated contract definitions for {p1} ({p2}): {p3}; {p4}: parents={p5}; {p6}: parents={p7}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+  - Id: p6
+    Type: STRING
+  - Id: p7
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00077
+  SymbolicName: MALFORMED_GENERIC_INTERFACE_PARENTS_FOR
+  LifecycleStatus: ACTIVE
+  Message: Malformed generic interface parents for {p1}.{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00078
+  SymbolicName: AMBIGUOUS_EXISTING_GENERATED_CONTRACT_UNRELATED_CANDIDATES
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous existing generated contract {p1} ({p2}): unrelated candidates {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00079
+  SymbolicName: EXTERNAL_CONTRACT_BINDING_MUST_BE_AN_OBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'External contract binding must be an object: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00080
+  SymbolicName: INCOMPLETE_EXTERNAL_JAVA_PYTHON_CONTRACT
+  LifecycleStatus: ACTIVE
+  Message: 'Incomplete external Java/Python contract: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00081
+  SymbolicName: SELECTED_SCHEMA_DECLARATION_HAS_NO_EMITTED_NOMINAL_CONTRACT
+  LifecycleStatus: ACTIVE
+  Message: 'Selected schema declaration has no emitted nominal contract: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00082
+  SymbolicName: MISSING_EXPLICIT_COMMON_INTERFACE_NAMING_COMPOSITIONS_FOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing explicit common interface naming compositions for {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00083
+  SymbolicName: COMMON_REPRESENTATION_MERGING_OF_NON_OBJECT_TYPES_REQUIRES_AN
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: common representation merging of non-object types requires an explicit compatible canonical structure'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00084
+  SymbolicName: SEMANTIC_FIELD_IS_ABSENT_IN_HARMONIZE_THE_XML_JSON
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: semantic field {p2} is absent in {p3}; harmonize the XML/JSON/YAML schemas before generating a common DataObject
+    contract'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00085
+  SymbolicName: INCOMPATIBLE_TYPES_FOR_SEMANTIC_FIELD_HARMONIZE_THE_XML_JSON
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: incompatible types for semantic field {p2} ({p3}); harmonize the XML/JSON/YAML structures, never drop a
+    getter or substitute Object/Any'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00086
+  SymbolicName: ALL_DEFS_INPUTS_MUST_SHARE_ONE_REPOSITORY_ROOT
+  LifecycleStatus: ACTIVE
+  Message: All Defs inputs must share one repository root
+- Id: ALG-CDG-DEFS-ERR-00087
+  SymbolicName: SOURCE_SPECIFIC_COMMON_OUTPUT_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Source-specific/common output collision: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00088
+  SymbolicName: XS_SCHEMA_X_ALGITES_SCHEMA_VERSION_DOES_NOT_MATCH
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: /xs:schema/@x-algites-schema-version {p2} does not match filename version {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00089
+  SymbolicName: X_ALGITES_SCHEMA_VERSION_DOES_NOT_MATCH_FILENAME_VERSION
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: #/x-algites-schema-version {p2} does not match filename version {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00090
+  SymbolicName: XSD_IMPORT_REQUIRES_SCHEMALOCATION_IN
+  LifecycleStatus: ACTIVE
+  Message: XSD import requires schemaLocation in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00091
+  SymbolicName: XSD_IMPORTED_TARGETNAMESPACE_MISMATCH
+  LifecycleStatus: ACTIVE
+  Message: 'XSD imported targetNamespace mismatch: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00092
+  SymbolicName: DUPLICATE_SCHEMA_URI_USE_DISTINCT_DOCUMENT_IDS
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate schema URI {p1}: {p2}, {p3}; use distinct document IDs'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00093
+  SymbolicName: CONFLICTING_SEMANTIC_NAMING_STRATEGIES_FOR
+  LifecycleStatus: ACTIVE
+  Message: Conflicting semantic naming strategies for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00094
+  SymbolicName: MISSING_NONGENERATED_BUSINESS_PARENT_INTF_NAMING_CONVENTION
+  LifecycleStatus: ACTIVE
+  Message: Missing --nongenerated-business-parent-intf-naming-convention:{p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00095
+  SymbolicName: DUPLICATE_GENERATED_OUTPUT_FILE
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate generated output file: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00096
+  SymbolicName: MULTIPLE_INCOMPATIBLE_REPRESENTATIONS
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: multiple incompatible {p2} representations'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00097
+  SymbolicName: CONFLICTING_PUBLISHED_SCHEMA_URL_FOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: conflicting published schema URL for {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00098
+  SymbolicName: AMBIGUOUS_SOURCE_REPRESENTATION
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: ambiguous source representation {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00099
+  SymbolicName: UNSUPPORTED_XSD_IMPORT_LOCATION
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported XSD import location: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00100
+  SymbolicName: XSD_RELATIVE_IMPORT_ESCAPES_REPOSITORY
+  LifecycleStatus: ACTIVE
+  Message: 'XSD relative import escapes repository: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00101
+  SymbolicName: MISSING_LOCAL_XSD_IMPORT
+  LifecycleStatus: ACTIVE
+  Message: 'Missing local XSD import: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00102
+  SymbolicName: BUSINESS_PARENT_REQUIRES_A_DATAOBJECT_INTERFACE
+  LifecycleStatus: ACTIVE
+  Message: 'Business parent requires a DataObject interface: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00103
+  SymbolicName: AMBIGUOUS_SELECTED_SCHEMA_CONTRACT
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous selected schema contract: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00104
+  SymbolicName: NAMING_CATALOG_NOT_FOUND_IN_IMPORTLIB_RESOURCES_OR_AS
+  LifecycleStatus: ACTIVE
+  Message: Naming catalog {p1} not found in importlib.resources or as a direct file in any sys.path directory
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00105
+  SymbolicName: INVALID_CLASSPATH_NAMING_CATALOG_FILENAME
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid classpath naming catalog filename: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00106
+  SymbolicName: NAMING_CATALOG_NOT_FOUND_ON_PACKAGE_OR_SYS_PATH
+  LifecycleStatus: ACTIVE
+  Message: Naming catalog {p1} not found on package or sys.path
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00107
+  SymbolicName: MISSING_SHARED_STANDARDCONVENTIONSFILE_FOR_EXPECTED_IN_NAMING_INTF_OR
+  LifecycleStatus: ACTIVE
+  Message: Missing shared StandardConventionsFile {p1} for {p2} (expected in naming/intf or alongside the catalog)
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00108
+  SymbolicName: TOP_LEVEL_CANONICAL_DECLARATIONS_MUST_BE_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Top-level canonical declarations must be TYPE
+- Id: ALG-CDG-DEFS-ERR-00109
+  SymbolicName: DUPLICATE_CANONICAL_TYPE_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate canonical TYPE identity: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00110
+  SymbolicName: GENERATED_CHOICE_IMPORT_NOT_FOUND
+  LifecycleStatus: ACTIVE
+  Message: 'Generated CHOICE import not found: {p1}.{p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00111
+  SymbolicName: EXPECTED_A_GENERATED_CANONICAL_CHOICE_GOT
+  LifecycleStatus: ACTIVE
+  Message: Expected a generated canonical choice, got {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00112
+  SymbolicName: UNKNOWN_CANONICAL_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown canonical structure: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00113
+  SymbolicName: EXPECTED_ONE_CHOICE_TYPE_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Expected one CHOICE type for {p1}.{p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00114
+  SymbolicName: UNSUPPORTED_CANONICAL_CHOICE_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported canonical choice type: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00115
+  SymbolicName: INVALID_OCCURRENCE_BOUNDS
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid occurrence bounds: {p1}..{p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00116
+  SymbolicName: EXPECTED_GENERATED_SOURCE_INPUT_KIND_GOT
+  LifecycleStatus: ACTIVE
+  Message: Expected generated source input kind, got {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00117
+  SymbolicName: REPEATED_PROVENANCE_KIND
+  LifecycleStatus: ACTIVE
+  Message: Repeated provenance kind {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00118
+  SymbolicName: INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE_MUST_BE_BOOLEAN
+  LifecycleStatus: ACTIVE
+  Message: inherit_nongenerated_business_parent_interface must be boolean
+- Id: ALG-CDG-DEFS-ERR-00119
+  SymbolicName: TYPE_IDENTITY_MUST_NOT_BE_EMPTY
+  LifecycleStatus: ACTIVE
+  Message: Type identity must not be empty
+- Id: ALG-CDG-DEFS-ERR-00120
+  SymbolicName: SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH
+  LifecycleStatus: ACTIVE
+  Message: Synthetic TYPE must preserve its semantic path
+- Id: ALG-CDG-DEFS-ERR-00121
+  SymbolicName: ACCEPTS_AT_MOST_POSITIONAL_FIELDS
+  LifecycleStatus: ACTIVE
+  Message: '{p1} accepts at most {p2} positional fields'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00122
+  SymbolicName: EMBEDDED_ELEMENT_HAS_NO_SERIALIZED_WIRE_NAME_OR_SCALAR
+  LifecycleStatus: ACTIVE
+  Message: EMBEDDED ELEMENT has no serialized wire name or scalar default
+- Id: ALG-CDG-DEFS-ERR-00123
+  SymbolicName: EMBEDDED_ELEMENT_MUST_REFERENCE_A_TYPE_OR_A_LIST
+  LifecycleStatus: ACTIVE
+  Message: EMBEDDED ELEMENT must reference a TYPE or a LIST of TYPE
+- Id: ALG-CDG-DEFS-ERR-00124
+  SymbolicName: EMBEDDED_ELEMENT_REQUIRES_A_LOGICAL_GETTER_NAME
+  LifecycleStatus: ACTIVE
+  Message: EMBEDDED ELEMENT requires a logical getter name
+- Id: ALG-CDG-DEFS-ERR-00125
+  SymbolicName: RESOLVED_TYPE_REQUIRES_EXACTLY_ONE_NESTED_STRUCTURE_OR_A
+  LifecycleStatus: ACTIVE
+  Message: Resolved TYPE requires exactly one nested structure or a linked target identity
+- Id: ALG-CDG-DEFS-ERR-00126
+  SymbolicName: PENDING_TYPE_REFERENCE_CANNOT_ALREADY_HAVE_A_LINKED_TARGET
+  LifecycleStatus: ACTIVE
+  Message: Pending TYPE reference cannot already have a linked target
+- Id: ALG-CDG-DEFS-ERR-00127
+  SymbolicName: INVALID_OBJECT_PROPERTY_BOUNDS
+  LifecycleStatus: ACTIVE
+  Message: Invalid object property bounds
+- Id: ALG-CDG-DEFS-ERR-00128
+  SymbolicName: ELEMENTLIST_CHILDREN_MUST_BE_ELEMENT_ELEMENTLIST_LIST_OR_MAP
+  LifecycleStatus: ACTIVE
+  Message: ELEMENTLIST children must be ELEMENT, ELEMENTLIST, LIST, or MAP
+- Id: ALG-CDG-DEFS-ERR-00129
+  SymbolicName: INVALID_OR_DUPLICATE_CANONICAL_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid or duplicate canonical field: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00130
+  SymbolicName: ELEMENT_REQUIRES_A_NAME_AND_NESTED_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: ELEMENT requires a name and nested structure
+- Id: ALG-CDG-DEFS-ERR-00131
+  SymbolicName: ELEMENT_DESCRIPTION_MUST_BE_A_STRING
+  LifecycleStatus: ACTIVE
+  Message: ELEMENT description must be a string
+- Id: ALG-CDG-DEFS-ERR-00132
+  SymbolicName: UNKNOWN_DEFAULT_KIND_IN_CANONICAL_ELEMENT
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown default kind in canonical ELEMENT: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00133
+  SymbolicName: CANONICAL_DEFAULT_VALUE_REQUIRES_A_DECLARED_DEFAULT_KIND
+  LifecycleStatus: ACTIVE
+  Message: Canonical default value requires a declared default kind
+- Id: ALG-CDG-DEFS-ERR-00134
+  SymbolicName: CANONICAL_IS_NULL_ALLOWED_MUST_BE_BOOLEAN
+  LifecycleStatus: ACTIVE
+  Message: Canonical is_null_allowed must be boolean
+- Id: ALG-CDG-DEFS-ERR-00135
+  SymbolicName: CANONICAL_IS_EMPTY_ALLOWED_MUST_BE_BOOLEAN
+  LifecycleStatus: ACTIVE
+  Message: Canonical is_empty_allowed must be boolean
+- Id: ALG-CDG-DEFS-ERR-00136
+  SymbolicName: XML_ATTRIBUTES_CAN_OCCUR_ONLY_ZERO_OR_ONE_TIME
+  LifecycleStatus: ACTIVE
+  Message: XML attributes can occur only zero or one time
+- Id: ALG-CDG-DEFS-ERR-00137
+  SymbolicName: UNIQUE_ITEMS_MUST_BE_BOOLEAN
+  LifecycleStatus: ACTIVE
+  Message: unique_items must be boolean
+- Id: ALG-CDG-DEFS-ERR-00138
+  SymbolicName: LIST_ITEM_MUST_BE_A_CANONICAL_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: LIST item must be a canonical structure
+- Id: ALG-CDG-DEFS-ERR-00139
+  SymbolicName: KEYED_LIST_MUST_HAVE_A_SOURCE_MEMBER_NAME
+  LifecycleStatus: ACTIVE
+  Message: Keyed LIST must have a source member name
+- Id: ALG-CDG-DEFS-ERR-00140
+  SymbolicName: LIST_XML_WIRE_MUST_REPRESENT_A_REPEATED_XML_ELEMENT
+  LifecycleStatus: ACTIVE
+  Message: LIST xml_wire must represent a repeated XML element
+- Id: ALG-CDG-DEFS-ERR-00141
+  SymbolicName: REPEATED_LIST_KEY_DEFINITION_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: Repeated LIST key definition identifier
+- Id: ALG-CDG-DEFS-ERR-00142
+  SymbolicName: MAP_KEY_VALUE_MUST_BE_CANONICAL_STRUCTURES
+  LifecycleStatus: ACTIVE
+  Message: MAP key/value must be canonical structures
+- Id: ALG-CDG-DEFS-ERR-00143
+  SymbolicName: ENUM_REQUIRES_AT_LEAST_ONE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: ENUM requires at least one value
+- Id: ALG-CDG-DEFS-ERR-00144
+  SymbolicName: DUPLICATE_ENUM_WIRE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate ENUM wire value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00145
+  SymbolicName: INVALID_SCALAR_LENGTH_RANGE
+  LifecycleStatus: ACTIVE
+  Message: Invalid scalar length range
+- Id: ALG-CDG-DEFS-ERR-00146
+  SymbolicName: INVALID_SCALAR_NUMERIC_RANGE
+  LifecycleStatus: ACTIVE
+  Message: Invalid scalar numeric range
+- Id: ALG-CDG-DEFS-ERR-00147
+  SymbolicName: STRING_FACETS_REQUIRE_STRING_SCALAR
+  LifecycleStatus: ACTIVE
+  Message: String facets require string scalar
+- Id: ALG-CDG-DEFS-ERR-00148
+  SymbolicName: NUMERIC_FACETS_REQUIRE_NUMERIC_SCALAR
+  LifecycleStatus: ACTIVE
+  Message: Numeric facets require numeric scalar
+- Id: ALG-CDG-DEFS-ERR-00149
+  SymbolicName: INVALID_INTEGER_ENUM_WIRE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid integer ENUM wire value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00150
+  SymbolicName: INVALID_SCALAR_BOUND
+  LifecycleStatus: ACTIVE
+  Message: Invalid scalar {p1} bound
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00151
+  SymbolicName: REFERENCE_IDENTITIES_MUST_BE_NONEMPTY_STRINGS
+  LifecycleStatus: ACTIVE
+  Message: Reference identities must be nonempty strings
+- Id: ALG-CDG-DEFS-ERR-00152
+  SymbolicName: SOURCE_RESOURCE_MUST_NOT_BE_EMPTY
+  LifecycleStatus: ACTIVE
+  Message: source_resource must not be empty
+- Id: ALG-CDG-DEFS-ERR-00153
+  SymbolicName: NON_FINITE_NUMERIC_ENUM_WIRE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Non-finite numeric ENUM wire value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00154
+  SymbolicName: INVALID_DECIMAL
+  LifecycleStatus: ACTIVE
+  Message: Invalid decimal {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00155
+  SymbolicName: XML_QNAME_NAMESPACE_AND_LOCAL_NAME_MUST_BE_STRINGS
+  LifecycleStatus: ACTIVE
+  Message: XML QName namespace and local name must be strings
+- Id: ALG-CDG-DEFS-ERR-00156
+  SymbolicName: XML_QNAME_REQUIRES_A_NONEMPTY_UNQUALIFIED_LOCAL_NAME
+  LifecycleStatus: ACTIVE
+  Message: XML QName requires a nonempty unqualified local name
+- Id: ALG-CDG-DEFS-ERR-00157
+  SymbolicName: XML_WIRE_VALUE_KIND_MUST_BE_ELEMENT_OR_ATTRIBUTE
+  LifecycleStatus: ACTIVE
+  Message: XML wire value kind must be ELEMENT or ATTRIBUTE
+- Id: ALG-CDG-DEFS-ERR-00158
+  SymbolicName: INVALID_NUMERIC_ENUM_WIRE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid numeric ENUM wire value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00159
+  SymbolicName: INVALID_BOOLEAN_ENUM_WIRE_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid boolean ENUM wire value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00160
+  SymbolicName: KEY_DEFINITION_IDENTIFIER_SELECTOR_AND_SOURCE_POINTER_ARE_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: Key definition identifier, selector and source pointer are required
+- Id: ALG-CDG-DEFS-ERR-00161
+  SymbolicName: DUPLICATE_XML_KEY_FIELD_XPATH
+  LifecycleStatus: ACTIVE
+  Message: Duplicate XML key field XPath
+- Id: ALG-CDG-DEFS-ERR-00162
+  SymbolicName: CANONICAL_MODEL_DECLARATION_ERRORS
+  LifecycleStatus: ACTIVE
+  Message: 'Canonical model declaration errors:
+
+    {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00163
+  SymbolicName: CANONICAL_MODEL_REFERENCE_RESOLUTION_FAILED
+  LifecycleStatus: ACTIVE
+  Message: 'Canonical model reference resolution failed:
+
+    {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00164
+  SymbolicName: CANONICAL_MODEL_VALIDATION_FAILED
+  LifecycleStatus: ACTIVE
+  Message: 'Canonical model validation failed:
+
+    {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00165
+  SymbolicName: CONFLICTING_CANONICAL_DEFINITIONS_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting canonical definitions at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00166
+  SymbolicName: CANONICAL_SOURCE_DECLARATIONS_MUST_BE_UNLINKED_TYPE_ROOTS
+  LifecycleStatus: ACTIVE
+  Message: Canonical source declarations must be unlinked TYPE roots
+- Id: ALG-CDG-DEFS-ERR-00167
+  SymbolicName: SOURCES
+  LifecycleStatus: ACTIVE
+  Message: '{p1} [sources: {p2}; {p3}]'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00168
+  SymbolicName: EACH_SOURCE_REQUIRES_A_TYPED_INPUT_KIND_AND_NONEMPTY
+  LifecycleStatus: ACTIVE
+  Message: Each source requires a typed input kind and nonempty resource
+- Id: ALG-CDG-DEFS-ERR-00169
+  SymbolicName: XMLDEFS_INPUT_REQUIRES_XSD_TEXT_OR_BYTES
+  LifecycleStatus: ACTIVE
+  Message: XMLDEFS input requires XSD text or bytes
+- Id: ALG-CDG-DEFS-ERR-00170
+  SymbolicName: JSONDEFS_YAMLDEFS_INPUT_REQUIRES_A_PARSED_SCHEMA_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: JSONDEFS/YAMLDEFS input requires a parsed schema mapping
+- Id: ALG-CDG-DEFS-ERR-00171
+  SymbolicName: CANONICAL_CONTRACT_JSON_SCHEMA_IS_MANDATORY
+  LifecycleStatus: ACTIVE
+  Message: Canonical contract JSON Schema is mandatory
+- Id: ALG-CDG-DEFS-ERR-00172
+  SymbolicName: NO_CANONICAL_TYPE_DECLARATIONS_WERE_FOUND_IN_THE_SUPPLIED
+  LifecycleStatus: ACTIVE
+  Message: No canonical TYPE declarations were found in the supplied sources
+- Id: ALG-CDG-DEFS-ERR-00173
+  SymbolicName: EVERY_INPUT_MUST_BE_A_TYPED_SOURCE_DOCUMENT
+  LifecycleStatus: ACTIVE
+  Message: Every input must be a typed source document
+- Id: ALG-CDG-DEFS-ERR-00174
+  SymbolicName: INVALID_COLLECTION_WRAPPER_ANNOTATION_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid collection-wrapper annotation at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00175
+  SymbolicName: MUST_BE_BOOLEAN
+  LifecycleStatus: ACTIVE
+  Message: '{p1} must be boolean'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00176
+  SymbolicName: INVALID_ANNOTATION
+  LifecycleStatus: ACTIVE
+  Message: Invalid {p1} annotation
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00177
+  SymbolicName: UNRESOLVED_OR_EXTERNAL_XSD_QNAME_NAMESPACE
+  LifecycleStatus: ACTIVE
+  Message: Unresolved or external XSD QName {p1} (namespace {p2})
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00178
+  SymbolicName: UNSUPPORTED_XML_SCHEMA_NODE
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported XML schema node: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00179
+  SymbolicName: A_RESOLVED_COMMON_AND_DEFS_NAMING_PROFILE_IS_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: A resolved Common and Defs naming profile is required
+- Id: ALG-CDG-DEFS-ERR-00180
+  SymbolicName: INVALID_XSD_NILLABLE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid XSD nillable: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00181
+  SymbolicName: SOURCE_FAMILY_MUST_BE_JSONDEFS_OR_YAMLDEFS
+  LifecycleStatus: ACTIVE
+  Message: Source family must be JSONDEFS or YAMLDEFS
+- Id: ALG-CDG-DEFS-ERR-00182
+  SymbolicName: SCHEMA_MUST_BE_A_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: Schema must be a mapping
+- Id: ALG-CDG-DEFS-ERR-00183
+  SymbolicName: CANNOT_DERIVE_ROOT_NAME_FROM_SOURCE_FILENAME
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot derive root name from source filename: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00184
+  SymbolicName: INVALID_X_ALGITES_DEFSCODEGEN_KEY_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid x-algites-defscodegen-key at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00185
+  SymbolicName: AN_INDEXED_JSON_YAML_MAP_REQUIRES_OBJECT_ADDITIONALPROPERTIES_AT
+  LifecycleStatus: ACTIVE
+  Message: An indexed JSON/YAML map requires object/additionalProperties at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00186
+  SymbolicName: INDEXED_MAP_PROPERTIES_MUST_BE_AN_OBJECT_AT
+  LifecycleStatus: ACTIVE
+  Message: Indexed map properties must be an object at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00187
+  SymbolicName: INDEXED_MAP_STRUCTURAL_CONSTRAINTS_UNSUPPORTED_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed map structural constraints unsupported at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00188
+  SymbolicName: INDEXED_MAP_PROPERTYNAMES_MUST_BE_A_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Indexed map propertyNames must be a schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00189
+  SymbolicName: INDEXED_MAP_PROPERTYNAMES_MUST_RESOLVE_TO_A_SCALAR_OR
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed map propertyNames must resolve to a scalar or enum: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00190
+  SymbolicName: INDEXED_MAP_VALUES_REQUIRE_A_SCALAR_OR_NAMED_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Indexed map values require a scalar or named TYPE at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00191
+  SymbolicName: KEYED_ARRAY_NEEDS_A_HOMOGENEOUS_ITEMS_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Keyed array needs a homogeneous items schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00192
+  SymbolicName: KEYED_JSON_YAML_ARRAY_DID_NOT_RESOLVE_TO_A
+  LifecycleStatus: ACTIVE
+  Message: Keyed JSON/YAML array did not resolve to a LIST at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00193
+  SymbolicName: ALLOF_REQUIRES_A_NONEMPTY_ARRAY_AT
+  LifecycleStatus: ACTIVE
+  Message: allOf requires a nonempty array at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00194
+  SymbolicName: UNTYPED_INLINE_ALLOF_CANNOT_BE_REPRESENTED_AS_A_SCALAR
+  LifecycleStatus: ACTIVE
+  Message: Untyped inline allOf cannot be represented as a scalar at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00195
+  SymbolicName: UNSATISFIABLE_SCALAR_ALLOF_TYPES_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsatisfiable scalar allOf types at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00196
+  SymbolicName: EMBEDDED_GROUPS_REQUIRE_AN_EXPLICIT_OBJECT_AND_NONEMPTY_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: '{p1}embedded groups require an explicit object and nonempty mapping'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00197
+  SymbolicName: EXPECTED_INLINE_SCHEMA_MAPPING_AT
+  LifecycleStatus: ACTIVE
+  Message: Expected inline schema mapping at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00198
+  SymbolicName: UNSUPPORTED_STRUCTURAL_SCHEMA_KEYWORDS_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported structural schema keywords at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00199
+  SymbolicName: UNKNOWN_JSON_SCHEMA_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown JSON Schema type at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00200
+  SymbolicName: FORMAT_ON_AN_UNTYPED_OR_NON_SCALAR_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: format on an untyped or non-scalar schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00201
+  SymbolicName: BOOLEAN_ITEMS_CONSTRAINTS_ARE_NOT_YET_CANONICALIZED_AT
+  LifecycleStatus: ACTIVE
+  Message: Boolean items constraints are not yet canonicalized at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00202
+  SymbolicName: INVALID_X_ALGITES_DEFSCODEGEN_CHOICE_AT_CHOICE_MUST_BE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid x-algites-defscodegen-choice at {p1}: choice must be an explicitly declared object'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00203
+  SymbolicName: REQUIRED_IS_VALID_ONLY_FOR_OBJECT_SCHEMAS_AT
+  LifecycleStatus: ACTIVE
+  Message: required is valid only for object schemas at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00204
+  SymbolicName: ARRAY_CONSTRAINTS_REQUIRE_AN_ARRAY_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Array constraints require an array schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00205
+  SymbolicName: OBJECT_CONSTRAINTS_REQUIRE_AN_OBJECT_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Object constraints require an object schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00206
+  SymbolicName: REQUIRES_A_NONNEGATIVE_INTEGER_AT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} requires a nonnegative integer at {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00207
+  SymbolicName: STRING_CONSTRAINTS_REQUIRE_A_STRING_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: String constraints require a string schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00208
+  SymbolicName: NUMERIC_CONSTRAINTS_REQUIRE_A_NUMERIC_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Numeric constraints require a numeric schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00209
+  SymbolicName: MINLENGTH_EXCEEDS_MAXLENGTH_AT
+  LifecycleStatus: ACTIVE
+  Message: minLength exceeds maxLength at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00210
+  SymbolicName: PATTERN_MUST_BE_A_STRING_AT
+  LifecycleStatus: ACTIVE
+  Message: pattern must be a string at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00211
+  SymbolicName: XSD_SIMPLETYPE_SCALAR_KIND_MISMATCH_AT
+  LifecycleStatus: ACTIVE
+  Message: XSD simpleType scalar kind mismatch at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00212
+  SymbolicName: MULTIPLE_INHERITED_XSD_PATTERNS_REQUIRE_CONJUNCTIVE_PATTERN_ANNOTATIONS_AT
+  LifecycleStatus: ACTIVE
+  Message: Multiple inherited XSD patterns require conjunctive pattern annotations at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00213
+  SymbolicName: UNSATISFIABLE_INHERITED_XSD_LENGTH_BOUNDS_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsatisfiable inherited XSD length bounds at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00214
+  SymbolicName: EXPECTED_AN_XS_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: Expected an xs:schema
+- Id: ALG-CDG-DEFS-ERR-00215
+  SymbolicName: XSD_KEYREF_IDENTITYCONSTRAINT_NEEDS_A_DEDICATED_RESOLVER
+  LifecycleStatus: ACTIVE
+  Message: XSD keyref/identityConstraint needs a dedicated resolver
+- Id: ALG-CDG-DEFS-ERR-00216
+  SymbolicName: INVALID_XSD_ELEMENT_ATTRIBUTE_FORM_DEFAULT
+  LifecycleStatus: ACTIVE
+  Message: Invalid XSD element/attribute form default
+- Id: ALG-CDG-DEFS-ERR-00217
+  SymbolicName: XSD_NAMED_GROUP_TYPE_IDENTITY_CONFLICT
+  LifecycleStatus: ACTIVE
+  Message: 'XSD named group/type identity conflict: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00218
+  SymbolicName: UNDEFINED_GROUP_PREFIX
+  LifecycleStatus: ACTIVE
+  Message: '{p1}{p2}: undefined group prefix {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00219
+  SymbolicName: UNSUPPORTED_OR_UNRESOLVED_XS_GROUP_REF
+  LifecycleStatus: ACTIVE
+  Message: '{p1}{p2}: unsupported or unresolved xs:group ref {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00220
+  SymbolicName: EMPTY_XSD_TYPE_QNAME
+  LifecycleStatus: ACTIVE
+  Message: Empty XSD type QName
+- Id: ALG-CDG-DEFS-ERR-00221
+  SymbolicName: RECURSIVE_XSD_COLLECTION_WRAPPER
+  LifecycleStatus: ACTIVE
+  Message: 'Recursive XSD collection wrapper: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00222
+  SymbolicName: INVALID_XSD_ELEMENT_ATTRIBUTE_FORM_DEFAULT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid XSD element/attribute form default: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00223
+  SymbolicName: XSD_DEFAULT_AND_FIXED_ARE_MUTUALLY_EXCLUSIVE
+  LifecycleStatus: ACTIVE
+  Message: XSD default and fixed are mutually exclusive
+- Id: ALG-CDG-DEFS-ERR-00224
+  SymbolicName: XML_DEFAULT_FIXED_ON_STRUCTURED_VALUES_NEEDS_TYPED_CONTENT
+  LifecycleStatus: ACTIVE
+  Message: XML default/fixed on structured values needs typed content handling
+- Id: ALG-CDG-DEFS-ERR-00225
+  SymbolicName: INVALID_COLLECTION_UNIQUE_ITEMS_ANNOTATION
+  LifecycleStatus: ACTIVE
+  Message: Invalid collection-unique-items annotation
+- Id: ALG-CDG-DEFS-ERR-00226
+  SymbolicName: INVALID_XML_FORM_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid XML form for {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00227
+  SymbolicName: INVALID_XSD_OCCURRENCE_VALUE_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid XSD occurrence value at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00228
+  SymbolicName: INVALID_X_ALGITES_DEFSCODEGEN_ROOT_TYPE_NAME_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid x-algites-defscodegen-root-type-name at #'
+- Id: ALG-CDG-DEFS-ERR-00229
+  SymbolicName: EXPECTED_NAMED_DEFINITIONS_IN
+  LifecycleStatus: ACTIVE
+  Message: Expected named definitions in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00230
+  SymbolicName: INDEXED_MAP_VALUE_HAS_A_DIFFERENT_STRUCTURAL_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: Indexed map value has a different structural type at {p1}/properties/{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00231
+  SymbolicName: KEYED_ARRAY_ITEM_MUST_BE_AN_OBJECT_OR_TYPED
+  LifecycleStatus: ACTIVE
+  Message: Keyed array item must be an object or typed $ref at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00232
+  SymbolicName: KEYED_ARRAY_ITEM_IS_MISSING_FIELD_AT
+  LifecycleStatus: ACTIVE
+  Message: Keyed array item is missing field {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00233
+  SymbolicName: KEYED_ARRAY_REQUIRES_FIELD_IN_ITEMS_REQUIRED_AT
+  LifecycleStatus: ACTIVE
+  Message: Keyed array requires field {p1} in items.required at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00234
+  SymbolicName: KEYED_ARRAY_FIELD_MUST_BE_A_TYPED_SCALAR_ENUM
+  LifecycleStatus: ACTIVE
+  Message: Keyed array field must be a typed scalar/enum at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00235
+  SymbolicName: INLINE_NON_SCALAR_ALLOF_REQUIRES_CANONICAL_INTERSECTION_AT
+  LifecycleStatus: ACTIVE
+  Message: Inline non-scalar allOf requires canonical intersection at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00236
+  SymbolicName: FORMAT_MUST_BE_A_STRING_AT
+  LifecycleStatus: ACTIVE
+  Message: format must be a string at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00237
+  SymbolicName: INVALID_OR_CONFLICTING_EMBEDDED_GROUP_NAME
+  LifecycleStatus: ACTIVE
+  Message: '{p1}invalid or conflicting embedded group name {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00238
+  SymbolicName: GROUP_REQUIRES_AT_LEAST_TWO_DISTINCT_PROPERTY_NAMES
+  LifecycleStatus: ACTIVE
+  Message: '{p1}group requires at least two distinct property names: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00239
+  SymbolicName: BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE_AT
+  LifecycleStatus: ACTIVE
+  Message: Business parent requires a nominal DataObject interface at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00240
+  SymbolicName: MISSING_STRUCTURAL_SCHEMA_DECLARATION_AT_HINT_DECLARE_TYPE_AND
+  LifecycleStatus: ACTIVE
+  Message: 'Missing structural schema declaration at {p1}{p2}. Hint: declare type and its properties or items, or a $ref,
+    outside the validation-only allOf.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00241
+  SymbolicName: REF_SIBLING_CONSTRAINTS_NEED_CANONICAL_INTERSECTION_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Ref sibling constraints need canonical intersection at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00242
+  SymbolicName: CONDITIONAL_CONSTRAINTS_REQUIRE_AN_EXPLICIT_COMPATIBLE_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Conditional {p1} constraints require an explicit compatible type at {p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00243
+  SymbolicName: SCALAR_CONST_WITH_ADDITIONAL_CONSTRAINTS_NEEDS_CANONICAL_INTERSECTION_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Scalar const with additional constraints needs canonical intersection at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00244
+  SymbolicName: STRUCTURED_JSON_SCHEMA_CONST_NEEDS_A_STRUCTURED_VALUE_CONSTRAINT
+  LifecycleStatus: ACTIVE
+  Message: Structured JSON Schema const needs a structured-value constraint model at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00245
+  SymbolicName: COMBINED_CONST_REFERENCE_COMPOSITION_CONSTRAINTS_NEED_CANONICAL_INTERSECTION_AT
+  LifecycleStatus: ACTIVE
+  Message: Combined const/reference/composition constraints need canonical intersection at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00246
+  SymbolicName: JSON_SCHEMA_CONST_CONFLICTS_WITH_DECLARED_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: JSON Schema const conflicts with declared type at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00247
+  SymbolicName: NULL_CONST_NEEDS_A_NULLABLE_LITERAL_REPRESENTATION_AT
+  LifecycleStatus: ACTIVE
+  Message: Null const needs a nullable literal representation at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00248
+  SymbolicName: NON_INTEGER_NUMERIC_CONST_NEEDS_EXACT_DECIMAL_ENUM_EMISSION
+  LifecycleStatus: ACTIVE
+  Message: Non-integer numeric const needs exact decimal ENUM emission at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00249
+  SymbolicName: ENUM_FORMAT_ASSERTIONS_REQUIRE_FORMAT_AWARE_VALIDATION_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum format assertions require format-aware validation at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00250
+  SymbolicName: EMPTY_OR_INVALID_ENUM_AT
+  LifecycleStatus: ACTIVE
+  Message: Empty or invalid enum at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00251
+  SymbolicName: STRUCTURED_ENUM_VALUES_CANNOT_BE_CANONICALIZED_AT
+  LifecycleStatus: ACTIVE
+  Message: Structured enum values cannot be canonicalized at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00252
+  SymbolicName: NULL_ONLY_ENUM_HAS_NO_NON_NULL_STORAGE_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Null-only enum has no non-null storage type at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00253
+  SymbolicName: PATTERNPROPERTIES_IS_INTENTIONALLY_DEFERRED
+  LifecycleStatus: ACTIVE
+  Message: patternProperties is intentionally deferred
+- Id: ALG-CDG-DEFS-ERR-00254
+  SymbolicName: EXPECTED_OBJECT_PROPERTIES_MAPPING_AT
+  LifecycleStatus: ACTIVE
+  Message: Expected object properties mapping at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00255
+  SymbolicName: EXPECTED_UNIQUE_STRING_REQUIRED_PROPERTY_NAMES_AT
+  LifecycleStatus: ACTIVE
+  Message: Expected unique string required-property names at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00256
+  SymbolicName: REQUIRED_PROPERTIES_WITHOUT_DEFINITIONS_CANNOT_BE_REPRESENTED_AT
+  LifecycleStatus: ACTIVE
+  Message: Required properties without definitions cannot be represented at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00257
+  SymbolicName: MINPROPERTIES_EXCEEDS_MAXPROPERTIES_AT
+  LifecycleStatus: ACTIVE
+  Message: minProperties exceeds maxProperties at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00258
+  SymbolicName: UNIQUEITEMS_MUST_BE_BOOLEAN_AT
+  LifecycleStatus: ACTIVE
+  Message: uniqueItems must be boolean at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00259
+  SymbolicName: MAXITEMS_REQUIRES_A_NONNEGATIVE_INTEGER_AT
+  LifecycleStatus: ACTIVE
+  Message: maxItems requires a nonnegative integer at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00260
+  SymbolicName: INVALID_MINITEMS_MAXITEMS_BOUNDS_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid minItems/maxItems bounds at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00261
+  SymbolicName: TUPLE_MINITEMS_MAXITEMS_CONSTRAINTS_REQUIRE_A_TUPLE_LENGTH_MODEL
+  LifecycleStatus: ACTIVE
+  Message: Tuple minItems/maxItems constraints require a tuple-length model at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00262
+  SymbolicName: INVALID_PATTERN_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid pattern at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00263
+  SymbolicName: UNSATISFIABLE_NUMERIC_BOUNDS_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsatisfiable numeric bounds at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00264
+  SymbolicName: UNSATISFIABLE_INHERITED_XSD_NUMERIC_BOUNDS_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsatisfiable inherited XSD numeric bounds at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00265
+  SymbolicName: ENUM_CONST_LITERAL_VIOLATES_LENGTH_CONSTRAINT_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum/const literal violates length constraint at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00266
+  SymbolicName: XSD_INCLUDE_REDEFINE_OVERRIDE_REQUIRES_EXPLICIT_COMPOSITION_SUPPORT
+  LifecycleStatus: ACTIVE
+  Message: XSD include/redefine/override requires explicit composition support
+- Id: ALG-CDG-DEFS-ERR-00267
+  SymbolicName: XSD_IMPORT_REQUIRES_A_SCHEMALOCATION_FOR_DETERMINISTIC_RESOLUTION
+  LifecycleStatus: ACTIVE
+  Message: XSD import requires a schemaLocation for deterministic resolution
+- Id: ALG-CDG-DEFS-ERR-00268
+  SymbolicName: GLOBAL_XS_ELEMENT_REQUIRES_A_NAME_AT
+  LifecycleStatus: ACTIVE
+  Message: Global xs:element requires a name at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00269
+  SymbolicName: DUPLICATE_GLOBAL_XS_ELEMENT_AT
+  LifecycleStatus: ACTIVE
+  Message: Duplicate global xs:element {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00270
+  SymbolicName: GLOBAL_XS_ELEMENT_IS_NOT_AN_OBJECT_OCCURRENCE_AT
+  LifecycleStatus: ACTIVE
+  Message: Global xs:element is not an object occurrence at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00271
+  SymbolicName: GLOBAL_XML_ELEMENT_REQUIRES_A_RESOLVABLE_COMPLEX_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Global XML ELEMENT requires a resolvable complex type: {p1}{p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00272
+  SymbolicName: REPEATED_OUTER_NAMED_LIST_GROUP_NEEDS_AN_EXPLICIT_ENCLOSING
+  LifecycleStatus: ACTIVE
+  Message: '{p1}{p2}: repeated outer named list group needs an explicit enclosing structural definition'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00273
+  SymbolicName: CYCLIC_OR_NESTED_NAMED_LIST_GROUP
+  LifecycleStatus: ACTIVE
+  Message: '{p1}{p2}: cyclic or nested named list group {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00274
+  SymbolicName: UNDECLARED_XSD_QNAME_PREFIX_IN
+  LifecycleStatus: ACTIVE
+  Message: Undeclared XSD QName prefix {p1} in {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00275
+  SymbolicName: REQUIRED_XML_WILDCARD_XS_CANNOT_BE_REPRESENTED_AS_DATAOBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'Required XML wildcard xs:{p1} cannot be represented as DataObject field at {p2}{p3}. Hint: replace the wildcard
+    with a named, typed xs:element or xs:attribute declaration.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00276
+  SymbolicName: XS_GROUP_REQUIRES_NAME_OR_REF
+  LifecycleStatus: ACTIVE
+  Message: '{p1}{p2}: xs:group requires name or ref'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00277
+  SymbolicName: NAMED_XS_GROUP_REQUIRES_ONE_COMPOSITOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}{p2}: named xs:group requires one compositor'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00278
+  SymbolicName: UNSUPPORTED_XML_SIMPLETYPE_WITHOUT_XS_RESTRICTION_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XML simpleType without xs:restriction at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00279
+  SymbolicName: MINOCCURS_EXCEEDS_MAXOCCURS_AT
+  LifecycleStatus: ACTIVE
+  Message: minOccurs exceeds maxOccurs at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00280
+  SymbolicName: REFERENCED_XML_ATTRIBUTE_REQUIRES_RESOLVER_AT
+  LifecycleStatus: ACTIVE
+  Message: Referenced XML attribute requires resolver at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00281
+  SymbolicName: LOCAL_XSD_ATTRIBUTE_REQUIRES_A_NAME_AT
+  LifecycleStatus: ACTIVE
+  Message: Local XSD attribute requires a name at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00282
+  SymbolicName: UNSUPPORTED_XSD_ATTRIBUTE_USE_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XSD attribute use {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00283
+  SymbolicName: XSD_SUBSTITUTIONGROUP_REQUIRES_AN_ELEMENT_RESOLVER_AT
+  LifecycleStatus: ACTIVE
+  Message: XSD substitutionGroup requires an element resolver at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00284
+  SymbolicName: XSD_KEYREF_IDENTITYCONSTRAINT_UNSUPPORTED_AT
+  LifecycleStatus: ACTIVE
+  Message: XSD keyref/identityConstraint unsupported at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00285
+  SymbolicName: INVALID_ANCHOR_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid $anchor at {p1}{p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00286
+  SymbolicName: STRUCTURAL_CHOICE_INSIDE_VALIDATION_ONLY_BRANCH_AT
+  LifecycleStatus: ACTIVE
+  Message: Structural choice inside validation-only branch at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00287
+  SymbolicName: MULTIPLE_DIFFERENT_ALLOF_FORMATS_NEED_CONJUNCTIVE_VALIDATION_AT
+  LifecycleStatus: ACTIVE
+  Message: Multiple different allOf formats need conjunctive validation at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00288
+  SymbolicName: EMBEDDED_GROUP_REQUIRES_ALTERNATIVES_AND_MINOCCURS_OR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}embedded group requires Alternatives and MinOccurs (0 or 1): {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00289
+  SymbolicName: UNKNOWN_REQUIRED_UNSUPPORTED_OR_OVERLAPPING_ALTERNATIVE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}unknown, required, unsupported or overlapping alternative {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00290
+  SymbolicName: DEFAULT_ON_AN_ALTERNATIVE_IS_AMBIGUOUS
+  LifecycleStatus: ACTIVE
+  Message: '{p1}default on an alternative is ambiguous: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00291
+  SymbolicName: INVALID_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00292
+  SymbolicName: INVALID_EXTERNAL_SCALAR_ALIAS_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid external scalar alias at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00293
+  SymbolicName: JSON_SCHEMA_INCOMPATIBLE_TYPE_UNIONS_ARE_NOT_STRUCTURALLY_REPRESENTABLE
+  LifecycleStatus: ACTIVE
+  Message: JSON Schema incompatible type unions are not structurally representable at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00294
+  SymbolicName: JSON_SCHEMA_CONST_IS_NOT_ALLOWED_BY_ENUM_AT
+  LifecycleStatus: ACTIVE
+  Message: JSON Schema const is not allowed by enum at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00295
+  SymbolicName: MIXED_OR_INCOMPATIBLE_ENUM_SCALAR_KINDS_AT_VERSUS
+  LifecycleStatus: ACTIVE
+  Message: 'Mixed or incompatible enum scalar kinds at {p1}: {p2} versus {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00296
+  SymbolicName: MUST_BE_NUMERIC_AT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} must be numeric at {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00297
+  SymbolicName: ENUM_CONST_LITERAL_VIOLATES_PATTERN_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum/const literal violates pattern at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00298
+  SymbolicName: NONFINITE_NUMERIC_ENUM_CONST_LITERAL_AT
+  LifecycleStatus: ACTIVE
+  Message: Nonfinite numeric enum/const literal at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00299
+  SymbolicName: ENUM_CONST_LITERAL_VIOLATES_MULTIPLEOF_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum/const literal violates multipleOf at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00300
+  SymbolicName: BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE
+  LifecycleStatus: ACTIVE
+  Message: 'Business parent requires a nominal DataObject interface: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00301
+  SymbolicName: SCALAR_GLOBAL_ELEMENT_CANNOT_OWN_XS_KEY_AT
+  LifecycleStatus: ACTIVE
+  Message: Scalar global element cannot own xs:key at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00302
+  SymbolicName: UNBOUND_GLOBAL_XML_KEY_SELECTORS_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Unbound global XML key selectors at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00303
+  SymbolicName: UNSUPPORTED_XML_RESTRICTION_FACETS
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported XML restriction facets: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00304
+  SymbolicName: UNSUPPORTED_XSD_SCALAR_BASE
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XSD scalar base {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00305
+  SymbolicName: XML_GROUP_PLUS_ATTRIBUTES_REQUIRES_AN_UNBOUNDED_SEQUENCE_ALL
+  LifecycleStatus: ACTIVE
+  Message: XML group plus attributes requires an unbounded SEQUENCE/ALL-compatible field model at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00306
+  SymbolicName: INVALID_XS_ELEMENT_REF_OCCURRENCE_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid xs:element ref occurrence at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00307
+  SymbolicName: UNRESOLVED_XSD_ELEMENT_REFERENCE_AT
+  LifecycleStatus: ACTIVE
+  Message: Unresolved XSD element reference {p1} ({p2}) at {p3}{p4}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00308
+  SymbolicName: LOCAL_XSD_KEYS_REQUIRE_A_RESOLVED_OBJECT_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Local XSD keys require a resolved object TYPE at {p1}{p2}: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00309
+  SymbolicName: REPEATED_XSD_KEY_IDENTITY_WITHIN
+  LifecycleStatus: ACTIVE
+  Message: Repeated XSD key identity within {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00310
+  SymbolicName: NILLABLE_REPEATED_XSD_ITEMS_REQUIRE_PER_ITEM_NULLABILITY_AT
+  LifecycleStatus: ACTIVE
+  Message: Nillable repeated XSD items require per-item nullability at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00311
+  SymbolicName: CONTEXTUAL_XSD_KEYS_ON_A_REPEATED_OWNER_ELEMENT_REQUIRE
+  LifecycleStatus: ACTIVE
+  Message: Contextual XSD keys on a repeated owner element require a separate owner scope at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00312
+  SymbolicName: XML_REPEATED_ELEMENT_DEFAULTS_FIXED_REQUIRE_PER_ITEM_METADATA
+  LifecycleStatus: ACTIVE
+  Message: 'XML repeated element defaults/fixed require per-item metadata: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00313
+  SymbolicName: POSITIVE_CHOICE_COLLECTION_MINIMUM_REQUIRES_A_REQUIRED_PROPERTY_AT
+  LifecycleStatus: ACTIVE
+  Message: Positive CHOICE collection minimum requires a required property at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00314
+  SymbolicName: INVALID_X_ALGITES_DEFSCODEGEN_CHOICE_AT_REQUIRES_AN_OBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid x-algites-defscodegen-choice at {p1}: requires an object with >=2 variants, minProperties=1, maxProperties=1,
+    additionalProperties=false, no required fields'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00315
+  SymbolicName: REPEATED_CHOICE_IS_AN_ORDERED_LIST_AT
+  LifecycleStatus: ACTIVE
+  Message: Repeated CHOICE is an ordered list at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00316
+  SymbolicName: NEEDS_AT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} needs {p2} at {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00317
+  SymbolicName: MUST_BE_NUMERIC_OR_BOOLEAN_AT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} must be numeric or boolean at {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00318
+  SymbolicName: INVALID_NUMERIC_ENUM_CONST_LITERAL_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid numeric enum/const literal at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00319
+  SymbolicName: ENUM_CONST_LITERAL_VIOLATES_MINIMUM_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum/const literal violates minimum at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00320
+  SymbolicName: ENUM_CONST_LITERAL_VIOLATES_MAXIMUM_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum/const literal violates maximum at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00321
+  SymbolicName: MULTIPLE_GLOBAL_KEYS_FOR_THE_SAME_SELECTED_LIST_REQUIRE
+  LifecycleStatus: ACTIVE
+  Message: 'Multiple global keys for the same selected LIST require indexed collection multi-key support: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00322
+  SymbolicName: XSD_SIMPLETYPE_RESTRICTION_BASE_IS_NOT_A_LOCAL_SCALAR
+  LifecycleStatus: ACTIVE
+  Message: 'XSD simpleType restriction base is not a local scalar: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00323
+  SymbolicName: CYCLIC_XSD_SIMPLETYPE_RESTRICTION_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Cyclic XSD simpleType restriction at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00324
+  SymbolicName: RESTRICTION_OF_AN_XSD_ENUM_BASE_NEEDS_EXPLICIT_ENUM
+  LifecycleStatus: ACTIVE
+  Message: 'Restriction of an XSD enum base needs explicit enum narrowing: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00325
+  SymbolicName: MISSING_XSD_FACET_VALUE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing XSD facet value for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00326
+  SymbolicName: UNSUPPORTED_XML_GROUP_CHILD_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XML group child {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00327
+  SymbolicName: XML_CHOICE_REQUIRES_SINGLE_VALUED_ELEMENT_ALTERNATIVES_AT
+  LifecycleStatus: ACTIVE
+  Message: XML choice requires single-valued element alternatives at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00328
+  SymbolicName: COLLECTION_WRAPPER_REQUIRES_EXACTLY_ONE_UNIT_SEQUENCE_AT
+  LifecycleStatus: ACTIVE
+  Message: Collection wrapper requires exactly one unit sequence at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00329
+  SymbolicName: COLLECTION_WRAPPER_REQUIRES_EXACTLY_ONE_ITEM_ELEMENT_AT
+  LifecycleStatus: ACTIVE
+  Message: Collection wrapper requires exactly one item element at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00330
+  SymbolicName: UNSUPPORTED_COLLECTION_ITEM_METADATA_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported collection item metadata at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00331
+  SymbolicName: UNSUPPORTED_XSD_ATTRIBUTE_SCALAR_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XSD attribute scalar {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00332
+  SymbolicName: UNDECLARED_XSD_ELEMENT_PREFIX_AT
+  LifecycleStatus: ACTIVE
+  Message: Undeclared XSD element prefix {p1} at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00333
+  SymbolicName: UNSUPPORTED_XSD_BUILT_IN_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XSD built-in type {p1} at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00334
+  SymbolicName: XSD_KEY_UNIQUE_REQUIRES_A_NAME_SELECTOR_AND_FIELDS
+  LifecycleStatus: ACTIVE
+  Message: XSD key/unique requires a name, selector and fields at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00335
+  SymbolicName: MISSING_XSD_KEY_XPATH_AT
+  LifecycleStatus: ACTIVE
+  Message: Missing XSD key XPath at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00336
+  SymbolicName: UNSUPPORTED_XSD_KEY_XPATH_SELECTOR_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XSD key XPath selector {p1} at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00337
+  SymbolicName: XSD_KEY_SELECTOR_MUST_TARGET_EXACTLY_ONE_DIRECTLY_REPEATED
+  LifecycleStatus: ACTIVE
+  Message: 'XSD key selector must target exactly one directly repeated element: {p1} at {p2}{p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00338
+  SymbolicName: XSD_BUILT_IN_EXTENSION_BASE_IS_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: XSD built-in extension base {p1} is unsupported
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00339
+  SymbolicName: CONFLICTING_KEY_DEFINITIONS_FOR
+  LifecycleStatus: ACTIVE
+  Message: Conflicting key definitions for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00340
+  SymbolicName: NONFINITE_XML_AT
+  LifecycleStatus: ACTIVE
+  Message: Nonfinite XML {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00341
+  SymbolicName: NESTED_XML_CHOICE_SEQUENCE_REQUIRES_FIELDS_AT
+  LifecycleStatus: ACTIVE
+  Message: Nested XML choice sequence requires fields at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00342
+  SymbolicName: UNBOUND_XSD_KEY_SELECTOR_PREFIX_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Unbound XSD key selector prefix: {p1} at {p2}{p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00343
+  SymbolicName: REPEATED_XSD_FACET_AT
+  LifecycleStatus: ACTIVE
+  Message: Repeated XSD facet {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00344
+  SymbolicName: INVALID_XML_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid XML {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00345
+  SymbolicName: UNSUPPORTED_XML_COMPLEXTYPE_CHILD
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported XML complexType child: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00346
+  SymbolicName: UNSUPPORTED_XSD_KEY_FIELD_XPATH
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported XSD key field XPath: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00347
+  SymbolicName: UNBOUND_XSD_KEY_FIELD_PREFIX
+  LifecycleStatus: ACTIVE
+  Message: 'Unbound XSD key field prefix: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00348
+  SymbolicName: XSD_KEY_FIELD_TRAVERSES_NON_OBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'XSD key field traverses non-object: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00349
+  SymbolicName: UNRESOLVED_OR_AMBIGUOUS_XSD_KEY_FIELD_XPATH
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved or ambiguous XSD key field XPath: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00350
+  SymbolicName: STRUCTURED_JSON_YAML_DEFAULTS_REQUIRE_TYPED_CANONICAL_METADATA_AT
+  LifecycleStatus: ACTIVE
+  Message: Structured JSON/YAML defaults require typed canonical metadata at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00351
+  SymbolicName: CONFLICTING_XSD_MINIMUM_FACETS_AT
+  LifecycleStatus: ACTIVE
+  Message: Conflicting XSD minimum facets at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00352
+  SymbolicName: CONFLICTING_XSD_MAXIMUM_FACETS_AT
+  LifecycleStatus: ACTIVE
+  Message: Conflicting XSD maximum facets at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00353
+  SymbolicName: UNRESOLVED_XSD_KEY_FIELD_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved XSD key field type: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00354
+  SymbolicName: MISSING_SCHEMA_NAMESPACE_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Missing schema namespace identity: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00355
+  SymbolicName: CONFLICTING_CANONICAL_DEFINITIONS_AT_DIFFERENT_STRUCTURES_FOR_THE_SAME
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting canonical definitions at {p1}: different structures for the same declared identity; use distinct schema
+    versions or reconcile the declarations'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00356
+  SymbolicName: OUTPUT_PATH_COLLISION_FOR
+  LifecycleStatus: ACTIVE
+  Message: Output path collision for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00357
+  SymbolicName: CANNOT_DERIVE_SOURCE_RELATIVE_SCHEMA_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot derive source-relative schema path: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00358
+  SymbolicName: INCOMPATIBLE_CANONICAL_IDENTITIES_IN_SEMANTIC_NAME_GROUP
+  LifecycleStatus: ACTIVE
+  Message: 'Incompatible canonical identities in semantic name group: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00359
+  SymbolicName: EXACT_NUMERIC_ENUM_REPRESENTATION_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'Exact numeric enum representation unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00360
+  SymbolicName: INVALID_NAMING_CATALOG_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid {p1} naming-catalog identifier: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00361
+  SymbolicName: INDEXED_LIST_CARDINALITY_IS_NOT_YET_ENFORCEABLE
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST cardinality is not yet enforceable: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00362
+  SymbolicName: INDEXED_LIST_ELEMENTS_MUST_BE_NAMED_TYPES
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST elements must be named TYPEs: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00363
+  SymbolicName: SCOPED_XSD_INDEXES_REQUIRE_AN_OBJECT_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Scoped XSD indexes require an object type: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00364
+  SymbolicName: UNRESOLVED_INDEXED_XSD_CONTAINER_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: Unresolved indexed XSD container TYPE {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00365
+  SymbolicName: SCOPED_XSD_INDEX_OWNER_IS_NOT_AN_OBJECT_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Scoped XSD index owner is not an object TYPE: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00366
+  SymbolicName: UNSUPPORTED_INLINE_INSIDE_LIFT_THE_STRUCTURE_TO_A_NAMED
+  LifecycleStatus: ACTIVE
+  Message: Unsupported inline {p1} inside {p2}; lift the structure to a named TYPE before emission
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00367
+  SymbolicName: INVALID_INTEGER_ENUM_LEXICAL_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid integer enum lexical value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00368
+  SymbolicName: INVALID_BOOLEAN_ENUM_LEXICAL_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid boolean enum lexical value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00369
+  SymbolicName: INDEXED_LIST_SELECTOR_MUST_TARGET_EXACTLY_ITS_OWN_DIRECT
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST selector must target exactly its own direct child: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00370
+  SymbolicName: INDEXED_LIST_KEY_REQUIRES_AT_LEAST_ONE_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST key requires at least one field: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00371
+  SymbolicName: DUPLICATE_NORMALIZED_KEY_FIELD_IN
+  LifecycleStatus: ACTIVE
+  Message: Duplicate normalized key field in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00372
+  SymbolicName: UNRESOLVED_SCOPED_XSD_KEY_SELECTOR_IN
+  LifecycleStatus: ACTIVE
+  Message: Unresolved scoped XSD key selector {p1} in {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00373
+  SymbolicName: AN_EXPLICIT_COMMON_DEFS_NAMING_PROFILE_IS_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: An explicit Common+Defs naming profile is required
+- Id: ALG-CDG-DEFS-ERR-00374
+  SymbolicName: AN_EXPLICIT_VALID_JAVA_PACKAGE_NAME_IS_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: An explicit valid Java package name is required
+- Id: ALG-CDG-DEFS-ERR-00375
+  SymbolicName: CONFLICTING_PUBLISHED_SCHEMA_URLS_FOR
+  LifecycleStatus: ACTIVE
+  Message: Conflicting published schema URLs for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00376
+  SymbolicName: NO_CANONICAL_SOURCE_TYPES_TO_EMIT
+  LifecycleStatus: ACTIVE
+  Message: No canonical source types to emit
+- Id: ALG-CDG-DEFS-ERR-00377
+  SymbolicName: EXPECTED_LEXICAL_DEFAULTS_FOR_AN_UNINDEXED_LIST
+  LifecycleStatus: ACTIVE
+  Message: Expected lexical defaults for an unindexed list
+- Id: ALG-CDG-DEFS-ERR-00378
+  SymbolicName: ONLY_OBJECT_TYPE_OR_TOP_LEVEL_ENUM_IS_CURRENTLY
+  LifecycleStatus: ACTIVE
+  Message: 'Only object TYPE or top-level ENUM is currently emitted: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00379
+  SymbolicName: CHOICE_EMISSION_REQUIRES_THE_SEALED_VARIANT_BACKEND
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE emission requires the sealed-variant backend: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00380
+  SymbolicName: GROUP_CARDINALITY_REQUIRES_GROUP_AWARE_EMISSION
+  LifecycleStatus: ACTIVE
+  Message: 'Group cardinality requires group-aware emission: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00381
+  SymbolicName: CONST_NAMING_COLLIDES_WITH_A_GENERATED_METHOD
+  LifecycleStatus: ACTIVE
+  Message: 'CONST naming collides with a generated method: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00382
+  SymbolicName: COLLECTION_ALIASES_ARE_NOT_DATAOBJECTS_RESOLVE_THEIR_LIST_VALUE
+  LifecycleStatus: ACTIVE
+  Message: Collection aliases are not DataObjects; resolve their list value at the referencing field
+- Id: ALG-CDG-DEFS-ERR-00383
+  SymbolicName: INDEXED_LIST_FIELD_PATH_TRAVERSES_A_NON_OBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST field path traverses a non-object: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00384
+  SymbolicName: UNRESOLVED_OR_AMBIGUOUS_INDEXED_LIST_FIELD_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved or ambiguous indexed LIST field path: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00385
+  SymbolicName: UNSUPPORTED_INDEXED_LIST_XPATH
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported indexed LIST XPath: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00386
+  SymbolicName: AMBIGUOUS_GLOBAL_XML_ELEMENT_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous global XML element identity: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00387
+  SymbolicName: COMMON_AND_SOURCE_SPECIFIC_INTERFACES_MUST_USE_DIFFERENT_CATALOG
+  LifecycleStatus: ACTIVE
+  Message: Common and source-specific interfaces must use different catalog names
+- Id: ALG-CDG-DEFS-ERR-00388
+  SymbolicName: TOP_LEVEL_DECLARATION_MUST_BE_A_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Top-level declaration must be a TYPE
+- Id: ALG-CDG-DEFS-ERR-00389
+  SymbolicName: CHOICE_GROUP_CARDINALITY_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE group cardinality unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00390
+  SymbolicName: CHOICE_INHERITANCE_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE inheritance unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00391
+  SymbolicName: EMPTY_CHOICE
+  LifecycleStatus: ACTIVE
+  Message: 'Empty CHOICE: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00392
+  SymbolicName: INVALID_RESOLVED_NAMING_FOR
+  LifecycleStatus: ACTIVE
+  Message: Invalid resolved naming for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00393
+  SymbolicName: INVALID_ENUM_DEFAULT_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid enum default {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00394
+  SymbolicName: RECURSIVE_CONSTRAINED_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Recursive constrained value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00395
+  SymbolicName: UNTYPED_ANY_SCALAR_CANNOT_BE_EMITTED_AS_A_PUBLIC
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: untyped ANY scalar cannot be emitted as a public {p2} DataObject getter (Object/Any is forbidden); supply
+    a concrete scalar, enum, or named structured type in the schema'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00396
+  SymbolicName: NO_LOSSLESS_SCALAR_FOR_INSIDE
+  LifecycleStatus: ACTIVE
+  Message: No lossless {p1} scalar for {p2} inside {p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00397
+  SymbolicName: UNSUPPORTED_SCALAR_FORMAT_INSIDE
+  LifecycleStatus: ACTIVE
+  Message: Unsupported {p1} scalar format {p2} inside {p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00398
+  SymbolicName: UNSUPPORTED_MAP_KIND_IN
+  LifecycleStatus: ACTIVE
+  Message: Unsupported map kind in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00399
+  SymbolicName: CONFLICTING_MEMBER_NAMES_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting member names in {p1}: {p2}/{p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00400
+  SymbolicName: CONFLICTING_KEY_OR_FIELD_CONSTANT_IN_MAPS_TO_BOTH
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting key or field constant in {p1}: {p2} maps to both {p3} and {p4}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00401
+  SymbolicName: UNNAMED_OBJECT_MEMBER_IN
+  LifecycleStatus: ACTIVE
+  Message: Unnamed object member in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00402
+  SymbolicName: CHOICE_VARIANT_INHERITANCE_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE variant inheritance unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00403
+  SymbolicName: CHOICE_GETTER_CONFLICTS_WITH_RECORD_COMPONENT
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE getter conflicts with record component: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00404
+  SymbolicName: EXACT_DECIMAL_ENUM_PARSING_IS_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'Exact decimal enum parsing is unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00405
+  SymbolicName: ENUM_INHERITANCE_IS_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'Enum inheritance is unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00406
+  SymbolicName: NO_WIRE_VALUE_TYPE_FOR_ENUM
+  LifecycleStatus: ACTIVE
+  Message: 'No wire-value type for enum: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00407
+  SymbolicName: ENUM_CONST_CONTAINER_COLLIDES_WITH_ENUM_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Enum CONST container collides with enum type {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00408
+  SymbolicName: BUSINESS_PARENT_COLLIDES_WITH_GENERATED_INTERFACE_OR_PARENT
+  LifecycleStatus: ACTIVE
+  Message: 'Business parent collides with generated interface or parent: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00409
+  SymbolicName: CHOICE_GETTER_CONFLICTS_WITH_DATACLASS_COMPONENT
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE getter conflicts with dataclass component: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00410
+  SymbolicName: UNRESOLVED_INDEXED_LIST_ITEM_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved indexed LIST item reference: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00411
+  SymbolicName: INDEXED_LIST_KEY_MUST_RESOLVE_TO_A_TYPED_SCALAR
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST key must resolve to a typed scalar: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00412
+  SymbolicName: JSON_YAML_PROPERTYNAMES_KEYS_MUST_RESOLVE_TO_STRING_OR
+  LifecycleStatus: ACTIVE
+  Message: 'JSON/YAML propertyNames keys must resolve to string or string enum: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00413
+  SymbolicName: NAMESPACE_PREDICATE_AXIS_IN_INDEXED_LIST_XPATH_REQUIRES_A
+  LifecycleStatus: ACTIVE
+  Message: 'Namespace/predicate/axis in indexed LIST XPath requires a dedicated resolver: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00414
+  SymbolicName: MISSING_BUSINESS_PARENT_NAMING_CONVENTION_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing business parent naming convention for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00415
+  SymbolicName: VALUE_ALIAS_CANNOT_HAVE_DATAOBJECT_PARENTS
+  LifecycleStatus: ACTIVE
+  Message: 'Value alias cannot have DataObject parents: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00416
+  SymbolicName: UNRESOLVED_CANONICAL_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved canonical type: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00417
+  SymbolicName: CHOICE_REQUIRES_NAMED_EXCLUSIVE_VARIANT_AT
+  LifecycleStatus: ACTIVE
+  Message: CHOICE requires named exclusive variant at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00418
+  SymbolicName: UNSUPPORTED_CHOICE_VARIANT_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported CHOICE variant at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00419
+  SymbolicName: INVALID_CHOICE_VARIANT
+  LifecycleStatus: ACTIVE
+  Message: Invalid CHOICE variant {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00420
+  SymbolicName: CHOICE_VARIANT_HAS_MULTIPLE_OWNERS
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE variant has multiple owners: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00421
+  SymbolicName: INVALID_EQUIVALENT_DECLARATION_ALIAS
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid equivalent declaration alias: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00422
+  SymbolicName: UNRESOLVED_PARENT_OF
+  LifecycleStatus: ACTIVE
+  Message: Unresolved parent {p1} of {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00423
+  SymbolicName: UNRESOLVED_CONSTRAINED_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved constrained value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00424
+  SymbolicName: REPEATED_FIELD_REQUIRES_OCCURRENCE_PRESERVING_EMITTER
+  LifecycleStatus: ACTIVE
+  Message: 'Repeated field requires occurrence-preserving emitter: {p1}/{p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00425
+  SymbolicName: DUPLICATE_KEY_IDENTIFIER_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate key identifier in {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00426
+  SymbolicName: DUPLICATE_ENUM_WIRE_CODE_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate enum wire code in {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00427
+  SymbolicName: ENUM_NAME_COLLISION_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum name collision {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00428
+  SymbolicName: ENUM_CONST_CONTAINER_COLLISION_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Enum CONST container collision at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00429
+  SymbolicName: ENUM_CODE_CONSTANT_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Enum code constant collision: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00430
+  SymbolicName: RECURSIVE_XML_CHOICE_PREFIX
+  LifecycleStatus: ACTIVE
+  Message: 'Recursive XML CHOICE prefix: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00431
+  SymbolicName: XPATH_ATTRIBUTE_PATH_DOES_NOT_SELECT_AN_XML_ATTRIBUTE
+  LifecycleStatus: ACTIVE
+  Message: 'XPath attribute path does not select an XML attribute: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00432
+  SymbolicName: XPATH_ELEMENT_PATH_MUST_USE_FOR_AN_XML_ATTRIBUTE
+  LifecycleStatus: ACTIVE
+  Message: 'XPath element path must use @ for an XML attribute: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00433
+  SymbolicName: XML_ATTRIBUTE_XPATH_MUST_BE_TERMINAL
+  LifecycleStatus: ACTIVE
+  Message: 'XML attribute XPath must be terminal: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00434
+  SymbolicName: CONFLICTING_NESTED_TYPE_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting nested type identity: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00435
+  SymbolicName: UNNAMED_DIRECT_LIST_INSIDE
+  LifecycleStatus: ACTIVE
+  Message: Unnamed direct LIST inside {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00436
+  SymbolicName: UNSUPPORTED_IN_OBJECT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported {p1} in object {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00437
+  SymbolicName: OUTPUT_PATH_COLLISION_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Output path collision for {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00438
+  SymbolicName: CANNOT_RESOLVE_HTTPS_SCHEMA_AFTER_ATTEMPTS
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot resolve HTTPS schema {p1} after {p2} attempts: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00439
+  SymbolicName: INVALID_SCHEMA_REFERENCE_RESOURCE_LIMITS
+  LifecycleStatus: ACTIVE
+  Message: Invalid schema reference resource limits
+- Id: ALG-CDG-DEFS-ERR-00440
+  SymbolicName: NOT_A_SCHEMA_LOCATIONS_PROPERTY_FILE
+  LifecycleStatus: ACTIVE
+  Message: 'Not a schema locations property file: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00441
+  SymbolicName: SCHEMA_REFERENCE_REQUIRES_AN_ABSOLUTE_HTTPS_SCHEMA_URI
+  LifecycleStatus: ACTIVE
+  Message: 'Schema reference requires an absolute HTTPS schema URI: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00442
+  SymbolicName: UNSUPPORTED_NON_JSON_POINTER_SCHEMA_FRAGMENT
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported non-JSON-Pointer schema fragment: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00443
+  SymbolicName: REFERENCED_JSON_YAMLDEFS_SCHEMA_REQUIRES_AN_EXPLICIT_ID
+  LifecycleStatus: ACTIVE
+  Message: Referenced JSON/YAMLDEFS schema requires an explicit $id
+- Id: ALG-CDG-DEFS-ERR-00444
+  SymbolicName: REFERENCED_SCHEMA_IS_EMPTY_OR_EXCEEDS_CONFIGURED_LIMIT
+  LifecycleStatus: ACTIVE
+  Message: 'Referenced schema is empty or exceeds configured limit: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00445
+  SymbolicName: EXPECTED_HTTPS_URL_ABSOLUTE_LOCAL_PATH
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: expected HTTPS_URL=absolute_local_path'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00446
+  SymbolicName: SCHEMA_LOCATION_KEY_MUST_OMIT_FRAGMENTS
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: schema location key must omit fragments'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00447
+  SymbolicName: MISSING_OR_UNSAFE_LOCAL_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: missing or unsafe local schema: {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00448
+  SymbolicName: DUPLICATE_SCHEMA_URL
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: duplicate schema URL {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00449
+  SymbolicName: DTD_ENTITY_DECLARATIONS_FORBIDDEN_IN_XSD_REFERENCES
+  LifecycleStatus: ACTIVE
+  Message: DTD/entity declarations forbidden in XSD references
+- Id: ALG-CDG-DEFS-ERR-00450
+  SymbolicName: REFERENCED_DOCUMENT_IS_NOT_AN_XSD_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: Referenced document is not an XSD schema
+- Id: ALG-CDG-DEFS-ERR-00451
+  SymbolicName: IMPORTED_XSD_TARGETNAMESPACE_MISMATCH_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Imported XSD targetNamespace mismatch for {p1}: {p2} != {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00452
+  SymbolicName: REFERENCED_SCHEMA_ID_MISMATCH_REQUESTED_GOT
+  LifecycleStatus: ACTIVE
+  Message: 'Referenced schema $id mismatch: requested {p1}, got {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00453
+  SymbolicName: SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE
+  LifecycleStatus: ACTIVE
+  Message: Schema URL {p1} is absent from --schema-locations-property-file; bootstrap must provide its declaring dependency
+    (network fallback disabled)
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00454
+  SymbolicName: REFUSING_SYMLINKED_SCHEMA_CACHE_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: 'Refusing symlinked schema cache entry: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00455
+  SymbolicName: CONFLICTING_PUBLISHED_LOCAL_SCHEMA_DECLARATIONS_FOR_AND
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting published local schema declarations for {p1}: {p2} and {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00456
+  SymbolicName: SCHEMA_REDIRECT_TO_NON_HTTPS_URL_REFUSED
+  LifecycleStatus: ACTIVE
+  Message: Schema redirect to non-HTTPS URL refused
+- Id: ALG-CDG-DEFS-ERR-00457
+  SymbolicName: MISSING_MANIFEST_VALUE
+  LifecycleStatus: ACTIVE
+  Message: Missing --manifest value
+- Id: ALG-CDG-DEFS-ERR-00458
+  SymbolicName: UNKNOWN_NATIVE_DEFS_CLI_ARGUMENT
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown native Defs CLI argument: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00459
+  SymbolicName: CHECK_AND_CLEANUP_CONFLICT
+  LifecycleStatus: ACTIVE
+  Message: --check and cleanup conflict
+- Id: ALG-CDG-DEFS-ERR-00460
+  SymbolicName: AT_LEAST_ONE_MANIFEST_IS_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: At least one --manifest is required
+- Id: ALG-CDG-DEFS-ERR-00461
+  SymbolicName: MISSING_REPOSITORY
+  LifecycleStatus: ACTIVE
+  Message: Missing repository {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00462
+  SymbolicName: ALL_DEFS_MANIFESTS_MUST_SHARE_A_REPOSITORY_ROOT
+  LifecycleStatus: ACTIVE
+  Message: All Defs manifests must share a repository root
+- Id: ALG-CDG-DEFS-ERR-00463
+  SymbolicName: COMMON_SPECIFIC_SOURCE_COLLISION_AT
+  LifecycleStatus: ACTIVE
+  Message: Common/specific source collision at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00464
+  SymbolicName: NO_DEFS_INPUT_DOCUMENTS
+  LifecycleStatus: ACTIVE
+  Message: No Defs input documents
+- Id: ALG-CDG-DEFS-ERR-00465
+  SymbolicName: MISSING_OR_INCOMPLETE_GENERATED_CANONICAL_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: 'Missing or incomplete generated canonical schema: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00466
+  SymbolicName: EXTERNAL_CONTRACT_MUST_HAVE_HTTPS_SCHEMA_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'External contract must have HTTPS schema identity: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00467
+  SymbolicName: GENERATED_PATH_ESCAPES_OUTPUT_DIRECTORY
+  LifecycleStatus: ACTIVE
+  Message: 'Generated path escapes output directory: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00468
+  SymbolicName: DUPLICATE_JAVA_NATIVE_OUTPUT
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate Java native output: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00469
+  SymbolicName: XSD_IMPORT_REQUIRES_SCHEMALOCATION
+  LifecycleStatus: ACTIVE
+  Message: XSD import requires schemaLocation
+- Id: ALG-CDG-DEFS-ERR-00470
+  SymbolicName: XSD_IMPORT_ESCAPES_REPOSITORY
+  LifecycleStatus: ACTIVE
+  Message: XSD import escapes repository
+- Id: ALG-CDG-DEFS-ERR-00471
+  SymbolicName: XSD_IMPORT_NAMESPACE_MISMATCH
+  LifecycleStatus: ACTIVE
+  Message: 'XSD import namespace mismatch: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00472
+  SymbolicName: PATH_ESCAPES_REPOSITORY_OR_IS_A_SYMLINK
+  LifecycleStatus: ACTIVE
+  Message: 'Path escapes repository or is a symlink: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00473
+  SymbolicName: NOT_AN_OWNED_GENERATED_SOURCE_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'Not an owned generated-source path: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00474
+  SymbolicName: EXPECTED_STRING_KEYED_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: 'Expected string-keyed mapping: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00475
+  SymbolicName: EXPECTED_NONEMPTY_STRING_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Expected nonempty string field: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00476
+  SymbolicName: NON_STRING_VALUE_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Non-string value in {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00477
+  SymbolicName: EXPECTED_ARRAY_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Expected array field: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00478
+  SymbolicName: INVALID_UTF8_POOL_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: Invalid UTF8 pool reference {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00479
+  SymbolicName: INVALID_CLASS_POOL_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: Invalid class pool reference {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00480
+  SymbolicName: NEGATIVE_CLASS_FILE_ATTRIBUTE_SIZE
+  LifecycleStatus: ACTIVE
+  Message: Negative class-file attribute size
+- Id: ALG-CDG-DEFS-ERR-00481
+  SymbolicName: INVALID_ANNOTATION_ELEMENT_TAG
+  LifecycleStatus: ACTIVE
+  Message: Invalid annotation element tag {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00482
+  SymbolicName: MISSING_PYTHON_ENUM_PROVENANCE_AT
+  LifecycleStatus: ACTIVE
+  Message: Missing Python enum provenance at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00483
+  SymbolicName: INVALID_PYTHON_CONTRACT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid Python contract: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00484
+  SymbolicName: CONFLICTING_GENERATED_CONTRACT_PARENTS_PARENTS
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting generated contract: {p1} ({p2}); {p3}: parents={p4}; {p5}: parents={p6}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+  - Id: p6
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00485
+  SymbolicName: MISSING_DEFS_OUTPUT_TECHNOLOGY
+  LifecycleStatus: ACTIVE
+  Message: Missing Defs output technology
+- Id: ALG-CDG-DEFS-ERR-00486
+  SymbolicName: ONE_DEFS_CLI_INVOCATION_MUST_TARGET_EXACTLY_ONE_ARTIFACT
+  LifecycleStatus: ACTIVE
+  Message: One Defs CLI invocation must target exactly one artifact
+- Id: ALG-CDG-DEFS-ERR-00487
+  SymbolicName: SELECTED_DEFS_MISSING
+  LifecycleStatus: ACTIVE
+  Message: 'Selected Defs {p1} missing: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00488
+  SymbolicName: NO_DEFS_SCHEMAS_IN_EXPLICIT_DEFS_INPUT_SELECTIONS
+  LifecycleStatus: ACTIVE
+  Message: No Defs schemas in explicit --defs-input-* selections
+- Id: ALG-CDG-DEFS-ERR-00489
+  SymbolicName: ONLY_ONE_SETTINGS_FILE_ALLOWED
+  LifecycleStatus: ACTIVE
+  Message: Only one --settings-file allowed
+- Id: ALG-CDG-DEFS-ERR-00490
+  SymbolicName: EXPECTED_BOOLEAN_TRUE_FALSE_FOR_CLEANUP_OUTPUT_FOLDER_BEFORE
+  LifecycleStatus: ACTIVE
+  Message: 'Expected boolean true/false for --cleanup-output-folder-before-generation: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00491
+  SymbolicName: INVALID_DEFS_SETTING
+  LifecycleStatus: ACTIVE
+  Message: Invalid Defs setting {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00492
+  SymbolicName: MISSING_TECHNOLOGY_ON
+  LifecycleStatus: ACTIVE
+  Message: Missing :technology on {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00493
+  SymbolicName: MISSING_NAMING_CATALOG
+  LifecycleStatus: ACTIVE
+  Message: Missing naming catalog {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00494
+  SymbolicName: MISSING_NAMING_CATALOG
+  LifecycleStatus: ACTIVE
+  Message: 'Missing naming catalog: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00495
+  SymbolicName: MISSING_CODEGEN_NAMING_RESOURCE_ON_CLASSPATH
+  LifecycleStatus: ACTIVE
+  Message: 'Missing Codegen naming resource on classpath: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00496
+  SymbolicName: UNSAFE_ARCHIVE_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: Unsafe archive entry {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00497
+  SymbolicName: EXTERNAL_DEFS_SCHEMA_INPUT_CONTAINS_SYMLINK
+  LifecycleStatus: ACTIVE
+  Message: 'External Defs schema input contains symlink: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00498
+  SymbolicName: UNSUPPORTED_EXTERNAL_DEFS_RESOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported external Defs resource: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00499
+  SymbolicName: EXPECTED_EXACTLY_ONE_PYTHON_WHEEL_FOR_FOUND
+  LifecycleStatus: ACTIVE
+  Message: Expected exactly one Python wheel for {p1}, found {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00500
+  SymbolicName: MISSING_DEFS_CODEGEN_OPTION
+  LifecycleStatus: ACTIVE
+  Message: Missing Defs Codegen option --{p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00501
+  SymbolicName: SYMLINKED_DEFS_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: Symlinked Defs entry {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00502
+  SymbolicName: MISSING_REQUIRED_OUTPUT_COMPOSITION
+  LifecycleStatus: ACTIVE
+  Message: Missing required output composition {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00503
+  SymbolicName: CONFLICTING_PUBLISHED_URL_FOR
+  LifecycleStatus: ACTIVE
+  Message: Conflicting published URL for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00504
+  SymbolicName: DIFFERENT_FILENAME_VERSIONS_FOR
+  LifecycleStatus: ACTIVE
+  Message: Different filename versions for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00505
+  SymbolicName: MISSING_REQUIRED_COMMON_OUTPUT_NAMING_CONVENTIONS_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing required common output naming conventions for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00506
+  SymbolicName: DIFFERENT_INPUT_FILENAME_VERSIONS_FOR_FROM
+  LifecycleStatus: ACTIVE
+  Message: Different input filename versions {p1} for {p2} from {p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00507
+  SymbolicName: DECLARED_SCHEMA_VERSION_DISAGREES_WITH_INPUT_FILENAME_VERSION_FOR
+  LifecycleStatus: ACTIVE
+  Message: Declared schema version {p1} disagrees with input filename version {p2} for {p3} from {p4}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00508
+  SymbolicName: MISSING_SCHEMA_VERSION_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing schema version for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00509
+  SymbolicName: DUPLICATE_UNIFIED_DECLARATION
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate unified declaration: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00510
+  SymbolicName: EXTERNAL_PARENT_OVERLAPS_LOCAL_DECLARATION
+  LifecycleStatus: ACTIVE
+  Message: 'External parent overlaps local declaration: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00511
+  SymbolicName: CANONICAL_DECLARATIONS_ARE_INVALID
+  LifecycleStatus: ACTIVE
+  Message: 'Canonical declarations are invalid:
+
+    {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00512
+  SymbolicName: SOURCE_DECLARATIONS_MUST_NOT_ALREADY_BE_REFERENCE_LINKED
+  LifecycleStatus: ACTIVE
+  Message: Source declarations must not already be reference-linked
+- Id: ALG-CDG-DEFS-ERR-00513
+  SymbolicName: NO_CANONICAL_TYPE_DECLARATIONS_FOUND_IN_SOURCE_DOCUMENTS
+  LifecycleStatus: ACTIVE
+  Message: No canonical TYPE declarations found in source documents
+- Id: ALG-CDG-DEFS-ERR-00514
+  SymbolicName: IMPORTED_DOCUMENT_IS_NOT_AN_XSD_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: 'Imported document is not an XSD schema: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00515
+  SymbolicName: DUPLICATE_IMPORTED_COMPLEXTYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate imported complexType: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00516
+  SymbolicName: CANNOT_PARSE_IMPORTED_XSD
+  LifecycleStatus: ACTIVE
+  Message: Cannot parse imported XSD {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00517
+  SymbolicName: SOURCE_MUST_BE_JSONDEFS_OR_YAMLDEFS
+  LifecycleStatus: ACTIVE
+  Message: Source must be JSONDEFS or YAMLDEFS
+- Id: ALG-CDG-DEFS-ERR-00518
+  SymbolicName: INVALID_X_ALGITES_DEFSCODEGEN_EXTENDS
+  LifecycleStatus: ACTIVE
+  Message: Invalid x-algites-defscodegen-extends
+- Id: ALG-CDG-DEFS-ERR-00519
+  SymbolicName: EXPECTED_XS_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: Expected xs:schema
+- Id: ALG-CDG-DEFS-ERR-00520
+  SymbolicName: INVALID_XSD_ELEMENT_ATTRIBUTE_FORM_DEFAULT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid XSD element/attribute form default: {p1}={p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00521
+  SymbolicName: XSD_KEYREF_IDENTITYCONSTRAINT_REQUIRES_A_DEDICATED_RESOLVER
+  LifecycleStatus: ACTIVE
+  Message: 'XSD keyref/identityConstraint requires a dedicated resolver: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00522
+  SymbolicName: XSD_INCLUDE_REDEFINE_OVERRIDE_IS_NOT_SUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: XSD include/redefine/override is not supported
+- Id: ALG-CDG-DEFS-ERR-00523
+  SymbolicName: XSD_IMPORT_MUST_HAVE_A_SCHEMALOCATION
+  LifecycleStatus: ACTIVE
+  Message: XSD import must have a schemaLocation
+- Id: ALG-CDG-DEFS-ERR-00524
+  SymbolicName: DUPLICATE_NAMED_XS_GROUP_IN
+  LifecycleStatus: ACTIVE
+  Message: Duplicate named xs:group {p1} in {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00525
+  SymbolicName: XSD_GROUP_TYPE_CANONICAL_IDENTITY_CONFLICT_IN
+  LifecycleStatus: ACTIVE
+  Message: 'XSD group/type canonical identity conflict: {p1} in {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00526
+  SymbolicName: UNSUPPORTED_XSD_BUILT_IN_EXTENSION_BASE
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XSD built-in extension base {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00527
+  SymbolicName: MISSING_DUPLICATE_GLOBAL_XS_ELEMENT_NAME_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Missing/duplicate global xs:element name at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00528
+  SymbolicName: CANNOT_PARSE_XMLDEFS_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: Cannot parse XMLDEFS schema {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00529
+  SymbolicName: KEYED_ARRAY_NEEDS_HOMOGENEOUS_ITEMS_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Keyed array needs homogeneous items schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00530
+  SymbolicName: KEYED_ARRAY_DID_NOT_RESOLVE_TO_A_LIST_AT
+  LifecycleStatus: ACTIVE
+  Message: Keyed array did not resolve to a LIST at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00531
+  SymbolicName: INDEXED_MAP_REQUIRES_OBJECT_ADDITIONALPROPERTIES_AT
+  LifecycleStatus: ACTIVE
+  Message: Indexed map requires object/additionalProperties at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00532
+  SymbolicName: INDEXED_MAP_VALUE_HAS_A_DIFFERENT_STRUCTURAL_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: Indexed map value has a different structural type at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00533
+  SymbolicName: INDEXED_MAP_STRUCTURAL_CONSTRAINT_UNSUPPORTED_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed map structural constraint unsupported at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00534
+  SymbolicName: INDEXED_MAP_PROPERTYNAMES_MUST_BE_SCALAR_OR_ENUM_AT
+  LifecycleStatus: ACTIVE
+  Message: Indexed map propertyNames must be scalar or enum at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00535
+  SymbolicName: INDEXED_MAP_VALUE_MUST_BE_SCALAR_OR_NAMED_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Indexed map value must be scalar or named TYPE at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00536
+  SymbolicName: NUMERIC_CONSTRAINTS_REQUIRE_NUMERIC_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Numeric constraints require numeric schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00537
+  SymbolicName: PATTERN_MUST_BE_STRING_AT
+  LifecycleStatus: ACTIVE
+  Message: pattern must be string at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00538
+  SymbolicName: INVALID_MULTIPLEOF_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid multipleOf at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00539
+  SymbolicName: UNSUPPORTED_STRUCTURAL_SCHEMA_KEYWORD_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported structural schema keyword {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00540
+  SymbolicName: INVALID_JSON_SCHEMA_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid JSON Schema type at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00541
+  SymbolicName: EMPTY_ENUM_AT
+  LifecycleStatus: ACTIVE
+  Message: Empty enum at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00542
+  SymbolicName: PATTERNPROPERTIES_INTENTIONALLY_DEFERRED
+  LifecycleStatus: ACTIVE
+  Message: patternProperties intentionally deferred
+- Id: ALG-CDG-DEFS-ERR-00543
+  SymbolicName: CANNOT_ENCODE_DEFAULT_AT
+  LifecycleStatus: ACTIVE
+  Message: Cannot encode default at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00544
+  SymbolicName: STRUCTURED_JSON_YAML_DEFAULTS_REQUIRE_TYPED_METADATA_AT
+  LifecycleStatus: ACTIVE
+  Message: Structured JSON/YAML defaults require typed metadata at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00545
+  SymbolicName: INVALID_X_ALGITES_DEFSCODEGEN_CHOICE_AT_REQUIRES_OBJECT_VARIANTS
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid x-algites-defscodegen-choice at {p1}: requires object, >=2 variants, minProperties=1, maxProperties=1,
+    additionalProperties=false and no required fields'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00546
+  SymbolicName: INVALID_CHOICE_MEMBER_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid choice member at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00547
+  SymbolicName: MINITEMS_MAXITEMS_REQUIRE_AN_ARRAY_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: minItems/maxItems require an array schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00548
+  SymbolicName: OBJECT_CONSTRAINTS_REQUIRE_OBJECT_SCHEMA_AT
+  LifecycleStatus: ACTIVE
+  Message: Object constraints require object schema at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00549
+  SymbolicName: INVALID_MINITEMS_MAXITEMS_BOUND_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid minItems/maxItems bound at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00550
+  SymbolicName: INVALID_XSD_OCCURRENCE_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid XSD occurrence at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00551
+  SymbolicName: XSD_DEFAULT_AND_FIXED_ARE_MUTUALLY_EXCLUSIVE_AT
+  LifecycleStatus: ACTIVE
+  Message: XSD default and fixed are mutually exclusive at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00552
+  SymbolicName: STRUCTURED_XML_DEFAULT_FIXED_UNSUPPORTED_AT
+  LifecycleStatus: ACTIVE
+  Message: Structured XML default/fixed unsupported at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00553
+  SymbolicName: UNDECLARED_GROUP_QNAME_PREFIX_AT
+  LifecycleStatus: ACTIVE
+  Message: Undeclared group QName prefix '{p1}' at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00554
+  SymbolicName: UNRESOLVED_OR_IMPORTED_XS_GROUP_REF_AT
+  LifecycleStatus: ACTIVE
+  Message: Unresolved or imported xs:group ref {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00555
+  SymbolicName: REPEATED_OUTER_NAMED_LIST_GROUP_IS_AMBIGUOUS_AT
+  LifecycleStatus: ACTIVE
+  Message: Repeated outer named list group is ambiguous at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00556
+  SymbolicName: CYCLIC_NESTED_NAMED_LIST_GROUP_AT
+  LifecycleStatus: ACTIVE
+  Message: Cyclic/nested named list group {p1} at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00557
+  SymbolicName: XS_GROUP_REQUIRES_NAME_OR_REF_AT
+  LifecycleStatus: ACTIVE
+  Message: xs:group requires name or ref at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00558
+  SymbolicName: NAMED_XS_GROUP_REQUIRES_ONE_COMPOSITOR_AT
+  LifecycleStatus: ACTIVE
+  Message: Named xs:group requires one compositor at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00559
+  SymbolicName: REQUIRED_XSD_WILDCARD_XS_CANNOT_BE_REPRESENTED_AS_A
+  LifecycleStatus: ACTIVE
+  Message: 'Required XSD wildcard xs:{p1} cannot be represented as a DataObject field at {p2}{p3}. Hint: replace the wildcard
+    with a named typed xs:element or xs:attribute declaration.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00560
+  SymbolicName: UNABLE_TO_RETAIN_XSD_WILDCARD_DECLARATION_AT
+  LifecycleStatus: ACTIVE
+  Message: Unable to retain XSD wildcard declaration at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00561
+  SymbolicName: MISSING_XML_FACET_VALUE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing XML facet value for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00562
+  SymbolicName: REPEATED_XML_FACET
+  LifecycleStatus: ACTIVE
+  Message: Repeated XML facet {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00563
+  SymbolicName: REPEATED_XML_PATTERN_FACET
+  LifecycleStatus: ACTIVE
+  Message: Repeated XML pattern facet
+- Id: ALG-CDG-DEFS-ERR-00564
+  SymbolicName: CONFLICTING_XSD_BOUND_FACETS
+  LifecycleStatus: ACTIVE
+  Message: Conflicting XSD bound facets
+- Id: ALG-CDG-DEFS-ERR-00565
+  SymbolicName: UNSUPPORTED_XML_RESTRICTION_FACET
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XML restriction facet {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00566
+  SymbolicName: UNSUPPORTED_XML_COMPLEXTYPE_CHILD
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XML complexType child {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00567
+  SymbolicName: XML_GROUP_PLUS_ATTRIBUTES_REQUIRES_SEQUENCE_ALL_WITH_CARDINALITY
+  LifecycleStatus: ACTIVE
+  Message: XML group plus attributes requires SEQUENCE/ALL with cardinality 1..1 at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00568
+  SymbolicName: REFERENCED_XML_ATTRIBUTE_UNSUPPORTED_AT
+  LifecycleStatus: ACTIVE
+  Message: Referenced XML attribute unsupported at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00569
+  SymbolicName: XSD_ATTRIBUTE_NEEDS_A_NAME_AT
+  LifecycleStatus: ACTIVE
+  Message: XSD attribute needs a name at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00570
+  SymbolicName: UNSUPPORTED_XML_ATTRIBUTE_USE_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XML attribute use {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00571
+  SymbolicName: UNSUPPORTED_XML_ATTRIBUTE_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XML attribute type {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00572
+  SymbolicName: UNDECLARED_XSD_ELEMENT_PREFIX_IN_AT
+  LifecycleStatus: ACTIVE
+  Message: Undeclared XSD element prefix in {p1} at {p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00573
+  SymbolicName: MISSING_XSD_KEY_FIELD_XPATH_AT
+  LifecycleStatus: ACTIVE
+  Message: Missing XSD key field XPath at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00574
+  SymbolicName: UNKNOWN_XSD_IDENTITY_CONSTRAINT_CHILD_AT
+  LifecycleStatus: ACTIVE
+  Message: Unknown XSD identity constraint child at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00575
+  SymbolicName: XSD_KEY_UNIQUE_REQUIRES_UNIQUE_NAME_SELECTOR_FIELDS_AT
+  LifecycleStatus: ACTIVE
+  Message: XSD key/unique requires unique name, selector, fields at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00576
+  SymbolicName: UNRESOLVED_OR_AMBIGUOUS_XSD_KEY_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved or ambiguous XSD key field: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00577
+  SymbolicName: CONTEXTUAL_XSD_KEYS_ON_A_REPEATED_OWNER_REQUIRE_SEPARATE
+  LifecycleStatus: ACTIVE
+  Message: Contextual XSD keys on a repeated owner require separate scope at {p1}{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00578
+  SymbolicName: REPEATED_XML_ELEMENT_DEFAULTS_FIXED_REQUIRE_PER_ITEM_METADATA
+  LifecycleStatus: ACTIVE
+  Message: Repeated XML element defaults/fixed require per-item metadata at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00579
+  SymbolicName: UNSUPPORTED_XML_SCHEMA_CONSTRUCT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported XML schema construct {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00580
+  SymbolicName: DUPLICATE_COLLECTION_UNIQUE_ITEMS
+  LifecycleStatus: ACTIVE
+  Message: Duplicate collection-unique-items
+- Id: ALG-CDG-DEFS-ERR-00581
+  SymbolicName: INVALID_COLLECTION_UNIQUE_ITEMS
+  LifecycleStatus: ACTIVE
+  Message: Invalid collection-unique-items
+- Id: ALG-CDG-DEFS-ERR-00582
+  SymbolicName: INVALID
+  LifecycleStatus: ACTIVE
+  Message: Invalid {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00583
+  SymbolicName: UNDECLARED_XSD_QNAME_PREFIX_IN
+  LifecycleStatus: ACTIVE
+  Message: Undeclared XSD QName prefix '{p1}' in {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00584
+  SymbolicName: UNRESOLVED_OR_EXTERNAL_XSD_QNAME_NAMESPACE
+  LifecycleStatus: ACTIVE
+  Message: Unresolved or external XSD QName '{p1}' (namespace '{p2}')
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00585
+  SymbolicName: EXPECTED_SOURCE_LIST_GOT
+  LifecycleStatus: ACTIVE
+  Message: Expected source list, got {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00586
+  SymbolicName: EXPECTED_OBJECT_AT
+  LifecycleStatus: ACTIVE
+  Message: Expected object at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00587
+  SymbolicName: NON_STRING_OBJECT_KEY_AT
+  LifecycleStatus: ACTIVE
+  Message: Non-string object key at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00588
+  SymbolicName: EXPECTED_JSON_SCHEMA_DEFINITION_AT
+  LifecycleStatus: ACTIVE
+  Message: Expected JSON Schema definition at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00589
+  SymbolicName: UNSUPPORTED_CANONICAL_JSON_SCHEMA_KEYWORD_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported canonical JSON Schema keyword at {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00590
+  SymbolicName: EXPECTED_SCHEMA_PROPERTIES_AT
+  LifecycleStatus: ACTIVE
+  Message: Expected schema properties at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00591
+  SymbolicName: EXPECTED_SCHEMA_ARRAY_AT
+  LifecycleStatus: ACTIVE
+  Message: Expected schema array at {p1}/{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00592
+  SymbolicName: CANONICAL_SCHEMA_RECURSION_TOO_DEEP
+  LifecycleStatus: ACTIVE
+  Message: 'Canonical schema recursion too deep: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00593
+  SymbolicName: INVALID_SCHEMA_NODE
+  LifecycleStatus: ACTIVE
+  Message: Invalid schema node {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00594
+  SymbolicName: UNSUPPORTED_CANONICAL_SCHEMA_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported canonical schema reference: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00595
+  SymbolicName: MISSING_CANONICAL_DEFINITION
+  LifecycleStatus: ACTIVE
+  Message: 'Missing canonical definition: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00596
+  SymbolicName: UNKNOWN_CANONICAL_SCHEMA_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Unknown canonical schema type {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00597
+  SymbolicName: CANONICAL_OBJECT_HAS_A_NON_STRING_FIELD
+  LifecycleStatus: ACTIVE
+  Message: Canonical object has a non-string field
+- Id: ALG-CDG-DEFS-ERR-00598
+  SymbolicName: DEFS_CODEGEN_EMITS_ONLY_UNIFIED_READ_ONLY_CONTRACTS_SEPARATE
+  LifecycleStatus: ACTIVE
+  Message: Defs Codegen emits only unified read-only contracts; separate per-format interfaces are not supported
+- Id: ALG-CDG-DEFS-ERR-00599
+  SymbolicName: GENERATED_OUTPUT_PATH_COLLISION_AT
+  LifecycleStatus: ACTIVE
+  Message: Generated output path collision at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00600
+  SymbolicName: UNRESOLVED_PARENT
+  LifecycleStatus: ACTIVE
+  Message: Unresolved parent {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00601
+  SymbolicName: CONTEXTUAL_XS_KEY_REQUIRES_A_NAMED_OBJECT_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Contextual xs:key requires a named object TYPE: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00602
+  SymbolicName: EMPTY_COMMON_PROJECTIONS
+  LifecycleStatus: ACTIVE
+  Message: 'Empty common projections: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00603
+  SymbolicName: DIFFERENT_SCALAR_KINDS_IN_A_SHARED_GETTER
+  LifecycleStatus: ACTIVE
+  Message: Different scalar kinds in a shared getter
+- Id: ALG-CDG-DEFS-ERR-00604
+  SymbolicName: CONFLICTING_CANONICAL_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: Conflicting canonical identity {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00605
+  SymbolicName: CHOICE_GROUP_OCCURRENCES_INHERITANCE_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE group occurrences/inheritance unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00606
+  SymbolicName: EMPTY_CHOICE
+  LifecycleStatus: ACTIVE
+  Message: Empty CHOICE {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00607
+  SymbolicName: CHOICE_REQUIRES_NAMED_EXCLUSIVE_VARIANTS
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE requires named exclusive variants: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00608
+  SymbolicName: UNSUPPORTED_CHOICE_VARIANT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported CHOICE variant {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00609
+  SymbolicName: CHOICE_VARIANT_HAS_MULTIPLE_OWNERS
+  LifecycleStatus: ACTIVE
+  Message: CHOICE variant has multiple owners {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00610
+  SymbolicName: SCOPED_XSD_KEY_REQUIRES_NAMED_OBJECT_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Scoped XSD key requires named object TYPE: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00611
+  SymbolicName: UNRESOLVED_SCOPED_XSD_KEY_OWNER_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: Unresolved scoped XSD key owner TYPE {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00612
+  SymbolicName: AMBIGUOUS_XSD_KEY_SELECTOR
+  LifecycleStatus: ACTIVE
+  Message: Ambiguous XSD key selector {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00613
+  SymbolicName: MISSING_REPEATED_MEMBER_IN_NAMED_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Missing repeated member {p1} in named TYPE {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00614
+  SymbolicName: INDEXED_LIST_CARDINALITY_UNSUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST cardinality unsupported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00615
+  SymbolicName: INDEXED_LIST_REQUIRES_NAMED_TYPE_ELEMENTS
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST requires named TYPE elements: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00616
+  SymbolicName: INDEXED_LIST_SELECTOR_MUST_NAME_ITS_DIRECT_CHILD
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST selector must name its direct child: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00617
+  SymbolicName: INDEXED_LIST_KEY_REQUIRES_FIELDS
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST key requires fields: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00618
+  SymbolicName: XML_XPATH_ATTRIBUTE_MUST_BE_TERMINAL
+  LifecycleStatus: ACTIVE
+  Message: 'XML XPath attribute must be terminal: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00619
+  SymbolicName: NAMESPACE_PREDICATE_AXIS_IN_INDEXED_LIST_XPATH_NEEDS_A
+  LifecycleStatus: ACTIVE
+  Message: 'Namespace/predicate/axis in indexed LIST XPath needs a resolver: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00620
+  SymbolicName: DUPLICATE_NORMALIZED_INDEX_KEY_FIELDS
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate normalized index key fields: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00621
+  SymbolicName: UNRESOLVED_INDEXED_LIST_TARGET
+  LifecycleStatus: ACTIVE
+  Message: Unresolved indexed LIST target {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00622
+  SymbolicName: INDEXED_LIST_PATH_CROSSES_A_NON_OBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed LIST path crosses a non-object: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00623
+  SymbolicName: AMBIGUOUS_INDEXED_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous indexed field: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00624
+  SymbolicName: UNRESOLVED_INDEXED_LIST_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved indexed LIST field: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00625
+  SymbolicName: INDEXED_XML_PATH_ATTRIBUTE_MISMATCH
+  LifecycleStatus: ACTIVE
+  Message: 'Indexed XML path attribute mismatch: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00626
+  SymbolicName: INDEX_MUST_RESOLVE_TO_A_TYPED_SCALAR
+  LifecycleStatus: ACTIVE
+  Message: 'Index must resolve to a typed scalar: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00627
+  SymbolicName: UNINDEXABLE_SCALAR_KIND_AT
+  LifecycleStatus: ACTIVE
+  Message: Unindexable scalar kind at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00628
+  SymbolicName: CONFLICTING_FIELD_CONSTANT_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting field constant in {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00629
+  SymbolicName: CONFLICTING_KEY_ID_CONSTANT_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting key ID constant in {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00630
+  SymbolicName: CONFLICTING_KEY_FIELD_CONSTANT_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting key field constant in {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00631
+  SymbolicName: ONLY_OBJECT_AND_TOP_LEVEL_ENUM_SUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: 'Only object and top-level enum supported: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00632
+  SymbolicName: CHOICE_GROUP_CARDINALITY_EMISSION_NEEDS_A_DEDICATED_BACKEND
+  LifecycleStatus: ACTIVE
+  Message: 'CHOICE/group-cardinality emission needs a dedicated backend: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00633
+  SymbolicName: IDENTITY_REPEATED_FIELD_EMISSION_NEEDS_EXTENDED_BACKEND
+  LifecycleStatus: ACTIVE
+  Message: 'Identity/repeated-field emission needs extended backend: {p1}{p2}{p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00634
+  SymbolicName: UNSUPPORTED_OBJECT_CHILD
+  LifecycleStatus: ACTIVE
+  Message: Unsupported object child {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00635
+  SymbolicName: DUPLICATE_GETTER_SETTER_IN
+  LifecycleStatus: ACTIVE
+  Message: Duplicate getter/setter in {p1}{p2}{p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00636
+  SymbolicName: UNSUPPORTED_SCALAR_FORMAT_AT
+  LifecycleStatus: ACTIVE
+  Message: Unsupported scalar format {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00637
+  SymbolicName: UNREPRESENTABLE_SCALAR_AT
+  LifecycleStatus: ACTIVE
+  Message: Unrepresentable scalar {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00638
+  SymbolicName: INLINE_REQUIRES_NAMED_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: Inline {p1} requires named TYPE at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00639
+  SymbolicName: RECURSIVE_CONSTRAINED_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Recursive constrained TYPE {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00640
+  SymbolicName: MISSING_CONSTRAINED_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Missing constrained TYPE {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00641
+  SymbolicName: LEXICAL_DEFAULTS_REQUIRE_AN_UNINDEXED_LIST
+  LifecycleStatus: ACTIVE
+  Message: Lexical defaults require an unindexed list
+- Id: ALG-CDG-DEFS-ERR-00642
+  SymbolicName: EXPECTED_LEXICAL_LIST_DEFAULT
+  LifecycleStatus: ACTIVE
+  Message: Expected lexical list default
+- Id: ALG-CDG-DEFS-ERR-00643
+  SymbolicName: INVALID_LEXICAL_LIST_DEFAULT
+  LifecycleStatus: ACTIVE
+  Message: Invalid lexical list default
+- Id: ALG-CDG-DEFS-ERR-00644
+  SymbolicName: ENUM_INHERITANCE_UNSUPPORTED_AT
+  LifecycleStatus: ACTIVE
+  Message: Enum inheritance unsupported at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00645
+  SymbolicName: EXACT_DECIMAL_ENUM_REPRESENTATION_UNSUPPORTED_AT
+  LifecycleStatus: ACTIVE
+  Message: Exact decimal enum representation unsupported at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00646
+  SymbolicName: DUPLICATE_ENUM_WIRE_CODE_AT
+  LifecycleStatus: ACTIVE
+  Message: Duplicate enum wire code at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00647
+  SymbolicName: ENUM_SYMBOL_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Enum symbol collision: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00648
+  SymbolicName: ENUM_CONST_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Enum CONST collision: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00649
+  SymbolicName: UNSUPPORTED_ENUM_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Unsupported enum type
+- Id: ALG-CDG-DEFS-ERR-00650
+  SymbolicName: INVALID_SCHEMA_VERSION_AT
+  LifecycleStatus: ACTIVE
+  Message: Invalid schema version at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00651
+  SymbolicName: BUSINESS_PARENT_COLLIDES_WITH_GENERATED_INTERFACE
+  LifecycleStatus: ACTIVE
+  Message: 'Business parent collides with generated interface: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00652
+  SymbolicName: CONST_CONTAINER_COLLIDES_WITH_A_METHOD_IN
+  LifecycleStatus: ACTIVE
+  Message: CONST container collides with a method in {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00653
+  SymbolicName: UNREPRESENTABLE_ENUM
+  LifecycleStatus: ACTIVE
+  Message: Unrepresentable enum
+- Id: ALG-CDG-DEFS-ERR-00654
+  SymbolicName: INVALID_NAMING_CATALOG_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: Invalid {p1} naming-catalog identifier {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00655
+  SymbolicName: INVALID_INTEGER_ENUM_CODE
+  LifecycleStatus: ACTIVE
+  Message: Invalid integer enum code {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00656
+  SymbolicName: INVALID_BOOLEAN_ENUM_CODE
+  LifecycleStatus: ACTIVE
+  Message: Invalid boolean enum code {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00657
+  SymbolicName: EXACT_ENUM_CODE_UNSUPPORTED_FOR
+  LifecycleStatus: ACTIVE
+  Message: Exact enum code unsupported for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00658
+  SymbolicName: SCHEMA_SOURCE_ROOT_UNAVAILABLE
+  LifecycleStatus: ACTIVE
+  Message: 'Schema source root unavailable: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00659
+  SymbolicName: HTTPS_REQUEST_TIMEOUT_MUST_BE_POSITIVE
+  LifecycleStatus: ACTIVE
+  Message: HTTPS request timeout must be positive
+- Id: ALG-CDG-DEFS-ERR-00660
+  SymbolicName: INVALID_SCHEMA_URL
+  LifecycleStatus: ACTIVE
+  Message: Invalid schema URL {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00661
+  SymbolicName: UNSUPPORTED_HTTPS_SCHEMA_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported HTTPS schema reference: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00662
+  SymbolicName: SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE
+  LifecycleStatus: ACTIVE
+  Message: Schema URL {p1} is absent from --schema-locations-property-file (HTTPS fallback disabled)
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00663
+  SymbolicName: SYMLINKED_SCHEMA_CACHE_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: 'Symlinked schema cache entry: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00664
+  SymbolicName: SCHEMA_HTTPS_RESPONSE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Schema HTTPS response {p1} for {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00665
+  SymbolicName: CANNOT_RESOLVE_HTTPS_SCHEMA_AFTER_TWO_ATTEMPTS
+  LifecycleStatus: ACTIVE
+  Message: Cannot resolve HTTPS schema {p1} after two attempts
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00666
+  SymbolicName: DTD_ENTITY_IS_FORBIDDEN_IN_PACKAGED_XSD_DEPENDENCY
+  LifecycleStatus: ACTIVE
+  Message: DTD/entity is forbidden in packaged XSD dependency
+- Id: ALG-CDG-DEFS-ERR-00667
+  SymbolicName: PACKAGED_XML_RESOURCE_IS_NOT_AN_XSD_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: Packaged XML resource is not an XSD schema
+- Id: ALG-CDG-DEFS-ERR-00668
+  SymbolicName: MALFORMED_PACKAGED_XSD_DEPENDENCY
+  LifecycleStatus: ACTIVE
+  Message: Malformed packaged XSD dependency
+- Id: ALG-CDG-DEFS-ERR-00669
+  SymbolicName: INVALID_SCHEMA_SIZE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid schema size: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00670
+  SymbolicName: DTD_ENTITY_IS_FORBIDDEN_IN_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: 'DTD/entity is forbidden in schema: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00671
+  SymbolicName: REFERENCE_IS_NOT_AN_XSD_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: 'Reference is not an XSD schema: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00672
+  SymbolicName: WRONG_XSD_TARGETNAMESPACE
+  LifecycleStatus: ACTIVE
+  Message: 'Wrong XSD targetNamespace: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00673
+  SymbolicName: INVALID_REFERENCED_XSD
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid referenced XSD: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00674
+  SymbolicName: REFERENCED_SCHEMA_ID_DOES_NOT_MATCH_URI
+  LifecycleStatus: ACTIVE
+  Message: 'Referenced schema $id does not match URI: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00675
+  SymbolicName: INVALID_SEMANTIC_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: Invalid semantic structure
+- Id: ALG-CDG-DEFS-ERR-00676
+  SymbolicName: INVALID_XSD_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: Invalid XSD identity
+- Id: ALG-CDG-DEFS-ERR-00677
+  SymbolicName: OUTPUT_PATH_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Output path collision: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00678
+  SymbolicName: SOURCE_RESOURCE_CANNOT_BE_EMPTY
+  LifecycleStatus: ACTIVE
+  Message: Source resource cannot be empty
+- Id: ALG-CDG-DEFS-ERR-00679
+  SymbolicName: XMLDEFS_REQUIRES_XSD_XML_SOURCE_TEXT
+  LifecycleStatus: ACTIVE
+  Message: XMLDEFS requires XSD XML source text
+- Id: ALG-CDG-DEFS-ERR-00680
+  SymbolicName: JSONDEFS_AND_YAMLDEFS_REQUIRE_PARSED_SOURCE_MAPS
+  LifecycleStatus: ACTIVE
+  Message: JSONDEFS and YAMLDEFS require parsed source maps
+- Id: ALG-CDG-DEFS-ERR-00681
+  SymbolicName: SOURCE_BINDING_GROUP_MUST_NOT_BE_EMPTY
+  LifecycleStatus: ACTIVE
+  Message: Source binding group {p1} must not be empty
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00682
+  SymbolicName: EMBEDDED_REQUIRES_AN_OBJECT_TYPE_WITHOUT_A_WIRE_QNAME
+  LifecycleStatus: ACTIVE
+  Message: EMBEDDED requires an object type without a wire QName/default
+- Id: ALG-CDG-DEFS-ERR-00683
+  SymbolicName: UNKNOWN_FIELD_DEFAULT_KIND
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown field default kind: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00684
+  SymbolicName: A_DEFAULT_LITERAL_REQUIRES_A_DEFAULT_KIND
+  LifecycleStatus: ACTIVE
+  Message: A default literal requires a default kind
+- Id: ALG-CDG-DEFS-ERR-00685
+  SymbolicName: ELEMENT_NAME_MUST_NOT_BE_BLANK
+  LifecycleStatus: ACTIVE
+  Message: ELEMENT name must not be blank
+- Id: ALG-CDG-DEFS-ERR-00686
+  SymbolicName: INVALID_XML_ATTRIBUTE_OCCURRENCE
+  LifecycleStatus: ACTIVE
+  Message: Invalid XML attribute occurrence
+- Id: ALG-CDG-DEFS-ERR-00687
+  SymbolicName: INVALID_BOOLEAN_ENUM_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid boolean ENUM value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00688
+  SymbolicName: KEY_DEFINITION_IDENTIFIER_SELECTOR_SOURCEPOINTER_MUST_BE_NONEMPTY
+  LifecycleStatus: ACTIVE
+  Message: Key definition identifier, selector, sourcePointer must be nonempty
+- Id: ALG-CDG-DEFS-ERR-00689
+  SymbolicName: DUPLICATE_OR_BLANK_KEY_FIELDS
+  LifecycleStatus: ACTIVE
+  Message: Duplicate or blank key fields
+- Id: ALG-CDG-DEFS-ERR-00690
+  SymbolicName: REPEATED_LIST_CANNOT_REPRESENT_AN_XML_ATTRIBUTE
+  LifecycleStatus: ACTIVE
+  Message: Repeated LIST cannot represent an XML attribute
+- Id: ALG-CDG-DEFS-ERR-00691
+  SymbolicName: KEYED_LIST_REQUIRES_A_SOURCE_FIELD_NAME
+  LifecycleStatus: ACTIVE
+  Message: Keyed LIST requires a source field name
+- Id: ALG-CDG-DEFS-ERR-00692
+  SymbolicName: DUPLICATE_KEYED_LIST_CONSTRAINT_NAME
+  LifecycleStatus: ACTIVE
+  Message: Duplicate keyed LIST constraint name
+- Id: ALG-CDG-DEFS-ERR-00693
+  SymbolicName: INVALID_SCALAR_LENGTH_BOUNDS
+  LifecycleStatus: ACTIVE
+  Message: Invalid scalar length bounds
+- Id: ALG-CDG-DEFS-ERR-00694
+  SymbolicName: INVALID_NUMERIC_BOUNDS
+  LifecycleStatus: ACTIVE
+  Message: Invalid numeric bounds
+- Id: ALG-CDG-DEFS-ERR-00695
+  SymbolicName: MULTIPLEOF_MUST_BE_POSITIVE
+  LifecycleStatus: ACTIVE
+  Message: multipleOf must be positive
+- Id: ALG-CDG-DEFS-ERR-00696
+  SymbolicName: SOURCERESOURCE_MUST_NOT_BE_BLANK
+  LifecycleStatus: ACTIVE
+  Message: sourceResource must not be blank
+- Id: ALG-CDG-DEFS-ERR-00697
+  SymbolicName: TYPE_IDENTITY_MUST_NOT_BE_BLANK
+  LifecycleStatus: ACTIVE
+  Message: Type identity must not be blank
+- Id: ALG-CDG-DEFS-ERR-00698
+  SymbolicName: RESOLVED_TYPE_REQUIRES_EXACTLY_ONE_STRUCTURE_OR_LINKED_TARGET
+  LifecycleStatus: ACTIVE
+  Message: Resolved TYPE requires exactly one structure or linked target identity
+- Id: ALG-CDG-DEFS-ERR-00699
+  SymbolicName: PENDING_TYPE_CANNOT_ALREADY_HAVE_A_LINKED_TARGET
+  LifecycleStatus: ACTIVE
+  Message: Pending TYPE cannot already have a linked target
+- Id: ALG-CDG-DEFS-ERR-00700
+  SymbolicName: SYNTHETIC_TYPE_REQUIRES_SEMANTIC_NAMING_PATH_SEGMENTS
+  LifecycleStatus: ACTIVE
+  Message: Synthetic TYPE requires semantic naming path segments
+- Id: ALG-CDG-DEFS-ERR-00701
+  SymbolicName: INVALID_XML_QNAME_LOCAL_NAME
+  LifecycleStatus: ACTIVE
+  Message: Invalid XML QName local name
+- Id: ALG-CDG-DEFS-ERR-00702
+  SymbolicName: UNRESOLVED_REFERENCE_SUPPLY_ITS_DECLARED_TYPE_OR_A_SUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: unresolved reference {p2}; supply its declared TYPE or a supported local schema dependency'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00703
+  SymbolicName: INVALID_TOP_LEVEL_TYPE_DECLARATION
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid top-level TYPE declaration: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00704
+  SymbolicName: DUPLICATE_CANONICAL_TYPE_DECLARATION
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate canonical TYPE declaration: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00705
+  SymbolicName: DUPLICATE_SOURCE_REFERENCE_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate source reference identity {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00706
+  SymbolicName: INVALID_ROOT_ALIAS
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid root alias {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00707
+  SymbolicName: CYCLIC_TYPE_INHERITANCE
+  LifecycleStatus: ACTIVE
+  Message: 'Cyclic TYPE inheritance: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00708
+  SymbolicName: UNDEFINED_CANONICAL_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Undefined canonical TYPE: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00709
+  SymbolicName: AMBIGUOUS_REFERENCE_USE_A_VERSION_SPECIFIC_SCHEMA_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: ambiguous reference {p2}: {p3}; use a version-specific schema reference'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00710
+  SymbolicName: UNKNOWN_LINKED_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown linked TYPE: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00711
+  SymbolicName: FILENAME_DOES_NOT_MATCH_WITH_IDENTIFIER_AND_VERSION
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: filename does not match {p2} with identifier and version'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00712
+  SymbolicName: CLASS_FILE_METADATA_EXCEEDS_SIZE_LIMIT
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: class-file metadata exceeds size limit'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00713
+  SymbolicName: INVALID_COMPILED_DEFS_CONTRACT_AT_CLASS_FILE_BYTE_OFFSET
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid compiled Defs contract at class-file byte offset: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00714
+  SymbolicName: INVALID_CLASS_FILE_MAGIC
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid class-file magic'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00715
+  SymbolicName: INVALID_JVM_CONSTANT_POOL_TAG
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid JVM constant-pool tag {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00716
+  SymbolicName: NEGATIVE_ATTRIBUTE_LENGTH
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: negative attribute length'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00717
+  SymbolicName: ANNOTATION_SIZE_MISMATCH
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: annotation size mismatch'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00718
+  SymbolicName: TRAILING_JVM_CLASS_FILE_DATA
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: trailing JVM class-file data'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00719
+  SymbolicName: MISSING_SOURCESTRUCTURENAMECONVENTIONS
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing SourceStructureNameConventions'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00720
+  SymbolicName: EXPECTED_NAMECONVENTIONS_NAMECONVENTION_LIST
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: expected NameConventions/NameConvention list'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00721
+  SymbolicName: INVALID_NAMECONVENTIONS_NAMECONVENTION_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid NameConventions/NameConvention entry'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00722
+  SymbolicName: DUPLICATE_NAMECONVENTION_NAME
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: duplicate NameConvention name {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00723
+  SymbolicName: NO_NAMING_CONVENTION
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: no naming convention {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00724
+  SymbolicName: MISSING_STRUCTURENAMING_RULE_FOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing StructureNaming/Rule for {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00725
+  SymbolicName: INVALID_STRUCTURENAMING_RULE_FOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid StructureNaming/Rule for {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00726
+  SymbolicName: DUPLICATE_STRUCTURENAMING_KIND
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: duplicate StructureNaming kind {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00727
+  SymbolicName: INVALID_FILE_NAME_STEM_FOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid file_name_stem for {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00728
+  SymbolicName: MISSING_FILE_NAME_STEM_FOR
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing file_name_stem for {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00729
+  SymbolicName: MISSING_PACKAGE_UNDER
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: missing package under {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00730
+  SymbolicName: INVALID_PACKAGE_COMPONENT
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: invalid package component {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00731
+  SymbolicName: AMBIGUOUS_TYPE_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: ambiguous TYPE reference ''{p2}'': {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00732
+  SymbolicName: UNRESOLVED_TYPE_REFERENCE_INCLUDE_THE_DECLARED_TYPE_OR_AN
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: unresolved TYPE reference ''{p2}''; include the declared type or an explicitly supported source dependency'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00733
+  SymbolicName: LINKED_TYPE_REFERS_TO_AN_UNKNOWN_TARGET
+  LifecycleStatus: ACTIVE
+  Message: Linked TYPE '{p1}' refers to an unknown target '{p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00734
+  SymbolicName: CYCLIC_TYPE_INHERITANCE
+  LifecycleStatus: ACTIVE
+  Message: 'Cyclic TYPE inheritance: {p1} -> {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00735
+  SymbolicName: MUST_NOT_BE_NEGATIVE_AT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} must not be negative at {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00736
+  SymbolicName: MUST_BE_NUMBER_AT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} must be number at {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00737
+  SymbolicName: LACKS_BOUND_AT
+  LifecycleStatus: ACTIVE
+  Message: '{p1} lacks bound at {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00738
+  SymbolicName: MULTIPLE_DISTINCT_REPRESENTATIONS_OF_ONE_CONTRACT
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: multiple distinct {p2} representations of one contract'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00739
+  SymbolicName: CANNOT_MERGE_NON_OBJECT_SHARED_TYPE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: cannot merge non-object shared TYPE {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00740
+  SymbolicName: SEMANTIC_FIELD_IS_ABSENT_IN_HARMONIZE_THE_XML_JSON
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: semantic field {p2} is absent in {p3}; harmonize the XML/JSON/YAML schemas'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00741
+  SymbolicName: INCOMPATIBLE_TYPES_FOR_SEMANTIC_FIELD_VERSUS_HARMONIZE_THE_XML
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: incompatible types for semantic field {p2} ({p3}: {p4} versus {p5}: {p6}); harmonize the XML/JSON/YAML structures;
+    never discard a getter or use Object/Any'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+  - Id: p6
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00742
+  SymbolicName: DUPLICATE_REPRESENTATION
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: duplicate representation {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00743
+  SymbolicName: INVALID_SCHEMA_URL
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: invalid schema URL {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00744
+  SymbolicName: MISSING_OR_UNSAFE_MAPPED_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: missing or unsafe mapped schema {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING

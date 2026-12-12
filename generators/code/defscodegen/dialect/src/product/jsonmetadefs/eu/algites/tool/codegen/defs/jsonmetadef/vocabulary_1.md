@@ -116,10 +116,43 @@ instance validation constraint. For multiple groups, independent validation
 constraints can be combined with `allOf`. The structural annotation does not infer
 or enforce instance-validation rules.
 
-The object-valued syntax models optional embedded groups only. A requirement to
-select a group is not inferred from validation combinators. The existing `true`
-form and its whole-object validation requirements remain unchanged. The logical
-counterpart in XMLDEFS is an optional named `xs:group` containing `xs:choice`.
+The array shorthand models optional embedded groups (0..1). To declare a
+required embedded group (1..1) explicitly, use an object:
+
+```json
+"x-algites-defscodegen-choice": {
+  "Choice1": {"Alternatives": ["IntegerValue", "StringValue"], "MinOccurs": 1}
+}
+```
+
+`MinOccurs` accepts 0 or 1. This is structural metadata, not an instance
+validator: independently declare the desired exactly-one validation (e.g.
+`oneOf` with required alternative names, and exclusion of simultaneous
+alternatives). The XML counterpart is an inline or named `xs:choice` with
+the same bounds. The whole-object `true` form remains available.
+
+For a repeated group use a property containing a homogeneous ordered array of
+single-selection objects. For example, the following property declaration has
+cardinality 2..5 and permits one nullable value alternative:
+
+```json
+"Choice1": {
+  "type": "array", "minItems": 2, "maxItems": 5,
+  "items": {
+    "type": "object", "x-algites-defscodegen-choice": true,
+    "properties": {
+      "IntegerValue": {"type": ["integer", "null"]},
+      "StringValue": {"type": "string"}
+    },
+    "minProperties": 1, "maxProperties": 1, "additionalProperties": false
+  }
+}
+```
+
+Include `Choice1` in the containing object's `required` for a positive
+minimum. Omit `maxItems` for unbounded; use both bounds zero for 0..0.
+The canonical collection preserves selection order and duplicates and uses
+the declared choice variant type as its item type.
 
 ## `x-algites-defscodegen-key`
 
@@ -238,3 +271,17 @@ Codegen vocabulary can ignore it without changing the accepted document set.
 One semantic vocabulary URI is shared across dialect-specific vocabulary keyword meta-schemas for JSON Schema 2019-09 and 2020-12. For Draft-03, Draft-04, Draft-06, and Draft-07, the same semantics are expressed as proprietary annotations in extended, version-specific meta-schemas. These historical dialects lack `$vocabulary`; the corresponding `vocabulary_1.jsonmetadef.schema.json` resources validate keyword syntax, while `dialect_1.jsonmetadef.schema.json` preserves the published standard metaschema’s recursive validation rules and references the keyword definitions. Draft-05 shares the Draft-04 metaschema (no distinct dialect resource). The keyword meta-schemas describe JSON syntax only; the semantic requirements above must be implemented and tested by consuming tools. Older drafts without `$vocabulary` may use these `x-` keywords as proprietary annotations with separately documented support, but they MUST NOT be described as implementing the 2019-09/2020-12 `$vocabulary` mechanism.
 
 The versioned public identifiers are immutable after stable publication. This 1.1-SNAPSHOT working migration modifies the existing version-1 resource; before a stable release, publish a version-2 identifier rather than silently modifying a previously published immutable version. Schema-sidecar `GlobalPublicationPathId` values are deployment metadata only, not a substitute for `$id`. This artifact is data-only and must never be treated as a JSONDEFS/YAMLDEFS business-object definition by the Defs/SDO generator.
+
+## `x-algites-defscodegen-inherit-nongenerated-business-parent-interface`
+
+Optional Boolean source-generation annotation, default false. On a nominal
+DataObject type, true adds a handwritten business interface to the unified
+generated read-only contract. Its name is composed using the selected
+technology-specific `nongenerated-business-parent-intf-naming-convention`,
+not a schema reference. The option must be supplied for every selected output
+technology when the annotation is true. It must not be used to request an
+SDO for an enum, scalar, collection alias or exclusive choice. All
+representations of a unified contract must agree on the annotation. The
+handwritten type belongs to the same package and artifact; the compilation
+and import stages verify compatibility. See the Defs Codegen reference for
+the corresponding XML annotation and public CLI examples.

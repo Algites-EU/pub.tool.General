@@ -1,6 +1,11 @@
 """Deterministically layer packaged, classpath and invocation settings for one Codegen."""
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.sdo.impl.standard.ais_sdo_codegen_diagnostic_ids import AIsSdoCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 import importlib.resources
 from pathlib import Path
@@ -29,7 +34,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
     """
     file_options = [value.partition('=')[2] for value in arguments if value.startswith('--settings-file=')]
     if len(file_options) > 1:
-        raise AIxCodegenValidationException('Only one --settings-file is permitted', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00005__ONLY_ONE_SETTINGS_FILE_IS_PERMITTED, ())
     remainder = [value for value in arguments if not value.startswith('--settings-file=')]
     name = f'{generator}-{technology}-default.settings'
     base = Path(f'generators/code/{generator}/intf/src/product/config/eu/algites/tool/codegen') / package.replace('.', '/')
@@ -49,7 +54,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
         if candidate.is_file():
             return candidate.read_text(encoding='utf-8')
         if required:
-            raise FileNotFoundError(f'Missing packaged Codegen defaults: {name}')
+            raise _catalog_fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00001__MISSING_PACKAGED_CODEGEN_DEFAULTS, (f'{name}',))
         return None
 
     sources: list[tuple[str, str]] = [(name, resource_text(name, True) or '')]
@@ -110,12 +115,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
     overrides = [(source, content) for source, content in overrides
                  if source not in stale_profiles]
     if not overrides and stale_profiles:
-        raise AIxCodegenValidationException(
-            'Only outdated SDO naming profile overlays were found: '
-            + ', '.join(stale_profiles),
-            'Use a current source naming profile or republish the profile '
-            'artifact; legacy input-technology naming options are not '
-            'supported by the new SDO CLI.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00006__ONLY_OUTDATED_SDO_NAMING_PROFILE_OVERLAYS_WERE_FOUND, (str(', '.join(stale_profiles)),))
 
     # Profile resources may be installed simultaneously (Algites, Standard
     # Prefix and Standard Postfix).  They are *alternatives*, not successive
@@ -197,25 +197,15 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
             if not matching and any(any(requested.get(key) == value
                                         for key, value in signature)
                                     for signature in families):
-                raise AIxCodegenValidationException(
-                    'Conflicting naming profile selection: no single installed profile '
-                    'matches the explicitly selected profile IDs',
-                    'Select one Common/Defs/SDO naming family. A custom input '
-                    'interface convention may override the selected family.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00010__CONFLICTING_NAMING_PROFILE_SELECTION_NO_SINGLE_INSTALLED_PROFILE_MATCHES, ())
             if len(matching) > 1:
-                raise AIxCodegenValidationException(
-                    'Conflicting naming profile selection: multiple installed '
-                    'families match the explicitly selected profile IDs',
-                    'Choose only one installed naming profile family.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00011__CONFLICTING_NAMING_PROFILE_SELECTION_MULTIPLE_INSTALLED_FAMILIES_MATCH_THE, ())
         else:
             matching = list(families)
         if len(matching) > 1:
             origins = sorted({source for signature in matching
                               for source, _ in families[signature]})
-            raise AIxCodegenValidationException(
-                'Ambiguous Codegen naming profile overlays: ' + ', '.join(origins),
-                'Select one profile family explicitly with qualified naming '
-                'profile arguments or --settings-file; profiles are alternatives.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00007__AMBIGUOUS_CODEGEN_NAMING_PROFILE_OVERLAYS, (str(', '.join(origins)),))
         selected = set(families[matching[0]]) if matching else set()
     else:
         selected = set()
@@ -243,10 +233,10 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
         if token in {'--check', '--clean-only', '--allow-unversioned-schemas'}:
             token += '=true'
         if not token.startswith('--') or '=' not in token:
-            raise AIxCodegenValidationException(f'Invalid settings argument: {token}', 'Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00008__INVALID_SETTINGS_ARGUMENT, (f'{token}',))
         key, value = token.split('=', 1)
         if key == '--settings-file':
-            raise AIxCodegenValidationException('Nested settings-file is not supported', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00009__NESTED_SETTINGS_FILE_IS_NOT_SUPPORTED, ())
         if value == '':
             merged.pop(key, None)
         elif key.removeprefix('--').partition(':')[0] in {
@@ -264,7 +254,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
             if not stripped or stripped.startswith('#'):
                 continue
             if any(ch.isspace() for ch in stripped):
-                raise AIxCodegenValidationException(f'Malformed settings at {source}:{no}: {line}', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00012__MALFORMED_SETTINGS_AT, (f'{source}', f'{no}', f'{line}'))
             push(stripped)
     for arg in remainder:
         push(arg)
@@ -273,7 +263,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
     for key, value in merged.items():
         if key in {'--check', '--clean-only', '--allow-unversioned-schemas'}:
             if value.lower() not in {'true', 'false'}:
-                raise AIxCodegenValidationException(f'Expected boolean for {key}: {value}', 'Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare the intended virtual map property key explicitly.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00013__EXPECTED_BOOLEAN_FOR, (f'{key}', f'{value}'))
             if value.lower() == 'true':
                 expanded.append(key)
         else:

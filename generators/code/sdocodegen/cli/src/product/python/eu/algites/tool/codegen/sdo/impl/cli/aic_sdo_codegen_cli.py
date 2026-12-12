@@ -1,6 +1,9 @@
 """Native Python SDO CLI with explicit semantic naming roles and external settings."""
 from __future__ import annotations
 
+from eu.algites.tool.codegen.sdo.impl.standard.ais_sdo_codegen_diagnostic_ids import AIsSdoCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 from eu.algites.tool.codegen.common.validation_batch import (
     AIcCodegenValidationBatch, selected_policy, parse_boolean)
@@ -30,10 +33,10 @@ def _settings(arguments: list[str]) -> list[str]:
 def _write(root: Path, item, check: bool):
     output = (root / item.relative_path).resolve()
     if not output.is_relative_to(root):
-        raise AIxCodegenValidationException(f'Generated SDO output escapes root: {item.relative_path}', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00014__GENERATED_SDO_OUTPUT_ESCAPES_ROOT, (f'{item.relative_path}',))
     if check:
         if not output.is_file() or output.read_text(encoding='utf-8') != item.source:
-            raise AIxCodegenValidationException(f'Missing or outdated generated SDO output: {output}', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00023__MISSING_OR_OUTDATED_GENERATED_SDO_OUTPUT, (f'{output}',))
     else:
         output.parent.mkdir(parents=True, exist_ok=True)
         if not output.is_file() or output.read_text(encoding='utf-8') != item.source:
@@ -89,7 +92,7 @@ def _main(arguments: list[str]):
             else: clean = True
             continue
         if not option.startswith('--') or '=' not in option:
-            raise AIxCodegenValidationException(f'Invalid SDO option: {option}', 'Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00024__INVALID_SDO_OPTION, (f'{option}',))
         key, value = option[2:].split('=', 1)
         name, *qualifiers = key.split(':')
         if (qualifiers == ['java']
@@ -110,9 +113,7 @@ def _main(arguments: list[str]):
             elif name == 'sdoclass-subpackage': concrete_package = value
             elif name == 'cleanup-output-folder-before-generation':
                 if value not in {'true', 'false'}:
-                    raise AIxCodegenValidationException(
-                        '--cleanup-output-folder-before-generation expects true or false',
-                        'Use --cleanup-output-folder-before-generation=true or =false.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00039__CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_EXPECTS_TRUE_OR_FALSE, ())
                 cleanup = value == 'true' 
             elif name == 'setter-inheritance-policy': setter_policy = value
             else: validation_policy = parse_boolean(value)
@@ -149,21 +150,20 @@ def _main(arguments: list[str]):
         elif name == 'dointf-input-classes' and qualifiers == ['python']:
             input_classes = [item.strip() for item in value.split(';') if item.strip()]
         else:
-            raise AIxCodegenValidationException(f'Unknown or unqualified Python SDO option: {option}', 'Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00040__UNKNOWN_OR_UNQUALIFIED_PYTHON_SDO_OPTION, (f'{option}',))
     if check and cleanup:
-        raise AIxCodegenValidationException('--check conflicts with --cleanup-output-folder-before-generation=true',
-                                             'Use cleanup during a generating run, not --check.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00015__CHECK_CONFLICTS_WITH_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE, ())
     if check and clean:
-        raise AIxCodegenValidationException('--check and --clean-only cannot both be used', 'Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00016__CHECK_AND_CLEAN_ONLY_CANNOT_BOTH_BE_USED, ())
     # Avoid loading profiles for an optional source root that is absent.
     # Source bootstrap intentionally invokes the CLI only when eligible
     # contracts exist, while direct invocations may use an empty root.
     if not naming_sources:
-        raise AIxCodegenValidationException('At least one --naming-conventions-file:<id> is required', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00017__AT_LEAST_ONE_NAMING_CONVENTIONS_FILE_ID_IS_REQUIRED, ())
     if setter_policy is not None and setter_policy not in {'INHERIT_AS_GENERIC_PARAMETER', 'INHERIT_AS_FIXED_PARAMETER'}:
-        raise AIxCodegenValidationException('Invalid setter inheritance policy: ' + setter_policy, 'Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00018__INVALID_SETTER_INHERITANCE_POLICY, (str(setter_policy),))
     if not {'technology-sdointf-output-dir', 'technology-sdoimpl-output-dir'} <= directories.keys():
-        raise AIxCodegenValidationException('Both Python SDO output directories are required', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00019__BOTH_PYTHON_SDO_OUTPUT_DIRECTORIES_ARE_REQUIRED, ())
     mutable_root = (root / directories['technology-sdointf-output-dir']).resolve()
     concrete_root = (root / directories['technology-sdoimpl-output-dir']).resolve()
     sources = [s if s.startswith(('classpath:', 'resource:')) else str((root / s).resolve())
@@ -173,26 +173,22 @@ def _main(arguments: list[str]):
     if common_profile is not None or sdo_profile is not None:
         if (not common_profile or not sdo_profile or method_profile is not None
                 or not {'codegen_common', 'codegen_sdo'} <= catalog_kinds):
-            raise AIxCodegenValidationException(
-                'SDO needs Common and SDO naming profiles and both catalog files',
-                'Use the paired new naming profile selectors without the legacy method profile.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00025__SDO_NEEDS_COMMON_AND_SDO_NAMING_PROFILES_AND_BOTH, ())
         catalog = catalog.with_codegen_naming_profiles(common_profile, sdo_profile, 'sdo')
     elif method_profile:
         catalog = catalog.with_generated_method_profile(method_profile)
     if any('common' not in mapping for mapping in (input_roles, mutable_roles, concrete_roles)):
-        raise AIxCodegenValidationException(
-            'Select --dointf-naming-convention:python, --sdointf-naming-convention:python and --sdoimpl-naming-convention:python',
-            'Supply one schema-neutral naming profile for each SDO input/output role.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00020__SELECT_DOINTF_NAMING_CONVENTION_PYTHON_SDOINTF_NAMING_CONVENTION_PYTHON, ())
     profiles = [input_roles, mutable_roles, concrete_roles]
     for roles in profiles:
         for role, profile in roles.items():
             try: catalog.profile(profile)
             except KeyError as exc:
-                raise AIxCodegenValidationException(f'Missing naming profile {profile!r} for {role}', 'Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.') from exc
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00031__MISSING_NAMING_PROFILE_FOR, (f'{profile!r}', f'{role}')) from exc
     if clean:
         artifact = artifact_root(root, mutable_root)
         if artifact != artifact_root(root, concrete_root):
-            raise ValueError('SDO output roots must belong to same artifact')
+            raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00026__SDO_OUTPUT_ROOTS_MUST_BELONG_TO_SAME_ARTIFACT))
         with invocation_workspace(root, artifact, 'sdocodegen') as run:
             publish_sources(root, artifact, 'sdocodegen', {}, run,
                             cleanup_output_folder_before_generation=True)
@@ -200,16 +196,15 @@ def _main(arguments: list[str]):
         return 0
     source_roots: list[Path] = []
     if not clean and not (input_artifacts or input_paths or input_classes):
-        raise AIxCodegenValidationException('No Python SDO inputs selected: use --sdo-input-paths:python or --sdo-input-artifacts:python', 'Declare the read-only DataObject sources separately from their dependencies.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00021__NO_PYTHON_SDO_INPUTS_SELECTED_USE_SDO_INPUT_PATHS, ())
     selected_qualified = set()
     for item in input_classes:
         module, separator, class_name = item.partition(':')
         if not separator or not module or not class_name.isidentifier():
-            raise AIxCodegenValidationException(f'Expected module.path:ClassName in --dointf-input-classes:python: {item}', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00027__EXPECTED_MODULE_PATH_CLASSNAME_IN_DOINTF_INPUT_CLASSES_PYTHON, (f'{item}',))
         selected_qualified.add((module, class_name))
     if artifact_root(root, mutable_root) != artifact_root(root, concrete_root):
-        raise AIxCodegenValidationException('SDO output roots must belong to the same artifact',
-            'Invoke SDO independently for each declared artifact.')
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00022__SDO_OUTPUT_ROOTS_MUST_BELONG_TO_THE_SAME_ARTIFACT, ())
     artifact = artifact_root(root, mutable_root)
     with invocation_workspace(root, artifact, 'sdocodegen') as run, ExitStack() as stack:
         # A direct .py selector names exactly one read-only contract module,
@@ -232,8 +227,7 @@ def _main(arguments: list[str]):
                 direct_source_files.setdefault(module_root, set()).add(source)
                 if module_root not in source_roots: source_roots.append(module_root)
             elif not archive.is_file() or archive.suffix not in {'.whl', '.zip'}:
-                raise AIxCodegenValidationException(f'Unsupported Python SDO input: {archive}',
-                    'Select a Python source directory, .py module, or Python wheel/ZIP archive.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00035__UNSUPPORTED_PYTHON_SDO_INPUT, (f'{archive}',))
         for index, archive in enumerate(a for a in archives if a.is_file() and a.suffix in {'.whl', '.zip'}):
             target = run / 'tmp' / f'sdo-wheel-{index}'
             target.mkdir(parents=True)
@@ -242,20 +236,20 @@ def _main(arguments: list[str]):
                     if entry.is_dir() or not entry.filename.endswith('.py'): continue
                     relative = Path(entry.filename)
                     if relative.is_absolute() or '..' in relative.parts:
-                        raise AIxCodegenValidationException(f'Invalid path in wheel: {entry.filename}', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+                        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00036__INVALID_PATH_IN_WHEEL, (f'{entry.filename}',))
                     output = target / relative
                     output.parent.mkdir(parents=True, exist_ok=True)
                     output.write_bytes(zf.read(entry))
             source_roots.append(target)
         if selected_qualified and not source_roots:
-            raise AIxCodegenValidationException('Explicit classes require a selected source root or input artifact', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00028__EXPLICIT_CLASSES_REQUIRE_A_SELECTED_SOURCE_ROOT_OR_INPUT, ())
         added = []
         dependencies = [(root / value).resolve() for value in dependency_paths]
         if dependency_artifacts:
             dependencies += list(resolve_artifacts(parse_artifacts(';'.join(dependency_artifacts), 'python'), 'python'))
         for index, dependency in enumerate(dependencies):
             if not dependency.exists():
-                raise FileNotFoundError(f'SDO dependency not found: {dependency}')
+                raise FileNotFoundError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00029__SDO_DEPENDENCY_NOT_FOUND, f'{dependency}'))
             if dependency.is_file():
                 target = run / 'tmp' / f'dependency-{index}'
                 target.mkdir(parents=True)
@@ -263,7 +257,7 @@ def _main(arguments: list[str]):
                     for entry in zf.infolist():
                         relative = Path(entry.filename)
                         if relative.is_absolute() or '..' in relative.parts:
-                            raise ValueError(f'Unsafe SDO dependency entry: {entry.filename}')
+                            raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00037__UNSAFE_SDO_DEPENDENCY_ENTRY, f'{entry.filename}'))
                         if entry.is_dir() or not entry.filename.endswith('.py'):
                             continue
                         dst = target / relative
@@ -311,9 +305,7 @@ def _main(arguments: list[str]):
                         annotated = [item.name for item in declarations
                                      if declares_metadata(item)]
                         if len(annotated) > 1:
-                            raise AIxCodegenValidationException(
-                                f'Multiple DataObject declarations in {source}: {annotated}',
-                                'Select one explicit class or split the contracts into separate modules.')
+                            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00038__MULTIPLE_DATAOBJECT_DECLARATIONS_IN, (f'{source}', f'{annotated}'))
                         if annotated:
                             selected[source.relative_to(source_root)] = annotated[0]
                         elif len(declarations) == 1:
@@ -368,9 +360,7 @@ def _main(arguments: list[str]):
                         validation.finish_input(str(source_root / next(iter(group))))
             missing = selected_qualified - found
             if missing:
-                validation.add(AIxCodegenValidationException(
-                    f'Explicit Python DataObject contracts not found: {sorted(missing)}',
-                    'Verify that each class exists in the selected source roots.'),
+                validation.add(_catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00032__EXPLICIT_PYTHON_DATAOBJECT_CONTRACTS_NOT_FOUND, (f'{sorted(missing)}',)),
                     source=';'.join(str(item) for item in source_roots))
             validation.finish()
             validation.report_non_errors(generator='SDO Codegen (Python)')
@@ -382,7 +372,7 @@ def _main(arguments: list[str]):
                 sys.path.remove(path)
         if not results:
             if input_artifacts or input_paths:
-                raise AIxCodegenValidationException('No eligible DataObject contracts in selected input artifacts', 'Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.')
+                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00030__NO_ELIGIBLE_DATAOBJECT_CONTRACTS_IN_SELECTED_INPUT_ARTIFACTS, ())
             return 0
         outputs: set[Path] = set()
         for item in results.values():
@@ -390,7 +380,7 @@ def _main(arguments: list[str]):
                                         (concrete_root, item.implementation)):
                 path = (out_root / generated.relative_path).resolve()
                 if path in outputs:
-                    raise AIxCodegenValidationException(f'Conflicting generated SDO path: {path}', 'Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00033__CONFLICTING_GENERATED_SDO_PATH, (f'{path}',))
                 outputs.add(path)
         contents = {}
         for item in results.values():
@@ -398,8 +388,7 @@ def _main(arguments: list[str]):
                                         (concrete_root, item.implementation)):
                 dst = out_root / generated.relative_path
                 if dst in contents and contents[dst] != generated.source:
-                    raise AIxCodegenValidationException(f'Conflicting SDO output: {dst}',
-                        'Select unique SDO naming conventions.')
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00034__CONFLICTING_SDO_OUTPUT, (f'{dst}',))
                 contents[dst] = generated.source
         for path in publish_sources(root, artifact, 'sdocodegen', contents,
                                     run, check=check,
@@ -426,10 +415,10 @@ def main(args=None):
 if __name__ == '__main__':
     # Library callers keep original exception types. Only the process boundary
     # translates expected input errors to readable diagnostics and exit code 2.
-    from eu.algites.tool.codegen.common.diagnostics import report_exception
+    from eu.algites.tool.codegen.common.diagnostics import report_exception, find_fatal
     try:
         raise SystemExit(main())
     except Exception as failure:
         if report_exception(failure, generator='SDO Codegen (Python)'):
-            raise SystemExit(2) from None
+            raise SystemExit(1 if find_fatal(failure) else 2) from None
         raise

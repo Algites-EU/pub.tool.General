@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard.model;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.impl.*;
 import java.math.*;
@@ -36,13 +39,13 @@ public final class AIcDefsCanonicalScalar extends AIcgdScalar_1 implements AIiDe
             boolean exclusiveMinimum, boolean exclusiveMaximum, String multipleOf) {
         Objects.requireNonNull(scalarKind, "scalarKind");
         if (minLength < -1 || maxLength < -1 || maxLength >= 0 && minLength > maxLength)
-            throw new IllegalArgumentException("Invalid scalar length bounds");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00693__INVALID_SCALAR_LENGTH_BOUNDS));
         if (minimum != null && !minimum.isEmpty() && maximum != null && !maximum.isEmpty()
                 && new BigDecimal(minimum).compareTo(new BigDecimal(maximum)) > 0)
-            throw new IllegalArgumentException("Invalid numeric bounds");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00694__INVALID_NUMERIC_BOUNDS));
         if (multipleOf != null && !multipleOf.isEmpty()
                 && new BigDecimal(multipleOf).signum() <= 0)
-            throw new IllegalArgumentException("multipleOf must be positive");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00695__MULTIPLEOF_MUST_BE_POSITIVE));
         setScalarKind(scalarKind);setFormat(format == null ? "" : format);
         setMinLength((long) minLength);setMaxLength((long) maxLength);setPattern(pattern == null ? "" : pattern);
         setMinimum(minimum == null ? "" : minimum);setMaximum(maximum == null ? "" : maximum);

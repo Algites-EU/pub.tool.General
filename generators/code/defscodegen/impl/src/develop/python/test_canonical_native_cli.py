@@ -960,3 +960,129 @@ def test_real_name_fragments_enum_merges_across_all_three_source_dialects(tmp_pa
         assert 'NameFragmentsSegmentValueKind_1' in merged
         for wire_value in ('constant_string', 'identifier', 'version', 'variable'):
             assert wire_value in merged
+
+
+@pytest.mark.parametrize('kind', ['jsondefs', 'yamldefs', 'xmldefs'])
+@pytest.mark.parametrize('flag', [None, False, True])
+def test_nongenerated_business_parent(tmp_path, kind, flag):
+    """The opt-in survives native loading, linking and unified output emission."""
+    manifest, root = _manifest(tmp_path)
+    config = json.loads(manifest.read_text())
+    key = 'x-algites-defscodegen-inherit-nongenerated-business-parent-interface'
+    base = root / 'intf/src/product' / kind / 'example/api'
+    base.mkdir(parents=True, exist_ok=True)
+    if kind == 'xmldefs':
+        name = 'records_1.xsd'
+        annotation = ('' if flag is None else
+            f'<xs:annotation><xs:appinfo><a:{key}>{str(flag).lower()}</a:{key}></xs:appinfo></xs:annotation>')
+        (base / name).write_text(
+            '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" '
+            'xmlns:a="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/type-annotations_1.xmlmetadef.xsd" '
+            'targetNamespace="urn:records">'
+            f'<xs:complexType name="Node">{annotation}<xs:sequence>'
+            '<xs:element name="Value" type="xs:string"/></xs:sequence></xs:complexType></xs:schema>')
+    else:
+        name = f'records_1.{kind[:-1]}.schema.json'
+        obj = {'type': 'object', 'properties': {'Value': {'type': 'string'}}}
+        if flag is not None:
+            obj[key] = flag
+        (base / name).write_text(json.dumps({'$id': 'urn:records', '$defs': {'Node': obj}}))
+    config['inputs'] = [{'kind': kind, 'path': str((base / name).relative_to(root))}]
+    manifest.write_text(json.dumps(config))
+    if flag:
+        with pytest.raises(ValueError, match='Missing --nongenerated-business-parent-intf-naming-convention'):
+            _run_private_batches(['--manifest', str(manifest)])
+        for lang, roles in config['output_compositions'].items():
+            roles.update(business_parent=f'algites-{lang}-intf_1',
+                         business_parent_file=f'algites-{lang}-intf-file_1')
+        manifest.write_text(json.dumps(config))
+    assert _run_private_batches(['--manifest', str(manifest)]) == 0
+    java = (root / 'intf/src/product/java.gen/example/api/AIigNode_1.java').read_text()
+    python = (root / 'intf/src/product/python.gen/example/api/aiig_node_1.py').read_text()
+    assert ('AIiNode' in java) is bool(flag)
+    assert ('from .aii_node import AIiNode' in python) is bool(flag)
+    assert ('class AIigNode_1(AIiNode,' in python) is bool(flag)
+    if flag:
+        # The handwritten implementation is deliberately absent during Defs generation.
+        assert not (root / 'intf/src/product/java.gen/example/api/AIiNode.java').exists()
+        assert not (root / 'intf/src/product/python.gen/example/api/aii_node.py').exists()
+
+
+def test_business_parent_rejects_self_inheritance(tmp_path):
+    manifest, root = _manifest(tmp_path)
+    config = json.loads(manifest.read_text())
+    source = root / config['inputs'][0]['path']
+    schema = json.loads(source.read_text())
+    schema['$defs']['Node']['x-algites-defscodegen-inherit-nongenerated-business-parent-interface'] = True
+    source.write_text(json.dumps(schema))
+    for roles in config['output_compositions'].values():
+        roles.update(business_parent=roles['interface'], business_parent_file=roles['interface_file'])
+    manifest.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match='Business parent collides'):
+        _run_private_batches(['--manifest', str(manifest)])
+
+
+def test_business_parent_public_cli_and_python_import(tmp_path, monkeypatch):
+    """Public options select real profile rules; the parent is not generated."""
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main
+    manifest, root = _manifest(tmp_path)
+    config = json.loads(manifest.read_text())
+    source = root / config['inputs'][0]['path']
+    source.write_text(json.dumps({'$id': 'urn:records', '$defs': {'Node': {
+        'type': 'object', 'properties': {'Value': {'type': 'string'}},
+        'x-algites-defscodegen-inherit-nongenerated-business-parent-interface': True}}}))
+    (root / 'intf/modustro-artifact.yml').touch()
+    schema = Path(config['canonical_schema'])
+    dest = root / schema.relative_to(TOOL)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(schema.read_bytes())
+    args = [f'--repository-root={root}',
+            '--input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned_1',
+            '--naming-conventions-file:jsondefs=' + config['input_naming']['jsondefs']['catalog']]
+    for lang in ('java', 'python'):
+        profile = config['profiles'][lang]
+        args += [
+            f'--defs-input-paths:{lang}=intf/src/product/jsondefs',
+            f'--technology-dointf-output-dir:{lang}=intf/src/product/{lang}.gen',
+            f'--dointf-naming-convention:{lang}=algites-{lang}-gen-intf-versioned_1',
+            f'--nongenerated-business-parent-intf-naming-convention:{lang}=algites-{lang}-intf_1',
+            f'--output-enum-technology-naming-convention:{lang}=algites-{lang}-gen-enum-versioned_1',
+            f'--common-codegen-naming-convention:{lang}=' + profile['common_id'],
+            f'--defs-codegen-naming-convention:{lang}=' + profile['defs_id'],
+            f'--naming-conventions-file:{lang}=' + profile['sourcecode_catalog'],
+            f'--naming-conventions-file:codegen_common_{lang}=' + profile['common_file'],
+            f'--naming-conventions-file:codegen_defs_{lang}=' + profile['defs_file']]
+    assert main(args) == 0
+    assert main(args + ['--check']) == 0
+    handwritten = root / 'intf/src/product/python/example/api/aii_node.py'
+    handwritten.parent.mkdir(parents=True)
+    handwritten.write_text('from abc import ABC, abstractmethod\n'
+                           'class AIiNode(ABC):\n'
+                           '    @abstractmethod\n    def getValue(self) -> str: ...\n')
+    monkeypatch.syspath_prepend(str(root / 'intf/src/product/python'))
+    monkeypatch.syspath_prepend(str(root / 'intf/src/product/python.gen'))
+    from example.api.aiig_node_1 import AIigNode_1
+    from example.api.aii_node import AIiNode
+    assert issubclass(AIigNode_1, AIiNode)
+
+
+def test_business_parent_selected_technology_requires_its_own_convention(tmp_path):
+    manifest, root = _manifest(tmp_path)
+    config = json.loads(manifest.read_text())
+    source = root / config['inputs'][0]['path']
+    schema = json.loads(source.read_text())
+    key = 'x-algites-defscodegen-inherit-nongenerated-business-parent-interface'
+    schema['$defs']['Node'][key] = True
+    source.write_text(json.dumps(schema))
+    config['output_compositions']['java'].update(
+        business_parent='algites-java-intf_1', business_parent_file='algites-java-intf-file_1')
+    manifest.write_text(json.dumps(config))
+    with pytest.raises(ValueError, match='nongenerated-business-parent-intf-naming-convention:python'):
+        _run_private_batches(['--manifest', str(manifest)])
+    del config['output_dirs']['python']
+    del config['profiles']['python']
+    del config['output_compositions']['python']
+    manifest.write_text(json.dumps(config))
+    assert _run_private_batches(['--manifest', str(manifest)]) == 0
+    assert (root / 'intf/src/product/java.gen/example/api/AIigNode_1.java').exists()
+    assert not (root / 'intf/src/product/python.gen').exists()

@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 /**
  * An expected validation failure in a Defs or SDO generator.
  *
@@ -15,6 +18,7 @@ package eu.algites.tool.codegen.common;
 public final class AIxCodegenValidationException extends IllegalArgumentException {
     private static final long serialVersionUID = 1L;
     private final String hint;
+    private final String definitionId;
     private final String source;
     private final String location;
 
@@ -57,14 +61,22 @@ public final class AIxCodegenValidationException extends IllegalArgumentExceptio
      */
     public AIxCodegenValidationException(String message, String hint, String source,
             String location, Throwable cause) {
+        this(message, hint, source, location, cause, null);
+    }
+
+    public AIxCodegenValidationException(String message, String hint, String source, String location, Throwable cause, String aDefinitionId) {
         super(java.util.Objects.requireNonNull(message, "message"), cause);
+        this.definitionId = aDefinitionId != null ? aDefinitionId :
+                cause instanceof AIxCodegenValidationException locValidation ? locValidation.getDefinitionId() : null;
         this.hint = java.util.Objects.requireNonNull(hint, "hint");
-        if (hint.isBlank()) throw new IllegalArgumentException("Validation hint must not be blank");
+        if (hint.isBlank()) throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00001__VALIDATION_HINT_MUST_NOT_BE_BLANK, new String[]{});
         this.source = source;
         this.location = location;
     }
 
     /** @return explicit remediation instructions for this validation failure */
+    public String getDefinitionId() { return definitionId; }
+
     public String getHint() { return hint; }
 
     /** @return source artifact or file, or null if it is unknown */

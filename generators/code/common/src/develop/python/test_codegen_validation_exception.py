@@ -1,6 +1,8 @@
 """Verify the shared two-field validation contract for Defs and SDO Codegen."""
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.aix_codegen_fatal_exception import AIxCodegenFatalException
+
 import io
 
 import pytest
@@ -37,7 +39,7 @@ def test_unexpected_error_is_not_mislabeled_as_validation_error():
 
 
 def test_missing_hint_is_rejected():
-    with pytest.raises(ValueError, match='Validation hint must not be blank'):
+    with pytest.raises(AIxCodegenFatalException, match='Validation hint must not be blank'):
         AIxCodegenValidationException('error', '')
 
 

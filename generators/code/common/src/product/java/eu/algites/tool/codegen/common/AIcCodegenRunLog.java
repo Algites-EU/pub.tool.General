@@ -106,9 +106,8 @@ public final class AIcCodegenRunLog implements AutoCloseable {
                 ? " durationMs=" + aElapsedNanos / 1_000_000L
                   + " durationSec=" + String.format(Locale.ROOT, "%.3f", aElapsedNanos / 1e9)
                 : "";
-        System.out.println(generator + " " + aEvent + " artifact=" + artifact
-                + " technology=" + technology + " at=" + timestamp
-                + " epochMillis=" + now.toEpochMilli() + duration);
+        System.out.println(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Info.I00001__GENERATION_TIMING_EVENT,
+                generator, aEvent, artifact, technology, timestamp, String.valueOf(now.toEpochMilli()), duration));
         System.out.flush();
     }
 }

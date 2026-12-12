@@ -273,7 +273,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         boolean rejected = false;
         try {
             new AIcDefsCodegenCanonicalSourceEmitter(profile(), Map.of(), "test.output").render(types());
-        } catch (IllegalArgumentException expected) {
+        } catch (eu.algites.tool.codegen.common.AIxCodegenFatalException expected) {
             rejected = true;
         }
         Assert.assertTrue(rejected);
@@ -1219,4 +1219,65 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             Assert.assertTrue(locItem.sourceText().contains("ENUM_ITEM_CODE___JAVA__GRADLE__PLUGIN_DEVELOPMENT"));
         }
     }
+
+    /** Both technology renderers preserve a convention-derived business parent. */
+    @Test
+    public void businessParentOptInSurvivesCanonicalPipeline() {
+        String locFlag = "x-algites-defscodegen-inherit-nongenerated-business-parent-interface";
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            for (boolean locFlagValue : List.of(false, true)) {
+                var locSchema = Map.<String, Object>of("$id", "urn:business",
+                        "type", "object", locFlag, locFlagValue,
+                        "properties", Map.of("Text", Map.of("type", "string")));
+                var locTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> {})
+                        .process(List.of(new AIcdDefsCodegenSourceDocument(locKind, "business", locSchema))).types();
+                var locType = locTypes.get(0);
+                Assert.assertEquals(locType.inheritNongeneratedBusinessParentInterface(), locFlagValue);
+                var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                        "AIigBusiness_1", "AIigBusiness_1", "aiig_business_1"));
+                var locEmitter = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "demo");
+                if (locFlagValue) {
+                    Assert.expectThrows(IllegalArgumentException.class, () -> locEmitter.render(locTypes));
+                    locEmitter.withBusinessParents(Map.of(locType.identity(),
+                            new AIcDefsCodegenCanonicalSourceEmitter.Names("AIiBusiness", "AIiBusiness", "aii_business")), "");
+                }
+                var locOutputs = locEmitter.render(locTypes);
+                Assert.assertEquals(locOutputs.stream().filter(aOutput -> aOutput.language().equals("java"))
+                        .findFirst().orElseThrow().sourceText().contains("AIiBusiness"), locFlagValue);
+                Assert.assertEquals(locOutputs.stream().filter(aOutput -> aOutput.language().equals("python"))
+                        .findFirst().orElseThrow().sourceText().contains("from .aii_business import AIiBusiness"), locFlagValue);
+            }
+        }
+    }
+
+
+    /** XML metadata and the missing/self-parent failure boundaries use the same canonical flag. */
+    @Test
+    public void businessParentXmlMetadataAndSelfInheritance() {
+        String locSchema = """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                  xmlns:a="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/type-annotations_1.xmlmetadef.xsd"
+                  targetNamespace="urn:business">
+                  <xs:complexType name="Business">
+                    <xs:annotation><xs:appinfo>
+                      <a:x-algites-defscodegen-inherit-nongenerated-business-parent-interface>true</a:x-algites-defscodegen-inherit-nongenerated-business-parent-interface>
+                    </xs:appinfo></xs:annotation>
+                    <xs:sequence><xs:element name="Text" type="xs:string"/></xs:sequence>
+                  </xs:complexType>
+                </xs:schema>
+                """;
+        var locTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> {})
+                .process(List.of(new AIcdDefsCodegenSourceDocument(
+                        AIngSourceInputKind_1.XMLDEFS, "business.xsd", locSchema))).types();
+        var locType = locTypes.get(0);
+        Assert.assertTrue(locType.inheritNongeneratedBusinessParentInterface());
+        var locSymbol = new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                "AIigBusiness_1", "AIigBusiness_1", "aiig_business_1");
+        var locNames = Map.of(locType.identity(), locSymbol);
+        var locEmitter = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "demo");
+        Assert.expectThrows(IllegalArgumentException.class, () -> locEmitter.render(locTypes));
+        locEmitter.withBusinessParents(locNames, "java");
+        Assert.expectThrows(IllegalArgumentException.class, () -> locEmitter.render(locTypes));
+    }
+
 }

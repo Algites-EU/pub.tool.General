@@ -1,0 +1,592 @@
+Id: ALG-CDG-DEFS-FTL
+Definitions:
+- Id: ALG-CDG-DEFS-FTL-00001
+  SymbolicName: MISSING_PACKAGED_CODEGEN_DEFAULTS
+  LifecycleStatus: ACTIVE
+  Message: 'Missing packaged Codegen defaults: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00002
+  SymbolicName: MISSING_PACKAGED_CANONICAL_MODEL_JSONDEF_SCHEMA_JSON_INSTALL_THE
+  LifecycleStatus: ACTIVE
+  Message: 'Missing packaged canonical-model_1.jsondef.schema.json: install the Defs model/intf resource dependency'
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00003
+  SymbolicName: MISSING_PYTHON_ENUM_PROVENANCE_INSERTION_POINT_AT
+  LifecycleStatus: ACTIVE
+  Message: Missing Python enum provenance insertion point at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00004
+  SymbolicName: MISSING_JAVA_ENUM_JAVADOC_AT
+  LifecycleStatus: ACTIVE
+  Message: Missing Java enum Javadoc at {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00005
+  SymbolicName: INVALID_GENERATED_RELATIVE_PATH
+  LifecycleStatus: ACTIVE
+  Message: Invalid generated relative path
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00006
+  SymbolicName: UNEXPECTED_CANONICAL_GENERATED_VALUE
+  LifecycleStatus: ACTIVE
+  Message: 'Unexpected canonical generated value: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00007
+  SymbolicName: UNRESOLVED_CANONICAL_TYPE_AT_RESOLVE_REFERENCES_BEFORE_CONTRACT_EMISSION
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolved canonical TYPE at {p1}: {p2}; resolve references before contract emission'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00008
+  SymbolicName: CANONICAL_ENUM_HAS_NO_SCHEMA_CODE
+  LifecycleStatus: ACTIVE
+  Message: 'Canonical enum has no schema code(): {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00009
+  SymbolicName: CANONICAL_DATA_OBJECT_KEYS_MUST_BE_STRINGS
+  LifecycleStatus: ACTIVE
+  Message: Canonical data object keys must be strings
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00010
+  SymbolicName: TYPE_CANNOT_OWN_BOTH_A_TARGET_AND_A_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: TYPE {p1} cannot own both a target and a structure
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00011
+  SymbolicName: RESOLVED_CANONICAL_TYPE_HAS_NO_STRUCTURE_OR_TARGET
+  LifecycleStatus: ACTIVE
+  Message: Resolved canonical TYPE {p1} has no structure or target
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00012
+  SymbolicName: GENERATED_CHOICE_HAS_NO_GETTER_FOR
+  LifecycleStatus: ACTIVE
+  Message: Generated choice has no getter for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00013
+  SymbolicName: NO_GENERATED_COLLECTION_GETTER_FOR
+  LifecycleStatus: ACTIVE
+  Message: No generated collection getter for {p1}.{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00014
+  SymbolicName: NO_GENERATED_LIST_GETTER_FOR
+  LifecycleStatus: ACTIVE
+  Message: No generated list getter for {p1}.{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00015
+  SymbolicName: NO_GENERATED_RETURN_ANNOTATION_FOR
+  LifecycleStatus: ACTIVE
+  Message: No generated return annotation for {p1}.{p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00016
+  SymbolicName: GENERATED_CONTRACT_SOURCE_MISSING_FOR
+  LifecycleStatus: ACTIVE
+  Message: Generated contract source missing for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00017
+  SymbolicName: EXPECTED_ONE_GENERATED_CHOICE_VARIANT_FOR_GOT
+  LifecycleStatus: ACTIVE
+  Message: Expected one generated choice variant {p1} for {p2}, got {p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00018
+  SymbolicName: NOT_A_GENERATED_CANONICAL_MODEL_NODE
+  LifecycleStatus: ACTIVE
+  Message: 'Not a generated canonical model node: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00019
+  SymbolicName: GENERATED_CHOICE_LACKS_GETTER_FOR
+  LifecycleStatus: ACTIVE
+  Message: Generated CHOICE {p1} lacks getter for {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00020
+  SymbolicName: NON_LIVE_CANONICAL_COLLECTION_RETURNED
+  LifecycleStatus: ACTIVE
+  Message: 'Non-live canonical collection {p1}: {p2} returned {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00021
+  SymbolicName: NON_LIVE_CANONICAL_COLLECTION_DID_NOT_INITIALISE_ITS_LIST
+  LifecycleStatus: ACTIVE
+  Message: 'Non-live canonical collection {p1}: {p2} did not initialise its list'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00022
+  SymbolicName: EVERY_SOURCE_BINDING_MUST_USE_THE_GENERATED_SOURCEBINDING_SDO
+  LifecycleStatus: ACTIVE
+  Message: Every source binding must use the generated SourceBinding SDO
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00023
+  SymbolicName: ELEMENT_ELEMENT_KIND_MUST_BE_THE_GENERATED_ELEMENTKIND_ENUM
+  LifecycleStatus: ACTIVE
+  Message: ELEMENT element_kind must be the generated ElementKind enum
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00024
+  SymbolicName: MISSING_MANDATORY_CANONICAL_FIELDS
+  LifecycleStatus: ACTIVE
+  Message: 'Missing mandatory canonical fields: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00025
+  SymbolicName: NON_LIVE_CANONICAL_COLLECTION_MISSING_SET_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Non-live canonical collection {p1}: missing set{p2}{p3} in {p4}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00026
+  SymbolicName: GENERATED_GETTER_IS_NOT_A_LIVE_MUTABLE_LIST
+  LifecycleStatus: ACTIVE
+  Message: Generated getter {p1}{p2} is not a live mutable list
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00027
+  SymbolicName: MISSING_UNIFIED_BOOTSTRAP_SDO
+  LifecycleStatus: ACTIVE
+  Message: Missing unified bootstrap SDO {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00028
+  SymbolicName: RESOLVED_CANONICAL_TYPE_IS_MISSING_REQUIRED_CONTENT
+  LifecycleStatus: ACTIVE
+  Message: Resolved canonical TYPE is missing required Content
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00029
+  SymbolicName: GENERATED_CANONICAL_MODEL_PACKAGE_IS_MISSING_THE_GENERATED_DEFS
+  LifecycleStatus: ACTIVE
+  Message: Generated canonical model package {p1} is missing. The generated Defs contracts and SDO implementations must be
+    available before the native Defs CLI is imported.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00030
+  SymbolicName: GENERATED_MODEL_CONTRACTS_MISSING
+  LifecycleStatus: ACTIVE
+  Message: 'Generated model contracts missing: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00031
+  SymbolicName: EXPECTED_EXACTLY_ONE_GENERATED_VARIANT_WITH_FIELD_UNDER_GOT
+  LifecycleStatus: ACTIVE
+  Message: Expected exactly one generated variant with field {p1} under {p2}, got {p3}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00032
+  SymbolicName: NO_GENERATED_FOR_CANONICAL_SCHEMA_IN_REGENERATE_AND_VALIDATE
+  LifecycleStatus: ACTIVE
+  Message: No generated {p1} for canonical schema {p2} in {p3}; regenerate and validate model contracts
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00033
+  SymbolicName: MISSING_GENERATED_CHOICE_VARIANT
+  LifecycleStatus: ACTIVE
+  Message: Missing generated choice variant {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00034
+  SymbolicName: MISSING_GENERATED_SELECTED_CHOICE_RECORD_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing generated selected-choice record for {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00035
+  SymbolicName: AMBIGUOUS_GENERATED_CANONICAL_AND
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous generated canonical {p1}: {p2} and {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00036
+  SymbolicName: AMBIGUOUS_GENERATED_ENUM_AND
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous generated enum {p1}: {p2} and {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00037
+  SymbolicName: AMBIGUOUS_SELECTED_VARIANT_AND
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous selected variant {p1}: {p2} and {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00038
+  SymbolicName: DEFS_CODEGEN_REQUIRES_THE_PYTHON_RUNTIME_DEPENDENCY_JSONSCHEMA_FOR
+  LifecycleStatus: ACTIVE
+  Message: Defs Codegen requires the Python runtime dependency jsonschema>=4.18,<5.0 for canonical model validation. Install
+    it into the bootstrap Python environment (e.g. python3 -m pip install "jsonschema>=4.18,<5.0"), then rerun the bootstrap;
+    validation must not be skipped.
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00039
+  SymbolicName: MISSING_OWNING_SCHEMA_FOR_CANONICAL_DECLARATION
+  LifecycleStatus: ACTIVE
+  Message: 'Missing owning schema for canonical declaration: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00040
+  SymbolicName: UNRESOLVABLE_SEMANTIC_SUBPACKAGE_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolvable semantic subpackage collision: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00041
+  SymbolicName: UNRESOLVABLE_SEMANTIC_HASH_COLLISION
+  LifecycleStatus: ACTIVE
+  Message: 'Unresolvable semantic hash collision: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00042
+  SymbolicName: OUTPUT_NAMING_IDENTITIES_DIFFER_FROM_CANONICAL_DECLARATIONS_MISSING_EXTRA
+  LifecycleStatus: ACTIVE
+  Message: 'Output naming identities differ from canonical declarations: missing={p1}, extra={p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00043
+  SymbolicName: COMMON_NAMES_MUST_COVER_EVERY_CANONICAL_DECLARATION
+  LifecycleStatus: ACTIVE
+  Message: Common names must cover every canonical declaration
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00044
+  SymbolicName: UNKNOWN_REFERENCED_TYPE_INSIDE
+  LifecycleStatus: ACTIVE
+  Message: Unknown referenced TYPE {p1} inside {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00045
+  SymbolicName: UNSUPPORTED_CANONICAL_NODE
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported canonical node: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00046
+  SymbolicName: SHA_UNAVAILABLE
+  LifecycleStatus: ACTIVE
+  Message: SHA-256 unavailable
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00047
+  SymbolicName: MISSING_INSTALLED_CANONICAL_MODEL_JSONDEF_SCHEMA_JSON
+  LifecycleStatus: ACTIVE
+  Message: Missing installed canonical-model_1.jsondef.schema.json
+  Hint: Verify the installed Codegen runtime, its required dependencies and packaged or bootstrap-generated resources. Repair
+    the installation before retrying.
+- Id: ALG-CDG-DEFS-FTL-00048
+  SymbolicName: RESOLVED_CANONICAL_TYPE_HAS_NEITHER_NESTED_STRUCTURE_NOR_TARGET
+  LifecycleStatus: ACTIVE
+  Message: 'Resolved canonical TYPE has neither nested structure nor target: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00049
+  SymbolicName: UNKNOWN_CANONICAL_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: Unknown canonical structure {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00050
+  SymbolicName: GENERATED_CANONICAL_MODEL_DOES_NOT_SATISFY_SCHEMA_AT_ROOT
+  LifecycleStatus: ACTIVE
+  Message: Generated canonical model does not satisfy schema at root
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00051
+  SymbolicName: OUTPUT_NAMES_DO_NOT_EXACTLY_COVER_CANONICAL_IDENTITIES_VERSUS
+  LifecycleStatus: ACTIVE
+  Message: 'Output names do not exactly cover canonical identities: {p1} versus {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00052
+  SymbolicName: UNRESOLVED_CANONICAL_TYPE
+  LifecycleStatus: ACTIVE
+  Message: Unresolved canonical TYPE {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00053
+  SymbolicName: UNSUPPORTED_CANONICAL_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: Unsupported canonical structure {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00054
+  SymbolicName: UNKNOWN_REFERENCED_TYPE_AT
+  LifecycleStatus: ACTIVE
+  Message: Unknown referenced TYPE {p1} at {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00055
+  SymbolicName: SHA_PROVIDER_UNAVAILABLE
+  LifecycleStatus: ACTIVE
+  Message: SHA-256 provider unavailable
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00056
+  SymbolicName: MISSING_OWNING_SCHEMA
+  LifecycleStatus: ACTIVE
+  Message: 'Missing owning schema: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00057
+  SymbolicName: UNRECOGNIZED_SCHEMA_GENERATED_CANONICAL_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: 'Unrecognized schema-generated canonical structure: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00058
+  SymbolicName: UNSUPPORTED_SEALED_STRUCTURE_VARIANT
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported sealed Structure variant: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00059
+  SymbolicName: EXPECTED_THE_TYPED_GENERATED_SDO_VIEW_RECEIVED
+  LifecycleStatus: ACTIVE
+  Message: Expected the typed generated SDO view, received {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00060
+  SymbolicName: INVALID_ELEMENTLIST_CHILD_STRUCTURE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid ELEMENTLIST child structure: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00061
+  SymbolicName: UNEXPECTED_ELEMENTLIST_CHILD
+  LifecycleStatus: ACTIVE
+  Message: 'Unexpected ELEMENTLIST child: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00062
+  SymbolicName: UNEXPECTED_GENERATED_SDO_CHILD
+  LifecycleStatus: ACTIVE
+  Message: 'Unexpected generated SDO child: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.
+- Id: ALG-CDG-DEFS-FTL-00063
+  SymbolicName: UNKNOWN_CANONICAL_SOURCE_BINDING_KIND
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown canonical source binding kind: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
+    stack trace to the Codegen maintainer.

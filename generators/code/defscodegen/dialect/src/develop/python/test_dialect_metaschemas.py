@@ -112,3 +112,13 @@ def test_embedded_choice_group_syntax(draft):
     assert val.is_valid(schema)
     for marker in ({}, {'Selection':['A']}, {'Selection':['A','A']}, {'invalid name':['A','B']}, False):
         assert not val.is_valid({**schema,key:marker}), marker
+
+
+@pytest.mark.parametrize('draft', sorted(VERSIONS))
+def test_business_parent_annotation_requires_boolean(draft):
+    validator = VERSIONS[draft](_load(draft, 'dialect'), registry=_registry(draft))
+    key = 'x-algites-defscodegen-inherit-nongenerated-business-parent-interface'
+    for value in (True, False):
+        assert validator.is_valid({'type': 'object', 'properties': {'Nested': {'type': 'object', key: value}}})
+    for value in ('true', 1, None, {}):
+        assert not validator.is_valid({'type': 'object', 'properties': {'Nested': {'type': 'object', key: value}}})

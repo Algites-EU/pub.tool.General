@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard.model;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.impl.*;
 import java.math.*;
@@ -15,16 +18,16 @@ public final class AIcDefsCanonicalEnum extends AIcgdEnum_1 implements AIiDefsCa
     public AIcDefsCanonicalEnum(AIngScalarKind_1 baseScalarType,List<AIcDefsCanonicalEnumValue> values) {
         setBaseScalarType(Objects.requireNonNull(baseScalarType,"baseScalarType"));
         var list=List.copyOf(Objects.requireNonNull(values,"values"));
-        if(list.isEmpty()) throw new IllegalArgumentException("ENUM requires at least one value");
+        if(list.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00143__ENUM_REQUIRES_AT_LEAST_ONE_VALUE));
         var seen=new HashSet<Object>();
         for(var v:list){ Object semantic;String wire=v.wireValue();
             try { semantic=switch(baseScalarType){
                 case INTEGER -> new BigInteger(wire);
                 case NUMBER -> new BigDecimal(wire).stripTrailingZeros();
-                case BOOLEAN -> switch(wire){case "true","1" -> Boolean.TRUE;case "false","0" -> Boolean.FALSE;default -> throw new IllegalArgumentException("Invalid boolean ENUM value: "+wire);};
+                case BOOLEAN -> switch(wire){case "true","1" -> Boolean.TRUE;case "false","0" -> Boolean.FALSE;default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00687__INVALID_BOOLEAN_ENUM_VALUE, String.valueOf(wire)));};
                 default -> wire;
-            };}catch(NumberFormatException ex){throw new IllegalArgumentException("Invalid numeric ENUM wire value: "+wire,ex);}
-            if(!seen.add(semantic)) throw new IllegalArgumentException("Duplicate ENUM wire value: "+wire);
+            };}catch(NumberFormatException ex){throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00158__INVALID_NUMERIC_ENUM_WIRE_VALUE, String.valueOf(wire)),ex);}
+            if(!seen.add(semantic)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00144__DUPLICATE_ENUM_WIRE_VALUE, String.valueOf(wire)));
         }
         AIcDefsCanonicalBridge.values(getValuesList()).addAll(list);
     }

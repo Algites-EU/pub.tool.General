@@ -49,7 +49,7 @@ public final class AItcDefsCodegenCanonicalSchemaValidatorTest {
             try {
                 validator.validate(incorrect);
                 Assert.fail("Invalid canonical model was accepted: " + incorrect);
-            } catch (IllegalArgumentException expected) {
+            } catch (eu.algites.tool.codegen.common.AIxCodegenFatalException expected) {
                 Assert.assertTrue(expected.getMessage().contains("canonical model"));
             }
         }

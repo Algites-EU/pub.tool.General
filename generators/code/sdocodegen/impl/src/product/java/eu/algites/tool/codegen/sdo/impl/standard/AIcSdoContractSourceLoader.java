@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.sdo.impl.standard;
 
+import eu.algites.tool.codegen.sdo.impl.standard.AIsSdoCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 
 import java.io.ByteArrayOutputStream;
@@ -42,7 +45,7 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
         Objects.requireNonNull(aDependencyPaths, "dependency classpath");
         try {
             Path locRoot = aSourceRoot.toRealPath();
-            if (!Files.isDirectory(locRoot)) throw new AIxCodegenValidationException("Not a source root: " + locRoot, "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+            if (!Files.isDirectory(locRoot)) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00168__NOT_A_SOURCE_ROOT, new String[]{String.valueOf(locRoot)});
             List<Path> locSources;
             try (var locStream = Files.walk(locRoot)) {
                 locSources = locStream.filter(Files::isRegularFile)
@@ -51,10 +54,9 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
                         .filter(aFile -> aFile.getFileName().toString().endsWith(".java"))
                         .sorted().toList();
             }
-            if (locSources.isEmpty()) throw new AIxCodegenValidationException("No Java contract sources: " + locRoot, "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+            if (locSources.isEmpty()) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00169__NO_JAVA_CONTRACT_SOURCES, new String[]{String.valueOf(locRoot)});
             var locCompiler = ToolProvider.getSystemJavaCompiler();
-            if (locCompiler == null) throw new IllegalStateException(
-                    "Java source-based SDO codegen requires a JDK (javax.tools.JavaCompiler), not a JRE");
+            if (locCompiler == null) throw AIsCatalogDiagnostics.fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00005__JAVA_SOURCE_BASED_SDO_CODEGEN_REQUIRES_A_JDK_JAVAX, new String[]{});
             var locClasspath = new ArrayList<String>();
             String locRuntimePath = System.getProperty("java.class.path", "");
             if (!locRuntimePath.isBlank()) locClasspath.add(locRuntimePath);
@@ -64,22 +66,12 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
                 // classpath. The bootstrap filters those, while explicit CLI
                 // users get a precise diagnostic if they supply such a path.
                 if (!Files.exists(locDependency))
-                    throw new AIxCodegenValidationException(
-                            "Missing Java SDO dependency classpath entry: " + locDependency,
-                            "Supply an existing JAR or compiled class/resource directory "
-                            + "with --sdo-dependency-paths:java; remove optional build "
-                            + "output directories that have not been created.",
-                            locDependency.toString(), null);
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00179__MISSING_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY, new String[]{String.valueOf(locDependency)} , locDependency.toString(), null);
                 Path locPath;
                 try {
                     locPath = locDependency.toRealPath();
                 } catch (IOException locError) {
-                    throw new AIxCodegenValidationException(
-                            "Cannot resolve Java SDO dependency classpath entry: " + locDependency
-                            + " (" + locError.getMessage() + ")",
-                            "Verify the dependency path and access permissions before "
-                            + "invoking SDO Codegen.",
-                            locDependency.toString(), null, locError);
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00180__CANNOT_RESOLVE_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY, new String[]{String.valueOf(locDependency), String.valueOf(locError.getMessage())} , locDependency.toString(), null, locError);
                 }
                 locClasspath.add(locPath.toString());
                 locUrls.add(locPath.toUri().toURL());
@@ -99,9 +91,9 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
                 boolean locSuccess = Boolean.TRUE.equals(locCompiler.getTask(null, locManager,
                         locDiagnostics, locOptions, null, locUnits).call());
                 if (!locSuccess) {
-                    StringBuilder locMessage = new StringBuilder("Cannot compile DO sources for SDO reflection:\n");
+                    StringBuilder locMessage = new StringBuilder();
                     locDiagnostics.getDiagnostics().forEach(aDiagnostic -> locMessage.append(aDiagnostic).append('\n'));
-                    throw new AIxCodegenValidationException(locMessage.toString(), "Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate the SDO sources.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00182__DO_REFLECTION_COMPILATION_FAILED, new String[]{locMessage.toString()});
                 }
             }
             URLClassLoader locDependencies = new URLClassLoader(locUrls.toArray(URL[]::new),
@@ -121,12 +113,7 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
             };
             return new AIcSdoContractSourceLoader(locRoot, locDependencies, locLoader);
         } catch (IOException locError) {
-            throw new AIxCodegenValidationException(
-                    "Cannot read Java source tree or dependencies: " + aSourceRoot
-                    + " (" + locError.getMessage() + ")",
-                    "Check the configured source root, dependency paths, access permissions "
-                    + "and generated-source locations.",
-                    aSourceRoot.toString(), null, locError);
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00181__CANNOT_READ_JAVA_SOURCE_TREE_OR_DEPENDENCIES, new String[]{String.valueOf(aSourceRoot), String.valueOf(locError.getMessage())} , aSourceRoot.toString(), null, locError);
         }
     }
 
@@ -136,10 +123,10 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
             Path locFile = (aSource.isAbsolute() ? aSource : root.resolve(aSource)).toRealPath();
             if (!locFile.startsWith(root) || !locFile.getFileName().toString().endsWith(".java")
                     || !Files.isRegularFile(locFile))
-                throw new AIxCodegenValidationException("Invalid DO contract source: " + aSource, "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00069__INVALID_DO_CONTRACT_SOURCE, new String[]{String.valueOf(aSource)});
             return locFile;
         } catch (IOException locError) {
-            throw new AIxCodegenValidationException("Cannot read DO contract source: " + aSource, "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.", null, null, locError);
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00170__CANNOT_READ_DO_CONTRACT_SOURCE, new String[]{String.valueOf(aSource)} , null, null, locError);
         }
     }
 
@@ -151,14 +138,14 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
         try {
             return Class.forName(locName, false, loader);
         } catch (ClassNotFoundException locError) {
-            throw new AIxCodegenValidationException("Compiled DO source has no matching contract class: " + locFile, "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.", null, null, locError);
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00171__COMPILED_DO_SOURCE_HAS_NO_MATCHING_CONTRACT_CLASS, new String[]{String.valueOf(locFile)} , null, null, locError);
         }
     }
 
     @Override
     public void close() {
         try { dependencies.close(); }
-        catch (IOException locError) { throw new IllegalStateException("Cannot close Java contract classpath", locError); }
+        catch (IOException locError) { throw AIsCatalogDiagnostics.fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00006__CANNOT_CLOSE_JAVA_CONTRACT_CLASSPATH, new String[]{}, locError); }
     }
 
     private static final class AIcSourceFile extends SimpleJavaFileObject {
@@ -187,7 +174,7 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
                         public void close() throws IOException {
                             super.close();
                             if (output.putIfAbsent(aName, toByteArray()) != null)
-                                throw new IOException("Duplicate compiled class: " + aName);
+                                throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00172__DUPLICATE_COMPILED_CLASS, String.valueOf(aName)));
                         }
                     };
                 }

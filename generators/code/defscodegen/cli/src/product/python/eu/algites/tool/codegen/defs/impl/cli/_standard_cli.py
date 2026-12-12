@@ -8,6 +8,11 @@ external-dependency selectors are separate and technology-qualified.
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
+
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from collections import defaultdict
 from contextlib import ExitStack
 import importlib.resources
@@ -59,7 +64,7 @@ def _effective(arguments: list[str]) -> dict[str, str]:
             effective[key] = value
     for key, items in explicit.items():
         if key.partition(':')[2] not in _TECHNOLOGIES:
-            raise ValueError(f'Invalid qualified source selector --{key}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00033__INVALID_QUALIFIED_SOURCE_SELECTOR, f'{key}'))
         old = _split(effective.get(key, ''))
         effective[key] = ';'.join([*old, *items])
     supported_unqualified = {'repository-root', 'setter-inheritance-policy',
@@ -72,16 +77,16 @@ def _effective(arguments: list[str]) -> dict[str, str]:
                              'synthetic-type-name-disambiguation-kind'}
     supported_qualified = {'naming-conventions-file', 'input-schema-naming-convention',
                            'technology-dointf-output-dir',
-                           'dointf-naming-convention',
+                           'dointf-naming-convention', 'nongenerated-business-parent-intf-naming-convention',
                            'output-enum-technology-naming-convention',
                            'common-codegen-naming-convention',
                            'defs-codegen-naming-convention', *_LIST_OPTIONS}
     for key in effective:
         name, sep, qualifiers = key.partition(':')
         if not sep and name not in supported_unqualified or sep and name not in supported_qualified:
-            raise ValueError(f'Unknown Defs Codegen option --{key}')
-        if name in _LIST_OPTIONS and qualifiers not in _TECHNOLOGIES:
-            raise ValueError(f'Expected --{name}:java or --{name}:python')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00034__UNKNOWN_DEFS_CODEGEN_OPTION, f'{key}'))
+        if name in (*_LIST_OPTIONS, 'nongenerated-business-parent-intf-naming-convention') and qualifiers not in _TECHNOLOGIES:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00035__EXPECTED_JAVA_OR_PYTHON, f'{name}', f'{name}'))
     return effective
 
 
@@ -110,7 +115,7 @@ def _local_selections(path: Path) -> list[tuple[Path, Path]]:
     if root is not None:
         return [(root, path)]
     if not path.is_dir():
-        raise ValueError(f'{path}: expected a schema below src/product or src/develop')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00018__EXPECTED_A_SCHEMA_BELOW_SRC_PRODUCT_OR_SRC_DEVELOP, f'{path}'))
     if path.name in {'product', 'develop'} and path.parent.name == 'src':
         artifact = path.parent.parent
         branches = [path]
@@ -121,11 +126,11 @@ def _local_selections(path: Path) -> list[tuple[Path, Path]]:
         artifact = path
         branches = [path / 'src' / branch for branch in ('product', 'develop')]
     if owner is not None and artifact != owner:
-        raise ValueError(f'{path}: not a direct artifact source selection')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00019__NOT_A_DIRECT_ARTIFACT_SOURCE_SELECTION, f'{path}'))
     roots = [(branch / kind, branch / kind) for branch in branches for kind in _KINDS
              if (branch / kind).is_dir()]
     if not roots:
-        raise ValueError(f'{path}: no direct src/product or src/develop Defs source roots')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00020__NO_DIRECT_SRC_PRODUCT_OR_SRC_DEVELOP_DEFS_SOURCE, f'{path}'))
     return roots
 
 
@@ -133,7 +138,7 @@ def _package(aFile: Path, aRoot: Path) -> str:
     """Derive the package relative to the already identified source/resource root."""
     locPackage = aFile.relative_to(aRoot).parts[:-1]
     if not locPackage or any(not part.isidentifier() for part in locPackage):
-        raise ValueError(f'{aFile}: invalid package path beneath {aRoot}: {locPackage}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00021__INVALID_PACKAGE_PATH_BENEATH, f'{aFile}', f'{aRoot}', f'{locPackage}'))
     return '.'.join(locPackage)
 
 
@@ -142,11 +147,11 @@ def _files_for_path(path: Path, root: Path, *, source: str, kind: str | None):
     if not path.exists():
         raise FileNotFoundError(f'{source}: {path}')
     if any(p.is_symlink() for p in (path, *path.parents)):
-        raise ValueError(f'{source}: symlinked source path {path}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00022__SYMLINKED_SOURCE_PATH, f'{source}', f'{path}'))
     files = [path] if path.is_file() else sorted(path.rglob('*'))
     for file in files:
         if file.is_symlink():
-            raise ValueError(f'{source}: symlinked source entry {file}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00036__SYMLINKED_SOURCE_ENTRY, f'{source}', f'{file}'))
         if not file.is_file():
             continue
         actual = next((name for name, suffix in _KINDS.items()
@@ -167,7 +172,7 @@ def _stage_external_input(path: Path, root: Path, repository: Path, run: Path,
         return path, root
     for candidate in [root, *root.rglob('*')]:
         if candidate.is_symlink():
-            raise ValueError(f'External Defs source traverses symlink: {candidate}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00037__EXTERNAL_DEFS_SOURCE_TRAVERSES_SYMLINK, f'{candidate}'))
     destination = (run / 'tmp' / 'external-input' / language / str(index)
                    / 'src' / root.parent.name / root.name)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -181,14 +186,14 @@ def _unpack_archive(archive: Path, destination: Path) -> None:
         for member in zf.infolist():
             relative = Path(member.filename)
             if relative.is_absolute() or '..' in relative.parts:
-                raise ValueError(f'{archive}: unsafe archive entry {member.filename}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00048__UNSAFE_ARCHIVE_ENTRY, f'{archive}', f'{member.filename}'))
             if member.is_dir():
                 continue
             # ZIP symlinks have a Unix mode in the external attribute.
             if (member.external_attr >> 16) & 0o170000 == 0o120000:
-                raise ValueError(f'{archive}: symlink entry {member.filename}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00049__SYMLINK_ENTRY, f'{archive}', f'{member.filename}'))
             if member.file_size > 128 * 1024 * 1024:
-                raise ValueError(f'{archive}: oversized resource {member.filename}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00050__OVERSIZED_RESOURCE, f'{archive}', f'{member.filename}'))
             output = destination / relative
             output.parent.mkdir(parents=True, exist_ok=True)
             output.write_bytes(zf.read(member))
@@ -213,15 +218,14 @@ def _canonical_schema(repository: Path) -> Path:
             return resource
     except (ModuleNotFoundError, FileNotFoundError, TypeError):
         pass
-    raise FileNotFoundError('Missing packaged canonical-model_1.jsondef.schema.json: '
-                            'install the Defs model/intf resource dependency')
+    raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00002__MISSING_PACKAGED_CANONICAL_MODEL_JSONDEF_SCHEMA_JSON_INSTALL_THE, ())
 
 
 def _catalogs(options: Mapping[str, str], stack: ExitStack) -> dict[str, Path]:
     sources = {key.partition(':')[2]: value for key, value in options.items()
                if key.startswith('naming-conventions-file:')}
     if not sources:
-        raise ValueError('Missing --naming-conventions-file:<entry> catalogs')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00023__MISSING_NAMING_CONVENTIONS_FILE_ENTRY_CATALOGS))
     expanded = stack.enter_context(expand_naming_catalogs(sources.values()))
     # Some package roots ship duplicate catalogs: only the exact matching
     # catalogue identifier is selected and conflicting duplicates fail closed.
@@ -231,10 +235,10 @@ def _catalogs(options: Mapping[str, str], stack: ExitStack) -> dict[str, Path]:
                          else location).name
         matches = [Path(path) for path in expanded if Path(path).name == requested]
         if not matches:
-            raise FileNotFoundError(f'Naming catalog {location!r} selected by {entry}')
+            raise FileNotFoundError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00038__NAMING_CATALOG_SELECTED_BY, f'{location!r}', f'{entry}'))
         bodies = {p.read_bytes() for p in matches}
         if len(bodies) != 1:
-            raise ValueError(f'Ambiguous different naming catalog resources for {location}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00039__AMBIGUOUS_DIFFERENT_NAMING_CATALOG_RESOURCES_FOR, f'{location}'))
         result[entry] = matches[0]
     return result
 
@@ -246,42 +250,42 @@ def _filename_rule(path: Path, identity: str) -> str:
     try:
         entries = document['SourceStructureNameConventions']['NameConventions']['NameConvention']
     except (KeyError, TypeError) as exc:
-        raise ValueError(f'{where}: expected named profile list') from exc
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00040__EXPECTED_NAMED_PROFILE_LIST, f'{where}')) from exc
     if not isinstance(entries, list):
-        raise ValueError(f'{where}: expected array')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00024__EXPECTED_ARRAY, f'{where}'))
     found = None
     seen = set()
     for number, entry in enumerate(entries):
         if not isinstance(entry, dict) or not isinstance(entry.get('name'), str) or not entry['name']:
-            raise ValueError(f'{where}[{number}]: missing nonempty name')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00041__MISSING_NONEMPTY_NAME, f'{where}', f'{number}'))
         name = entry['name']
         if name in seen:
-            raise ValueError(f'{where}[{number}]: duplicate name {name!r}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00042__DUPLICATE_NAME, f'{where}', f'{number}', f'{name!r}'))
         seen.add(name)
         if name == identity:
             found = entry
     if found is None:
-        raise ValueError(f'{where}: missing naming profile {identity!r}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00025__MISSING_NAMING_PROFILE, f'{where}', f'{identity!r}'))
     where = f'{where}/{identity}/StructureNaming/Rule'
     try:
         rules = found['StructureNaming']['Rule']
     except (KeyError, TypeError) as exc:
-        raise ValueError(f'{where}: expected rules list') from exc
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00043__EXPECTED_RULES_LIST, f'{where}')) from exc
     if not isinstance(rules, list):
-        raise ValueError(f'{where}: expected array')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00024__EXPECTED_ARRAY, f'{where}'))
     seen = set()
     stem = None
     for number, rule in enumerate(rules):
         if not isinstance(rule, dict) or not isinstance(rule.get('kind'), str) or not rule['kind']:
-            raise ValueError(f'{where}[{number}]: missing nonempty kind')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00044__MISSING_NONEMPTY_KIND, f'{where}', f'{number}'))
         kind = rule['kind']
         if kind in seen:
-            raise ValueError(f'{where}[{number}]: duplicate kind {kind!r}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00045__DUPLICATE_KIND, f'{where}', f'{number}', f'{kind!r}'))
         seen.add(kind)
         if kind == 'file_name_stem':
             stem = rule.get('Value')
     if not isinstance(stem, str) or not stem:
-        raise ValueError(f'{where}: missing nonempty file_name_stem for {identity!r}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00026__MISSING_NONEMPTY_FILE_NAME_STEM_FOR, f'{where}', f'{identity!r}'))
     return stem
 
 
@@ -290,7 +294,7 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
     languages = {key.split(':')[1] for key in options
                  if key.startswith('technology-dointf-output-dir:')}
     if not languages:
-        raise ValueError('Missing --technology-dointf-output-dir:java|python')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00027__MISSING_TECHNOLOGY_DOINTF_OUTPUT_DIR_JAVA_PYTHON))
     profiles = {}
     compositions = {}
     for lang in sorted(languages):
@@ -299,11 +303,11 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
                     f'dointf-naming-convention:{lang}',
                     f'output-enum-technology-naming-convention:{lang}'):
             if key not in options:
-                raise ValueError(f'Missing Defs Codegen naming option --{key}')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00051__MISSING_DEFS_CODEGEN_NAMING_OPTION, f'{key}'))
         if not ({lang} <= catalogs.keys() and
                 ('codegen_common' in catalogs or f'codegen_common_{lang}' in catalogs) and
                 ('codegen_defs' in catalogs or f'codegen_defs_{lang}' in catalogs)):
-            raise ValueError(f'Missing Defs naming catalogs for {lang}: codegen_common/codegen_defs/{lang}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00046__MISSING_DEFS_NAMING_CATALOGS_FOR_CODEGEN_COMMON_CODEGEN_DEFS, f'{lang}', f'{lang}'))
         profiles[lang] = {'common_file': str(catalogs.get(f'codegen_common_{lang}', catalogs.get('codegen_common'))),
                           'common_id': options[f'common-codegen-naming-convention:{lang}'],
                           'defs_file': str(catalogs.get(f'codegen_defs_{lang}', catalogs.get('codegen_defs'))),
@@ -317,11 +321,15 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
             'common_interface_file': _filename_rule(catalogs[lang], common_id),
             'enum': enum_id,
             'enum_file': _filename_rule(catalogs[lang], enum_id)}
+        parent = options.get(f'nongenerated-business-parent-intf-naming-convention:{lang}')
+        if parent is not None:
+            compositions[lang].update(business_parent=parent,
+                business_parent_file=_filename_rule(catalogs[lang], parent))
     catalog_input = {}
     for kind, _, _ in selected:
         key = f'input-schema-naming-convention:{kind}'
         if key not in options or kind not in catalogs:
-            raise ValueError(f'Missing source naming catalog/profile for {kind}')
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00047__MISSING_SOURCE_NAMING_CATALOG_PROFILE_FOR, f'{kind}'))
         catalog_input[kind] = {'catalog': str(catalogs[kind]), 'profile': options[key]}
     grouped = defaultdict(list)
     for kind, file, package in selected:
@@ -361,20 +369,20 @@ def _execute_effective(options: dict[str, str]) -> int:
     repository = Path(options.get('repository-root', '.')).resolve(strict=True)
     cleanup = options.get('cleanup-output-folder-before-generation', 'false').lower()
     if cleanup not in {'true', 'false'}:
-        raise ValueError('--cleanup-output-folder-before-generation must be true or false')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00028__CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_MUST_BE_TRUE_OR))
     if options.get('check') == 'true' and cleanup == 'true':
-        raise ValueError('--check conflicts with --cleanup-output-folder-before-generation=true')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00029__CHECK_CONFLICTS_WITH_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE))
     if options.get('check') == 'true' and options.get('clean-only') == 'true':
-        raise ValueError('--check conflicts with --clean-only')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00030__CHECK_CONFLICTS_WITH_CLEAN_ONLY))
     languages = {key.split(':')[1] for key in options
                  if key.startswith('technology-dointf-output-dir:')}
     if not languages:
-        raise ValueError('No Defs output technology selected')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00031__NO_DEFS_OUTPUT_TECHNOLOGY_SELECTED))
     roots = [repository / options[f'technology-dointf-output-dir:{lang}']
              for lang in sorted(languages)]
     artifacts = {artifact_root(repository, root) for root in roots}
     if len(artifacts) != 1:
-        raise ValueError('One Defs invocation must target one artifact; invoke per artifact')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00032__ONE_DEFS_INVOCATION_MUST_TARGET_ONE_ARTIFACT_INVOKE_PER))
     artifact = next(iter(artifacts))
     if options.get('clean-only') == 'true':
         with invocation_workspace(repository, artifact, 'defscodegen') as run:
@@ -398,7 +406,7 @@ def _execute_effective(options: dict[str, str]) -> int:
                         entries.extend(resolve_artifacts(parse_artifacts(specified, lang), lang))
                     for index, path in enumerate(entries):
                         if not path.exists():
-                            raise FileNotFoundError(f'--defs-{role} ({lang}): {path}')
+                            raise FileNotFoundError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00053__DEFS, f'{role}', f'{lang}', f'{path}'))
                         archived = path.is_file() and path.suffix in {'.jar', '.whl', '.zip'}
                         if archived:
                             dest = run / 'tmp' / role / lang / str(index)
@@ -412,7 +420,7 @@ def _execute_effective(options: dict[str, str]) -> int:
                                 selections = []
                                 for root, subtree in _local_selections(path):
                                     if any(p.is_symlink() for p in (subtree, *subtree.parents)):
-                                        raise ValueError(f'Symlinked Defs input: {subtree}')
+                                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00054__SYMLINKED_DEFS_INPUT, f'{subtree}'))
                                     staged, staged_root = _stage_external_input(
                                         subtree, root, repository, run, lang, index)
                                     selections.append((staged_root, staged, root.name))
@@ -423,7 +431,7 @@ def _execute_effective(options: dict[str, str]) -> int:
                         elif path not in dependencies:
                             dependencies.append(path)
             if not selected and options.get('clean-only') != 'true':
-                raise ValueError('No Defs input schemas selected by --defs-input-*')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00052__NO_DEFS_INPUT_SCHEMAS_SELECTED_BY_DEFS_INPUT))
             catalogs = _catalogs(options, stack)
             configurations = _configurations(options, repository, list(selected.values()),
                                              dependencies, catalogs, run)

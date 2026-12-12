@@ -1,3 +1,1505 @@
-# Diagnostic catalog; definitions are migrated separately.
-Id: algites-codegen-sdo-error
-Definitions: []
+Id: ALG-CDG-SDO-ERR
+Definitions:
+- Id: ALG-CDG-SDO-ERR-00001
+  SymbolicName: NAMING_CATALOG_NOT_FOUND_IN_IMPORTLIB_RESOURCES_OR_AS
+  LifecycleStatus: ACTIVE
+  Message: Naming catalog {p1} not found in importlib.resources or as a direct file in any sys.path directory
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00002
+  SymbolicName: INVALID_CLASSPATH_NAMING_CATALOG_FILENAME
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid classpath naming catalog filename: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00003
+  SymbolicName: NAMING_CATALOG_NOT_FOUND_ON_PACKAGE_OR_SYS_PATH
+  LifecycleStatus: ACTIVE
+  Message: Naming catalog {p1} not found on package or sys.path
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00004
+  SymbolicName: MISSING_SHARED_STANDARDCONVENTIONSFILE_FOR_EXPECTED_IN_NAMING_INTF_OR
+  LifecycleStatus: ACTIVE
+  Message: Missing shared StandardConventionsFile {p1} for {p2} (expected in naming/intf or alongside the catalog)
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00005
+  SymbolicName: ONLY_ONE_SETTINGS_FILE_IS_PERMITTED
+  LifecycleStatus: ACTIVE
+  Message: Only one --settings-file is permitted
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00006
+  SymbolicName: ONLY_OUTDATED_SDO_NAMING_PROFILE_OVERLAYS_WERE_FOUND
+  LifecycleStatus: ACTIVE
+  Message: 'Only outdated SDO naming profile overlays were found: {p1}'
+  Hint: Use a current source naming profile or republish the profile artifact; legacy input-technology naming options are
+    not supported by the new SDO CLI.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00007
+  SymbolicName: AMBIGUOUS_CODEGEN_NAMING_PROFILE_OVERLAYS
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous Codegen naming profile overlays: {p1}'
+  Hint: Select one profile family explicitly with qualified naming profile arguments or --settings-file; profiles are alternatives.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00008
+  SymbolicName: INVALID_SETTINGS_ARGUMENT
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid settings argument: {p1}'
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00009
+  SymbolicName: NESTED_SETTINGS_FILE_IS_NOT_SUPPORTED
+  LifecycleStatus: ACTIVE
+  Message: Nested settings-file is not supported
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00010
+  SymbolicName: CONFLICTING_NAMING_PROFILE_SELECTION_NO_SINGLE_INSTALLED_PROFILE_MATCHES
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting naming profile selection: no single installed profile matches the explicitly selected profile IDs'
+  Hint: Select one Common/Defs/SDO naming family. A custom input interface convention may override the selected family.
+- Id: ALG-CDG-SDO-ERR-00011
+  SymbolicName: CONFLICTING_NAMING_PROFILE_SELECTION_MULTIPLE_INSTALLED_FAMILIES_MATCH_THE
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting naming profile selection: multiple installed families match the explicitly selected profile IDs'
+  Hint: Choose only one installed naming profile family.
+- Id: ALG-CDG-SDO-ERR-00012
+  SymbolicName: MALFORMED_SETTINGS_AT
+  LifecycleStatus: ACTIVE
+  Message: 'Malformed settings at {p1}:{p2}: {p3}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00013
+  SymbolicName: EXPECTED_BOOLEAN_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Expected boolean for {p1}: {p2}'
+  Hint: Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare
+    the intended virtual map property key explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00014
+  SymbolicName: GENERATED_SDO_OUTPUT_ESCAPES_ROOT
+  LifecycleStatus: ACTIVE
+  Message: 'Generated SDO output escapes root: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00015
+  SymbolicName: CHECK_CONFLICTS_WITH_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE
+  LifecycleStatus: ACTIVE
+  Message: --check conflicts with --cleanup-output-folder-before-generation=true
+  Hint: Use cleanup during a generating run, not --check.
+- Id: ALG-CDG-SDO-ERR-00016
+  SymbolicName: CHECK_AND_CLEAN_ONLY_CANNOT_BOTH_BE_USED
+  LifecycleStatus: ACTIVE
+  Message: --check and --clean-only cannot both be used
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+- Id: ALG-CDG-SDO-ERR-00017
+  SymbolicName: AT_LEAST_ONE_NAMING_CONVENTIONS_FILE_ID_IS_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: At least one --naming-conventions-file:<id> is required
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+- Id: ALG-CDG-SDO-ERR-00018
+  SymbolicName: INVALID_SETTER_INHERITANCE_POLICY
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid setter inheritance policy: {p1}'
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00019
+  SymbolicName: BOTH_PYTHON_SDO_OUTPUT_DIRECTORIES_ARE_REQUIRED
+  LifecycleStatus: ACTIVE
+  Message: Both Python SDO output directories are required
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00020
+  SymbolicName: SELECT_DOINTF_NAMING_CONVENTION_PYTHON_SDOINTF_NAMING_CONVENTION_PYTHON
+  LifecycleStatus: ACTIVE
+  Message: Select --dointf-naming-convention:python, --sdointf-naming-convention:python and --sdoimpl-naming-convention:python
+  Hint: Supply one schema-neutral naming profile for each SDO input/output role.
+- Id: ALG-CDG-SDO-ERR-00021
+  SymbolicName: NO_PYTHON_SDO_INPUTS_SELECTED_USE_SDO_INPUT_PATHS
+  LifecycleStatus: ACTIVE
+  Message: 'No Python SDO inputs selected: use --sdo-input-paths:python or --sdo-input-artifacts:python'
+  Hint: Declare the read-only DataObject sources separately from their dependencies.
+- Id: ALG-CDG-SDO-ERR-00022
+  SymbolicName: SDO_OUTPUT_ROOTS_MUST_BELONG_TO_THE_SAME_ARTIFACT
+  LifecycleStatus: ACTIVE
+  Message: SDO output roots must belong to the same artifact
+  Hint: Invoke SDO independently for each declared artifact.
+- Id: ALG-CDG-SDO-ERR-00023
+  SymbolicName: MISSING_OR_OUTDATED_GENERATED_SDO_OUTPUT
+  LifecycleStatus: ACTIVE
+  Message: 'Missing or outdated generated SDO output: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00024
+  SymbolicName: INVALID_SDO_OPTION
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid SDO option: {p1}'
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00025
+  SymbolicName: SDO_NEEDS_COMMON_AND_SDO_NAMING_PROFILES_AND_BOTH
+  LifecycleStatus: ACTIVE
+  Message: SDO needs Common and SDO naming profiles and both catalog files
+  Hint: Use the paired new naming profile selectors without the legacy method profile.
+- Id: ALG-CDG-SDO-ERR-00026
+  SymbolicName: SDO_OUTPUT_ROOTS_MUST_BELONG_TO_SAME_ARTIFACT
+  LifecycleStatus: ACTIVE
+  Message: SDO output roots must belong to same artifact
+- Id: ALG-CDG-SDO-ERR-00027
+  SymbolicName: EXPECTED_MODULE_PATH_CLASSNAME_IN_DOINTF_INPUT_CLASSES_PYTHON
+  LifecycleStatus: ACTIVE
+  Message: 'Expected module.path:ClassName in --dointf-input-classes:python: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00028
+  SymbolicName: EXPLICIT_CLASSES_REQUIRE_A_SELECTED_SOURCE_ROOT_OR_INPUT
+  LifecycleStatus: ACTIVE
+  Message: Explicit classes require a selected source root or input artifact
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00029
+  SymbolicName: SDO_DEPENDENCY_NOT_FOUND
+  LifecycleStatus: ACTIVE
+  Message: 'SDO dependency not found: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00030
+  SymbolicName: NO_ELIGIBLE_DATAOBJECT_CONTRACTS_IN_SELECTED_INPUT_ARTIFACTS
+  LifecycleStatus: ACTIVE
+  Message: No eligible DataObject contracts in selected input artifacts
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00031
+  SymbolicName: MISSING_NAMING_PROFILE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing naming profile {p1} for {p2}
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00032
+  SymbolicName: EXPLICIT_PYTHON_DATAOBJECT_CONTRACTS_NOT_FOUND
+  LifecycleStatus: ACTIVE
+  Message: 'Explicit Python DataObject contracts not found: {p1}'
+  Hint: Verify that each class exists in the selected source roots.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00033
+  SymbolicName: CONFLICTING_GENERATED_SDO_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting generated SDO path: {p1}'
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00034
+  SymbolicName: CONFLICTING_SDO_OUTPUT
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting SDO output: {p1}'
+  Hint: Select unique SDO naming conventions.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00035
+  SymbolicName: UNSUPPORTED_PYTHON_SDO_INPUT
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported Python SDO input: {p1}'
+  Hint: Select a Python source directory, .py module, or Python wheel/ZIP archive.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00036
+  SymbolicName: INVALID_PATH_IN_WHEEL
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid path in wheel: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00037
+  SymbolicName: UNSAFE_SDO_DEPENDENCY_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: 'Unsafe SDO dependency entry: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00038
+  SymbolicName: MULTIPLE_DATAOBJECT_DECLARATIONS_IN
+  LifecycleStatus: ACTIVE
+  Message: 'Multiple DataObject declarations in {p1}: {p2}'
+  Hint: Select one explicit class or split the contracts into separate modules.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00039
+  SymbolicName: CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_EXPECTS_TRUE_OR_FALSE
+  LifecycleStatus: ACTIVE
+  Message: --cleanup-output-folder-before-generation expects true or false
+  Hint: Use --cleanup-output-folder-before-generation=true or =false.
+- Id: ALG-CDG-SDO-ERR-00040
+  SymbolicName: UNKNOWN_OR_UNQUALIFIED_PYTHON_SDO_OPTION
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown or unqualified Python SDO option: {p1}'
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00041
+  SymbolicName: DATAOBJECT_FIELD_ANNOTATION_IS_NOT_ON_A_GETTER
+  LifecycleStatus: ACTIVE
+  Message: 'DataObject field annotation is not on a getter: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00042
+  SymbolicName: DUPLICATE_DATAFIELDNAME
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate dataFieldName {p1}: {p2}, {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00043
+  SymbolicName: GETTER_NEEDS_THE_EXPLICIT_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: 'Getter needs the explicit naming profile: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00044
+  SymbolicName: INHERITED_GETTER_CHANGED_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Inherited getter changed identity: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00045
+  SymbolicName: INHERITED_GETTER_CHANGED_DATAFIELDNAME
+  LifecycleStatus: ACTIVE
+  Message: 'Inherited getter changed dataFieldName: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00046
+  SymbolicName: INHERITED_GETTER_CHANGED_EMBEDDING
+  LifecycleStatus: ACTIVE
+  Message: 'Inherited getter changed embedding: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00047
+  SymbolicName: INHERITED_GETTER_WIDENS_REQUIRED_PRESENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Inherited getter widens required presence: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00048
+  SymbolicName: INHERITED_GETTER_WIDENS_FORBIDDEN_PRESENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Inherited getter widens forbidden presence: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00049
+  SymbolicName: INHERITED_GETTER_INTRODUCES_NULL
+  LifecycleStatus: ACTIVE
+  Message: 'Inherited getter introduces null: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00050
+  SymbolicName: UNRELATED_INHERITED_CONTRACTS_DISAGREE_ON
+  LifecycleStatus: ACTIVE
+  Message: Unrelated inherited contracts disagree on {p1}
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00051
+  SymbolicName: XML_FIELD_METADATA_HAS_NO_INHERITED_DATAOBJECT_FIELD_ON
+  LifecycleStatus: ACTIVE
+  Message: 'XML field metadata has no inherited DataObject field on {p1}: {p2}'
+  Hint: Add a matching schema-neutral DataObject field or correct the XML field identity.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00052
+  SymbolicName: INVALID_XML_FIELD_METADATA_ON
+  LifecycleStatus: ACTIVE
+  Message: Invalid XML field metadata on {p1}.{p2}
+  Hint: Supply mappings from semantic or data field names to XML field descriptors.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00053
+  SymbolicName: AMBIGUOUS_XML_FIELD_PROJECTION_FOR_ON
+  LifecycleStatus: ACTIVE
+  Message: Ambiguous XML field projection for {p1} on {p2}
+  Hint: Use one unambiguous semantic/data-name mapping for this inherited field.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00054
+  SymbolicName: EXPECTED_QUALIFIED_PYTHON_CLASS
+  LifecycleStatus: ACTIVE
+  Message: 'Expected qualified Python class: {p1}'
+  Hint: Use module.path.ClassName for a custom SDO runtime base.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00055
+  SymbolicName: CONFIGURED_SDO_BASE_MUST_EXTEND
+  LifecycleStatus: ACTIVE
+  Message: Configured SDO base {p1} must extend {p2}.{p3}
+  Hint: Select a subclass of the built-in SDO/ROP runtime base.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00056
+  SymbolicName: NOT_A_DO_CONTRACT_SOURCE_ROOT
+  LifecycleStatus: ACTIVE
+  Message: 'Not a DO contract source root: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00057
+  SymbolicName: MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES
+  LifecycleStatus: ACTIVE
+  Message: Missing explicit SDO input/mutable/implementation naming profiles
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+- Id: ALG-CDG-SDO-ERR-00058
+  SymbolicName: A_COLLECTION_IS_NOT_A_DATAOBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'A collection is not a DataObject: {p1}'
+  Hint: Generate bounded and multi-mapped lists as collection values, not SDO classes.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00059
+  SymbolicName: READ_CONTRACT_MUST_EXTEND_AIIDATAOBJECT
+  LifecycleStatus: ACTIVE
+  Message: Read contract must extend AIiDataObject
+  Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
+    the SDO sources.
+- Id: ALG-CDG-SDO-ERR-00060
+  SymbolicName: SDO_INPUT_MUST_DECLARE_OR_INHERIT_SCHEMA_NEUTRAL_DATA
+  LifecycleStatus: ACTIVE
+  Message: 'SDO input must declare or inherit schema-neutral __data_object__ without being a technology-specific projection:
+    {p1}.{p2}'
+  Hint: Pass an annotated read-only DataObject or its neutral descendant; not an XML/JSON/YAML projection or compiler ABI
+    seed.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00061
+  SymbolicName: INVALID_MUTABLE_IMPLEMENTATION_MARKER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid mutable implementation marker: {p1}'
+  Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
+    the SDO sources.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00062
+  SymbolicName: READ_CONTRACT_MUST_LIVE_IN_AN_IMPORTABLE_PACKAGE
+  LifecycleStatus: ACTIVE
+  Message: Read contract must live in an importable package
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00063
+  SymbolicName: SDO_NAMING_PROFILE_FOR_ROLE_MUST_BE_EXPLICITLY_SELECTED
+  LifecycleStatus: ACTIVE
+  Message: SDO naming profile for role {p1}/{p2} must be explicitly selected
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00064
+  SymbolicName: MISSING_READ_ONLY_PROXY_CLASS_SDO_NAMING_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Missing read_only_proxy_class SDO naming role
+  Hint: Configure a nested read-only proxy class composition in the selected SDO naming profile.
+- Id: ALG-CDG-SDO-ERR-00065
+  SymbolicName: INVALID_READ_ONLY_PROXY_CLASS_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid read-only proxy class identifier: {p1}'
+  Hint: The read_only_proxy_class composition must produce a legal Python class name.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00066
+  SymbolicName: SDO_PARAMETER_NAME_DOES_NOT_MATCH_THE_IMPLEMENTATION_NAMING
+  LifecycleStatus: ACTIVE
+  Message: SDO parameter name does not match the implementation naming profile
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+- Id: ALG-CDG-SDO-ERR-00067
+  SymbolicName: CONFLICTING_SDO_GENERIC_PARAMETER_NAMES
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting SDO generic parameter names: {p1}'
+  Hint: Make the configured scalar/list-item naming compositions distinct.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00068
+  SymbolicName: CONFLICTING_XML_FIELD_METADATA_FOR_ON
+  LifecycleStatus: ACTIVE
+  Message: Conflicting XML field metadata for {p1} on {p2}
+  Hint: Align modern and compatibility XML QName and value-kind declarations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00069
+  SymbolicName: INVALID_DO_CONTRACT_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid DO contract source: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00070
+  SymbolicName: INVALID_DO_CONTRACT_CLASS_NAME
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid DO contract class name: {p1}'
+  Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
+    the SDO sources.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00071
+  SymbolicName: MISSING_SOURCE_GETTER_NAMING_CONVENTION_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing source getter naming convention for {p1}
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00072
+  SymbolicName: GETTER_NAMING_CONVENTION_LACKS_AN_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Getter naming convention lacks an identifier: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00073
+  SymbolicName: SDO_NAMING_CATALOG_MUST_IMPLEMENT_AIINAMECONVENTIONCATALOG
+  LifecycleStatus: ACTIVE
+  Message: SDO naming catalog must implement AIiNameConventionCatalog
+- Id: ALG-CDG-SDO-ERR-00074
+  SymbolicName: MISSING_REQUIRED_SDO_GENERATOR_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: Missing required SDO generator naming profile
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+- Id: ALG-CDG-SDO-ERR-00075
+  SymbolicName: INVALID_GENERATED_SUBPACKAGE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid generated subpackage: {p1}'
+  Hint: Rename the indicated type, method or field to match the selected naming convention and update every reference to the
+    renamed declaration.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00076
+  SymbolicName: MISSING_SDO_GENERIC_NAMING_ROLE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing SDO generic naming role {p1} for {p2}
+  Hint: Select an SDO naming profile with both generic type parameter roles.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00077
+  SymbolicName: INVALID_SDO_GENERIC_TYPE_PARAMETER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid SDO generic type parameter: {p1}'
+  Hint: Update the selected SDO type-parameter naming composition.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00078
+  SymbolicName: INPUT_NAMING_CONVENTION_DOES_NOT_IDENTIFY_THE_CONTRACT
+  LifecycleStatus: ACTIVE
+  Message: 'Input naming convention does not identify the contract: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00079
+  SymbolicName: SCHEMAVERSION_REQUIRES_EXPLICIT_METADATA_OR_A_VERSIONED_INPUT_NAMING
+  LifecycleStatus: ACTIVE
+  Message: SchemaVersion requires explicit metadata or a versioned input naming profile
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+- Id: ALG-CDG-SDO-ERR-00080
+  SymbolicName: MISSING_EMPTY_STATE_NAMING_ROLES_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing empty-state naming roles for {p1}
+  Hint: Configure raw_empty_setter and raw_empty_checker_method in the selected SDO naming profile.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00081
+  SymbolicName: CONFLICTING_OR_INVALID_SDO_METHOD_NAMES_FOR
+  LifecycleStatus: ACTIVE
+  Message: Conflicting or invalid SDO method names for {p1}
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00082
+  SymbolicName: SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: 'SDO setter name does not match concrete naming profile: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00083
+  SymbolicName: INVALID_FIELD_GETTER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid field getter: {p1}'
+  Hint: Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness,
+    type or version at that source rather than editing generated files.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00084
+  SymbolicName: IMPORTED_DO_CONTRACT_IS_NOT_THE_REQUESTED_SOURCE_LOADED
+  LifecycleStatus: ACTIVE
+  Message: 'Imported DO contract is not the requested source: {p1} (loaded {p2})'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00085
+  SymbolicName: NO_CONFIGURED_SDO_NAMING_CONVENTION_FOR
+  LifecycleStatus: ACTIVE
+  Message: No configured SDO naming convention for {p1}/{p2}
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00086
+  SymbolicName: MISSING_SDO_NAMING_COMPOSITION_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Missing SDO naming composition {p1} for {p2}: {p3}'
+  Hint: Define both generic parameter naming roles in the selected SDO profile.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00087
+  SymbolicName: AN_INHERITED_GENERIC_SETTER_CANNOT_BECOME_FIXED
+  LifecycleStatus: ACTIVE
+  Message: 'An inherited generic setter cannot become fixed: {p1}'
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00088
+  SymbolicName: INVALID_SYNTHETIC_KEY_GETTER_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid synthetic key getter identifier: {p1}'
+  Hint: Rename the indicated type, method or field to match the selected naming convention and update every reference to the
+    renamed declaration.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00089
+  SymbolicName: INVALID_SYNTHETIC_VALUE_GETTER_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid synthetic value getter identifier: {p1}'
+  Hint: Update the Common method naming catalog and regenerate the contracts.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00090
+  SymbolicName: XML_FIELD_REFERENCES_A_NON_XML_DATAOBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'XML field references a non-XML DataObject: {p1}.{p2}.{p3} -> {p4}.{p5}'
+  Hint: The explicitly XML-mapped getter must reference an XML DataObject. Review its XML Schema declaration and XML field
+    mapping.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00091
+  SymbolicName: AN_INHERITED_GENERIC_SETTER_CANNOT_LOSE_ITS_VALUE_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'An inherited generic setter cannot lose its value type: {p1}'
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00092
+  SymbolicName: VIRTUAL_OBJECT_PROPERTY_KEY_GETTER_IS_NOT_AN_XML
+  LifecycleStatus: ACTIVE
+  Message: Virtual object-property key getter is not an XML field
+  Hint: Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare
+    the intended virtual map property key explicitly.
+- Id: ALG-CDG-SDO-ERR-00093
+  SymbolicName: VIRTUAL_PARENT_PROPERTY_KEY_CANNOT_BE_A_SERIALIZED_FIELD
+  LifecycleStatus: ACTIVE
+  Message: Virtual parent property key cannot be a serialized field
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+- Id: ALG-CDG-SDO-ERR-00094
+  SymbolicName: VIRTUAL_MAP_VALUE_GETTER_IS_NOT_AN_XML_FIELD
+  LifecycleStatus: ACTIVE
+  Message: Virtual map value getter is not an XML field
+  Hint: Use the matching source contract and Common naming profile.
+- Id: ALG-CDG-SDO-ERR-00095
+  SymbolicName: VIRTUAL_MAP_VALUE_GETTER_CANNOT_BE_A_SERIALIZED_FIELD
+  LifecycleStatus: ACTIVE
+  Message: Virtual map value getter cannot be a serialized field
+  Hint: Remove the field annotation from the synthetic getter.
+- Id: ALG-CDG-SDO-ERR-00096
+  SymbolicName: VIRTUAL_MAP_VALUE_GETTER_REQUIRES_A_VIRTUAL_KEY_GETTER
+  LifecycleStatus: ACTIVE
+  Message: Virtual map value getter requires a virtual key getter
+  Hint: Declare both synthetic map-entry getters in the read-only contract.
+- Id: ALG-CDG-SDO-ERR-00097
+  SymbolicName: CANNOT_REFINE_A_FIXED_INHERITED_SETTER_PARAMETER
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot refine a fixed inherited setter parameter: {p1}'
+  Hint: Verify that the referenced type, schema or artifact exists, is included in explicit inputs, and uses the expected
+    namespace/version. Check import and classpath configuration.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00098
+  SymbolicName: AMBIGUOUS_CODEGEN_NAMING_PROFILE_OVERLAYS
+  LifecycleStatus: ACTIVE
+  Message: 'Ambiguous Codegen naming profile overlays: {p1}'
+  Hint: Select exactly one naming family using qualified profile IDs or --settings-file.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00099
+  SymbolicName: CONFLICTING_NAMING_PROFILE_SELECTION_NO_SINGLE_INSTALLED_PROFILE_MATCHES
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting naming profile selection: no single installed profile matches the explicitly selected profile IDs'
+  Hint: Choose one Common/Defs/SDO family; custom input interface IDs may differ.
+- Id: ALG-CDG-SDO-ERR-00100
+  SymbolicName: MALFORMED_SETTINGS
+  LifecycleStatus: ACTIVE
+  Message: 'Malformed settings: {p1}:{p2}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00101
+  SymbolicName: INVALID_CODEGEN_SETTING
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid Codegen setting: {p1}'
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00102
+  SymbolicName: NESTED_SETTINGS_FILE_IS_NOT_ALLOWED
+  LifecycleStatus: ACTIVE
+  Message: Nested settings-file is not allowed
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00103
+  SymbolicName: INVALID_CLASSPATH_NAMING_CATALOG
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid classpath naming catalog: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00104
+  SymbolicName: MISSING_CLASSPATH_NAMING_CATALOG
+  LifecycleStatus: ACTIVE
+  Message: 'Missing classpath naming catalog: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00105
+  SymbolicName: MISSING_SHARED_STANDARD_NAMING_RESOURCE_REQUIRED_BY
+  LifecycleStatus: ACTIVE
+  Message: 'Missing shared standard naming resource: {p1} (required by {p2})'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00106
+  SymbolicName: EXPECTED_OPTION_QUALIFIED_BY_BUT_RECEIVED
+  LifecycleStatus: ACTIVE
+  Message: Expected option qualified by :{p1} but received {p2}
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00107
+  SymbolicName: INVALID_SDO_CLI_OPTION
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid SDO CLI option: {p1}'
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00108
+  SymbolicName: EXPLICIT_DEFAULT_SETTER_POLICY_MUST_BE_CONCRETE
+  LifecycleStatus: ACTIVE
+  Message: Explicit default setter policy must be concrete
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+- Id: ALG-CDG-SDO-ERR-00109
+  SymbolicName: EXPECTED_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE_FALSE
+  LifecycleStatus: ACTIVE
+  Message: Expected --cleanup-output-folder-before-generation=true|false
+  Hint: Use an unqualified boolean cleanup setting.
+- Id: ALG-CDG-SDO-ERR-00110
+  SymbolicName: CATALOG_OPTION_NEEDS_A_UNIQUE_QUALIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Catalog option needs a unique qualifier: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00111
+  SymbolicName: VALIDATION_POLICY_IS_NOT_TECHNOLOGY_QUALIFIED
+  LifecycleStatus: ACTIVE
+  Message: 'Validation policy is not technology-qualified: {p1}'
+  Hint: Use --codegen-validate-one-input-at-a-time-only=true or =false.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00112
+  SymbolicName: UNKNOWN_SDO_CLI_ARGUMENT
+  LifecycleStatus: ACTIVE
+  Message: 'Unknown SDO CLI argument: {p1}'
+  Hint: Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and
+    remove conflicting options.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00113
+  SymbolicName: CHECK_CONFLICTS_WITH_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE
+  LifecycleStatus: ACTIVE
+  Message: --check conflicts with --cleanup-output-folder-before-generation=true
+  Hint: Run cleanup only while generating sources.
+- Id: ALG-CDG-SDO-ERR-00114
+  SymbolicName: CHECK_CONFLICTS_WITH_CLEAN_ONLY
+  LifecycleStatus: ACTIVE
+  Message: --check conflicts with --clean-only
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+- Id: ALG-CDG-SDO-ERR-00115
+  SymbolicName: CONFIGURE_BOTH_JAVA_SDO_OUTPUT_ROOTS
+  LifecycleStatus: ACTIVE
+  Message: Configure both Java SDO output roots
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00116
+  SymbolicName: SDO_NEEDS_BOTH_COMMON_AND_SDO_NAMING_PROFILES_AND
+  LifecycleStatus: ACTIVE
+  Message: SDO needs both Common and SDO naming profiles and codegen_common/codegen_sdo catalogs
+  Hint: Use the paired new naming profile selectors.
+- Id: ALG-CDG-SDO-ERR-00117
+  SymbolicName: SELECT_DOINTF_NAMING_CONVENTION_JAVA_SDOINTF_NAMING_CONVENTION_JAVA
+  LifecycleStatus: ACTIVE
+  Message: Select --dointf-naming-convention:java, --sdointf-naming-convention:java and --sdoimpl-naming-convention:java
+  Hint: Supply one schema-neutral naming profile for each SDO input/output role.
+- Id: ALG-CDG-SDO-ERR-00118
+  SymbolicName: SDO_OUTPUT_ROOTS_MUST_BELONG_TO_ONE_ARTIFACT
+  LifecycleStatus: ACTIVE
+  Message: SDO output roots must belong to one artifact
+- Id: ALG-CDG-SDO-ERR-00119
+  SymbolicName: SDO_INPUT_PATH_DOES_NOT_EXIST
+  LifecycleStatus: ACTIVE
+  Message: 'SDO input path does not exist: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00120
+  SymbolicName: UNABLE_TO_LOAD_JAVA_DATAOBJECT_INPUT
+  LifecycleStatus: ACTIVE
+  Message: 'Unable to load Java DataObject input {p1}: {p2}'
+  Hint: Verify that the compiled input class and its API dependencies are on the SDO classpath.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00121
+  SymbolicName: SDO_NAMING_ROLES_GENERATE_DUPLICATE_OUTPUT_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'SDO naming roles generate duplicate output path: {p1} / {p2}'
+  Hint: Rename the indicated type, method or field to match the selected naming convention and update every reference to the
+    renamed declaration.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00122
+  SymbolicName: DUPLICATE_SDO_OUTPUT_PATH
+  LifecycleStatus: ACTIVE
+  Message: Duplicate SDO output path {p1} / {p2}
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00123
+  SymbolicName: MISSING_BINARY_DATAOBJECT_INPUT
+  LifecycleStatus: ACTIVE
+  Message: 'Missing binary DataObject input: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00124
+  SymbolicName: EXPECTED_JAR_OR_COMPILED_CLASS_DIRECTORY
+  LifecycleStatus: ACTIVE
+  Message: 'Expected JAR or compiled class directory: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00125
+  SymbolicName: GENERATED_OUTPUT_ESCAPES_ROOT
+  LifecycleStatus: ACTIVE
+  Message: Generated output escapes root
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+- Id: ALG-CDG-SDO-ERR-00126
+  SymbolicName: OUTDATED_GENERATED_SDO_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Outdated generated SDO source: {p1}'
+  Hint: Run SDO Codegen in generation mode to update its managed output, then repeat --check.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00127
+  SymbolicName: EXPECTED_FULLY_QUALIFIED_JAVA_SDO_BASE_CLASS
+  LifecycleStatus: ACTIVE
+  Message: 'Expected fully qualified Java SDO base class: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00128
+  SymbolicName: DUPLICATE_READ_CONTRACT_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate read contract source: {p1}'
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00129
+  SymbolicName: INVALID_IMPLEMENTATION_MARKER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid implementation marker: {p1}'
+  Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
+    the SDO sources.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00130
+  SymbolicName: EXPECTED_AN_INTERFACE_EXTENDING_AIIDATAOBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'Expected an interface extending AIiDataObject: {p1}'
+  Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
+    the SDO sources.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00131
+  SymbolicName: MISSING_EXPLICIT_INPUT_NAMING_CONVENTION_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing explicit input naming convention for {p1}
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00132
+  SymbolicName: INPUT_NAMING_PROFILE_HAS_NO_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Input naming profile has no identifier: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00133
+  SymbolicName: HANDWRITTEN_DATAOBJECT_REQUIRES_A_SCHEMAVERSION_OR_SELECTED_VERSIONED_NAMING
+  LifecycleStatus: ACTIVE
+  Message: 'Handwritten DataObject requires a schemaVersion or selected versioned naming convention: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00134
+  SymbolicName: SETTER_INHERITANCE_POLICY_OF_CONFLICTS_WITH_PUBLISHED_PARENT_CONTRACT
+  LifecycleStatus: ACTIVE
+  Message: Setter inheritance policy of {p1} conflicts with published parent contract {p2}
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00135
+  SymbolicName: CANNOT_NARROW_A_FIXED_INHERITED_SETTER_PARAMETER
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot narrow a fixed inherited setter parameter: {p1}'
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00136
+  SymbolicName: MISSING_INHERITED_SETTER_TYPE_ARGUMENT_FOR_IN
+  LifecycleStatus: ACTIVE
+  Message: Missing inherited setter type argument for {p1} in {p2}
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00137
+  SymbolicName: MISSING_READ_ONLY_PROXY_CLASS_SDO_NAMING_ROLE
+  LifecycleStatus: ACTIVE
+  Message: Missing read_only_proxy_class SDO naming role
+  Hint: Configure the nested read-only proxy naming composition in the selected SDO profile.
+- Id: ALG-CDG-SDO-ERR-00138
+  SymbolicName: INVALID_READ_ONLY_PROXY_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid read-only proxy identifier: {p1}'
+  Hint: Choose a legal nested-class name using read_only_proxy_class in the naming profile.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00139
+  SymbolicName: VIRTUAL_JSON_YAML_MAP_ENTRY_KEYS_CANNOT_BE_XML
+  LifecycleStatus: ACTIVE
+  Message: 'Virtual JSON/YAML map-entry keys cannot be XML fields: {p1}'
+  Hint: Check xs:key/xs:unique selectors and all xs:field paths against the selected repeated element. A key requires complete
+    values; a unique constraint permits absent values.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00140
+  SymbolicName: A_VIRTUAL_MAP_ENTRY_VALUE_GETTER_REQUIRES_A_VIRTUAL
+  LifecycleStatus: ACTIVE
+  Message: 'A virtual map-entry value getter requires a virtual key getter: {p1}'
+  Hint: Declare both nonserialized synthetic getters in the read-only JSON/YAML contract.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00141
+  SymbolicName: MISSING_EMPTY_STATE_SDO_NAMING_ROLES_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing empty-state SDO naming roles for {p1}
+  Hint: Configure raw_empty_setter and raw_empty_checker_method in the selected SDO naming profile.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00142
+  SymbolicName: INVALID_GENERATED_SDO_METHOD_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid generated SDO method identifier: {p1}'
+  Hint: Rename the indicated type, method or field to match the selected naming convention and update every reference to the
+    renamed declaration.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00143
+  SymbolicName: CONFLICTING_GENERATED_FIELD_METHODS_FOR
+  LifecycleStatus: ACTIVE
+  Message: Conflicting generated field methods for {p1}
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00144
+  SymbolicName: SDO_PARAMETER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: 'SDO parameter name does not match concrete naming profile: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00145
+  SymbolicName: INVALID_SYNTHETIC_MAP_KEY_ACCESSOR
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid synthetic map key accessor: {p1}'
+  Hint: Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare
+    the intended virtual map property key explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00146
+  SymbolicName: INVALID_SYNTHETIC_MAP_VALUE_ACCESSOR
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid synthetic map value accessor: {p1}'
+  Hint: Use a nonprimitive typed getter with no data-field annotation.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00147
+  SymbolicName: VIRTUAL_MAP_VALUE_GETTERS_CANNOT_BE_XML_DATAOBJECT_FIELDS
+  LifecycleStatus: ACTIVE
+  Message: 'Virtual map value getters cannot be XML DataObject fields: {p1}'
+  Hint: Remove virtual map getters from XML contracts.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00148
+  SymbolicName: INVALID_OUTPUT_SUBPACKAGE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid output subpackage: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00149
+  SymbolicName: INCOMPATIBLE_FORMAT_SPECIFIC_DATAOBJECT_GETTER
+  LifecycleStatus: ACTIVE
+  Message: 'Incompatible format-specific DataObject getter: {p1}'
+  Hint: Preserve the inherited getter name and use a covariant return type.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00150
+  SymbolicName: CONFLICTING_INHERITED_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting inherited field: {p1}'
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00151
+  SymbolicName: INCOMPATIBLE_RESTRICTED_FIELD_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'Incompatible restricted field type: {p1}'
+  Hint: Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness,
+    type or version at that source rather than editing generated files.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00152
+  SymbolicName: INVALID_RELAXATION_OF_FIELD_RESTRICTION
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid relaxation of field restriction: {p1}'
+  Hint: Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness,
+    type or version at that source rather than editing generated files.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00153
+  SymbolicName: ANNOTATED_METHOD_IS_NOT_A_VALUE_GETTER
+  LifecycleStatus: ACTIVE
+  Message: 'Annotated method is not a value getter: {p1}'
+  Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
+    the SDO sources.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00154
+  SymbolicName: TWO_ANNOTATED_GETTERS_RESOLVE_TO_THE_SAME_SEMANTIC_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'Two annotated getters resolve to the same semantic field: {p1} ({p2}, {p3})'
+  Hint: Inspect the indicated schema declaration, its source metadata and field types. Correct the invalid name, requiredness,
+    type or version at that source rather than editing generated files.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00155
+  SymbolicName: MISSING_INPUT_GETTER_NAMING_PROFILE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing input getter naming profile for {p1}
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00156
+  SymbolicName: GETTER_NAMING_CONVENTION_HAS_NO_SEMANTIC_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: 'Getter naming convention has no semantic identifier: {p1}'
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00157
+  SymbolicName: INVALID_CANONICAL_FIELD_IDENTIFIER_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid canonical field identifier for {p1}: {p2}'
+  Hint: Rename the indicated type, method or field to match the selected naming convention and update every reference to the
+    renamed declaration.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00158
+  SymbolicName: CONFLICTING_INHERITED_DATAFIELDNAME_FOR
+  LifecycleStatus: ACTIVE
+  Message: Conflicting inherited dataFieldName for {p1}
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00159
+  SymbolicName: EMBEDDED_FIELD_CANNOT_HAVE_A_SERIALIZED_DATAFIELDNAME
+  LifecycleStatus: ACTIVE
+  Message: 'Embedded field cannot have a serialized dataFieldName: {p1}'
+  Hint: Remove the serialized name from the embedded field.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00160
+  SymbolicName: INHERITED_GETTER_CHANGED_EMBEDDING
+  LifecycleStatus: ACTIVE
+  Message: 'Inherited getter changed embedding: {p1}'
+  Hint: Preserve the inherited embedding metadata.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00161
+  SymbolicName: INHERITED_DATAFIELDNAME_CANNOT_BE_CHANGED_FOR_FROM_TO
+  LifecycleStatus: ACTIVE
+  Message: Inherited dataFieldName cannot be changed for {p1} from {p2} to {p3}
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00162
+  SymbolicName: DUPLICATE_DATAFIELDNAME_FOR_GETTERS_AND
+  LifecycleStatus: ACTIVE
+  Message: Duplicate dataFieldName '{p1}' for getters {p2} and {p3}
+  Hint: Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate
+    or make their canonical identities unambiguous.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00163
+  SymbolicName: MISSING_REQUIRED_INPUT_MUTABLE_CONCRETE_SDO_NAMING_PROFILES
+  LifecycleStatus: ACTIVE
+  Message: Missing required input/mutable/concrete SDO naming profiles
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+- Id: ALG-CDG-SDO-ERR-00164
+  SymbolicName: MISSING_SDO_OUTPUT_NAMING_PROFILE
+  LifecycleStatus: ACTIVE
+  Message: Missing SDO output naming profile
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+- Id: ALG-CDG-SDO-ERR-00165
+  SymbolicName: FIELD_HAS_NO_GENERICALLY_TYPED_SETTER
+  LifecycleStatus: ACTIVE
+  Message: 'Field has no generically typed setter: {p1}'
+  Hint: Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and
+    valid inheritance relations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00166
+  SymbolicName: MISSING_SDO_GENERIC_NAMING_ROLE_FOR
+  LifecycleStatus: ACTIVE
+  Message: Missing SDO generic naming role {p1} for {p2}
+  Hint: Select an explicit SDO naming profile with both generic type parameter roles.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00167
+  SymbolicName: MISSING_SDO_NAMING_COMPOSITION_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Missing SDO naming composition {p1} for {p2}: {p3}'
+  Hint: Define the scalar and list-item type parameter roles in the SDO naming profile.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00168
+  SymbolicName: NOT_A_SOURCE_ROOT
+  LifecycleStatus: ACTIVE
+  Message: 'Not a source root: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00169
+  SymbolicName: NO_JAVA_CONTRACT_SOURCES
+  LifecycleStatus: ACTIVE
+  Message: 'No Java contract sources: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00170
+  SymbolicName: CANNOT_READ_DO_CONTRACT_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot read DO contract source: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00171
+  SymbolicName: COMPILED_DO_SOURCE_HAS_NO_MATCHING_CONTRACT_CLASS
+  LifecycleStatus: ACTIVE
+  Message: 'Compiled DO source has no matching contract class: {p1}'
+  Hint: Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots
+    and required dependencies are present.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00172
+  SymbolicName: DUPLICATE_COMPILED_CLASS
+  LifecycleStatus: ACTIVE
+  Message: 'Duplicate compiled class: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00173
+  SymbolicName: NAMING_CATALOG_RESOURCE_ORIGINS_MERGE_ORDER
+  LifecycleStatus: ACTIVE
+  Message: "{p1}\nNaming catalog resource origins (merge order):\n  {p2}"
+  Hint: Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration
+    to match that profile or update the profile explicitly.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00174
+  SymbolicName: MISSING_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: 'Missing Java SDO dependency classpath entry: {p1}'
+  Hint: Supply an existing JAR or compiled class/resource directory using --sdo-dependency-paths:java. Unmaterialized optional
+    Gradle output directories must not be passed to SDO Codegen.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00175
+  SymbolicName: SDO_INPUT_MUST_DECLARE_OR_INHERIT_SCHEMA_NEUTRAL_AIADATAOBJECT
+  LifecycleStatus: ACTIVE
+  Message: 'SDO input must declare or inherit schema-neutral @AIaDataObject without being a technology-specific projection:
+    {p1}'
+  Hint: Pass an annotated read-only DataObject interface or its neutral descendant; do not pass technology-specific projections
+    or compiler ABI seeds.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00176
+  SymbolicName: XML_WIRE_GETTER_HAS_NO_SEMANTIC_DATAOBJECT_FIELD
+  LifecycleStatus: ACTIVE
+  Message: 'XML wire getter has no semantic DataObject field: {p1} ({p2})'
+  Hint: Declare the schema-neutral DataObject field on a compatible ancestor; use the XML projection only for QName and covariant
+    return type metadata.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00177
+  SymbolicName: INCOMPATIBLE_XML_FIELD_PROJECTION_FOR
+  LifecycleStatus: ACTIVE
+  Message: 'Incompatible XML field projection: {p1} for {p2}'
+  Hint: The XML getter must preserve the semantic field identity and narrow, never widen, the original DataObject return type.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00178
+  SymbolicName: NO_WRITABLE_SDO_CONTRACT_EXISTS_FOR_UNANNOTATED_AUXILIARY_TYPE
+  LifecycleStatus: ACTIVE
+  Message: 'No writable SDO contract exists for unannotated auxiliary type: {p1}'
+  Hint: Keep the source read-only type for helper interfaces, or explicitly declare an annotated DataObject contract if an
+    SDO is intended.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00179
+  SymbolicName: MISSING_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: 'Missing Java SDO dependency classpath entry: {p1}'
+  Hint: Supply an existing JAR or compiled class/resource directory with --sdo-dependency-paths:java; remove optional build
+    output directories that have not been created.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00180
+  SymbolicName: CANNOT_RESOLVE_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot resolve Java SDO dependency classpath entry: {p1} ({p2})'
+  Hint: Verify the dependency path and access permissions before invoking SDO Codegen.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00181
+  SymbolicName: CANNOT_READ_JAVA_SOURCE_TREE_OR_DEPENDENCIES
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot read Java source tree or dependencies: {p1} ({p2})'
+  Hint: Check the configured source root, dependency paths, access permissions and generated-source locations.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00182
+  SymbolicName: DO_REFLECTION_COMPILATION_FAILED
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot compile DO sources for SDO reflection:
+
+    {p1}'
+  Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
+    the SDO sources.
+  Parameters:
+  - Id: p1
+    Type: STRING

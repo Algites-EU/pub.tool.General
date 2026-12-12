@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
@@ -81,8 +84,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         }
         String kind = elementNames.isEmpty() ? "TYPE" : "ELEMENT";
         if (elementNames.size() > 1) {
-            throw new IllegalArgumentException("Ambiguous global XML element identity: "
-                    + node.identity());
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00386__AMBIGUOUS_GLOBAL_XML_ELEMENT_IDENTITY, String.valueOf(node.identity())));
         }
         String identity = AIcDefsCodegenSemanticIdentity.logicalIdentity(node.identity());
         String namespace = "";
@@ -257,8 +259,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         this.naming = Objects.requireNonNull(naming, "naming");
         this.outputNames = Map.copyOf(Objects.requireNonNull(outputNames, "outputNames"));
         if (!Objects.requireNonNull(commonOutputNames, "commonOutputNames").isEmpty()) {
-            throw new IllegalArgumentException("Defs Codegen emits only unified read-only contracts; "
-                    + "separate per-format interfaces are not supported");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00598__DEFS_CODEGEN_EMITS_ONLY_UNIFIED_READ_ONLY_CONTRACTS_SEPARATE));
         }
         this.commonOutputNames = Map.of();
         this.commonProjection = commonProjection;
@@ -283,11 +284,23 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         return new AIcDefsCodegenCanonicalSourceEmitter(this, sources, sourceUrls);
     }
 
+    private Map<String, Names> businessParents = Map.of();
+    private String targetLanguage = "";
+
+    /** Bind convention-derived symbols for handwritten parents of nominal interfaces. */
+    public AIcDefsCodegenCanonicalSourceEmitter withBusinessParents(Map<String, Names> aParents, String aLanguage) {
+        businessParents = Map.copyOf(aParents);
+        targetLanguage = aLanguage;
+        return this;
+    }
+
     /** Copy immutable naming state and install per-contract representation metadata. */
     private AIcDefsCodegenCanonicalSourceEmitter(AIcDefsCodegenCanonicalSourceEmitter source,
             Map<AIngSourceInputKind_1, AIcDefsCanonicalType> sources,
             Map<String, String> sourceUrls) {
         this.naming = source.naming;
+        this.businessParents = source.businessParents;
+        this.targetLanguage = source.targetLanguage;
         this.qualifiedReferences = source.qualifiedReferences;
         this.outputNames = source.outputNames;
         this.commonOutputNames = source.commonOutputNames;
@@ -335,7 +348,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (url != null && !url.isBlank()) urls.add(url);
         }
         if (urls.size() > 1)
-            throw new IllegalArgumentException("Conflicting published schema URLs for " + type.identity());
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00375__CONFLICTING_PUBLISHED_SCHEMA_URLS_FOR, String.valueOf(type.identity())));
         return urls.isEmpty() ? "" : urls.iterator().next();
     }
 
@@ -343,14 +356,20 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         Objects.requireNonNull(roots, "roots");
         Map<String, AIcDefsCanonicalType> types = new LinkedHashMap<>();
         for (var root : roots) collect(root, types);
-        if (types.isEmpty()) throw new IllegalArgumentException("No canonical source types to emit");
+        if (types.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00376__NO_CANONICAL_SOURCE_TYPES_TO_EMIT));
         if (!types.keySet().equals(outputNames.keySet())) {
-            throw new IllegalArgumentException("Output names do not exactly cover canonical identities: "
-                    + types.keySet() + " versus " + outputNames.keySet());
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00051__OUTPUT_NAMES_DO_NOT_EXACTLY_COVER_CANONICAL_IDENTITIES_VERSUS, new String[]{String.valueOf(types.keySet()), String.valueOf(outputNames.keySet())});
         }
         Set<String> paths = new HashSet<>();
         Map<String, String> choiceParents = choiceParents(types);
         for (var type : types.values()) {
+            if (type.inheritNongeneratedBusinessParentInterface()) {
+                if (!(type.structure() instanceof AIcDefsCanonicalElementList locGroup)
+                        || locGroup.composition() == AIngComposition_1.CHOICE || choiceParents.containsKey(type.identity()))
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00300__BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE, String.valueOf(type.identity())));
+                if (!businessParents.containsKey(type.identity()))
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00414__MISSING_BUSINESS_PARENT_NAMING_CONVENTION_FOR, String.valueOf(type.identity())));
+            }
             var names = outputNames.get(type.identity());
             identifier(names.javaType(), true);
             identifier(names.pythonType(), false);
@@ -361,16 +380,16 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 if(primary==null || !primary.representative().isEmpty()
                         || !primary.javaType().equals(names.javaType()) || !primary.pythonType().equals(names.pythonType())
                         || !primary.pythonModule().equals(names.pythonModule()) || !primary.subpackage().equals(names.subpackage()))
-                    throw new IllegalArgumentException("Invalid equivalent declaration alias: "+type.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00421__INVALID_EQUIVALENT_DECLARATION_ALIAS, String.valueOf(type.identity())));
             } else if (!(type.structure() instanceof AIcDefsCanonicalList)
                     && (!(type.structure() instanceof AIcDefsCanonicalScalar) || choiceParents.containsKey(type.identity()))
                     && (!paths.add("java:" + packageFor(names).toLowerCase(Locale.ROOT)+":" + names.javaType().toLowerCase(Locale.ROOT)) ||
                     !paths.add("python:" + packageFor(names).toLowerCase(Locale.ROOT)+":" + names.pythonModule().toLowerCase(Locale.ROOT)))) {
-                throw new IllegalArgumentException("Generated output path collision at " + type.identity());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00599__GENERATED_OUTPUT_PATH_COLLISION_AT, String.valueOf(type.identity())));
             }
             for (String parent : type.inheritedFromTypes()) {
                 if (!types.containsKey(parent) && !externalParents.containsKey(parent))
-                    throw new IllegalArgumentException("Unresolved parent " + parent);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00600__UNRESOLVED_PARENT, String.valueOf(parent)));
             }
         }
         Set<String> indexed = new HashSet<>();
@@ -379,7 +398,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             for (var child : group.children()) {
                 if (!(child instanceof AIcDefsCanonicalElement element) || element.keyDefinitions().isEmpty()) continue;
                 if (!(element.structure() instanceof AIcDefsCanonicalType reference))
-                    throw new IllegalArgumentException("Contextual xs:key requires a named object TYPE: " + element.name());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00601__CONTEXTUAL_XS_KEY_REQUIRES_A_NAMED_OBJECT_TYPE, String.valueOf(element.name())));
                 String identity = reference.targetIdentity().isEmpty() ? reference.identity() : reference.targetIdentity();
                 for (var key : scopedIndexKeys(element, types)) indexed.add(identity + "#" + key.selector());
             }
@@ -395,14 +414,16 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                             AIngScalarKind_1.NUMBER, AIngScalarKind_1.BOOLEAN).contains(locScalar.scalarKind())
                     && !choiceParents.containsKey(type.identity())) {
                 if (!type.inheritedFromTypes().isEmpty())
-                    throw new IllegalArgumentException("Value alias cannot have DataObject parents: " + type.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00415__VALUE_ALIAS_CANNOT_HAVE_DATAOBJECT_PARENTS, String.valueOf(type.identity())));
                 continue;
             }
             var names = outputNames.get(type.identity());
             if(!names.representative().isEmpty())continue;
             String folder=packageFor(names).replace('.', '/')+'/';
-            result.add(new Output("java", folder + names.javaType() + ".java", javaSource(type, types, choiceParents), type.identity()));
-            result.add(new Output("python", folder + names.pythonModule() + ".py", pythonSource(type, types, choiceParents), type.identity()));
+            if (targetLanguage.isEmpty() || targetLanguage.equals("java"))
+                result.add(new Output("java", folder + names.javaType() + ".java", javaSource(type, types, choiceParents), type.identity()));
+            if (targetLanguage.isEmpty() || targetLanguage.equals("python"))
+                result.add(new Output("python", folder + names.pythonModule() + ".py", pythonSource(type, types, choiceParents), type.identity()));
         }
         return List.copyOf(result);
     }
@@ -426,14 +447,20 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 .comparing((CommonProjection context) ->
                         !context.type().sourceBindings().containsKey(AIngSourceInputKind_1.XMLDEFS))
                 .thenComparing(context -> context.original().sourceText())).toList();
-        if (contexts.isEmpty()) throw new IllegalArgumentException("Empty common projections: " + path);
+        if (contexts.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00602__EMPTY_COMMON_PROJECTIONS, String.valueOf(path)));
+        var locFirst = contexts.get(0);
+        for (var locContext : contexts) {
+            if (locContext.type().inheritNongeneratedBusinessParentInterface() != locFirst.type().inheritNongeneratedBusinessParentInterface()
+                    || !Objects.equals(locContext.renderer().businessParents.get(locContext.type().identity()),
+                                       locFirst.renderer().businessParents.get(locFirst.type().identity())))
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00066__CONFLICTING_BUSINESS_PARENT_INHERITANCE_ACROSS_SCHEMA_FORMATS, String.valueOf(path)));
+        }
         Map<AIngSourceInputKind_1, AIcDefsCanonicalType> sources = new LinkedHashMap<>();
         for (var context : contexts) {
             for (var kind : context.type().sourceBindings().keySet()) {
                 var existing = sources.putIfAbsent(kind, context.type());
                 if (existing != null && !existing.equals(context.type()))
-                    throw new IllegalArgumentException(path + ": multiple distinct " + kind
-                            + " representations of one contract");
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00738__MULTIPLE_DISTINCT_REPRESENTATIONS_OF_ONE_CONTRACT, String.valueOf(path), String.valueOf(kind)));
             }
         }
         // A shared TYPE can represent several schema documents. Preserve each
@@ -443,8 +470,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             for (var entry : context.renderer().publishedSchemaUrls.entrySet()) {
                 var previous = publishedUrls.putIfAbsent(entry.getKey(), entry.getValue());
                 if (previous != null && !previous.equals(entry.getValue()))
-                    throw new IllegalArgumentException(path + ": conflicting published schema URL for "
-                            + entry.getKey());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00097__CONFLICTING_PUBLISHED_SCHEMA_URL_FOR, String.valueOf(path), String.valueOf(entry.getKey())));
             }
         }
         if (contexts.size() == 1) {
@@ -468,8 +494,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (!(context.type().structure() instanceof AIcDefsCanonicalElementList group)
                     || (group.composition() != AIngComposition_1.ALL
                         && group.composition() != AIngComposition_1.SEQUENCE)) {
-                throw new IllegalArgumentException(path + ": cannot merge non-object shared TYPE "
-                        + context.type().identity());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00739__CANNOT_MERGE_NON_OBJECT_SHARED_TYPE, String.valueOf(path), String.valueOf(context.type().identity())));
             }
         }
         var maps = new ArrayList<Map<String, Member>>();
@@ -493,17 +518,13 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     absent.add(contexts.get(index).type().origin().toString());
             }
             if (!absent.isEmpty())
-                throw new IllegalArgumentException(path + ": semantic field " + name
-                        + " is absent in " + absent + "; harmonize the XML/JSON/YAML schemas");
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00740__SEMANTIC_FIELD_IS_ABSENT_IN_HARMONIZE_THE_XML_JSON, String.valueOf(path), String.valueOf(name), String.valueOf(absent)));
             Member original = maps.get(0).get(name);
             for (int index = 1; index < maps.size(); index++) {
                 Member alternative = maps.get(index).get(name);
                 if (!original.getter().equals(alternative.getter())
                         || !original.type().equals(alternative.type())) {
-                    throw new IllegalArgumentException(path + ": incompatible types for semantic field "
-                            + name + " (" + original.getter() + ": " + original.type()
-                            + " versus " + alternative.getter() + ": " + alternative.type()
-                            + "); harmonize the XML/JSON/YAML structures; never discard a getter or use Object/Any");
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00741__INCOMPATIBLE_TYPES_FOR_SEMANTIC_FIELD_VERSUS_HARMONIZE_THE_XML, String.valueOf(path), String.valueOf(name), String.valueOf(original.getter()), String.valueOf(original.type()), String.valueOf(alternative.getter()), String.valueOf(alternative.type())));
                 }
             }
         }
@@ -533,12 +554,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         Map<AIngSourceInputKind_1, List<AIcDefsCanonicalSourceBinding>> mergedBindings = new LinkedHashMap<>();
         for (var source : sources.values()) source.sourceBindings().forEach((kind, bindings) -> {
             if (mergedBindings.putIfAbsent(kind, bindings) != null)
-                throw new IllegalArgumentException(path + ": duplicate representation " + kind);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00742__DUPLICATE_REPRESENTATION, String.valueOf(path), String.valueOf(kind)));
         });
         var mergedType = new AIcDefsCanonicalType(type.identity(), type.name(), type.origin(),
                 type.pathSegments(), type.inheritedFromTypes(), mergedGroup,
                 type.resolutionState(), mergedBindings, type.targetIdentity(),
-                type.schemaVersion(), type.description());
+                type.schemaVersion(), type.description(), type.inheritNongeneratedBusinessParentInterface());
         Map<String, AIcDefsCanonicalType> registry = new LinkedHashMap<>(first.declarations());
         registry.put(mergedType.identity(), mergedType);
         var renderer = first.renderer().withRepresentations(sources, publishedUrls);
@@ -559,7 +580,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         var scalars = candidates.stream().map(value -> (AIcDefsCanonicalScalar) value).toList();
         var source = scalars.get(0);
         if (scalars.stream().anyMatch(value -> value.scalarKind() != source.scalarKind()))
-            throw new IllegalArgumentException("Different scalar kinds in a shared getter");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00603__DIFFERENT_SCALAR_KINDS_IN_A_SHARED_GETTER));
         int min = scalars.stream().anyMatch(value -> value.minLength() == -1)
                 ? -1 : scalars.stream().mapToInt(AIcDefsCanonicalScalar::minLength).min().orElse(-1);
         int max = scalars.stream().anyMatch(value -> value.maxLength() == -1)
@@ -649,12 +670,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
     private static void collect(AIiDefsCanonicalStructure node, Map<String, AIcDefsCanonicalType> result) {
         if (node instanceof AIcDefsCanonicalType type) {
             if (type.resolutionState() != AIngResolutionState_1.RESOLVED) {
-                throw new IllegalArgumentException("Unresolved canonical TYPE " + type.identity());
+                throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00052__UNRESOLVED_CANONICAL_TYPE, new String[]{String.valueOf(type.identity())});
             }
             if (!type.targetIdentity().isBlank()) return;
             var previous = result.putIfAbsent(type.identity(), type);
             if (previous != null) {
-                if (!previous.equals(type)) throw new IllegalArgumentException("Conflicting canonical identity " + type.identity());
+                if (!previous.equals(type)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, String.valueOf(type.identity())));
                 return;
             }
             collect(type.structure(), result);
@@ -668,7 +689,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             collect(map.keyType(), result);
             collect(map.valueType(), result);
         } else if (!(node instanceof AIcDefsCanonicalScalar) && !(node instanceof AIcDefsCanonicalEnum)) {
-            throw new IllegalArgumentException("Unsupported canonical structure " + node);
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00053__UNSUPPORTED_CANONICAL_STRUCTURE, new String[]{String.valueOf(node)});
         }
     }
 
@@ -687,26 +708,26 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (!(owner.structure() instanceof AIcDefsCanonicalElementList group) ||
                     group.composition() != AIngComposition_1.CHOICE) continue;
             if (group.minItemCount() != 1 || group.maxItemCount() != 1 || !owner.inheritedFromTypes().isEmpty()) {
-                throw new UnsupportedOperationException("CHOICE group occurrences/inheritance unsupported: " + owner.identity());
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00605__CHOICE_GROUP_OCCURRENCES_INHERITANCE_UNSUPPORTED, String.valueOf(owner.identity())));
             }
-            if (group.children().isEmpty()) throw new IllegalArgumentException("Empty CHOICE " + owner.identity());
+            if (group.children().isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00606__EMPTY_CHOICE, String.valueOf(owner.identity())));
             for (var child : group.children()) {
                 if (!(child instanceof AIcDefsCanonicalElement element) ||
                         !(element.structure() instanceof AIcDefsCanonicalType variant) ||
                         !variant.targetIdentity().isEmpty() || element.minItemCount() != 0 || element.maxItemCount() != 1) {
-                    throw new UnsupportedOperationException("CHOICE requires named exclusive variants: " + owner.identity());
+                    throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00607__CHOICE_REQUIRES_NAMED_EXCLUSIVE_VARIANTS, String.valueOf(owner.identity())));
                 }
                 if (!(variant.structure() instanceof AIcDefsCanonicalScalar) &&
                         !(variant.structure() instanceof AIcDefsCanonicalElementList object &&
                         (object.composition() == AIngComposition_1.SEQUENCE ||
                          object.composition() == AIngComposition_1.ALL))) {
-                    throw new UnsupportedOperationException("Unsupported CHOICE variant " + variant.identity());
+                    throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00608__UNSUPPORTED_CHOICE_VARIANT, String.valueOf(variant.identity())));
                 }
                 if (!variant.inheritedFromTypes().isEmpty() || !types.containsKey(variant.identity())) {
-                    throw new IllegalArgumentException("Invalid CHOICE variant " + variant.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00419__INVALID_CHOICE_VARIANT, String.valueOf(variant.identity())));
                 }
                 if (result.putIfAbsent(variant.identity(), owner.identity()) != null) {
-                    throw new IllegalArgumentException("CHOICE variant has multiple owners " + variant.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00609__CHOICE_VARIANT_HAS_MULTIPLE_OWNERS, String.valueOf(variant.identity())));
                 }
             }
         }
@@ -747,24 +768,23 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             Map<String, AIcDefsCanonicalType> types) {
         if (element.keyDefinitions().isEmpty()) return List.of();
         if (!(element.structure() instanceof AIcDefsCanonicalType reference))
-            throw new IllegalArgumentException("Scoped XSD key requires named object TYPE: " + element.name());
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00610__SCOPED_XSD_KEY_REQUIRES_NAMED_OBJECT_TYPE, String.valueOf(element.name())));
         String identity = reference.targetIdentity().isEmpty() ? reference.identity() : reference.targetIdentity();
         AIcDefsCanonicalType resolved = types.get(identity);
         if (resolved == null || !(resolved.structure() instanceof AIcDefsCanonicalElementList group))
-            throw new IllegalArgumentException("Unresolved scoped XSD key owner TYPE " + identity
-                    + " at " + element.name());
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00611__UNRESOLVED_SCOPED_XSD_KEY_OWNER_TYPE_AT, String.valueOf(identity), String.valueOf(element.name())));
         List<ScopedKey> result = new ArrayList<>();
         for (var key : element.keyDefinitions()) {
             String selector = key.selector().startsWith("./") ? key.selector().substring(2) : key.selector();
             AIcDefsCanonicalList matched = null;
             for (var child : group.children()) {
                 if (child instanceof AIcDefsCanonicalList list && list.name().equals(selector)) {
-                    if (matched != null) throw new IllegalArgumentException("Ambiguous XSD key selector " + selector);
+                    if (matched != null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00612__AMBIGUOUS_XSD_KEY_SELECTOR, String.valueOf(selector)));
                     matched = list;
                 }
             }
             if (matched == null) throw new IllegalArgumentException(
-                    "Missing repeated member " + selector + " in named TYPE " + identity);
+                    AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00613__MISSING_REPEATED_MEMBER_IN_NAMED_TYPE, String.valueOf(selector), String.valueOf(identity)));
             var view = new AIcDefsCanonicalList(matched.name(), matched.item(),
                     matched.minItemCount(), matched.maxItemCount(), List.of(key), matched.xmlWire());
             for (var index : indexKeys(view, types)) result.add(new ScopedKey(selector, index));
@@ -776,19 +796,19 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             Map<String, AIcDefsCanonicalType> types) {
         if (list.keyDefinitions().isEmpty()) return List.of();
         if (list.minItemCount() != 0 || list.maxItemCount() != -1) {
-            throw new UnsupportedOperationException("Indexed LIST cardinality unsupported: " + list.name());
+            throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00614__INDEXED_LIST_CARDINALITY_UNSUPPORTED, String.valueOf(list.name())));
         }
         if (!(list.item() instanceof AIcDefsCanonicalType)) {
-            throw new UnsupportedOperationException("Indexed LIST requires named TYPE elements: " + list.name());
+            throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00615__INDEXED_LIST_REQUIRES_NAMED_TYPE_ELEMENTS, String.valueOf(list.name())));
         }
         List<IndexKey> keys = new ArrayList<>();
         for (var key : list.keyDefinitions()) {
             String selector = key.selector().startsWith("./")
                     ? key.selector().substring(2) : key.selector();
             if (!selector.equals(list.name())) {
-                throw new UnsupportedOperationException("Indexed LIST selector must name its direct child: " + key.selector());
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00616__INDEXED_LIST_SELECTOR_MUST_NAME_ITS_DIRECT_CHILD, String.valueOf(key.selector())));
             }
-            if (key.fields().isEmpty()) throw new IllegalArgumentException("Indexed LIST key requires fields: " + key.identifier());
+            if (key.fields().isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00617__INDEXED_LIST_KEY_REQUIRES_FIELDS, String.valueOf(key.identifier())));
             List<String> fields = new ArrayList<>();
             for (var xpath : key.fields()) {
                 String relative = xpath.startsWith("./") ? xpath.substring(2) : xpath;
@@ -799,12 +819,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     String segment = segments[i];
                     if (segment.startsWith("@")) {
                         if (i != segments.length - 1)
-                            throw new UnsupportedOperationException("XML XPath attribute must be terminal: " + xpath);
+                            throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00618__XML_XPATH_ATTRIBUTE_MUST_BE_TERMINAL, String.valueOf(xpath)));
                         attributeTerminal = true;
                         segment = segment.substring(1);
                     }
                     if (!segment.matches("[A-Za-z_][A-Za-z0-9_-]*")) {
-                        throw new UnsupportedOperationException("Namespace/predicate/axis in indexed LIST XPath needs a resolver: " + xpath);
+                        throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00619__NAMESPACE_PREDICATE_AXIS_IN_INDEXED_LIST_XPATH_NEEDS_A, String.valueOf(xpath)));
                     }
                     names.add(segment);
                 }
@@ -813,7 +833,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 fields.add(normalized);
             }
             if (new HashSet<>(fields).size() != fields.size()) {
-                throw new IllegalArgumentException("Duplicate normalized index key fields: " + key.identifier());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00620__DUPLICATE_NORMALIZED_INDEX_KEY_FIELDS, String.valueOf(key.identifier())));
             }
             keys.add(new IndexKey(key.identifier(), List.copyOf(fields), key.required()));
         }
@@ -833,7 +853,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         while (node instanceof AIcDefsCanonicalType type) {
             if (!type.targetIdentity().isEmpty()) {
                 if (!seen.add(type.targetIdentity()) || !types.containsKey(type.targetIdentity())) {
-                    throw new IllegalArgumentException("Unresolved indexed LIST target " + type.targetIdentity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00621__UNRESOLVED_INDEXED_LIST_TARGET, String.valueOf(type.targetIdentity())));
                 }
                 node = types.get(type.targetIdentity()).structure();
             } else {
@@ -860,31 +880,31 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             node = indexStructure(node, types);
             if (!(node instanceof AIcDefsCanonicalElementList group) ||
                     group.composition() == AIngComposition_1.CHOICE) {
-                throw new UnsupportedOperationException("Indexed LIST path crosses a non-object: " + path);
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00622__INDEXED_LIST_PATH_CROSSES_A_NON_OBJECT, String.valueOf(path)));
             }
             AIcDefsCanonicalElement match = null;
             for (var child : group.children()) {
                 if (child instanceof AIcDefsCanonicalElement element &&
                         element.name().equals(components[index])) {
-                    if (match != null) throw new IllegalArgumentException("Ambiguous indexed field: " + path);
+                    if (match != null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00623__AMBIGUOUS_INDEXED_FIELD, String.valueOf(path)));
                     match = element;
                 }
             }
-            if (match == null) throw new IllegalArgumentException("Unresolved indexed LIST field: " + path);
+            if (match == null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00624__UNRESOLVED_INDEXED_LIST_FIELD, String.valueOf(path)));
             node = match.structure();
             if (index == components.length - 1) {
                 var wire = match.xmlWire();
                 boolean isAttribute = wire != null && wire.valueKind() == AIngXmlWireNameValueKind_1.ATTRIBUTE;
                 if (attributeTerminal != isAttribute && wire != null) throw new IllegalArgumentException(
-                        "Indexed XML path attribute mismatch: " + path);
+                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00625__INDEXED_XML_PATH_ATTRIBUTE_MISMATCH, String.valueOf(path)));
                 node = indexStructure(node, types);
                 if (!(node instanceof AIcDefsCanonicalScalar) && !(node instanceof AIcDefsCanonicalEnum)) {
-                    throw new UnsupportedOperationException("Index must resolve to a typed scalar: " + path);
+                    throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00626__INDEX_MUST_RESOLVE_TO_A_TYPED_SCALAR, String.valueOf(path)));
                 }
                 if (node instanceof AIcDefsCanonicalScalar scalar &&
                         (scalar.scalarKind() == AIngScalarKind_1.ANY ||
                          scalar.scalarKind() == AIngScalarKind_1.NULL)) {
-                    throw new UnsupportedOperationException("Unindexable scalar kind at " + path);
+                    throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00627__UNINDEXABLE_SCALAR_KIND_AT, String.valueOf(path)));
                 }
                 boolean virtualMapKey = match.sourceBindings().values().stream()
                         .flatMap(List::stream)
@@ -895,7 +915,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                          node instanceof AIcDefsCanonicalEnum enumeration
                             && enumeration.baseScalarType() != AIngScalarKind_1.STRING)) {
                     throw new UnsupportedOperationException(
-                            "JSON/YAML propertyNames keys must resolve to string or string enum: " + path);
+                            AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00412__JSON_YAML_PROPERTYNAMES_KEYS_MUST_RESOLVE_TO_STRING_OR, String.valueOf(path)));
                 }
             }
         }
@@ -952,8 +972,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             String symbol = identifier(naming.render("field_name_constant", fieldName, Map.of()), aJava);
             String prior = result.putIfAbsent(symbol, fieldName);
             if (prior != null && !prior.equals(fieldName)) {
-                throw new IllegalArgumentException("Conflicting field constant in "
-                        + type.identity() + ": " + symbol);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00628__CONFLICTING_FIELD_CONSTANT_IN, String.valueOf(type.identity()), String.valueOf(symbol)));
             }
         }
         for (var member : group.children()) {
@@ -970,12 +989,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 String symbol = keyConstant(owner, key.name(), aJava);
                 String prior = result.putIfAbsent(symbol, key.name());
                 if (prior != null && !prior.equals(key.name()))
-                    throw new IllegalArgumentException("Conflicting key ID constant in " + type.identity() + ": " + symbol);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00629__CONFLICTING_KEY_ID_CONSTANT_IN, String.valueOf(type.identity()), String.valueOf(symbol)));
                 for (String path : key.fields()) {
                     String fieldSymbol = identifier(naming.render("field_name_constant", path, Map.of()), aJava);
                     String former = result.putIfAbsent(fieldSymbol, path);
                     if (former != null && !former.equals(path))
-                        throw new IllegalArgumentException("Conflicting key field constant in " + type.identity() + ": " + fieldSymbol);
+                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00630__CONFLICTING_KEY_FIELD_CONSTANT_IN, String.valueOf(type.identity()), String.valueOf(fieldSymbol)));
                 }
             }
         }
@@ -993,6 +1012,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
      * @param maximum maximum occurrences
      * @param description source documentation
      */
+    private static boolean variantNullable(AIcDefsCanonicalType type, String name) {
+        return ((AIcDefsCanonicalElementList) type.structure()).children().stream()
+                .anyMatch(child -> child instanceof AIcDefsCanonicalElement field
+                        && field.name().equals(name) && field.isNullAllowed());
+    }
+
     private record Member(String sourceName, String getter, String setter, String type,
             int minimum, int maximum, String description) { }
 
@@ -1006,12 +1031,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
      */
     private List<Member> members(AIcDefsCanonicalType type, Map<String, AIcDefsCanonicalType> types, boolean javaTarget) {
         if (!(type.structure() instanceof AIcDefsCanonicalElementList group)) {
-            throw new UnsupportedOperationException("Only object and top-level enum supported: " + type.identity());
+            throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00631__ONLY_OBJECT_AND_TOP_LEVEL_ENUM_SUPPORTED, String.valueOf(type.identity())));
         }
         if ((group.composition() != AIngComposition_1.SEQUENCE &&
                 group.composition() != AIngComposition_1.ALL) ||
                 group.minItemCount() != 1 || group.maxItemCount() != 1) {
-            throw new UnsupportedOperationException("CHOICE/group-cardinality emission needs a dedicated backend: " + type.identity());
+            throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00632__CHOICE_GROUP_CARDINALITY_EMISSION_NEEDS_A_DEDICATED_BACKEND, String.valueOf(type.identity())));
         }
         List<Member> result = new ArrayList<>();
         Set<String> methods = new HashSet<>();
@@ -1023,8 +1048,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             String description;
             if (entry instanceof AIcDefsCanonicalElement element) {
                 if (element.maxItemCount() != 1) {
-                    throw new UnsupportedOperationException("Identity/repeated-field emission needs extended backend: "
-                            + type.identity() + '/' + element.name());
+                    throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00633__IDENTITY_REPEATED_FIELD_EMISSION_NEEDS_EXTENDED_BACKEND, String.valueOf(type.identity()), String.valueOf('/'), String.valueOf(element.name())));
                 }
                 field = element.name();
                 structure = element.structure();
@@ -1036,7 +1060,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                  * Keep the collection's original bounds; typed() rejects all
                  * bounds which the current emitter cannot represent safely. */
                 if (list.name().isBlank()) {
-                    throw new IllegalArgumentException("Unnamed direct LIST inside " + type.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00435__UNNAMED_DIRECT_LIST_INSIDE, String.valueOf(type.identity())));
                 }
                 field = list.name();
                 structure = list;
@@ -1051,7 +1075,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 maximum = -1;
                 description = "";
             } else {
-                throw new UnsupportedOperationException("Unsupported object child " + entry.kind());
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00634__UNSUPPORTED_OBJECT_CHILD, String.valueOf(entry.kind())));
             }
             boolean virtualKey = entry instanceof AIcDefsCanonicalElement element
                     && element.sourceBindings().values().stream().flatMap(List::stream)
@@ -1066,7 +1090,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             String getter = identifier(naming.render(getterRole, field, Map.of()), javaTarget);
             String setter = identifier(naming.render("standard_setter", field, Map.of()), javaTarget);
             if (getter.equals(setter) || !methods.add(getter) || !methods.add(setter)) {
-                throw new IllegalArgumentException("Duplicate getter/setter in " + type.identity() + '/' + field);
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00635__DUPLICATE_GETTER_SETTER_IN, String.valueOf(type.identity()), String.valueOf('/'), String.valueOf(field)));
             }
             String resolvedType = typed(structure, types, javaTarget, type.identity() + '/' + field);
             if (locCollection != null
@@ -1098,7 +1122,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (!types.containsKey(key)) {
                 var locExternal = externalParents.get(key);
                 if (locExternal != null) return javaTarget ? locExternal.javaType() : locExternal.pythonType();
-                throw new IllegalArgumentException("Unknown referenced TYPE " + key + " at " + context);
+                throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00054__UNKNOWN_REFERENCED_TYPE_AT, new String[]{String.valueOf(key), String.valueOf(context)});
             }
             var declaration = types.get(key);
             if (declaration.structure() instanceof AIcDefsCanonicalList || declaration.structure() instanceof AIcDefsCanonicalScalar) {
@@ -1111,19 +1135,15 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (!scalar.format().isEmpty() && scalar.scalarKind() != AIngScalarKind_1.STRING
                     && scalar.scalarKind() != AIngScalarKind_1.INTEGER
                     && scalar.scalarKind() != AIngScalarKind_1.NUMBER) {
-                throw new UnsupportedOperationException("Unsupported scalar format " + scalar.format() + " at " + context);
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00636__UNSUPPORTED_SCALAR_FORMAT_AT, String.valueOf(scalar.format()), String.valueOf(context)));
             }
             return switch (scalar.scalarKind()) {
                 case STRING -> javaTarget ? "String" : "str";
                 case INTEGER -> javaTarget ? "Long" : "int";
                 case NUMBER -> javaTarget ? "Double" : "float";
                 case BOOLEAN -> javaTarget ? "Boolean" : "bool";
-                case ANY -> throw new IllegalArgumentException(context
-                        + ": untyped ANY scalar cannot be emitted as a public "
-                        + (javaTarget ? "Java" : "Python")
-                        + " DataObject getter (Object/Any is forbidden); "
-                        + "supply a concrete scalar, enum, or named structured type in the schema");
-                default -> throw new UnsupportedOperationException("Unrepresentable scalar " + scalar.scalarKind() + " at " + context);
+                case ANY -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00395__UNTYPED_ANY_SCALAR_CANNOT_BE_EMITTED_AS_A_PUBLIC, String.valueOf(context), String.valueOf((javaTarget ? "Java" : "Python"))));
+                default -> throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00637__UNREPRESENTABLE_SCALAR_AT, String.valueOf(scalar.scalarKind()), String.valueOf(context)));
             };
         }
         if (node instanceof AIcDefsCanonicalList list) {
@@ -1150,7 +1170,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     + key + ", " + "? extends " + value + ">"
                     : "dict[" + key + ", " + value + "]";
         }
-        throw new UnsupportedOperationException("Inline " + node.kind() + " requires named TYPE at " + context);
+        throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00638__INLINE_REQUIRES_NAMED_TYPE_AT, String.valueOf(node.kind()), String.valueOf(context)));
     }
 
     /**
@@ -1179,10 +1199,10 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         var visited = new java.util.HashSet<String>();
         while (value instanceof AIcDefsCanonicalType reference) {
             String identity = reference.targetIdentity().isEmpty() ? reference.identity() : reference.targetIdentity();
-            if (!visited.add(identity)) throw new IllegalArgumentException("Recursive constrained TYPE " + identity);
+            if (!visited.add(identity)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00639__RECURSIVE_CONSTRAINED_TYPE, String.valueOf(identity)));
             AIcDefsCanonicalType target = types.get(identity);
             if (target == null && externalParents.containsKey(identity)) return null;
-            if (target == null) throw new IllegalArgumentException("Missing constrained TYPE " + identity);
+            if (target == null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00640__MISSING_CONSTRAINED_TYPE, String.valueOf(identity)));
             value = target.structure();
         }
         return value;
@@ -1206,7 +1226,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         var locType = defaultEnumType(aValue, aTypes);
         if (locType != null && locType.structure() instanceof AIcDefsCanonicalEnum locEnum) {
             if (locEnum.values().stream().noneMatch(aItem -> aItem.wireValue().equals(aWire)))
-                throw new IllegalArgumentException("Invalid enum default " + aWire + " at " + locType.identity());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00393__INVALID_ENUM_DEFAULT_AT, String.valueOf(aWire), String.valueOf(locType.identity())));
             String locRole = locEnum.baseScalarType() == AIngScalarKind_1.STRING ? "string_enum_item" : "non_string_enum_item";
             String locSymbol = identifier(naming.render(locRole, aWire, Map.of()), aJava);
             String locContainer = identifier(naming.render("const_container_interface", locType.name(), Map.of()), aJava);
@@ -1243,10 +1263,10 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         var locCollection = defaultCollection(aValue, aTypes);
         if (locCollection == null) return defaultArgument(aValue, aTypes, aWire, aTypeName, aJava);
         if (!locCollection.keyDefinitions().isEmpty())
-            throw new IllegalArgumentException("Lexical defaults require an unindexed list");
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00641__LEXICAL_DEFAULTS_REQUIRE_AN_UNINDEXED_LIST));
         try {
             String[] locItems = new ObjectMapper().readValue(aWire, String[].class);
-            if (locItems == null) throw new IllegalArgumentException("Expected lexical list default");
+            if (locItems == null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00642__EXPECTED_LEXICAL_LIST_DEFAULT));
             String locItemType = typed(locCollection.item(), aTypes, aJava, "collection default");
             var locArguments = new ArrayList<String>();
             for (String locItem : locItems) {
@@ -1254,7 +1274,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             }
             return String.join(", ", locArguments);
         } catch (JsonProcessingException aError) {
-            throw new IllegalArgumentException("Invalid lexical list default", aError);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00643__INVALID_LEXICAL_LIST_DEFAULT), aError);
         }
     }
 
@@ -1356,7 +1376,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         }
         if (choiceParents.containsKey(type.identity())) {
             if (!type.inheritedFromTypes().isEmpty()) {
-                throw new UnsupportedOperationException("CHOICE variant inheritance unsupported: " + type.identity());
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00402__CHOICE_VARIANT_INHERITANCE_UNSUPPORTED, String.valueOf(type.identity())));
             }
             String parent = javaRef(outputNames.get(choiceParents.get(type.identity())));
             if (type.structure() instanceof AIcDefsCanonicalScalar) {
@@ -1374,7 +1394,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             for (int i = 0; i < fields.size(); i++) components.add("field" + (i + 1));
             for (var field : fields) {
                 if (components.contains(field.getter())) {
-                    throw new IllegalArgumentException("CHOICE getter conflicts with record component: " + type.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00403__CHOICE_GETTER_CONFLICTS_WITH_RECORD_COMPONENT, String.valueOf(type.identity())));
                 }
             }
             int index = 0;
@@ -1389,13 +1409,13 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 result.append(field.type()).append(" field").append(index);
             }
             result.append(") implements ").append(parent).append(" {\n");
-            if (fields.stream().anyMatch(field -> field.minimum() > 0)) {
+            if (fields.stream().anyMatch(field -> field.minimum() > 0 && !variantNullable(type, field.sourceName()))) {
                 result.append("    /** Validate required fields on construction. */\n")
                         .append("    public ").append(name).append(" {\n");
                 index = 0;
                 for (var field : fields) {
                     index++;
-                    if (field.minimum() > 0) {
+                    if (field.minimum() > 0 && !variantNullable(type, field.sourceName())) {
                         result.append("        java.util.Objects.requireNonNull(field")
                                 .append(index).append(", ").append(javaString(field.sourceName()))
                                 .append(");\n");
@@ -1425,6 +1445,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                                 ? "embedded = true" : "dataFieldName = " + javaString(field.sourceName()))
                         .append(", order = ").append(index).append(", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.")
                         .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED");
+                result.append(", allowsNull = ").append(variantNullable(type, field.sourceName()));
                 var locBounds = defaultCollection(locMember instanceof AIcDefsCanonicalElement locField
                         ? locField.structure() : locMember, types);
                 if (locBounds != null) result.append(", minItemCount = ").append(locBounds.minItemCount())
@@ -1442,17 +1463,17 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         }
         if (type.structure() instanceof AIcDefsCanonicalEnum enumeration) {
             if (!type.inheritedFromTypes().isEmpty()) {
-                throw new UnsupportedOperationException("Enum inheritance unsupported at " + type.identity());
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00644__ENUM_INHERITANCE_UNSUPPORTED_AT, String.valueOf(type.identity())));
             }
             String codeType = switch (enumeration.baseScalarType()) {
                 case STRING -> "String";
                 case INTEGER -> "java.math.BigInteger";
                 case BOOLEAN -> "Boolean";
                 default -> throw new UnsupportedOperationException(
-                        "Exact decimal enum representation unsupported at " + type.identity());
+                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00645__EXACT_DECIMAL_ENUM_REPRESENTATION_UNSUPPORTED_AT, String.valueOf(type.identity())));
             };
             String constContainer = identifier(naming.render("const_container_interface", type.name(), Map.of()), true);
-            if (constContainer.equals(name)) throw new IllegalArgumentException("Enum CONST container collides with enum type " + name);
+            if (constContainer.equals(name)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00407__ENUM_CONST_CONTAINER_COLLIDES_WITH_ENUM_TYPE, String.valueOf(name)));
             StringBuilder locConstants = new StringBuilder();
             result.append("public enum ").append(name).append(" implements eu.algites.lib.common.enums.AIiEnumItem<").append(codeType).append("> {\n");
             Set<String> values = new HashSet<>();
@@ -1461,19 +1482,19 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             int index = 0;
             for (var value : enumeration.values()) {
                 if (!values.add(value.wireValue())) {
-                    throw new IllegalArgumentException("Duplicate enum wire code at " + type.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00646__DUPLICATE_ENUM_WIRE_CODE_AT, String.valueOf(type.identity())));
                 }
                 if (index > 0) result.append(",\n");
                 String role = enumeration.baseScalarType() == AIngScalarKind_1.STRING
                         ? "string_enum_item" : "non_string_enum_item";
                 String symbol = identifier(naming.render(role, value.wireValue(), Map.of()), true);
-                if (!identifiers.add(symbol)) throw new IllegalArgumentException("Enum symbol collision: " + symbol);
+                if (!identifiers.add(symbol)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00647__ENUM_SYMBOL_COLLISION, String.valueOf(symbol)));
                 result.append("    /** ").append(value.description().isEmpty() ? "" : javaDoc(value.description()) + " ").append("Exact source code ").append(javaDoc(value.wireValue()))
                         .append(". */\n    ").append(symbol).append('(');
                 enumLiteral(value.wireValue(), enumeration.baseScalarType(), true);
-                if (symbol.equals(constContainer)) throw new IllegalArgumentException("Enum CONST collision: " + symbol);
+                if (symbol.equals(constContainer)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00648__ENUM_CONST_COLLISION, String.valueOf(symbol)));
                 String locConstant = identifier(naming.render("enum_item_code_constant", symbol, Map.of()), true);
-                if (!locConstantNames.add(locConstant)) throw new IllegalArgumentException("Enum code constant collision: " + locConstant);
+                if (!locConstantNames.add(locConstant)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00429__ENUM_CODE_CONSTANT_COLLISION, String.valueOf(locConstant)));
                 if (!value.description().isEmpty()) locConstants.append("        /** ").append(javaDoc(value.description())).append(" */\n");
                 locConstants.append("        String ").append(locConstant).append(" = ")
                         .append(javaString(value.wireValue())).append(";\n");
@@ -1482,7 +1503,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     case STRING -> locReference;
                     case INTEGER -> "new java.math.BigInteger(" + locReference + ")";
                     case BOOLEAN -> "Boolean.valueOf(" + locReference + ")";
-                    default -> throw new IllegalArgumentException("Unsupported enum type");
+                    default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00649__UNSUPPORTED_ENUM_TYPE));
                 }).append(')');
                 index++;
             }
@@ -1502,7 +1523,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         try {
             schemaVersion = type.schemaVersion().isBlank() ? -1 : Integer.parseInt(type.schemaVersion());
         } catch (NumberFormatException invalidVersion) {
-            throw new IllegalArgumentException("Invalid schema version at " + type.identity(), invalidVersion);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00650__INVALID_SCHEMA_VERSION_AT, String.valueOf(type.identity())), invalidVersion);
         }
         for (AIngSourceInputKind_1 kind : List.of(AIngSourceInputKind_1.JSONDEFS,
                 AIngSourceInputKind_1.YAMLDEFS)) {
@@ -1558,6 +1579,13 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             else if (result.toString().endsWith(", "))
                 result.setLength(result.length() - 2);
         }
+        if (type.inheritNongeneratedBusinessParentInterface()) {
+            String locParent = identifier(businessParents.get(type.identity()).javaType(), true);
+            if (locParent.equals(name) || outputNames.values().stream().anyMatch(aSymbol ->
+                    packageFor(aSymbol).equals(packageFor(outputNames.get(type.identity()))) && aSymbol.javaType().equals(locParent)))
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00651__BUSINESS_PARENT_COLLIDES_WITH_GENERATED_INTERFACE, String.valueOf(type.identity())));
+            result.append(", ").append(locParent);
+        }
         result.append(" {\n");
         Map<String, String> constValues = keyConstants(type, types, true);
         String constContainer = constValues.isEmpty() ? "" :
@@ -1565,7 +1593,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (!constValues.isEmpty()) {
             if (members.stream().anyMatch(member -> member.getter().equals(constContainer)
                     || member.setter().equals(constContainer))) {
-                throw new IllegalArgumentException("CONST container collides with a method in " + type.identity());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00652__CONST_CONTAINER_COLLIDES_WITH_A_METHOD_IN, String.valueOf(type.identity())));
             }
             result.append("    /** Canonical key IDs and logical field names for this DataObject. */\n")
                     .append("    interface ").append(constContainer).append(" {\n");
@@ -1737,7 +1765,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         }
         if (choiceParents.containsKey(type.identity())) {
             if (!type.inheritedFromTypes().isEmpty()) {
-                throw new UnsupportedOperationException("CHOICE variant inheritance unsupported: " + type.identity());
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00402__CHOICE_VARIANT_INHERITANCE_UNSUPPORTED, String.valueOf(type.identity())));
             }
             var parent = outputNames.get(choiceParents.get(type.identity()));
             result.append("from dataclasses import dataclass\nfrom typing import final\n")
@@ -1772,26 +1800,45 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             for (int i = 0; i < fields.size(); i++) components.add("field" + (i + 1));
             for (var field : fields) {
                 if (components.contains(field.getter())) {
-                    throw new IllegalArgumentException("CHOICE getter conflicts with dataclass component: " + type.identity());
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00409__CHOICE_GETTER_CONFLICTS_WITH_DATACLASS_COMPONENT, String.valueOf(type.identity())));
                 }
             }
             result.append(pythonRuntimeImports(type, types, fields));
             result.append("    __xml_choice_component_names__ = (");
             for (var locField : fields) result.append(pyString(locField.sourceName())).append(", ");
             result.append(")\n");
+            var locXmlFields = ((AIcDefsCanonicalElementList) type.structure()).children().stream()
+                    .filter(child -> (child instanceof AIcDefsCanonicalElement field && field.xmlWire() != null)
+                            || (child instanceof AIcDefsCanonicalList list && list.xmlWire() != null)).toList();
+            if (!locXmlFields.isEmpty()) {
+                result.insert("from __future__ import annotations\n\n".length(), "from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema\n"
+                        + "from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind\n");
+                result.append("    __xml_schema_fields__ = {\n");
+                for (var child : locXmlFields) {
+                    var wire = child instanceof AIcDefsCanonicalElement field ? field.xmlWire()
+                            : ((AIcDefsCanonicalList) child).xmlWire();
+                    String locName = child instanceof AIcDefsCanonicalElement field ? field.name()
+                            : ((AIcDefsCanonicalList) child).name();
+                    result.append("        ").append(pyString(locName)).append(": AIaDataObjectFieldXmlSchema(namespace=")
+                            .append(pyString(wire.namespaceUri())).append(", namespace_local_name=")
+                            .append(pyString(wire.localName())).append(", value_kind=AInXmlValueKind.")
+                            .append(wire.valueKind().name()).append(xmlCollectionArguments(child, types, false)).append("),\n");
+                }
+                result.append("    }\n");
+            }
             if (fields.isEmpty()) result.append("    pass\n");
             int index = 0;
             for (var field : fields) {
-                String annotation = field.type() + (field.minimum() == 0 ? " | None" : "");
+                String annotation = field.type() + (field.minimum() == 0 || variantNullable(type, field.sourceName()) ? " | None" : "");
                 result.append("    field").append(++index).append(": ").append(annotation).append('\n');
             }
-            if (fields.stream().anyMatch(field -> field.minimum() > 0)) {
+            if (fields.stream().anyMatch(field -> field.minimum() > 0 && !variantNullable(type, field.sourceName()))) {
                 result.append("\n    def __post_init__(self) -> None:\n")
                         .append("        \"\"\"Validate required fields of this exact alternative.\"\"\"\n");
                 index = 0;
                 for (var field : fields) {
                     index++;
-                    if (field.minimum() > 0) {
+                    if (field.minimum() > 0 && !variantNullable(type, field.sourceName())) {
                         result.append("        if self.field").append(index).append(" is None:\n")
                                 .append("            raise ValueError(").append(pyString(field.sourceName() + " is required"))
                                 .append(")\n");
@@ -1800,7 +1847,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             }
             index = 0;
             for (var field : fields) {
-                String annotation = field.type() + (field.minimum() == 0 ? " | None" : "");
+                String annotation = field.type() + (field.minimum() == 0 || variantNullable(type, field.sourceName()) ? " | None" : "");
                 String doc = pyDoc(field.description().isBlank()
                         ? "field " + field.sourceName() : field.description());
                 var locEmbedded = ((AIcDefsCanonicalElementList) type.structure()).children().stream()
@@ -1809,8 +1856,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 result.append("\n    @AIaDataObjectField(")
                         .append(locEmbedded ? "embedded=True" : "dataFieldName=" + pyString(field.sourceName()))
                         .append(", order=").append(index).append(", presence=AInFieldPresenceKind.")
-                        .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED").append(")\n")
-                        .append(constraintAnnotations(constrainedValue(type, field.sourceName(), types), false));
+                        .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED")
+                        .append(", allows_null=").append(variantNullable(type, field.sourceName()) ? "True" : "False");
+                var locBounds = defaultCollection(constrainedValue(type, field.sourceName(), types), types);
+                if (locBounds != null) result.append(", min_item_count=").append(locBounds.minItemCount())
+                        .append(", max_item_count=").append(locBounds.maxItemCount());
+                result.append(")\n").append(constraintAnnotations(constrainedValue(type, field.sourceName(), types), false));
                 result.append("    def ").append(field.getter()).append("(self) -> ").append(annotation)
                         .append(":\n        \"\"\"Return ").append(doc)
                         .append(".\"\"\"\n        return self.field")
@@ -1820,23 +1871,23 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         }
         if (type.structure() instanceof AIcDefsCanonicalEnum enumeration) {
             if (!type.inheritedFromTypes().isEmpty()) {
-                throw new UnsupportedOperationException("Enum inheritance unsupported at " + type.identity());
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00644__ENUM_INHERITANCE_UNSUPPORTED_AT, String.valueOf(type.identity())));
             }
             String base = switch (enumeration.baseScalarType()) {
                 case STRING -> "str, Enum";
                 case INTEGER -> "int, Enum";
                 case BOOLEAN -> "Enum";
                 default -> throw new UnsupportedOperationException(
-                        "Exact decimal enum representation unsupported at " + type.identity());
+                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00645__EXACT_DECIMAL_ENUM_REPRESENTATION_UNSUPPORTED_AT, String.valueOf(type.identity())));
             };
             String returnType = switch (enumeration.baseScalarType()) {
                 case STRING -> "str";
                 case INTEGER -> "int";
                 case BOOLEAN -> "bool";
-                default -> throw new UnsupportedOperationException("Unrepresentable enum");
+                default -> throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00653__UNREPRESENTABLE_ENUM));
             };
             String constContainer = identifier(naming.render("const_container_interface", type.name(), Map.of()), false);
-            if (constContainer.equals(name)) throw new IllegalArgumentException("Enum CONST container collides with enum type " + name);
+            if (constContainer.equals(name)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00407__ENUM_CONST_CONTAINER_COLLIDES_WITH_ENUM_TYPE, String.valueOf(name)));
             result.append("from enum import Enum\n\n");
             int locConstantStart = result.length();
             StringBuilder locConstants = new StringBuilder("class ").append(constContainer)
@@ -1853,15 +1904,15 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             Set<String> locConstantNames = new HashSet<>();
             int index = 0;
             for (var value : enumeration.values()) {
-                if (!values.add(value.wireValue())) throw new IllegalArgumentException("Duplicate enum wire code at " + type.identity());
+                if (!values.add(value.wireValue())) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00646__DUPLICATE_ENUM_WIRE_CODE_AT, String.valueOf(type.identity())));
                 String role = enumeration.baseScalarType() == AIngScalarKind_1.STRING
                         ? "string_enum_item" : "non_string_enum_item";
                 String symbol = identifier(naming.render(role, value.wireValue(), Map.of()), false);
-                if (!identifiers.add(symbol)) throw new IllegalArgumentException("Enum symbol collision: " + symbol);
+                if (!identifiers.add(symbol)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00647__ENUM_SYMBOL_COLLISION, String.valueOf(symbol)));
                 enumLiteral(value.wireValue(), enumeration.baseScalarType(), false);
-                if (symbol.equals(constContainer)) throw new IllegalArgumentException("Enum CONST collision: " + symbol);
+                if (symbol.equals(constContainer)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00648__ENUM_CONST_COLLISION, String.valueOf(symbol)));
                 String locConstant = identifier(naming.render("enum_item_code_constant", symbol, Map.of()), false);
-                if (!locConstantNames.add(locConstant)) throw new IllegalArgumentException("Enum code constant collision: " + locConstant);
+                if (!locConstantNames.add(locConstant)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00429__ENUM_CODE_CONSTANT_COLLISION, String.valueOf(locConstant)));
                 locConstants.append("    ").append(locConstant).append(" = ")
                         .append(pyString(value.wireValue())).append('\n');
                 String locReference = constContainer + "." + locConstant;
@@ -1869,7 +1920,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     case STRING -> locReference;
                     case INTEGER -> "int(" + locReference + ")";
                     case BOOLEAN -> "(" + locReference + " == 'true')";
-                    default -> throw new IllegalArgumentException("Unsupported enum type");
+                    default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00649__UNSUPPORTED_ENUM_TYPE));
                 }).append('\n');
                 index++;
             }
@@ -1942,7 +1993,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .append("from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind "
                     + "import AInXmlValueKind\n");
         }
-        for (String parent : commonProjection ? List.<String>of() : type.inheritedFromTypes()) {
+        for (String parent : commonProjection && !type.inheritNongeneratedBusinessParentInterface() ? List.<String>of() : type.inheritedFromTypes()) {
             var names = outputNames.containsKey(parent) ? outputNames.get(parent) : externalParents.get(parent);
             if (externalParents.containsKey(parent))
                 result.append("from ").append(names.pythonModule()).append(" import ").append(names.pythonType()).append('\n');
@@ -1982,25 +2033,40 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         }
         for (String locImport : locExternalImports) typingImports.append(locImport);
         if (!typingImports.isEmpty()) result.append("\nif TYPE_CHECKING:\n").append(typingImports);
+        if (type.inheritNongeneratedBusinessParentInterface()) {
+            var locParent = businessParents.get(type.identity());
+            identifier(locParent.pythonType(), false);
+            identifier(locParent.pythonModule(), false);
+            if (locParent.pythonType().equals(name) || locParent.pythonModule().equals(outputNames.get(type.identity()).pythonModule())
+                    || outputNames.values().stream().anyMatch(aSymbol -> packageFor(aSymbol).equals(packageFor(outputNames.get(type.identity())))
+                        && (aSymbol.pythonType().equals(locParent.pythonType()) || aSymbol.pythonModule().equals(locParent.pythonModule()))))
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00651__BUSINESS_PARENT_COLLIDES_WITH_GENERATED_INTERFACE, String.valueOf(type.identity())));
+            result.append("from .").append(locParent.pythonModule()).append(" import ").append(locParent.pythonType()).append('\n');
+        }
         result.append("\n\nclass ").append(name).append('(');
         String separator = "";
+        if (type.inheritNongeneratedBusinessParentInterface()) {
+            result.append(businessParents.get(type.identity()).pythonType());
+            separator = ", ";
+        }
         if (!commonProjection && !commonOutputNames.isEmpty()) {
             result.append(commonOutputNames.get(type.identity()).pythonType());
             separator = ", ";
         }
-        for (var parent : commonProjection ? List.<String>of() : type.inheritedFromTypes()) {
+        for (var parent : commonProjection && !type.inheritNongeneratedBusinessParentInterface() ? List.<String>of() : type.inheritedFromTypes()) {
             result.append(separator).append((outputNames.containsKey(parent) ? pythonRef(outputNames.get(parent))
                     : externalParents.get(parent).pythonType()));
             separator = ", ";
         }
         if (separator.isEmpty()) result.append("AIiDataObject, ABC");
+        else if (type.inheritNongeneratedBusinessParentInterface() && type.inheritedFromTypes().isEmpty()) result.append(", AIiDataObject");
         result.append("):\n    \"\"\"").append(pyDoc(type.description().isEmpty() ? "Contract for " + type.name() : type.description()))
                 .append("\"\"\"\n\n");
         int schemaVersion;
         try {
             schemaVersion = type.schemaVersion().isBlank() ? -1 : Integer.parseInt(type.schemaVersion());
         } catch (NumberFormatException invalidVersion) {
-            throw new IllegalArgumentException("Invalid schema version at " + type.identity(), invalidVersion);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00650__INVALID_SCHEMA_VERSION_AT, String.valueOf(type.identity())), invalidVersion);
         }
         result.append(pythonRuntimeImports(type, types, fields));
         if (commonProjection) result.append("    __data_object__ = AIcdDataObject(description=")
@@ -2061,7 +2127,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (!pythonConstValues.isEmpty()) {
             if (fields.stream().anyMatch(member -> member.getter().equals(pythonConstContainer)
                     || member.setter().equals(pythonConstContainer))) {
-                throw new IllegalArgumentException("CONST container collides with a method in " + type.identity());
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00652__CONST_CONTAINER_COLLIDES_WITH_A_METHOD_IN, String.valueOf(type.identity())));
             }
             result.append("    class ").append(pythonConstContainer).append(":\n")
                     .append("        \"\"\"Stable key IDs and logical field names for this DataObject.\"\"\"\n");
@@ -2201,8 +2267,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         Objects.requireNonNull(value, "identifier");
         if (!(javaTarget ? JAVA_ID : PYTHON_ID).matcher(value).matches() ||
                 (javaTarget ? JAVA_RESERVED : PYTHON_RESERVED).contains(value)) {
-            throw new IllegalArgumentException("Invalid " + (javaTarget ? "Java" : "Python")
-                    + " naming-catalog identifier " + value);
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00654__INVALID_NAMING_CATALOG_IDENTIFIER, String.valueOf((javaTarget ? "Java" : "Python")), String.valueOf(value)));
         }
         return value;
     }
@@ -2281,17 +2346,17 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             case STRING -> javaTarget ? javaString(wire) : pyString(wire);
             case INTEGER -> {
                 if (!wire.matches("0|-?[1-9][0-9]*")) {
-                    throw new IllegalArgumentException("Invalid integer enum code " + wire);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00655__INVALID_INTEGER_ENUM_CODE, String.valueOf(wire)));
                 }
                 yield javaTarget ? "new java.math.BigInteger(" + javaString(wire) + ")" : wire;
             }
             case BOOLEAN -> {
                 if (!wire.equals("true") && !wire.equals("false")) {
-                    throw new IllegalArgumentException("Invalid boolean enum code " + wire);
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00656__INVALID_BOOLEAN_ENUM_CODE, String.valueOf(wire)));
                 }
                 yield javaTarget ? wire : wire.equals("true") ? "True" : "False";
             }
-            default -> throw new UnsupportedOperationException("Exact enum code unsupported for " + kind);
+            default -> throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00657__EXACT_ENUM_CODE_UNSUPPORTED_FOR, String.valueOf(kind)));
         };
     }
 

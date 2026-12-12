@@ -7,6 +7,9 @@ no duplicate names or independent source representations are silently overwritte
 """
 from __future__ import annotations
 
+from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import replace
 from collections.abc import Iterable
 
@@ -33,7 +36,7 @@ class AIcDefsCodegenCanonicalModelMerger:
         result: dict[str, TypeNode] = {}
         for root in types:
             if not isinstance(root, TypeNode) or root.target_identity:
-                raise ValueError('Canonical source declarations must be unlinked TYPE roots')
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00166__CANONICAL_SOURCE_DECLARATIONS_MUST_BE_UNLINKED_TYPE_ROOTS))
             if root.identity in result:
                 previous = result[root.identity]
                 try:
@@ -44,8 +47,7 @@ class AIcDefsCodegenCanonicalModelMerger:
                         return ', '.join(f'{binding.source_resource}{binding.source_pointer}'
                                          for bindings in node.source_bindings.values()
                                          for binding in bindings)
-                    raise ValueError(f'{exc} [sources: {provenance(previous)}; '
-                                     f'{provenance(root)}]') from exc
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00167__SOURCES, f'{exc}', f'{provenance(previous)}', f'{provenance(root)}')) from exc
             else:
                 result[root.identity] = root
         return tuple(result.values())
@@ -54,12 +56,13 @@ class AIcDefsCodegenCanonicalModelMerger:
 def _combine(left, right, path: str, *, same_declared_identity=False):
     """Merge structural equals and retain source-specific bindings at each node."""
     def conflict(details):
-        raise ValueError(f'Conflicting canonical definitions at {path}: {details}')
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00165__CONFLICTING_CANONICAL_DEFINITIONS_AT, f'{path}', f'{details}'))
 
     if type(left) is not type(right):
         conflict(f'{type(left).__name__} versus {type(right).__name__}')
     if isinstance(left, TypeNode):
         if left.origin != right.origin or left.name != right.name or \
+                left.inherit_nongenerated_business_parent_interface != right.inherit_nongenerated_business_parent_interface or \
                 left.path_segments != right.path_segments or \
                 left.inherited_from_types != right.inherited_from_types or \
                 left.resolution_state != right.resolution_state or \
@@ -67,7 +70,11 @@ def _combine(left, right, path: str, *, same_declared_identity=False):
                 (left.schema_version and right.schema_version and left.schema_version != right.schema_version) or \
                 (left.description and right.description and left.description != right.description):
             conflict('type name, ancestry, origin or resolution differs')
-        if left.identity != right.identity and (same_declared_identity or left.origin is not Origin.SYNTHETIC):
+        embedded = all(any(binding.representation_kind == 'embedded_group'
+                           for bindings in node.source_bindings.values() for binding in bindings)
+                       for node in (left, right))
+        if left.identity != right.identity and (same_declared_identity or
+                (left.origin is not Origin.SYNTHETIC and not embedded)):
             conflict(f'type identities differ: {left.identity} versus {right.identity}')
         if (left.structure is None) != (right.structure is None):
             conflict('one representation has no structure')

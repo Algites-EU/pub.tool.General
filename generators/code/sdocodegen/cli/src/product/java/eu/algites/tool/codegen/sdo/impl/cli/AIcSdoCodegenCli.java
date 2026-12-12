@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.sdo.impl.cli;
 
+import eu.algites.tool.codegen.sdo.impl.standard.AIsSdoCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 
 import eu.algites.tool.codegen.common.AIcCodegenDiagnostics;
@@ -66,8 +69,7 @@ public final class AIcSdoCodegenCli {
 
     private static void requireQualifiers(String[] aQualified, String aTechnology) {
         if (aQualified.length != 2 || !aQualified[1].equals(aTechnology))
-            throw new AIxCodegenValidationException("Expected option qualified by :" + aTechnology
-                    + " but received " + String.join(":", aQualified), "Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00106__EXPECTED_OPTION_QUALIFIED_BY_BUT_RECEIVED, new String[]{String.valueOf(aTechnology), String.valueOf(String.join(":", aQualified))});
     }
 
     private static void batch(String[] aArgs) throws Exception {
@@ -99,7 +101,7 @@ public final class AIcSdoCodegenCli {
             if (locOption.equals("--clean-only")) { locClean = true; continue; }
             int locEquals = locOption.indexOf('=');
             if (locEquals < 3 || !locOption.startsWith("--"))
-                throw new AIxCodegenValidationException("Invalid SDO CLI option: " + locOption, "Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00107__INVALID_SDO_CLI_OPTION, new String[]{String.valueOf(locOption)});
             String locName = locOption.substring(2, locEquals);
             String locValue = locOption.substring(locEquals + 1);
             String[] locQualified = locName.split(":");
@@ -127,27 +129,24 @@ public final class AIcSdoCodegenCli {
                 case "setter-inheritance-policy" -> {
                     var locPolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.valueOf(locValue);
                     if (locPolicy == eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.DEFAULT)
-                        throw new AIxCodegenValidationException("Explicit default setter policy must be concrete", "Check the inherited type and its parent contract. Preserve required setter parameter types, method signatures and valid inheritance relations.");
+                        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00108__EXPLICIT_DEFAULT_SETTER_POLICY_MUST_BE_CONCRETE, new String[]{});
                     System.setProperty("algites.sdocodegen.setterInheritancePolicy", locPolicy.name());
                 }
                 case "repository-root" -> locRepository = Path.of(locValue).toAbsolutePath().normalize();
                 case "cleanup-output-folder-before-generation" -> {
                     if (locQualified.length != 1 || !(locValue.equals("true") || locValue.equals("false")))
-                        throw new AIxCodegenValidationException(
-                                "Expected --cleanup-output-folder-before-generation=true|false",
-                                "Use an unqualified boolean cleanup setting.");
+                        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00109__EXPECTED_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE_FALSE, new String[]{});
                     locCleanup = Boolean.parseBoolean(locValue);
                 }
                 case "naming-conventions-file" -> {
                     if (locQualified.length != 2 || locQualified[1].isBlank())
-                        throw new AIxCodegenValidationException("Catalog option needs a unique qualifier: " + locOption, "Select the appropriate naming catalog/profile and check its configured structure rules. Rename the source declaration to match that profile or update the profile explicitly.");
+                        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00110__CATALOG_OPTION_NEEDS_A_UNIQUE_QUALIFIER, new String[]{String.valueOf(locOption)});
                     locCatalogKinds.add(locQualified[1]);
                     locCatalogSources.add(locValue);
                 }
                 case "codegen-validate-one-input-at-a-time-only" -> {
                     if (locQualified.length != 1)
-                        throw new AIxCodegenValidationException("Validation policy is not technology-qualified: " + locOption,
-                                "Use --codegen-validate-one-input-at-a-time-only=true or =false.");
+                        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00111__VALIDATION_POLICY_IS_NOT_TECHNOLOGY_QUALIFIED, new String[]{String.valueOf(locOption)});
                     locOneAtATime = eu.algites.tool.codegen.common.AIcCodegenValidationBatch.parseBoolean(locValue);
                 }
                 case "generated-dataobject-method-naming-convention" -> {
@@ -200,17 +199,15 @@ public final class AIcSdoCodegenCli {
                     requireQualifiers(locQualified, "java");
                     locConcreteRoles.put(SDO_ROLE, locValue);
                 }
-                default -> throw new AIxCodegenValidationException("Unknown SDO CLI argument: " + locOption, "Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.");
+                default -> throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00112__UNKNOWN_SDO_CLI_ARGUMENT, new String[]{String.valueOf(locOption)});
             }
         }
-        if (locCheck && locCleanup) throw new AIxCodegenValidationException(
-                "--check conflicts with --cleanup-output-folder-before-generation=true",
-                "Run cleanup only while generating sources.");
-        if (locCheck && locClean) throw new AIxCodegenValidationException("--check conflicts with --clean-only", "Inspect the declarations named in the error, their source schemas, namespaces and naming profiles; remove the duplicate or make their canonical identities unambiguous.");
+        if (locCheck && locCleanup) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00113__CHECK_CONFLICTS_WITH_CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_TRUE, new String[]{});
+        if (locCheck && locClean) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00114__CHECK_CONFLICTS_WITH_CLEAN_ONLY, new String[]{});
         Path locMutableRoot = root(locRepository, locDirectories.get("technology-sdointf-output-dir"));
         Path locConcreteRoot = root(locRepository, locDirectories.get("technology-sdoimpl-output-dir"));
         if (locMutableRoot == null || locConcreteRoot == null)
-            throw new AIxCodegenValidationException("Configure both Java SDO output roots", "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00115__CONFIGURE_BOTH_JAVA_SDO_OUTPUT_ROOTS, new String[]{});
         var locValidation = new eu.algites.tool.codegen.common.AIcCodegenValidationBatch(locOneAtATime);
         List<String> locSources = new ArrayList<>();
         for (String locItem : locCatalogSources) {
@@ -224,23 +221,20 @@ public final class AIcSdoCodegenCli {
                     || locGeneratedMethodsProfile != null
                     || !locCatalogKinds.contains("codegen_common")
                     || !locCatalogKinds.contains("codegen_sdo"))
-                throw new AIxCodegenValidationException("SDO needs both Common and SDO naming profiles "
-                        + "and codegen_common/codegen_sdo catalogs", "Use the paired new naming profile selectors.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00116__SDO_NEEDS_BOTH_COMMON_AND_SDO_NAMING_PROFILES_AND, new String[]{});
             locNames = locNames.withCodegenNamingProfiles(locCommonCodegenProfile, locSdoCodegenProfile, "sdo");
         } else if (locGeneratedMethodsProfile != null) {
             locNames = locNames.withGeneratedMethodProfile(locGeneratedMethodsProfile);
         }
         if (!locInputRoles.containsKey(SDO_ROLE) || !locMutableRoles.containsKey(SDO_ROLE)
                 || !locConcreteRoles.containsKey(SDO_ROLE))
-            throw new AIxCodegenValidationException(
-                    "Select --dointf-naming-convention:java, --sdointf-naming-convention:java and --sdoimpl-naming-convention:java",
-                    "Supply one schema-neutral naming profile for each SDO input/output role.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00117__SELECT_DOINTF_NAMING_CONVENTION_JAVA_SDOINTF_NAMING_CONVENTION_JAVA, new String[]{});
         AIcNameConventionCatalog locInputNames = locNames.withRoles(locInputRoles);
         AIcNameConventionCatalog locMutableNames = locNames.withRoles(locMutableRoles);
         AIcNameConventionCatalog locConcreteNames = locNames.withRoles(locConcreteRoles);
         Path locArtifact = AIcCodegenWorkspace.artifactRoot(locRepository, locMutableRoot);
         if (!locArtifact.equals(AIcCodegenWorkspace.artifactRoot(locRepository, locConcreteRoot)))
-            throw new IOException("SDO output roots must belong to one artifact");
+            throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00118__SDO_OUTPUT_ROOTS_MUST_BELONG_TO_ONE_ARTIFACT));
         if (locClean) {
             try (var workspace = new AIcCodegenWorkspace(locRepository, locArtifact, "sdocodegen")) {
                 workspace.publish(Map.of(), false, true);
@@ -260,12 +254,7 @@ public final class AIcSdoCodegenCli {
         // annotated DataObject in the same artifact.
         for (Path locDependency : locDependencies) {
             if (!Files.exists(locDependency))
-                throw new AIxCodegenValidationException(
-                        "Missing Java SDO dependency classpath entry: " + locDependency,
-                        "Supply an existing JAR or compiled class/resource directory using "
-                        + "--sdo-dependency-paths:java. Unmaterialized optional Gradle "
-                        + "output directories must not be passed to SDO Codegen.",
-                        locDependency.toString(), null);
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00174__MISSING_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY, new String[]{String.valueOf(locDependency)} , locDependency.toString(), null);
         }
         List<Path> locSourceRoots = new ArrayList<>();
         List<Path> locBinaryPaths = new ArrayList<>();
@@ -275,7 +264,7 @@ public final class AIcSdoCodegenCli {
         Set<Path> locUnrestrictedSourceRoots = new LinkedHashSet<>();
         for (String input : locArtifacts) {
             Path selected = root(locRepository, input);
-            if (!Files.exists(selected)) throw new IOException("SDO input path does not exist: " + selected);
+            if (!Files.exists(selected)) throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00119__SDO_INPUT_PATH_DOES_NOT_EXIST, String.valueOf(selected)));
             if (Files.isDirectory(selected)) {
                 try (var walk = Files.walk(selected)) {
                     if (walk.anyMatch(path -> path.toString().endsWith(".java"))) {
@@ -353,10 +342,7 @@ public final class AIcSdoCodegenCli {
                 } catch (AIxCodegenValidationException error) {
                     locValidation.add(error, locClassName);
                 } catch (ClassNotFoundException | LinkageError error) {
-                    locValidation.add(new AIxCodegenValidationException(
-                            "Unable to load Java DataObject input " + locClassName + ": " + error,
-                            "Verify that the compiled input class and its API dependencies are on the SDO classpath.",
-                            locClassName, null, error), locClassName);
+                    locValidation.add(AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00120__UNABLE_TO_LOAD_JAVA_DATAOBJECT_INPUT, new String[]{String.valueOf(locClassName), String.valueOf(error)} , locClassName, null, error), locClassName);
                 }
                 locValidation.finishInput(locClassName);
             }
@@ -368,8 +354,7 @@ public final class AIcSdoCodegenCli {
             Path locMutablePath = locMutableRoot.resolve(locResult.mutableInterface().relativePath()).normalize();
             Path locConcretePath = locConcreteRoot.resolve(locResult.implementation().relativePath()).normalize();
             if (!locPaths.add(locMutablePath) || !locPaths.add(locConcretePath))
-                throw new AIxCodegenValidationException("SDO naming roles generate duplicate output path: "
-                        + locMutablePath + " / " + locConcretePath, "Rename the indicated type, method or field to match the selected naming convention and update every reference to the renamed declaration.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00121__SDO_NAMING_ROLES_GENERATE_DUPLICATE_OUTPUT_PATH, new String[]{String.valueOf(locMutablePath), String.valueOf(locConcretePath)});
         }
         Map<Path, String> locPending = new LinkedHashMap<>();
         for (AIcdSdoGenerationResult locResult : locResults.values()) {
@@ -377,7 +362,7 @@ public final class AIcSdoCodegenCli {
             Path concrete = locConcreteRoot.resolve(locResult.implementation().relativePath()).normalize();
             if (locPending.putIfAbsent(mutable, locResult.mutableInterface().source()) != null
                     || locPending.putIfAbsent(concrete, locResult.implementation().source()) != null)
-                throw new IOException("Duplicate SDO output path " + mutable + " / " + concrete);
+                throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00122__DUPLICATE_SDO_OUTPUT_PATH, String.valueOf(mutable), String.valueOf(concrete)));
         }
         try (var workspace = new AIcCodegenWorkspace(locRepository, locArtifact, "sdocodegen")) {
             workspace.publish(locPending, locCheck, locCleanup);
@@ -410,7 +395,7 @@ public final class AIcSdoCodegenCli {
     }
 
     private static Set<String> scanClassNames(Path aRoot) throws IOException {
-        if (!Files.exists(aRoot)) throw new IOException("Missing binary DataObject input: " + aRoot);
+        if (!Files.exists(aRoot)) throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00123__MISSING_BINARY_DATAOBJECT_INPUT, String.valueOf(aRoot)));
         Set<String> locNames = new LinkedHashSet<>();
         if (Files.isDirectory(aRoot)) {
             try (var locWalk = Files.walk(aRoot)) {
@@ -422,7 +407,7 @@ public final class AIcSdoCodegenCli {
                 var locEntries = locJar.entries();
                 while (locEntries.hasMoreElements()) addClassName(locNames, locEntries.nextElement().getName());
             }
-        } else throw new IOException("Expected JAR or compiled class directory: " + aRoot);
+        } else throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00124__EXPECTED_JAR_OR_COMPILED_CLASS_DIRECTORY, String.valueOf(aRoot)));
         return locNames;
     }
 
@@ -440,10 +425,10 @@ public final class AIcSdoCodegenCli {
 
     private static void write(Path aRoot, AIcdGeneratedSdoSource aSource, boolean aCheck) throws IOException {
         Path locFile = aRoot.resolve(aSource.relativePath()).normalize();
-        if (!locFile.startsWith(aRoot)) throw new AIxCodegenValidationException("Generated output escapes root", "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+        if (!locFile.startsWith(aRoot)) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00125__GENERATED_OUTPUT_ESCAPES_ROOT, new String[]{});
         if (aCheck) {
             if (!Files.isRegularFile(locFile) || !Files.readString(locFile).equals(aSource.source()))
-                throw new AIxCodegenValidationException("Outdated generated SDO source: " + locFile, "Run SDO Codegen in generation mode to update its managed output, then repeat --check.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00126__OUTDATED_GENERATED_SDO_SOURCE, new String[]{String.valueOf(locFile)});
         } else {
             Files.createDirectories(locFile.getParent());
             if (!Files.isRegularFile(locFile) || !Files.readString(locFile).equals(aSource.source()))

@@ -16,8 +16,9 @@
       },
       "description": "Ordered nominal direct parents of the generated interface; not a validation assertion."
     },
+    "x-algites-defscodegen-inherit-nongenerated-business-parent-interface": { "type": "boolean", "default": false },
     "x-algites-defscodegen-choice": {
-      "description": "True declares a whole-object structural CHOICE. A nonempty mapping declares named optional embedded CHOICE groups over direct sibling properties, without a serialized wrapper.",
+      "description": "True declares a whole-object structural CHOICE. A nonempty mapping declares named optional or required embedded CHOICE groups over direct sibling properties, without a serialized wrapper.",
       "anyOf": [
         {
           "enum": [
@@ -28,14 +29,44 @@
           "type": "object",
           "patternProperties": {
             "^[A-Za-z_][A-Za-z0-9_]*$": {
-              "type": "array",
-              "minItems": 2,
-              "uniqueItems": true,
-              "items": {
-                "type": "string",
-                "minLength": 1
+            "anyOf": [
+              {
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "Alternatives": {
+                    "type": "array",
+                    "minItems": 2,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "MinOccurs": {
+                    "type": "integer",
+                    "enum": [
+                      0,
+                      1
+                    ]
+                  }
+                },
+                "required": [
+                  "Alternatives",
+                  "MinOccurs"
+                ],
+                "additionalProperties": false
               }
-            }
+            ]
+          }
           },
           "additionalProperties": false,
           "minProperties": 1

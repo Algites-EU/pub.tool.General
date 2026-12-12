@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.io.PrintStream;
@@ -35,8 +38,7 @@ public final class AIcCodegenValidationBatch {
     public static boolean parseBoolean(String aValue) {
         if ("true".equals(aValue)) return true;
         if ("false".equals(aValue)) return false;
-        throw new AIxCodegenValidationException("--" + OPTION + " expects true or false: " + aValue,
-                "Use --codegen-validate-one-input-at-a-time-only=true or =false.", null, "--" + OPTION);
+        throw AIsCatalogDiagnostics.validation(AIsCommonCodegenDiagnosticIds.Error.E00098__EXPECTS_TRUE_OR_FALSE, new String[]{String.valueOf(OPTION), String.valueOf(aValue)} , null, "--" + OPTION);
     }
 
     /**
@@ -59,13 +61,13 @@ public final class AIcCodegenValidationBatch {
         AIxCodegenValidationException enriched = new AIxCodegenValidationException(
                 aError.getMessage(), aError.getHint(),
                 aError.getSource() != null ? aError.getSource() : aSource,
-                aError.getLocation(), aError);
+                aError.getLocation(), aError, aError.getDefinitionId());
         errors.add(enriched);
         diagnostics.add(AIcdCodegenDiagnostic.fromError(enriched));
     }
 
     /**
-     * Record a nonfatal diagnostic, or an ERROR through typed validation.
+     * Record a nonfatal diagnostic, aggregate an ERROR, or immediately throw a FATAL.
      *
      * @param severity one of DEBUG/INFO/WARNING/ERROR
      * @param message nonblank message
@@ -77,6 +79,8 @@ public final class AIcCodegenValidationBatch {
      */
     public void addDiagnostic(AInCodegenDiagnosticSeverity severity, String message,
             String hint, String source, String location) {
+        if (severity == AInCodegenDiagnosticSeverity.FATAL)
+            throw new AIxCodegenFatalException(message, hint, source, location, null, null);
         var diagnostic = new AIcdCodegenDiagnostic(severity, message, hint, source, location);
         if (severity == AInCodegenDiagnosticSeverity.ERROR)
             add(new AIxCodegenValidationException(message, hint, source, location), source);

@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.sdo.impl.cli;
 
+import eu.algites.tool.codegen.sdo.impl.standard.AIsSdoCodegenDiagnosticIds;
+import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
+
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 
 import java.io.IOException;
@@ -45,7 +48,7 @@ public final class AIcLayeredCodegenSettings {
         for (String locArg : aArgs) {
             if (locArg.startsWith("--settings-file=")) {
                 if (locSpecifiedFile != null)
-                    throw new AIxCodegenValidationException("Only one --settings-file is permitted", "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00005__ONLY_ONE_SETTINGS_FILE_IS_PERMITTED, new String[]{});
                 locSpecifiedFile = locArg.substring("--settings-file=".length());
             } else locInvocation.add(locArg);
         }
@@ -88,11 +91,7 @@ public final class AIcLayeredCodegenSettings {
                 locCompatible.add(locOverlay);
         }
         if (locCompatible.isEmpty() && !locOutdated.isEmpty())
-            throw new AIxCodegenValidationException(
-                    "Only outdated SDO naming profile overlays were found: "
-                            + String.join(", ", locOutdated),
-                    "Use a current source naming profile or republish the profile artifact; "
-                            + "legacy input-technology naming options are not supported by the new SDO CLI.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00006__ONLY_OUTDATED_SDO_NAMING_PROFILE_OVERLAYS_WERE_FOUND, new String[]{String.valueOf(String.join(", ", locOutdated))});
         locOverlays = locCompatible;
         // A source checkout and a published JAR can contain different revisions
         // of the *same* named profile. Output/input naming selectors can evolve
@@ -135,9 +134,7 @@ public final class AIcLayeredCodegenSettings {
             for (var locSignature : locMatching)
                 for (var locOverlay : locFamilies.get(locSignature))
                     locOrigins.add(locOverlay.getKey());
-            throw new AIxCodegenValidationException(
-                    "Ambiguous Codegen naming profile overlays: " + String.join(", ", locOrigins),
-                    "Select exactly one naming family using qualified profile IDs or --settings-file.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00098__AMBIGUOUS_CODEGEN_NAMING_PROFILE_OVERLAYS, new String[]{String.valueOf(String.join(", ", locOrigins))});
         }
 
         if (locMatching.isEmpty() && !locRequested.isEmpty()) {
@@ -145,10 +142,7 @@ public final class AIcLayeredCodegenSettings {
                     signature.entrySet().stream().anyMatch(item ->
                             item.getValue().equals(locRequested.get(item.getKey()))));
             if (locPartiallyMatched)
-                throw new AIxCodegenValidationException(
-                        "Conflicting naming profile selection: no single installed profile matches "
-                        + "the explicitly selected profile IDs",
-                        "Choose one Common/Defs/SDO family; custom input interface IDs may differ.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00099__CONFLICTING_NAMING_PROFILE_SELECTION_NO_SINGLE_INSTALLED_PROFILE_MATCHES, new String[]{});
         }
         // Ordinary settings resources without profile identities always layer.
         // Only explicitly selected naming families are mutually exclusive.
@@ -173,7 +167,7 @@ public final class AIcLayeredCodegenSettings {
             String locBaseKey = locColon < 0 ? locKey : locKey.substring(0, locColon);
             if (FLAGS.contains(locBaseKey)) {
                 if (!locValue.equalsIgnoreCase("true") && !locValue.equalsIgnoreCase("false"))
-                    throw new AIxCodegenValidationException("Expected boolean for " + locKey + ": " + locValue, "Check the collection shape, entry type, key definition and key field paths. Use a complete, resolvable key or declare the intended virtual map property key explicitly.");
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00013__EXPECTED_BOOLEAN_FOR, new String[]{String.valueOf(locKey), String.valueOf(locValue)});
                 if (locValue.equalsIgnoreCase("true")) locExpanded.add(locBaseKey);
             } else {
                 locExpanded.add(locKey + "=" + locValue);
@@ -265,7 +259,7 @@ public final class AIcLayeredCodegenSettings {
                 return new String(locStream.readAllBytes(), StandardCharsets.UTF_8);
         }
         if (Files.isRegularFile(aCheckout)) return Files.readString(aCheckout);
-        throw new IOException("Missing packaged Codegen settings: " + aResource);
+        throw AIsCatalogDiagnostics.fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00003__MISSING_PACKAGED_CODEGEN_SETTINGS, new String[]{String.valueOf(aResource)});
     }
 
     /**
@@ -313,7 +307,7 @@ public final class AIcLayeredCodegenSettings {
             String locTrimmed = locLine.strip();
             if (locTrimmed.isEmpty() || locTrimmed.startsWith("#")) continue;
             if (locTrimmed.chars().anyMatch(Character::isWhitespace))
-                throw new AIxCodegenValidationException("Malformed settings: " + aSource + ":" + locNumber, "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00100__MALFORMED_SETTINGS, new String[]{String.valueOf(aSource), String.valueOf(locNumber)});
             addOption(aMerged, locTrimmed);
         }
     }
@@ -323,11 +317,11 @@ public final class AIcLayeredCodegenSettings {
         if (FLAGS.contains(aOption)) aOption += "=true";
         int locEquals = aOption.indexOf('=');
         if (!aOption.startsWith("--") || locEquals < 3)
-            throw new AIxCodegenValidationException("Invalid Codegen setting: " + aOption, "Check the qualified CLI option and the active layered settings. Supply the required value, role and technology and remove conflicting options.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00101__INVALID_CODEGEN_SETTING, new String[]{String.valueOf(aOption)});
         String locKey = aOption.substring(0, locEquals);
         String locValue = aOption.substring(locEquals + 1);
         if (locKey.equals("--settings-file"))
-            throw new AIxCodegenValidationException("Nested settings-file is not allowed", "Check the configured source, output and artifact paths; ensure inputs exist, paths stay inside their allowed roots and required dependencies are present.");
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00102__NESTED_SETTINGS_FILE_IS_NOT_ALLOWED, new String[]{});
         if (locValue.isEmpty()) aMerged.remove(locKey);
         else aMerged.put(locKey, locValue);
     }
