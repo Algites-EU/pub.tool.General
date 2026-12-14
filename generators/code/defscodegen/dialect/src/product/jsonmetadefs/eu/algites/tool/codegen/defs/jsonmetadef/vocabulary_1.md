@@ -285,3 +285,12 @@ representations of a unified contract must agree on the annotation. The
 handwritten type belongs to the same package and artifact; the compilation
 and import stages verify compatibility. See the Defs Codegen reference for
 the corresponding XML annotation and public CLI examples.
+
+### Variant schema identity supplied by sibling fields
+
+`x-algites-defscodegen-variant-schema-binding` is an optional object on an
+unrestricted variant object declaration. Its two members are
+`schemaIdField` and `schemaVersionField`, each naming a different sibling
+canonical field. The corresponding XSD appinfo element has those two
+required attributes. The properties describe the source of the logical
+identity during unmarshalling; they are not validation assertions.

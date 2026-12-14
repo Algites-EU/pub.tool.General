@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.defs.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "FieldBindingType")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.AIigFieldBindingType_1.class})
-public class AIcgdFieldBindingType_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdFieldBindingType_1, AIcgdFieldBindingType_1.ROP> implements eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1 {
+public class AIcgdFieldBindingType_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdFieldBindingType_1, AIcgdFieldBindingType_1.ROP> implements eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1 {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.

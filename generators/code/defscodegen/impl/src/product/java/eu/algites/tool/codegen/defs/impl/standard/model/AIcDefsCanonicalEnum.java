@@ -15,7 +15,7 @@ import java.util.*;
  */
 public final class AIcDefsCanonicalEnum extends AIcgdEnum_1 implements AIiDefsCanonicalStructure {
     /** Create an enum as a generated SDO with canonical wire values. @param baseScalarType scalar @param values members */
-    public AIcDefsCanonicalEnum(AIngScalarKind_1 baseScalarType,List<AIcDefsCanonicalEnumValue> values) {
+    public AIcDefsCanonicalEnum(AIngResolutionTerminalTypeNodeKind_1 baseScalarType,List<AIcDefsCanonicalEnumValue> values) {
         setBaseScalarType(Objects.requireNonNull(baseScalarType,"baseScalarType"));
         var list=List.copyOf(Objects.requireNonNull(values,"values"));
         if(list.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00143__ENUM_REQUIRES_AT_LEAST_ONE_VALUE));
@@ -31,7 +31,7 @@ public final class AIcDefsCanonicalEnum extends AIcgdEnum_1 implements AIiDefsCa
         }
         AIcDefsCanonicalBridge.values(getValuesList()).addAll(list);
     }
-    /** @return scalar base */ public AIngScalarKind_1 baseScalarType(){return getBaseScalarType();}
+    /** @return scalar base */ public AIngResolutionTerminalTypeNodeKind_1 baseScalarType(){return getBaseScalarType();}
     /** @return canonical enum entries */ public List<AIcDefsCanonicalEnumValue> values(){return AIcDefsCanonicalBridge.values(getValuesList());}
     /** @return canonical variant */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.ENUM;}
 }

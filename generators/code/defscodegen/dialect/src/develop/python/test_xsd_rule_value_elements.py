@@ -32,15 +32,29 @@ def _schemas():
 
 @pytest.mark.parametrize('path', _schemas(), ids=lambda path: path.name)
 def test_keyed_rule_is_an_explicit_value_and_attribute(path):
-    """Keep Rule wire fields and xs:key while avoiding unsupported simpleContent."""
+    """Keep Rule value, required identity attribute and xs:key for each wire representation."""
     root = ET.parse(path).getroot()
-    assert not root.findall('.//' + XS + 'simpleContent'), path
     rules = [node for node in root.findall('.//' + XS + 'element')
              if node.get('name') == 'Rule']
     assert rules, path
     for rule in rules:
         complex_type = rule.find(XS + 'complexType')
+        if complex_type is None:
+            prefix, type_name = rule.get('type').split(':', 1)
+            assert prefix == 'tns'
+            complex_type = root.find(XS + f"complexType[@name='{type_name}']")
         assert complex_type is not None
+        simple_content = complex_type.find(XS + 'simpleContent')
+        if path.name == 'source-structure-name-conventions_1.xsd':
+            # This existing schema represents Value as text, not an element.
+            assert simple_content is not None
+            extension = simple_content.find(XS + 'extension')
+            assert extension.get('base') == 'xs:string'
+            attributes = extension.findall(XS + 'attribute')
+            assert len(attributes) == 1 and attributes[0].get('name') == 'kind'
+            assert attributes[0].get('use') == 'required'
+            continue
+        assert simple_content is None
         names = [n.get('name') for n in complex_type.findall(XS + 'sequence/' + XS + 'element')]
         assert names == ['Value']
         assert complex_type.find(XS + 'sequence/' + XS + 'element').get('type') == 'xs:string'

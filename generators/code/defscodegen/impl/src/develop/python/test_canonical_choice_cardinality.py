@@ -73,6 +73,7 @@ def test_choice_bounds_and_emission(kind, minimum, maximum):
 def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):
     from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_factory import AIsSmartDataObjectFactory
     from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_data_tree import AIsSmartDataObjectDataTree
@@ -96,7 +97,7 @@ def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):
             get.__name__ = name
             methods[name] = get
     implementation = AIaSmartDataObjectImplementationBinding(readContracts=(read,))(
-        type('Concrete' + read.__name__, (AIcSmartDataObject, read), methods))
+        type('Concrete' + read.__name__, (AIcTypedSmartDataObject, read), {**methods, "__init__": AIcSmartDataObject.__init__}))
     registry = AIcSmartDataObjectBindingRegistry.builder().register(implementation).build()
     # Verify the independent SDO generator retains the auxiliary immutable
     # variant interface and never fabricates a mutable variant implementation.
@@ -136,6 +137,7 @@ def test_xml_choice_serializes_qnames(tmp_path, monkeypatch):
     from dataclasses import replace
     from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_factory import AIsSmartDataObjectFactory
     from eu.algites.lib.factory.cpdiscovery.ais_category_provider_discovery import AIsCategoryProviderDiscovery
@@ -175,7 +177,7 @@ def test_xml_choice_serializes_qnames(tmp_path, monkeypatch):
     discovery.register_factories('xml-choice', (AIcXmlFormatBindingProviderFactory(),))
     monkeypatch.setattr(AIsCategoryProviderDiscovery, '_registry', discovery)
     implementation = AIaSmartDataObjectImplementationBinding(readContracts=(read,))(
-        type('Concrete' + read.__name__, (AIcSmartDataObject, read), methods))
+        type('Concrete' + read.__name__, (AIcTypedSmartDataObject, read), {**methods, "__init__": AIcSmartDataObject.__init__}))
     registry = AIcSmartDataObjectBindingRegistry.builder().register(implementation).build()
     data = {'Choice1': [{'A': 'aa'}, {'B': None}, {'B': 7}]}
     obj = AIsSmartDataObjectFactory.fromData(read, data, registry)

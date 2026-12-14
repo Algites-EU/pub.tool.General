@@ -21,11 +21,11 @@ def test_source_contract_unifies_all_three_identities(tmp_path):
     java.mkdir(parents=True)
     python.mkdir(parents=True)
     (java / 'Sample.java').write_text('package demo;\n' + JAVA_META + 'public interface Sample {}\n')
-    (python / 'sample.py').write_text(f'''class Sample:
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id="urn:json:id", schema_url="{JSON}")
-    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id="urn:yaml:id", schema_url="{YAML}")
-    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace="urn:xml:other", namespace_local_name="Sample")
-''')
+    (python / 'sample.py').write_text(('@AIaDataObjectJsonSchema(schema_id="urn:json:id", schema_url="' +
+                                       f'{JSON}' +
+                                       '")\n@AIaDataObjectYamlSchema(schema_id="urn:yaml:id", schema_url="' +
+                                       f'{YAML}' +
+                                       '")\n@AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace="urn:xml:other", namespace_local_name="Sample")\nclass Sample:\n    pass\n'))
     resolved = _existing_contracts((tmp_path,), IDENTITIES)
     assert set(resolved) == IDENTITIES
     for binding in resolved.values():
@@ -75,8 +75,11 @@ def test_element_and_type_contract_index_are_distinct(tmp_path):
             'namespace="urn:xml:other", namespaceLocalName="Sample")\n'
             + f'public interface {name} {{}}')
         (python / (name.lower() + '.py')).write_text(
-            f'class {name}:\n    __xml_schema__ = AIaDataObjectXmlSchema('
-            f'definition_kind=Kind.{kind}, namespace="urn:xml:other", namespace_local_name="Sample")\n')
+            ('@AIaDataObjectXmlSchema(definition_kind=Kind.' +
+             f'{kind}' +
+             ', namespace="urn:xml:other", namespace_local_name="Sample")\nclass ' +
+             f'{name}' +
+             ':\n    pass\n'))
     element = 'xml:element:' + XML
     resolved = _existing_contracts((tmp_path,), frozenset((XML, element)))
     assert resolved[XML]['java'] == 'demo.SampleType'

@@ -1,5 +1,6 @@
 """Integration checks for the independent source-to-canonical frontends."""
 import sys
+import warnings
 from pathlib import Path
 import yaml
 import pytest
@@ -461,7 +462,9 @@ def test_enum_item_documentation_across_dialects():
               'oneOf': [{'const': 'a', 'description': 'First mode.'},
                         {'const': 'b', 'description': 'Second mode.'}]}
     for kind in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
-        root = frontend().load_json_or_yaml(source, 'mode.schema.json', kind)
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', UserWarning)
+            root = frontend().load_json_or_yaml(source, 'mode.schema.json', kind)
         assert [v.description for v in root.structure.values] == ['First mode.', 'Second mode.']
     xml = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
       <xs:simpleType name="Mode"><xs:restriction base="xs:string">
@@ -541,3 +544,19 @@ def test_anonymous_type_role_format_parity(enum, collection, unique):
         if collection:
             assert member.unique_items == unique
     assert len(set(names)) == 1
+
+
+@pytest.mark.parametrize('aKind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+@pytest.mark.parametrize('aBranches', (
+    [{'const': 'a'}],
+    [{'const': 'a'}, {'const': 'a'}],
+    [{'const': 'a'}, {'const': 'c'}],
+    [{'const': 'a'}, {'const': 'b', 'minLength': 2}],
+    [{'const': 'a'}, True],
+))
+def test_enum_oneof_with_additional_validation_still_warns(aKind, aBranches):
+    locSource = {'title': 'Mode', 'type': 'string', 'enum': ['a', 'b'],
+                 'oneOf': aBranches}
+    with pytest.warns(UserWarning, match='ALG-CDG-DEFS-WRN-00006'):
+        locRoot = frontend().load_json_or_yaml(locSource, 'mode.schema.json', aKind)
+    assert len(locRoot.structure.values) == 2

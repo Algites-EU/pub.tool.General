@@ -6,11 +6,11 @@ import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalStructur
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalKeyDefinition;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
 import java.util.List;
 import java.util.Map;
@@ -36,8 +36,8 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
                         "/schema/Organization/key[0]", List.of("@department", "personal/code"), true),
                 new AIcDefsCanonicalKeyDefinition("uniqueAlias", "./employee",
                         "/schema/Organization/unique[1]", List.of("@alias"), false));
-        var list = new AIcDefsCanonicalList("employee", new AIcDefsCanonicalScalar(
-                AIngScalarKind_1.STRING, ""), 0, -1, keys);
+        var list = new AIcDefsCanonicalList("employee", new AIcDefsCanonicalResolutionTerminalTypeNode(
+                AIngResolutionTerminalTypeNodeKind_1.STRING, ""), 0, -1, keys);
         return new AIcDefsCanonicalType("urn:Organization", "Organization",
                 AIngTypeOrigin_1.DECLARED, List.of("Organization"), List.of(),
                 new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
@@ -81,8 +81,8 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
                 List.of("@id"), true);
         boolean rejected = false;
         try {
-            new AIcDefsCanonicalList("employee", new AIcDefsCanonicalScalar(
-                    AIngScalarKind_1.STRING, ""), 0, -1, List.of(key, key));
+            new AIcDefsCanonicalList("employee", new AIcDefsCanonicalResolutionTerminalTypeNode(
+                    AIngResolutionTerminalTypeNodeKind_1.STRING, ""), 0, -1, List.of(key, key));
         } catch (IllegalArgumentException expected) { rejected = true; }
         Assert.assertTrue(rejected);
         var root = sample();

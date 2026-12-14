@@ -25,3 +25,12 @@ CLI cleanup set to `true` removes only recorded obsolete SDO outputs.
 Universal bootstrap cleanup set to `true` clears the **entire selected**
 `java.gen`/`python.gen` trees before running both Defs and SDO Codegen.
 See the reference guide for limitations and safe usage.
+
+## Static type verification
+
+Mypy checks must reject inappropriate collection element assignment and
+must not treat collection return types as `Any`. The regression fixture
+stages the actual installed collection contract sources on the mypy
+module path, independent of whether the installation lists them as a
+PEP 561 typed namespace distribution. This verifies generated source
+contracts; distribution-level typing metadata is a separate concern.

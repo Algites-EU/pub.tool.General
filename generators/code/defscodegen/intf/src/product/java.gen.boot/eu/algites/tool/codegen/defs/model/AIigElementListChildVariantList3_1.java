@@ -21,7 +21,7 @@ public record AIigElementListChildVariantList3_1(AIigList_1 field1) implements A
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "List", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "List", order = 0, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "List", order = 0, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false)
     /** @return Value of List (required) */
     public AIigList_1 getList() { return field1; }
 }

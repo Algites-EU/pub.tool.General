@@ -60,15 +60,14 @@ def test_xsd_optional_repeated_and_optional_choice_occurrences():
     name, tags, choice = result.types[0].structure.children
     assert isinstance(name, AIcgdElement_1) and (name.min_item_count, name.max_item_count) == (0, 1)
     assert isinstance(tags, AIcgdList_1) and (tags.min_item_count, tags.max_item_count) == (2, -1)
-    # XML CHOICE is an explicitly represented embedded TYPE, not a flattened
-    # anonymous list. Its occurrence bounds belong to the nested choice.
-    assert isinstance(choice, AIcgdElement_1)
-    assert (choice.min_item_count, choice.max_item_count) == (0, 1)
-    assert isinstance(choice.structure.structure, AIcgdElementList_1)
-    assert (choice.structure.structure.min_item_count,
-            choice.structure.structure.max_item_count) == (0, 3)
+    # Repeated CHOICE is an ordered list of nominal single-choice items.
+    assert isinstance(choice, AIcgdList_1)
+    assert (choice.min_item_count, choice.max_item_count) == (0, 3)
+    assert isinstance(choice.item.structure, AIcgdElementList_1)
+    assert (choice.item.structure.min_item_count, choice.item.structure.max_item_count) == (1, 1)
+    assert [branch.name for branch in choice.item.structure.children] == ['Yes']
     wire = result.payload['types'][0]['content']['structure']['ElementList']['children'][2]
-    assert wire['Element']['structure']['Type']['content']['structure']['ElementList']['max_item_count'] == 3
+    assert wire['List']['max_item_count'] == 3
 
 
 def test_cardinality_disagreement_is_not_merged():

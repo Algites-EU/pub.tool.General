@@ -85,11 +85,6 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
             for declaration in tree.body:
                 if not isinstance(declaration, ast.ClassDef):
                     continue
-                # Accept only the canonical naming family's generated symbols.
-                # In particular, a wire-format alias must not be indexed as a
-                # second logical contract beside the common read interface.
-                if not re.match(r'^(?:AIig|AIigd|AIcgd|AIng)[A-Z]', declaration.name):
-                    continue
                 symbol = GeneratedSymbol(module, declaration.name)
                 if (module_owner is not None and 'impl' in source.relative_to(root).parts
                         and declaration.name.startswith('AIcgd')):

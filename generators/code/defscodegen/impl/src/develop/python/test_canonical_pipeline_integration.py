@@ -124,7 +124,7 @@ def test_xsd_qnames_distinguish_builtin_and_same_named_declared_type():
     result = pipeline().process((AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'types.xsd', xsd),))
     holder = next(type_ for type_ in result.types if type_.name == 'Holder')
     builtin, named = holder.structure.children
-    assert builtin.structure.scalar_kind.value == 'STRING'
+    assert builtin.structure.resolution_terminal_type_node_kind.value == 'STRING'
     assert named.structure.target_identity == '{urn:test}string'
     assert named.structure.identity == '{urn:test}string'
 

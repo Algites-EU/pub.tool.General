@@ -24,24 +24,22 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
     /** Rejects validation rules absent from the current seven-kind contract. */
     @Test
     public void AIcJsonConstraintsMustNotBeSilentlyDiscarded() {
-        for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS,
-                AIngSourceInputKind_1.YAMLDEFS)) {
-            for (var keyword : List.of("minLength", "pattern", "minimum", "multipleOf",
-                    "uniqueItems", "minProperties", "readOnly", "writeOnly")) {
-                Object value = switch (keyword) {
-                    case "pattern" -> "^[A-Z]$";
-                    case "uniqueItems", "readOnly", "writeOnly" -> Boolean.TRUE;
-                    default -> 1;
-                };
-                boolean rejected = false;
-                try {
-                    new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
-                            new AIcdDefsCodegenSourceDocument(kind, "invalid.schema",
-                                    Map.of("type", "string", keyword, value))));
-                } catch (UnsupportedOperationException expected) {
-                    rejected = expected.getMessage().contains(keyword);
-                }
-                if (!rejected) Assert.fail("Constraint must be rejected: " + keyword);
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
+            var locScalar = (AIcDefsCanonicalResolutionTerminalTypeNode) locFrontend.loadJsonOrYaml(
+                    Map.of("type", "string", "minLength", 3, "pattern", "^[A-Z]+$"),
+                    "facets.schema", locKind).structure();
+            Assert.assertEquals(locScalar.minLength(), 3);
+            Assert.assertEquals(locScalar.pattern(), "^[A-Z]+$");
+            var locNumber = (AIcDefsCanonicalResolutionTerminalTypeNode) locFrontend.loadJsonOrYaml(
+                    Map.of("type", "integer", "minimum", 0, "multipleOf", 2),
+                    "number.schema", locKind).structure();
+            Assert.assertEquals(locNumber.minimum(), "0");
+            Assert.assertEquals(locNumber.multipleOf(), "2");
+            for (var locKeyword : List.of("minimum", "multipleOf", "uniqueItems", "minProperties")) {
+                Assert.expectThrows(UnsupportedOperationException.class, () -> locFrontend.loadJsonOrYaml(
+                        Map.of("type", "string", locKeyword, locKeyword.equals("uniqueItems") ? true : 1),
+                        "invalid.schema", locKind));
             }
         }
     }

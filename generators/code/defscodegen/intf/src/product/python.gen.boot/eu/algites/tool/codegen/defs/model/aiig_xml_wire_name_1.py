@@ -5,6 +5,9 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
@@ -22,24 +25,18 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_numeric_constraints im
 from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints import AIaDataObjectFieldStringConstraints
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+@AIcdDataObject(description='Exact XML field QName and attribute/element kind, independent of semantic schema ID.')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/XmlWireName', schema_version=1)
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/XmlWireName', schema_version=1)
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='XmlWireName')
 class AIigXmlWireName_1(AIiDataObject):
     """Exact XML field QName and attribute/element kind, independent of semantic schema ID."""
 
-    __data_object__ = AIcdDataObject(description='Exact XML field QName and attribute/element kind, independent of semantic schema ID.')
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/XmlWireName', schema_version=1)
-    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/XmlWireName', schema_version=1)
 
     __data_object_type_imports__ = {'AIngXmlWireNameValueKind_1': 'eu.algites.tool.codegen.defs.model.aing_xml_wire_name_value_kind_1:AIngXmlWireNameValueKind_1'}
 
-    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='XmlWireName')
 
     __xml_scalar_type_imports__ = {'value_kind': 'eu.algites.tool.codegen.defs.model.aing_xml_wire_name_value_kind_1:AIngXmlWireNameValueKind_1'}
-
-    __xml_schema_fields__ = {
-        'NamespaceUri': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='namespace_uri', value_kind=AInXmlValueKind.ELEMENT),
-        'LocalName': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='local_name', value_kind=AInXmlValueKind.ELEMENT),
-        'ValueKind': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='value_kind', value_kind=AInXmlValueKind.ELEMENT),
-    }
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
@@ -47,18 +44,21 @@ class AIigXmlWireName_1(AIiDataObject):
         FIELD_NAME___LOCAL_NAME = 'local_name'
         FIELD_NAME___VALUE_KIND = 'value_kind'
 
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='namespace_uri', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='namespace_uri', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getNamespaceUri(self) -> str:
         """Return Canonical field namespace_uri. (required, cardinality 1..1)."""
         raise NotImplementedError
 
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='local_name', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='local_name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=1, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getLocalName(self) -> str:
         """Return Canonical field local_name. (required, cardinality 1..1)."""
         raise NotImplementedError
 
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='value_kind', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='value_kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=2, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getValueKind(self) -> AIngXmlWireNameValueKind_1:

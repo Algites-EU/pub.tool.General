@@ -283,7 +283,7 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00208__NUMERIC_CONSTRAINTS_REQUIRE_A_NUMERIC_SCHEMA_AT = "ALG-CDG-DEFS-ERR-00208";
         public static final String E00209__MINLENGTH_EXCEEDS_MAXLENGTH_AT = "ALG-CDG-DEFS-ERR-00209";
         public static final String E00210__PATTERN_MUST_BE_A_STRING_AT = "ALG-CDG-DEFS-ERR-00210";
-        public static final String E00211__XSD_SIMPLETYPE_SCALAR_KIND_MISMATCH_AT = "ALG-CDG-DEFS-ERR-00211";
+        public static final String E00211__XSD_SIMPLETYPE_RESOLUTION_TERMINAL_TYPE_NODE_KIND_MISMATCH_AT = "ALG-CDG-DEFS-ERR-00211";
         public static final String E00212__MULTIPLE_INHERITED_XSD_PATTERNS_REQUIRE_CONJUNCTIVE_PATTERN_ANNOTATIONS_AT = "ALG-CDG-DEFS-ERR-00212";
         public static final String E00213__UNSATISFIABLE_INHERITED_XSD_LENGTH_BOUNDS_AT = "ALG-CDG-DEFS-ERR-00213";
         public static final String E00214__EXPECTED_AN_XS_SCHEMA = "ALG-CDG-DEFS-ERR-00214";
@@ -367,7 +367,7 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00292__INVALID_EXTERNAL_SCALAR_ALIAS_AT = "ALG-CDG-DEFS-ERR-00292";
         public static final String E00293__JSON_SCHEMA_INCOMPATIBLE_TYPE_UNIONS_ARE_NOT_STRUCTURALLY_REPRESENTABLE = "ALG-CDG-DEFS-ERR-00293";
         public static final String E00294__JSON_SCHEMA_CONST_IS_NOT_ALLOWED_BY_ENUM_AT = "ALG-CDG-DEFS-ERR-00294";
-        public static final String E00295__MIXED_OR_INCOMPATIBLE_ENUM_SCALAR_KINDS_AT_VERSUS = "ALG-CDG-DEFS-ERR-00295";
+        public static final String E00295__MIXED_OR_INCOMPATIBLE_ENUM_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_AT_VERSUS = "ALG-CDG-DEFS-ERR-00295";
         public static final String E00296__MUST_BE_NUMERIC_AT = "ALG-CDG-DEFS-ERR-00296";
         public static final String E00297__ENUM_CONST_LITERAL_VIOLATES_PATTERN_AT = "ALG-CDG-DEFS-ERR-00297";
         public static final String E00298__NONFINITE_NUMERIC_ENUM_CONST_LITERAL_AT = "ALG-CDG-DEFS-ERR-00298";
@@ -467,7 +467,7 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00392__INVALID_RESOLVED_NAMING_FOR = "ALG-CDG-DEFS-ERR-00392";
         public static final String E00393__INVALID_ENUM_DEFAULT_AT = "ALG-CDG-DEFS-ERR-00393";
         public static final String E00394__RECURSIVE_CONSTRAINED_VALUE = "ALG-CDG-DEFS-ERR-00394";
-        public static final String E00395__UNTYPED_ANY_SCALAR_CANNOT_BE_EMITTED_AS_A_PUBLIC = "ALG-CDG-DEFS-ERR-00395";
+        public static final String E00395__UNKNOWN_TYPE_CANNOT_BE_EMITTED_AS_A_PUBLIC = "ALG-CDG-DEFS-ERR-00395";
         public static final String E00396__NO_LOSSLESS_SCALAR_FOR_INSIDE = "ALG-CDG-DEFS-ERR-00396";
         public static final String E00397__UNSUPPORTED_SCALAR_FORMAT_INSIDE = "ALG-CDG-DEFS-ERR-00397";
         public static final String E00398__UNSUPPORTED_MAP_KIND_IN = "ALG-CDG-DEFS-ERR-00398";
@@ -675,7 +675,7 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00600__UNRESOLVED_PARENT = "ALG-CDG-DEFS-ERR-00600";
         public static final String E00601__CONTEXTUAL_XS_KEY_REQUIRES_A_NAMED_OBJECT_TYPE = "ALG-CDG-DEFS-ERR-00601";
         public static final String E00602__EMPTY_COMMON_PROJECTIONS = "ALG-CDG-DEFS-ERR-00602";
-        public static final String E00603__DIFFERENT_SCALAR_KINDS_IN_A_SHARED_GETTER = "ALG-CDG-DEFS-ERR-00603";
+        public static final String E00603__DIFFERENT_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_IN_A_SHARED_GETTER = "ALG-CDG-DEFS-ERR-00603";
         public static final String E00604__CONFLICTING_CANONICAL_IDENTITY = "ALG-CDG-DEFS-ERR-00604";
         public static final String E00605__CHOICE_GROUP_OCCURRENCES_INHERITANCE_UNSUPPORTED = "ALG-CDG-DEFS-ERR-00605";
         public static final String E00606__EMPTY_CHOICE = "ALG-CDG-DEFS-ERR-00606";
@@ -699,7 +699,7 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00624__UNRESOLVED_INDEXED_LIST_FIELD = "ALG-CDG-DEFS-ERR-00624";
         public static final String E00625__INDEXED_XML_PATH_ATTRIBUTE_MISMATCH = "ALG-CDG-DEFS-ERR-00625";
         public static final String E00626__INDEX_MUST_RESOLVE_TO_A_TYPED_SCALAR = "ALG-CDG-DEFS-ERR-00626";
-        public static final String E00627__UNINDEXABLE_SCALAR_KIND_AT = "ALG-CDG-DEFS-ERR-00627";
+        public static final String E00627__UNINDEXABLE_RESOLUTION_TERMINAL_TYPE_NODE_KIND_AT = "ALG-CDG-DEFS-ERR-00627";
         public static final String E00628__CONFLICTING_FIELD_CONSTANT_IN = "ALG-CDG-DEFS-ERR-00628";
         public static final String E00629__CONFLICTING_KEY_ID_CONSTANT_IN = "ALG-CDG-DEFS-ERR-00629";
         public static final String E00630__CONFLICTING_KEY_FIELD_CONSTANT_IN = "ALG-CDG-DEFS-ERR-00630";

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdType_1, AIcgdScalar_1, AIngScalarKind_1, AIngTypeOrigin_1,
+    AIcgdType_1, AIcgdResolutionTerminalTypeNode_1, AIngResolutionTerminalTypeNodeKind_1, AIngTypeOrigin_1,
     AIngSourceInputKind_1, AIcgdSourceBinding_1,
     _bindings_object, _bindings_mapping, _schema_choice_from_field,
 )
@@ -58,13 +58,13 @@ def test_bootstrap_choice_variants_are_generated_immutable_non_sdo():
 
 def test_generated_type_content_preserves_both_variants_and_wire_names():
     """An alternative is selected once; serialization uses its declared field."""
-    scalar = AIcgdScalar_1(AIngScalarKind_1.STRING)
+    scalar = AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.STRING)
     structured = AIcgdType_1('urn:test', 'Test', AIngTypeOrigin_1.DECLARED,
                                structure=scalar)
     referenced = AIcgdType_1('urn:ref', 'Ref', AIngTypeOrigin_1.DECLARED,
                                target_identity='urn:test')
     assert structured.structure is scalar
-    assert _generated_data_tree(structured)['content']['structure']['Scalar']['scalar_kind'] == 'STRING'
+    assert _generated_data_tree(structured)['content']['structure']['ResolutionTerminalTypeNode']['resolution_terminal_type_node_kind'] == 'STRING'
     assert referenced.target_identity == 'urn:test'
     assert _generated_data_tree(referenced)['content'] == {'target_identity': 'urn:test'}
 

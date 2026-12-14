@@ -17,7 +17,7 @@ public final class AItcDefsCodegenXsdCollectionWrapperTest {
     @Test
     public void wrapperProjectsToBoundedList() {
         var locSegment = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
-                "Kind", "identifier", "Convention", "upper_camel"));
+                "Kind", "identifier", "Convention", "upper_camel_case_1"));
         var locComposition = Map.<String, Object>of("Segments", List.of(locSegment));
         var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(
                 new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
@@ -39,6 +39,11 @@ public final class AItcDefsCodegenXsdCollectionWrapperTest {
         Assert.assertEquals(locList.maxItemCount(), 3);
         Assert.assertEquals(locList.xmlWire().localName(), "Item");
         Assert.assertEquals(locList.xmlWire().namespaceUri(), "");
+        var locOrdinary = locFrontend.loadXsd(
+                locXsd.replace(">true</d:", ">false</d:"), "ordinary.xsd").get(0);
+        Assert.assertTrue(locOrdinary.structure() instanceof AIcDefsCanonicalElementList);
+        Assert.expectThrows(IllegalArgumentException.class, () -> locFrontend.loadXsd(
+                locXsd.replace(">true</d:", "><d:unknown/>true</d:"), "nested-marker.xsd"));
         Assert.expectThrows(IllegalArgumentException.class, () -> locFrontend.loadXsd(
                 locXsd.replace("</xs:sequence>", "<xs:element name='Other' type='xs:string'/></xs:sequence>"),
                 "invalid.xsd"));

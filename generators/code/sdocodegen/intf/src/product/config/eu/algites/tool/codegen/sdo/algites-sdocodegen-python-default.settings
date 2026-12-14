@@ -5,3 +5,5 @@
 --sdointf-subpackage=impl.intf
 --sdoclass-subpackage=impl
 --setter-inheritance-policy=INHERIT_AS_GENERIC_PARAMETER
+
+--default-sdo-implementation-class:python=eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object.AIcTypedSmartDataObject

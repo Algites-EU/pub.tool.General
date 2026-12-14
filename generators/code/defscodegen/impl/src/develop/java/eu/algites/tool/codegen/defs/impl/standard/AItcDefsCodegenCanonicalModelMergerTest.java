@@ -4,13 +4,13 @@ import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalSourceBinding;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIiDefsCanonicalStructure;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
 import java.util.List;
@@ -29,16 +29,16 @@ public final class AItcDefsCodegenCanonicalModelMergerTest {
      *
      * @param inputKind input schema family, such as JSONDEFS or YAMLDEFS
      * @param resource original source document name
-     * @param scalarKind scalar kind of the member's value
+     * @param resolutionTerminalTypeNodeKind scalar kind of the member's value
      * @return canonical root with source bindings at both TYPE and ELEMENT level
      */
     private static AIcDefsCanonicalType root(AIngSourceInputKind_1 inputKind,
-            String resource, AIngScalarKind_1 scalarKind) {
+            String resource, AIngResolutionTerminalTypeNodeKind_1 resolutionTerminalTypeNodeKind) {
         var bindings = Map.of(inputKind,
                 List.of(new AIcDefsCanonicalSourceBinding(resource, "#/properties/id", "properties")));
         AIiDefsCanonicalStructure structure = new AIcDefsCanonicalElementList(
                 AIngComposition_1.SEQUENCE, List.of(new AIcDefsCanonicalElement(
-                        "id", new AIcDefsCanonicalScalar(scalarKind, ""), List.of(), bindings)));
+                        "id", new AIcDefsCanonicalResolutionTerminalTypeNode(resolutionTerminalTypeNodeKind, ""), List.of(), bindings)));
         return new AIcDefsCanonicalType("customer", "Customer", AIngTypeOrigin_1.DECLARED,
                 List.of("Customer"), List.of(), structure, AIngResolutionState_1.RESOLVED,
                 bindings);
@@ -50,8 +50,8 @@ public final class AItcDefsCodegenCanonicalModelMergerTest {
      */
     @Test
     public void AIcMergeTwoSourceTechnologiesWithoutOverwriting() {
-        var json = root(AIngSourceInputKind_1.JSONDEFS, "a.json", AIngScalarKind_1.STRING);
-        var yaml = root(AIngSourceInputKind_1.YAMLDEFS, "b.yaml", AIngScalarKind_1.STRING);
+        var json = root(AIngSourceInputKind_1.JSONDEFS, "a.json", AIngResolutionTerminalTypeNodeKind_1.STRING);
+        var yaml = root(AIngSourceInputKind_1.YAMLDEFS, "b.yaml", AIngResolutionTerminalTypeNodeKind_1.STRING);
         var merged = AIcDefsCodegenCanonicalModelMerger.merge(List.of(json, yaml));
         Assert.assertEquals(merged.size(), 1);
         Assert.assertEquals(merged.get(0).sourceBindings().size(), 2);
@@ -69,8 +69,8 @@ public final class AItcDefsCodegenCanonicalModelMergerTest {
      */
     @Test
     public void AIcMergeRepeatedBindingsForOneTechnologyInOrder() {
-        var first = root(AIngSourceInputKind_1.JSONDEFS, "first.json", AIngScalarKind_1.STRING);
-        var second = root(AIngSourceInputKind_1.JSONDEFS, "second.json", AIngScalarKind_1.STRING);
+        var first = root(AIngSourceInputKind_1.JSONDEFS, "first.json", AIngResolutionTerminalTypeNodeKind_1.STRING);
+        var second = root(AIngSourceInputKind_1.JSONDEFS, "second.json", AIngResolutionTerminalTypeNodeKind_1.STRING);
         var merged = AIcDefsCodegenCanonicalModelMerger.merge(List.of(first, second));
         Assert.assertEquals(merged.get(0).sourceBindings().get(AIngSourceInputKind_1.JSONDEFS)
                 .stream().map(AIcDefsCanonicalSourceBinding::sourceResource).toList(),
@@ -83,8 +83,8 @@ public final class AItcDefsCodegenCanonicalModelMergerTest {
      */
     @Test
     public void AIcConflictReportsExactMemberPath() {
-        var first = root(AIngSourceInputKind_1.JSONDEFS, "first.json", AIngScalarKind_1.STRING);
-        var second = root(AIngSourceInputKind_1.YAMLDEFS, "second.yaml", AIngScalarKind_1.INTEGER);
+        var first = root(AIngSourceInputKind_1.JSONDEFS, "first.json", AIngResolutionTerminalTypeNodeKind_1.STRING);
+        var second = root(AIngSourceInputKind_1.YAMLDEFS, "second.yaml", AIngResolutionTerminalTypeNodeKind_1.INTEGER);
         try {
             AIcDefsCodegenCanonicalModelMerger.merge(List.of(first, second));
             Assert.fail("Incompatible representations must fail closed");

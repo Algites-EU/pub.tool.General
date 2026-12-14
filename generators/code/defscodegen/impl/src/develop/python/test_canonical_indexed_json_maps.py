@@ -87,6 +87,8 @@ def test_keyed_json_map_uses_enum_list_and_constants_without_map_getter(kind, tm
     lib_sources = ':'.join(str(path) for path in (
         LIB / 'data/dataobject/intf/src/product/java',
         LIB / 'common/util/src/product/java',
+        LIB / 'common/base/src/product/java',
+        LIB / 'collection/intf/src/product/java',
     ))
     compiled = subprocess.run(['javac', '-sourcepath', lib_sources, '-d', str(tmp_path / 'classes'),
                                *map(str, java_sources)], capture_output=True, text=True)

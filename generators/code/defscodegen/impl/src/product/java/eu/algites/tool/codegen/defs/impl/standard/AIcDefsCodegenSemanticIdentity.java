@@ -330,7 +330,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                     || !locSeen.add(t.identity())) return t;
             var d=locDescriptions.get(t.identity());
             boolean emits=!(t.structure() instanceof AIcDefsCanonicalList)
-                    && (!(t.structure() instanceof AIcDefsCanonicalScalar)||d.choiceMember());
+                    && (!(t.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode)||d.choiceMember());
             String name=t.name().toLowerCase(Locale.ROOT);
             locCandidates.add(new Candidate(0,locDocs.get(source(t)).kind().name(),t.identity(),t.name(),
                     List.of(name,t.schemaVersion()),d,emits,suffix->List.of(name+suffix.toLowerCase(Locale.ROOT),t.schemaVersion())));

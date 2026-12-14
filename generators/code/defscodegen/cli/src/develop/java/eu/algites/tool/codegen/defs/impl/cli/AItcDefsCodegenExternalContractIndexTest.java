@@ -37,6 +37,8 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         javaSource(java, "XmlInterface", uri, "demo.GenericInterface", false);
         javaSource(java, "MutableInterface", uri,
                 "demo.XmlInterface, demo.AIiSmartDataObject", true);
+        javaSource(java, "TypedMutableInterface", uri,
+                "demo.XmlInterface, demo.AIiTypedSmartDataObject", false);
         pythonSource(python, "generic_interface", "GenericInterface", uri, "object", false);
         Files.writeString(python.resolve("xml_interface.py"),
                 "from demo.generic_interface import GenericInterface\n"
@@ -44,6 +46,9 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Files.writeString(python.resolve("mutable_interface.py"),
                 "from demo.xml_interface import XmlInterface\n"
                 + pythonDefinition("MutableInterface", uri, "XmlInterface", true));
+        Files.writeString(python.resolve("typed_mutable_interface.py"),
+                "from demo.xml_interface import XmlInterface\n"
+                + pythonDefinition("TypedMutableInterface", uri, "XmlInterface, AIiTypedSmartDataObject", false));
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root));
         Assert.assertEquals(result.get(id).javaType(), "demo.XmlInterface");
         Assert.assertEquals(result.get(id).pythonModule(), "demo.xml_interface");
@@ -169,8 +174,8 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + "public interface CustomInterface {}\n");
         Files.writeString(python.resolve("custom_module.py"),
                 "class CompletelyDifferentName:\n"
-                + "    __data_object__ = M()\n"
-                + "    __json_schema__ = J(schema_id='demo', schema_url='" + url + "')\n");
+                + "    __data_object__ = AIaDataObject()\n"
+                + "    __json_schema__ = AIaDataObjectJsonSchema(schema_id='demo', schema_url='" + url + "')\n");
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root));
         Assert.assertEquals(result.get(url).javaType(), "demo.CustomInterface");
         Assert.assertEquals(result.get(url).pythonModule(), "demo.custom_module");
@@ -405,8 +410,8 @@ public final class AItcDefsCodegenExternalContractIndexTest {
      */
     private static String pythonDefinition(String name, String uri, String parent, boolean writable) {
         return "class " + name + "(" + parent + "):\n"
-                + "    __data_object__ = M()\n"
-                + "    __xml_schema__ = X(definition_kind=K.TYPE, namespace='"
+                + "    __data_object__ = AIaDataObject()\n"
+                + "    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace='"
                 + uri + "', namespace_local_name='SharedType')\n"
                 + (writable ? "    def setName(self, value): ...\n" : "");
     }

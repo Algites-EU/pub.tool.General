@@ -23,7 +23,7 @@ from xml.etree import ElementTree as ET
 
 from .canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
-    AIcgdList_1 as ListNode, AIcgdMap_1 as MapNode, AIcgdScalar_1 as Scalar,
+    AIcgdList_1 as ListNode, AIcgdMap_1 as MapNode, AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
     AIcgdEnum_1 as EnumNode, AIngTypeOrigin_1 as Origin, AIngResolutionState_1 as State, _FIELDS, replace,
 )
 
@@ -196,7 +196,7 @@ def describe(roots, documents, policy, *, _bases=None):
             data = {f: shape(getattr(value, f)) for f in fields[0]
                     if f not in {'source_bindings', 'source_pointer', 'description'}
                     and getattr(value, f) is not None}
-            return {name: data} if isinstance(value, (Group, Element, ListNode, MapNode, Scalar, EnumNode)) else data
+            return {name: data} if isinstance(value, (Group, Element, ListNode, MapNode, ResolutionTerminalTypeNode, EnumNode)) else data
         if isinstance(value, Enum):
             return value.value
         if isinstance(value, (tuple, list)):
@@ -323,7 +323,7 @@ def plan_canonical_names(roots, documents, policy, strategy, mode):
         nodes[node.identity] = node
         d = descriptions[node.identity]
         kind = documents_by_resource[_source(node)].kind.name
-        emits = not isinstance(node.structure, ListNode) and (not isinstance(node.structure, Scalar) or d.choice_member)
+        emits = not isinstance(node.structure, ListNode) and (not isinstance(node.structure, ResolutionTerminalTypeNode) or d.choice_member)
         candidates.append(Candidate(0, kind, node.identity, node.name, (node.name.casefold(), node.schema_version), d, emits))
         return node
     for root in roots:

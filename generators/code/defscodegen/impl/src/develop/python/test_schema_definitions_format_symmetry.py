@@ -21,7 +21,7 @@ def test_published_public_schema_families_are_symmetric():
                 assert schema.attrib['version'] == '1'
             else:
                 schema = json.loads(path.read_text())
-                assert schema['$schema'] == 'https://json-schema.org/draft/2020-12/schema'
+                assert schema['$schema'].endswith('/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json')
                 assert schema['$id'].endswith('/' + kind + '/' + base.as_posix() + '/' + path.name)
                 assert schema.get('x-algites-schema-id') == 'eu.algites.tool.codegen.defs.' + stem
                 assert schema.get('x-algites-schema-version') == 1

@@ -1,6 +1,6 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -24,12 +24,12 @@ public final class AItcDefsCodegenCanonicalInlineScalarAllOfTest {
      * @return effective scalar restrictions
      * @throws ReflectiveOperationException if the implementation entrypoint changes
      */
-    private static AIcDefsCanonicalScalar normalized(Map<String, Object> schema)
+    private static AIcDefsCanonicalResolutionTerminalTypeNode normalized(Map<String, Object> schema)
             throws ReflectiveOperationException {
         Method method = AIcDefsCodegenCanonicalSchemaFrontend.class.getDeclaredMethod(
                 "jsonInlineScalarAllOf", Map.class, String.class);
         method.setAccessible(true);
-        return (AIcDefsCanonicalScalar) method.invoke(null, schema, "#/properties/value");
+        return (AIcDefsCanonicalResolutionTerminalTypeNode) method.invoke(null, schema, "#/properties/value");
     }
 
     /** Test that string facets from all parts survive in their effective form. */

@@ -102,8 +102,8 @@ public final class AItcDefsCodegenCanonicalXmlWireNameTest {
 
     @Test
     public void AIcCanonicalXmlWireConflictsAreRejected() {
-        var scalar = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar(
-                eu.algites.tool.codegen.defs.model.AIngScalarKind_1.STRING, "");
+        var scalar = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode(
+                eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1.STRING, "");
         var left = new AIcDefsCanonicalElement("code", scalar, List.of(), Map.of(),
                 0, 1, "", new AIcDefsCanonicalXmlWireName("", "code", AIngXmlWireNameValueKind_1.ATTRIBUTE));
         var right = new AIcDefsCanonicalElement("code", scalar, List.of(), Map.of(),

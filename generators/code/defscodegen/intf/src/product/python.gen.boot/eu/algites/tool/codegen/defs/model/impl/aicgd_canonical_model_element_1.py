@@ -9,14 +9,14 @@ from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_canonical_model_element_1 import AIigdCanonicalModelElement_1
-from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
 from eu.algites.tool.codegen.defs.model.aiig_canonical_model_element_1 import AIigCanonicalModelElement_1
 
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigCanonicalModelElement_1,))
-class AIcgdCanonicalModelElement_1(AIcSmartDataObject, AIigdCanonicalModelElement_1['AIigdType_1']):
-    __data_object__ = AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+@AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+class AIcgdCanonicalModelElement_1(AIcTypedSmartDataObject, AIigdCanonicalModelElement_1['AIigdType_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
     def getTypesList(self) -> AIiBoundedList[AIigdType_1]:

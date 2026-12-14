@@ -43,7 +43,6 @@ def _declared_fields(owner: type, identity_provider: Callable | None = None):
         data_name = definition.dataFieldName
         found.append(AIcdDataObjectField(
             field_name=data_name,
-            embedded=definition.embedded,
             presence=definition.presence,
             allows_null=definition.allows_null,
             default_value_resolver=definition.default_value_resolver,
@@ -99,8 +98,6 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
                     raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00044__INHERITED_GETTER_CHANGED_IDENTITY, str(name)))
                 if declared.field_name and declared.field_name != previous.field_name:
                     raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00045__INHERITED_GETTER_CHANGED_DATAFIELDNAME, str(name)))
-                if declared.embedded != previous.embedded:
-                    raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00046__INHERITED_GETTER_CHANGED_EMBEDDING, str(name)))
                 if previous.presence is AInFieldPresenceKind.REQUIRED and declared.presence is not AInFieldPresenceKind.REQUIRED:
                     raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00047__INHERITED_GETTER_WIDENS_REQUIRED_PRESENCE, str(name)))
                 if previous.presence is AInFieldPresenceKind.FORBIDDEN and declared.presence is not AInFieldPresenceKind.FORBIDDEN:
@@ -111,7 +108,7 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
                     raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00050__UNRELATED_INHERITED_CONTRACTS_DISAGREE_ON, str(name)))
             # An omitted data name on a derived annotated getter inherits its
             # parent's canonical data identity; names never drive semantic IDs.
-            data_name = '' if declared.embedded else (
+            data_name = (
                 declared.field_name or (previous.field_name if previous else name))
             constraints = {
                 key: getattr(previous, key) for key in (
@@ -123,8 +120,6 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
             owners[name] = owner
     data_owners: dict[str, str] = {}
     for name, field in result.items():
-        if field.embedded:
-            continue
         owner = data_owners.setdefault(field.field_name, name)
         if owner != name:
             raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00042__DUPLICATE_DATAFIELDNAME, str(field.field_name), str(owner), str(name)))

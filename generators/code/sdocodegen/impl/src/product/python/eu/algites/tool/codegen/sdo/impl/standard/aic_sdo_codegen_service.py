@@ -63,23 +63,15 @@ class _EffectiveXmlField:
 def _effective_xml_fields(contract: type, fields: dict[str, object]) -> dict[str, _EffectiveXmlField]:
     """Join XSD overlays with inherited DataObject fields before code emission.
 
-    Follow the runtime metadata precedence (base-to-derived, modern overriding
-    deprecated annotations) and detect orphaned, conflicting XML mappings.
+    Follow the runtime metadata precedence (base-to-derived getter annotations)
+    and detect orphaned XML mappings.
     Contract field names, not Python getter spelling, identify the wire overlay.
     """
     mapping: dict[str, object] = {}
     for ancestor in reversed(contract.__mro__):
-        legacy = ancestor.__dict__.get('__xml_data_object_fields__', {}) or {}
-        modern = ancestor.__dict__.get('__xml_schema_fields__', {}) or {}
-        if not isinstance(legacy, dict) or not isinstance(modern, dict):
-            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00052__INVALID_XML_FIELD_METADATA_ON, (str(ancestor.__module__), str(ancestor.__name__)))
-        for name in legacy.keys() & modern.keys():
-            a, b = legacy[name], modern[name]
-            if (a.namespace, a.namespace_local_name, a.value_kind) != (
-                    b.namespace, b.namespace_local_name, b.value_kind):
-                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00068__CONFLICTING_XML_FIELD_METADATA_FOR_ON, (str(str(name)), str(ancestor.__name__)))
-        mapping.update(legacy)
-        mapping.update(modern)
+        for locName, locGetter in ancestor.__dict__.items():
+            if locName.startswith('get') and hasattr(locGetter, '__xml_field_schema__'):
+                mapping[locName[3:]] = locGetter.__xml_field_schema__
     joined = {}
     consumed = set()
     for semantic, descriptor in fields.items():
@@ -126,8 +118,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
     def __init__(self, default_sdo_implementation_class: str | None = None,
                  default_sdo_rop_implementation_class: str | None = None):
         self._custom_sdo_base = self._resolve_base(default_sdo_implementation_class,
-            'eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object',
-            'AIcSmartDataObject')
+            'eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object',
+            'AIcTypedSmartDataObject')
         self._custom_rop_base = self._resolve_base(default_sdo_rop_implementation_class,
             'eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy',
             'AIcSmartDataObjectProxy')
@@ -140,10 +132,13 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         if not module or not class_name.isidentifier():
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00054__EXPECTED_QUALIFIED_PYTHON_CLASS, (str(repr(value)),))
         import importlib
-        from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+        from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
         from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
-        target = getattr(importlib.import_module(module), class_name)
-        parent = AIcSmartDataObject if default_name == 'AIcSmartDataObject' else AIcSmartDataObjectProxy
+        parent = AIcTypedSmartDataObject if default_name == 'AIcTypedSmartDataObject' else AIcSmartDataObjectProxy
+        try:
+            target = getattr(importlib.import_module(module), class_name)
+        except (ImportError, AttributeError):
+            target = None
         if not isinstance(target, type) or not issubclass(target, parent):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00055__CONFIGURED_SDO_BASE_MUST_EXTEND, (f'{value}', f'{parent.__module__}', f'{parent.__name__}'))
         return module, class_name
@@ -350,7 +345,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         # SDO implementations are independent of their original Defs technology.
         # Schema-specific annotations remain on the read-only getter contracts.
         technology = None
-        mutable_technology = 'AIiSmartDataObject'
+        mutable_technology = 'AIiTypedSmartDataObject'
         concrete_technology = self._custom_sdo_base[1]
         # The selected YAML profiles also own names of generated method parameters.
         parameter_catalog, parameter_profile = accessor_profile(read_contract, 1)
@@ -376,7 +371,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             'from __future__ import annotations',
             'from abc import abstractmethod',
             contract_import,
-            'from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject']
+            'from eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject']
         concrete_lines = [f'"""Generated SmartDataObject implementation for {read_contract.__name__}."""',
             'from __future__ import annotations',
             f'from {mutable_package}.{stem_for(mutable_name, True)} import {mutable_name}',
@@ -576,16 +571,6 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 + f'definition_kind=AInXmlObjectDefinitionKind.{xml_metadata.definition_kind.name}, '
                 + f'namespace={xml_metadata.namespace!r}, '
                 + f'namespace_local_name={xml_metadata.namespace_local_name!r})')
-        xml_fields = vars(read_contract).get('__xml_schema_fields__')
-        if xml_fields:
-            mutable_lines.insert(4, 'from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema')
-            mutable_lines.insert(5, 'from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind')
-            mutable_lines.append('    __xml_schema_fields__ = {')
-            for name, metadata in xml_fields.items():
-                mutable_lines.append(f'        {name!r}: AIaDataObjectFieldXmlSchema(namespace={metadata.namespace!r}, '
-                    f'namespace_local_name={metadata.namespace_local_name!r}, '
-                    f'value_kind=AInXmlValueKind.{metadata.value_kind.name}),')
-            mutable_lines.append('    }')
         if labels:
             # A new mapping would shadow the read contract's mapping.  Start with
             # its explicit annotations, then add defaults only for missing fields.
@@ -737,7 +722,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 + (' | None' if nested_details[1] else '')) if nested_details else None
             xml_binding = effective_xml.get(name)
             if ((xml_binding is not None and xml_binding.wire is not None)
-                    or (descriptor.embedded and getattr(read_contract, '__xml_schema__', None) is not None)):
+                    or (xml_binding is not None and getattr(xml_binding.wire, 'embedded', False))):
                 if (xml_binding is not None and xml_binding.wire is not None and nested_details
                         and getattr(nested_details[0], '__xml_schema__', None) is None):
                     raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00090__XML_FIELD_REFERENCES_A_NON_XML_DATAOBJECT, (str(read_contract.__module__), str(read_contract.__name__), str(getter), str(nested_details[0].__module__), str(nested_details[0].__name__)))
@@ -758,6 +743,10 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 aux_import = f'from {aux_class.__module__} import {aux_class.__name__}'
                 mutable_imports.append(aux_import)
                 concrete_imports.append(aux_import)
+                if aux_repeated and not set_collection:
+                    collection_import = 'from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList'
+                    mutable_imports.append(collection_import)
+                    concrete_imports.append(collection_import)
                 if keyed_collection and not set_collection:
                     collection_import = 'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList'
                     mutable_imports.append(collection_import)
@@ -875,6 +864,16 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 '            """Project the synthetic map-entry value to a protected view."""',
                 '            return self.getProxiedObject()._read_only_value(',
                 f'                self.getProxiedObject().{synthetic_value_method}())'])
+        def decorate_contract(lines):
+            declarations = [line for line in lines if line.startswith((
+                '    __data_object__ = ', '    __json_schema__ = ',
+                '    __yaml_schema__ = ', '    __xml_schema__ = '))]
+            for line in declarations:
+                lines.remove(line)
+            index = next(i for i, line in enumerate(lines) if line.startswith('class '))
+            lines[index:index] = ['@' + line.split(' = ', 1)[1] for line in declarations]
+        decorate_contract(mutable_lines)
+        decorate_contract(concrete_lines)
         mutable_lines[4:4] = ['from typing import TYPE_CHECKING', '', 'if TYPE_CHECKING:',
             *['    ' + item for item in sorted(set(mutable_imports))]] if mutable_imports else []
         concrete_lines[2:2] = ['from typing import TYPE_CHECKING', '', 'if TYPE_CHECKING:',
@@ -1040,7 +1039,13 @@ def _auxiliary_read_only_contract(read_contract: type, getter: str,
                     for base in annotation.__mro__)
     is_unannotated_dataobject = (issubclass(annotation, AIiDataObject)
                                  and not annotation.__module__.startswith('eu.algites.lib.data.dataobject'))
-    return (annotation, nullable, repeated) if is_choice or is_unannotated_dataobject else None
+    from eu.algites.lib.data.dataobject.aii_variant_value import AIiVariantValue
+    from eu.algites.lib.common.scalar.aii_variant_scalar import AIiVariantScalar
+    from eu.algites.lib.data.dataobject.aii_variant_data_object import AIiVariantDataObject
+    from eu.algites.lib.data.smartdataobject.aii_variant_smart_data_object import AIiVariantSmartDataObject
+    if annotation is AIiVariantDataObject:
+        return AIiVariantSmartDataObject, nullable, repeated
+    return (annotation, nullable, repeated) if is_choice or is_unannotated_dataobject or annotation in (AIiVariantScalar, AIiVariantValue) else None
 
 
 def _repeated_contract_field(read_contract: type, getter: str, field_name: str, descriptor) -> bool:

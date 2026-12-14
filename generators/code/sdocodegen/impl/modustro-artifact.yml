@@ -11,6 +11,9 @@ Artifact:
 Dependencies:
   - DependencyKind: modustro
     Items:
+      - GroupId: eu.algites.lib.common
+        ArtifactId: pub.lib.General_common.base
+        Usages: [product_api]
       - GroupId: eu.algites.lib.diagnostic
         ArtifactId: pub.lib.General_diagnostic.catalog.intf
         Usages: [product_implementation]
@@ -47,6 +50,9 @@ Dependencies:
         Usages: [product_api]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
       # Source generation inspects the category-provider factory annotation directly.
+      - GroupId: eu.algites.lib.common
+        ArtifactId: pub.lib.General_factory.cpdiscovery.impl
+        Usages: [develop_implementation]
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_factory.cpdiscovery.intf
         Usages: [product_implementation]

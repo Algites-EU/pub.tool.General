@@ -51,16 +51,15 @@ def test_unified_external_contract_index_prefers_derived_read_only_java_python(t
             + f'public interface {name}{base} {{}}\n', encoding='utf-8')
         (python / (name.lower() + '.py')).write_text(
             ('from demo.base import Base\n' if name == 'Child' else '')
-            + f'class {name}' + ('(Base)' if name == 'Child' else '') + ':\n'
-            + f'    __json_schema__ = AIaDataObjectJsonSchema(schema_url="{identity}", schema_id="shared")\n',
+            + f'@AIaDataObjectJsonSchema(schema_url="{identity}", schema_id="shared")\n'
+            + f'class {name}' + ('(Base)' if name == 'Child' else '') + ':\n    pass\n',
             encoding='utf-8')
     (java / 'Mutable.java').write_text('package demo;\n'
         + f'@AIaDataObjectJsonSchema(schemaUrl = "{identity}", schemaId = "shared")\n'
         + 'public interface Mutable extends Child { void setValue(String value); }\n',encoding='utf-8')
-    (python / 'mutable.py').write_text('from demo.child import Child\n'
-        + 'class Mutable(Child):\n'
-        + f'    __json_schema__ = AIaDataObjectJsonSchema(schema_url="{identity}", schema_id="shared")\n'
-        + '    def setValue(self, value): ...\n',encoding='utf-8')
+    (python / 'mutable.py').write_text(('from demo.child import Child\n@AIaDataObjectJsonSchema(schema_url="' +
+                                        f'{identity}' +
+                                        '", schema_id="shared")\nclass Mutable(Child):\n    def setValue(self, value): ...\n'),encoding='utf-8')
     selected = _existing_contracts((tmp_path,), frozenset({identity}))
     assert selected[identity]['java'] == 'demo.Child'
     assert selected[identity]['python_module'] == 'demo.child'
@@ -289,18 +288,34 @@ def test_selected_xml_collection_wrapper_across_packages(tmp_path, monkeypatch):
                  '--technology-dointf-output-dir:java=artifact/src/product/java.gen',
                  '--technology-dointf-output-dir:python=artifact/src/product/python.gen']) == 0
     locOutput = tmp_path / 'artifact/src/product'
-    locJava = (locOutput / 'java.gen/demo/AIigModel_1.java').read_text()
-    locPython = (locOutput / 'python.gen/demo/aiig_model_1.py').read_text()
-    assert 'AIiBoundedList<? extends String> getIdsList()' in locJava
-    assert 'collectionItemElementName = "Item"' in locJava
-    assert f'collectionItemElementNamespace = "{locUri}"' in locJava
-    assert 'minItemCount = 1, maxItemCount = 3' in locJava
-    assert "collection_item_element_name='Item'" in locPython
-    assert f"collection_item_element_namespace={locUri!r}" in locPython
-    assert 'AIigOrdinary_1' in locJava and 'AIigOrdinary_1' in locPython
+    import importlib
+    import sys
+    from typing import get_args, get_origin, get_type_hints
+    from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+
+    monkeypatch.syspath_prepend(str(locOutput / 'python.gen'))
+    # The fixture uses a top-level namespace package; remove its modules after use.
+    locPrevious = set(sys.modules)
+    try:
+        locModel = importlib.import_module('demo.aiig_model_1').AIigModel_1
+        locOrdinary = importlib.import_module('demo.owner.aiig_ordinary_1').AIigOrdinary_1
+        locGetter = locModel.getIdsList
+        locReturn = get_type_hints(locGetter)['return']
+        assert get_origin(locReturn) is AIiBoundedList
+        assert get_args(locReturn) == (str,)
+        locXml = locGetter.__xml_field_schema__
+        assert locXml.collection_item_element_name == 'Item'
+        assert locXml.collection_item_element_namespace == locUri
+        locField = locGetter.__sdo_new_field_definition__
+        assert (locField.min_item_count, locField.max_item_count) == (1, 3)
+        assert get_type_hints(locModel.getOrdinary, localns={'AIigOrdinary_1': locOrdinary})['return'] is locOrdinary
+    finally:
+        for locName in set(sys.modules) - locPrevious:
+            if locName == 'demo' or locName.startswith('demo.'):
+                sys.modules.pop(locName, None)
+    assert (locOutput / 'java.gen/demo/AIigModel_1.java').is_file()
     assert not list(locOutput.rglob('AIigIds_1.java'))
     assert not list(locOutput.rglob('aiig_ids_1.py'))
-    assert 'AIxPendingAnchor' not in locJava + locPython
 
 
 def test_selected_root_registry_across_packages_and_versions(tmp_path, monkeypatch):

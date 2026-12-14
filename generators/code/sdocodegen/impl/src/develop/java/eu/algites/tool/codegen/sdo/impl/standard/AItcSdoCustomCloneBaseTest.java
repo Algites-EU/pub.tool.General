@@ -5,6 +5,32 @@ import org.testng.annotations.Test;
 
 /** TestNG coverage for configurable writable/proxy parents of generated Java SDOs. */
 public final class AItcSdoCustomCloneBaseTest {
+    /** A valid application-specific typed base. */
+    public abstract static class CustomSdoBase<
+            SELF extends CustomSdoBase<SELF, ROP>,
+            ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<SELF>>
+            extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<SELF, ROP> {
+        /** Initialize an empty typed object. */
+        protected CustomSdoBase() { }
+        /** Initialize a typed object from its mapping.
+         * @param aMapping initial field values
+         */
+        protected CustomSdoBase(
+                java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) {
+            super(aMapping);
+        }
+    }
+
+    /** A valid application-specific proxy base. */
+    public abstract static class CustomRopBase<
+            PO extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<?, ?>>
+            extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<PO> {
+        /** Initialize the proxy for its mutable owner.
+         * @param aOwner writable SDO
+         */
+        protected CustomRopBase(PO aOwner) { super(aOwner); }
+    }
+
     /** Confirms that both superclass selectors affect generated source only when set. */
     @Test public void testCustomParentsAndDefaultCompatibility() {
         var input = new AItcSdoXmlFieldProjectionTest.Names("input");
@@ -13,13 +39,28 @@ public final class AItcSdoCustomCloneBaseTest {
         var contract = AItcSdoXmlFieldProjectionTest.AIigChild_1.class;
         var unchanged = new AIcSdoCodegenService().generate(contract, "gd", input, mutable,
                 concrete, "intf", "impl").implementation().source();
-        Assert.assertTrue(unchanged.contains("extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<"));
+        Assert.assertTrue(unchanged.contains("extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<"));
         Assert.assertTrue(unchanged.contains("extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<"));
         var configured = new AIcSdoCodegenService(
-                "example.project.CustomSdoBase", "example.project.CustomRopBase");
+                CustomSdoBase.class.getCanonicalName(), CustomRopBase.class.getCanonicalName());
         var customized = configured.generate(contract, "gd", input, mutable,
                 concrete, "intf", "impl").implementation().source();
-        Assert.assertTrue(customized.contains("extends example.project.CustomSdoBase<"));
-        Assert.assertTrue(customized.contains("extends example.project.CustomRopBase<"));
+        Assert.assertTrue(customized.contains("extends " + CustomSdoBase.class.getCanonicalName() + "<"));
+        Assert.assertTrue(customized.contains("extends " + CustomRopBase.class.getCanonicalName() + "<"));
+    }
+    /** The common base is not a valid parent for generated typed SDOs. */
+    @Test public void testCommonBaseRejected() {
+        var input = new AItcSdoXmlFieldProjectionTest.Names("input");
+        var mutable = new AItcSdoXmlFieldProjectionTest.Names("mutable");
+        var concrete = new AItcSdoXmlFieldProjectionTest.Names("concrete");
+        var service = new AIcSdoCodegenService(
+                "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject",
+                "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy");
+        var failure = Assert.expectThrows(
+                eu.algites.tool.codegen.common.AIxCodegenValidationException.class,
+                () -> service.generate(AItcSdoXmlFieldProjectionTest.AIigChild_1.class,
+                        "gd", input, mutable, concrete, "intf", "impl"));
+        Assert.assertTrue(failure.getMessage().contains("AIcTypedSmartDataObject"));
+        Assert.assertEquals(failure.getDefinitionId(), AIsSdoCodegenDiagnosticIds.Error.E00055__CONFIGURED_SDO_BASE_MUST_EXTEND);
     }
 }

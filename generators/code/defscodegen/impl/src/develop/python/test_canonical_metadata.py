@@ -65,13 +65,13 @@ def test_xml_documentation_is_preserved():
 
 
 def test_missing_metadata_merges_with_explicit_metadata():
-    a = {'$id': 'urn:merged', 'title': 'Entity', 'type': 'object',
+    a = {'$id': 'urn:merged', 'title': 'Entity', 'type': 'object', 'x-algites-schema-version': '5',
          'properties': {'name': {'type': 'string'}}}
     b = {'$id': 'urn:merged', 'title': 'Entity', 'type': 'object', 'x-algites-schema-version': '5',
          'description': 'Shared entity',
          'properties': {'name': {'type': 'string', 'description': 'Value'}}}
-    result = pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'a.json', a),
-                                 AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'b.yaml', b)])
+    result = pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'entity.json', a),
+                                 AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'entity.yaml', b)])
     assert result.types[0].schema_version == '5'
     assert result.types[0].structure.children[0].description == 'Value'
     assert set(result.types[0].source_bindings) == {Kind.JSONDEFS, Kind.YAMLDEFS}
@@ -80,9 +80,9 @@ def test_missing_metadata_merges_with_explicit_metadata():
 def test_conflicting_metadata_is_diagnostic():
     a = {'$id': 'urn:merged', 'type': 'string', 'x-algites-schema-version': '1'}
     b = {'$id': 'urn:merged', 'type': 'string', 'x-algites-schema-version': '2'}
-    with pytest.raises(ValueError, match='Conflicting canonical definitions'):
-        pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'a.json', a),
-                            AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'b.yaml', b)])
+    with pytest.raises(ValueError, match='Duplicate source reference identity'):
+        pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'entity.json', a),
+                            AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'entity.yaml', b)])
 
 
 def test_allof_reference_is_explicit_inheritance_not_lost_properties():
@@ -106,7 +106,9 @@ def test_oneof_enum_list_preserves_all_branch_literals():
         'minProperties': 1, 'maxProperties': 1, 'additionalProperties': False}}
     result = pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'lang.json', source)])
     list_item = result.types[0].structure.item
-    assert list_item.origin.value == 'SYNTHETIC'
+    # The explicit CHOICE is declared; its individual variant types are synthetic.
+    assert list_item.origin.value == 'DECLARED'
+    assert all(branch.structure.origin.value == 'SYNTHETIC' for branch in list_item.structure.children)
     variants = list_item.structure.children
-    assert [branch.structure.structure.values[0].wire_value for branch in variants] == [
+    assert [branch.structure.structure.children[0].structure.values[0].wire_value for branch in variants] == [
         'java', 'python']

@@ -22,15 +22,15 @@ SOURCES = (
 )
 
 
-def keyed_maps(source):
-    """Find all explicitly keyed JSON/YAML object maps without assuming schema depth."""
+def keyed_collections(source):
+    """Find all explicitly keyed JSON/YAML collections without assuming schema depth."""
     found = []
     def walk(node, pointer):
         if isinstance(node, dict):
             marker = node.get('x-algites-defscodegen-key')
             if marker is not None:
-                assert node.get('type') == 'object', pointer
-                assert isinstance(node.get('additionalProperties'), dict), pointer
+                assert node.get('type') in ('array', 'object'), pointer
+                assert isinstance(node.get('items' if node['type'] == 'array' else 'additionalProperties'), dict), pointer
                 found.append((pointer, marker))
             for name, value in node.items():
                 if name != 'x-algites-defscodegen-key':
@@ -61,7 +61,7 @@ def test_paired_schemas_have_identical_keys_and_xml_field_names(base, name):
         paths = tuple(folder.glob(f'{kind}/**/{name}.' +
                     ('jsondef' if kind == 'jsondefs' else 'yamldef') + '.schema.json'))
         assert len(paths) == 1
-        values = keyed_maps(json.loads(paths[0].read_text()))
+        values = keyed_collections(json.loads(paths[0].read_text()))
         assert values, (kind, name)
         for pointer, marker in values:
             assert marker['field-name'] in constraints.get(marker['id'], set()), (name, pointer, marker)
@@ -72,16 +72,16 @@ def test_paired_schemas_have_identical_keys_and_xml_field_names(base, name):
             assert as_dict == known
 
 
-def test_typed_property_names_are_enum_schema_refs():
-    """The explicit key identifies a field; propertyNames still provides enum typing."""
+def test_typed_rule_keys_are_enum_schema_refs():
+    """Indexed Rule items carry an explicit, enum-typed identity field."""
     folder = ROOT / 'pub.tool.General/generators/code/defscodegen/intf/src/product/jsondefs'
     schema, = tuple(folder.glob('**/defscodegen-naming-conventions_1.jsondef.schema.json'))
     root = json.loads(schema.read_text())
-    mapping = (root['properties']['DefsCodegenNameConventions']['properties']
-               ['NameConventions']['additionalProperties']['properties']['StructureNaming'])
+    mapping = root['$defs']['DefsCodegenNameConvention']['properties']['StructureNaming']['properties']['Rule']
     assert mapping['x-algites-defscodegen-key'] == {
         'id': 'UniqueStructureRoles', 'field-name': 'kind'}
-    assert mapping['propertyNames']['$ref'].endswith(
-        '/defscodegen-structure-kind_1.jsondef.schema.json')
+    item = root['$defs'][mapping['items']['$ref'].split('/')[-1]]
+    assert 'kind' in item['required']
+    assert item['properties']['kind']['$ref'].endswith('/defscodegen-structure-kind_1.jsondef.schema.json')
     enum, = tuple(folder.glob('**/defscodegen-structure-kind_1.jsondef.schema.json'))
     assert json.loads(enum.read_text())['enum']

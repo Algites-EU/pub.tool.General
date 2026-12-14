@@ -13,7 +13,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
 from test_canonical_source_emitter import _pipeline
 
 SECURITY = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General').parent / 'pub.lib.Security'
-ROOT = SECURITY / 'credentials/core/intf/src/product/xmldefs/eu/algites/lib/security/credentials/core'
+ROOT = SECURITY / 'credentials/core/model/src/product/xmldefs/eu/algites/lib/security/credentials/core'
 
 
 @pytest.mark.skipif(not ROOT.is_dir(), reason='pub.lib.Security checkout not present alongside pub.tool.General')

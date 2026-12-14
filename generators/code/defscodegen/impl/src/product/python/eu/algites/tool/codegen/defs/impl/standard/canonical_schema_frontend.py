@@ -27,13 +27,13 @@ from eu.algites.tool.codegen.common.naming_profiles import AIcdCodegenNamingProf
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdElement_1 as Element, AIcgdElementList_1 as ElementList,
     AIcgdList_1 as ListNode, AIcgdMap_1 as MapNode,
-    AIcgdScalar_1 as Scalar, AIcgdEnum_1 as EnumNode,
+    AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode, AIcgdEnum_1 as EnumNode,
     AIcgdEnumValue_1 as EnumValue, AIcgdType_1 as TypeNode,
     AIcgdSourceBinding_1 as Binding,
     AIcgdKeyDefinition_1 as KeyDefinition,
     AIcgdXmlWireName_1 as XmlWire,
     AIngComposition_1 as Composition, AIngMapKind_1 as MapKind,
-    AIngResolutionState_1 as Resolution, AIngScalarKind_1 as ScalarKind,
+    AIngResolutionState_1 as Resolution, AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
     AIngSourceInputKind_1 as SourceKind, AIngTypeOrigin_1 as Origin,
     AIngElementKind_1 as ElementKind, freeze_bindings)
 
@@ -48,9 +48,9 @@ INDEXED_VALUE_VALIDATION_FACETS = frozenset({
     'enum', 'const', 'required', 'title', 'description', 'examples', 'default',
 })
 
-SCALAR_TYPES = {'string': ScalarKind.STRING, 'integer': ScalarKind.INTEGER,
-                'number': ScalarKind.NUMBER, 'boolean': ScalarKind.BOOLEAN,
-                'null': ScalarKind.NULL}
+SCALAR_TYPES = {'string': ResolutionTerminalTypeNodeKind.STRING, 'integer': ResolutionTerminalTypeNodeKind.INTEGER,
+                'number': ResolutionTerminalTypeNodeKind.NUMBER, 'boolean': ResolutionTerminalTypeNodeKind.BOOLEAN,
+                'null': ResolutionTerminalTypeNodeKind.NULL}
 
 
 def _pointer(name: str) -> str:
@@ -92,6 +92,16 @@ def _json_business_parent(schema):
     return value
 
 
+def _variant_binding_format(binding, context):
+    if binding is None:
+        return ''
+    if (not isinstance(binding, Mapping) or set(binding) != {'schemaIdField', 'schemaVersionField'}
+            or any(not isinstance(name, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name) for name in binding.values())
+            or binding['schemaIdField'] == binding['schemaVersionField']):
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, context + '/variant-schema-binding'))
+    return 'sibling:' + binding['schemaIdField'] + ':' + binding['schemaVersionField']
+
+
 def _xml_business_parent(element):
     markers = element.findall(XS + 'annotation/' + XS + 'appinfo/' + _BUSINESS_PARENT_XML)
     if not markers:
@@ -111,7 +121,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if not isinstance(naming, AIcdCodegenNamingProfile):
             raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00179__A_RESOLVED_COMMON_AND_DEFS_NAMING_PROFILE_IS_REQUIRED))
         self.naming = naming
-        self.external_xsd_types = external_xsd_types
+        locExternalTypes = set(external_xsd_types)
         self.external_xsd_documents = external_xsd_documents or {}
         self.external_scalar_schemas = external_scalar_schemas or {}
         self._json_base_uris = {}
@@ -128,6 +138,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             root, scopes = self._parse_xsd_scopes(xml)
             namespace = root.get("targetNamespace", "")
             for declaration in root:
+                if declaration.tag in (XS + "complexType", XS + "simpleType") and declaration.get("name"):
+                    locExternalTypes.add(("{" + namespace + "}" if namespace else "") + declaration.get("name"))
                 if declaration.tag == XS + "element" and declaration.get("name"):
                     self._xsd_nullable["xml:element:" + (("{" + namespace + "}") if namespace else "") + declaration.get("name")] = self._nillable(declaration)
                 if declaration.tag == XS + "complexType" and declaration.get("name"):
@@ -135,6 +147,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     self._external_xsd_complex_types[identity] = (declaration, scopes, namespace, uri)
                     if is_xml_collection_wrapper(declaration, uri + '#' + identity):
                         self._external_xsd_wrapper_roots[identity] = root
+
+        self.external_xsd_types = frozenset(locExternalTypes)
 
     def register_json_schema(self, source, resource):
         base = str(source.get('$id') or resource)
@@ -569,7 +583,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         external_key_ref = key_schema.get('$ref')
         if isinstance(external_key_ref, str) and external_key_ref.startswith('https://'):
             warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00002__VALIDATION_ONLY_EXTERNAL_PROPERTYNAMES_IS_NOT_ENFORCED_BY_GENERATED, str(resource), str(key_path), str(external_key_ref)), UserWarning, stacklevel=2)
-            key_type = Scalar(ScalarKind.STRING)
+            key_type = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)
         else:
             key_type = self._json_node(key_schema, owner, key_path, kind, resource)
         if isinstance(key_type, EnumNode):
@@ -577,7 +591,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             # synthetic object property. Keep XML/JSON/YAML naming symmetric.
             key_type = self._synthetic(owner, key['field-name'], key_path,
                 'synthetic_inline_enum_type', key_type, kind, resource)
-        if not isinstance(key_type, (Scalar, TypeNode)):
+        if not isinstance(key_type, (ResolutionTerminalTypeNode, TypeNode)):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00189__INDEXED_MAP_PROPERTYNAMES_MUST_RESOLVE_TO_A_SCALAR_OR, str(path)))
         val_path = path + '/additionalProperties'
         value_type = self._json_node(obj['additionalProperties'], owner, val_path, kind, resource)
@@ -585,7 +599,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             value_type = self._synthetic(owner, 'value', val_path,
                 'synthetic_map_value_type', value_type, kind, resource)
             value_type = replace(value_type, inherit_nongenerated_business_parent_interface=_json_business_parent(obj['additionalProperties']))
-        if not isinstance(value_type, (Scalar, TypeNode)):
+        if not isinstance(value_type, (ResolutionTerminalTypeNode, TypeNode)):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00190__INDEXED_MAP_VALUES_REQUIRE_A_SCALAR_OR_NAMED_TYPE, str(path)))
         fields = ElementList(Composition.SEQUENCE, (
             Element(key['field-name'], key_type, min_item_count=1,
@@ -695,7 +709,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             fmt = part.get('format', '')
             if not isinstance(fmt, str):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00236__FORMAT_MUST_BE_A_STRING_AT, str(path)))
-            current = Scalar(kind, fmt, **cls._scalar_facets(part, kind, path))
+            current = ResolutionTerminalTypeNode(kind, fmt, **cls._scalar_facets(part, kind, path))
             if merged is None:
                 merged = current
             else:
@@ -762,6 +776,27 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 emitted.add(group)
         return result
 
+    @staticmethod
+    def _is_enum_documentation_oneof(aSchema, aBranches):
+        """Recognize a disjoint, exhaustive set of annotated enum literals."""
+        locItems = aSchema.get('enum')
+        if not isinstance(locItems, list) or not locItems or len(locItems) != len(aBranches):
+            return False
+        # Restrict to scalar kinds with unambiguous JSON equality.
+        if not all(type(locItem) in (str, int, bool) for locItem in locItems):
+            return False
+        locKeys = {(type(locItem), locItem) for locItem in locItems}
+        if len(locKeys) != len(locItems):
+            return False
+        locBranchKeys = set()
+        for locBranch in aBranches:
+            if (not isinstance(locBranch, Mapping) or 'const' not in locBranch
+                    or set(locBranch) - {'const', 'title', 'description', '$comment'}
+                    or type(locBranch['const']) not in (str, int, bool)):
+                return False
+            locBranchKeys.add((type(locBranch['const']), locBranch['const']))
+        return locBranchKeys == locKeys
+
     def _json_node(self, obj, owner, path, kind, resource):
         if not isinstance(obj, Mapping):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, str(path)))
@@ -781,6 +816,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if not isinstance(variants, list) or not variants or not all(
                         isinstance(v, (Mapping, bool)) for v in variants):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, str(assertion), str(path)))
+                if assertion == 'oneOf' and self._is_enum_documentation_oneof(obj, variants):
+                    continue
                 warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00006__VALIDATION_ONLY_JSON_SCHEMA_IS_NOT_ENFORCED_BY_GENERATED, str(assertion), str(resource), str(path)),
                               UserWarning, stacklevel=2)
         # A simple nullable union has exactly one non-null storage shape.
@@ -850,6 +887,10 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             # Unrelated non-null type unions still have no single accessor type.
             if len(t) == 2 and 'null' in t and all(isinstance(part, str) for part in t):
                 t = next(part for part in t if part != 'null')
+            elif all(isinstance(part, str) for part in t) and {'string', 'number', 'boolean', 'null', 'object', 'array'} <= set(t) <= {'string', 'number', 'integer', 'boolean', 'null', 'object', 'array'} and set(obj) <= {'type', 'title', 'description', '$comment', 'examples'}:
+                return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_VALUE)
+            elif all(isinstance(part, str) for part in t) and {'string', 'number', 'boolean'} <= set(t) <= {'string', 'number', 'integer', 'boolean', 'null'} and set(obj) <= {'type', 'title', 'description', '$comment', 'examples'}:
+                return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_SCALAR)
             elif len(t) != 1 or not isinstance(t[0], str):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00293__JSON_SCHEMA_INCOMPATIBLE_TYPE_UNIONS_ARE_NOT_STRUCTURALLY_REPRESENTABLE, str(path)))
             else:
@@ -881,7 +922,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # through linking, merging and Java/Python emission. Do not discard
         # any conjunctive restriction that the canonical model cannot retain.
         if 'const' in obj:
-            # Scalar restrictions on a singleton enum are logically redundant
+            # ResolutionTerminalTypeNode restrictions on a singleton enum are logically redundant
             # *provided the sole member satisfies them*. Validate before
             # projecting to the canonical ENUM; never silently lose a facet.
             conjuncts = {'minItems', 'maxItems', 'uniqueItems',
@@ -895,8 +936,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00245__COMBINED_CONST_REFERENCE_COMPOSITION_CONSTRAINTS_NEED_CANONICAL_INTERSECTION_AT, str(path)))
             actual = self._infer_scalar(value)
             base = SCALAR_TYPES[t] if t in SCALAR_TYPES else actual
-            if base is not actual and not (base is ScalarKind.NUMBER and
-                                           actual is ScalarKind.INTEGER):
+            if base is not actual and not (base is ResolutionTerminalTypeNodeKind.NUMBER and
+                                           actual is ResolutionTerminalTypeNodeKind.INTEGER):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00246__JSON_SCHEMA_CONST_CONFLICTS_WITH_DECLARED_TYPE_AT, str(path)))
             if 'enum' in obj:
                 members = obj['enum']
@@ -909,12 +950,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00294__JSON_SCHEMA_CONST_IS_NOT_ALLOWED_BY_ENUM_AT, str(path)))
             # A numeric `type:number` and an integer literal still constrain
             # precisely one integer. Preserve that exact type for emission.
-            if base is ScalarKind.NUMBER and actual is ScalarKind.INTEGER:
-                base = ScalarKind.INTEGER
+            if base is ResolutionTerminalTypeNodeKind.NUMBER and actual is ResolutionTerminalTypeNodeKind.INTEGER:
+                base = ResolutionTerminalTypeNodeKind.INTEGER
             self._assert_literal_facets(obj, base, value, path)
-            if base is ScalarKind.NULL:
+            if base is ResolutionTerminalTypeNodeKind.NULL:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00247__NULL_CONST_NEEDS_A_NULLABLE_LITERAL_REPRESENTATION_AT, str(path)))
-            if base is ScalarKind.NUMBER:
+            if base is ResolutionTerminalTypeNodeKind.NUMBER:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00248__NON_INTEGER_NUMERIC_CONST_NEEDS_EXACT_DECIMAL_ENUM_EMISSION, str(path)))
             wire = (str(value).lower() if isinstance(value, bool) else str(value))
             return EnumNode(base, (EnumValue(wire),))
@@ -934,8 +975,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             base = SCALAR_TYPES[t] if t in SCALAR_TYPES else self._infer_scalar(items[0])
             for item in items:
                 actual = self._infer_scalar(item)
-                if actual is not base and not (base is ScalarKind.NUMBER and actual is ScalarKind.INTEGER):
-                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00295__MIXED_OR_INCOMPATIBLE_ENUM_SCALAR_KINDS_AT_VERSUS, f'{path}', f'{base.value}', f'{actual.value}'))
+                if actual is not base and not (base is ResolutionTerminalTypeNodeKind.NUMBER and actual is ResolutionTerminalTypeNodeKind.INTEGER):
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00295__MIXED_OR_INCOMPATIBLE_ENUM_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_AT_VERSUS, f'{path}', f'{base.value}', f'{actual.value}'))
                 self._assert_literal_facets(obj, base, item, path)
             annotations = [branch for branch in obj.get('oneOf', []) if isinstance(branch, dict) and 'const' in branch]
             def enum_value(aItem):
@@ -956,6 +997,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00255__EXPECTED_UNIQUE_STRING_REQUIRED_PROPERTY_NAMES_AT, str(path)))
             if set(required) - set(properties):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00256__REQUIRED_PROPERTIES_WITHOUT_DEFINITIONS_CANNOT_BE_REPRESENTED_AT, str(path)))
+            if t == 'object' and not properties and not required and not obj.get('allOf') and not _json_business_parent(obj) and set(obj) <= {'type', 'properties', 'required', 'additionalProperties', 'title', 'description', '$comment', 'examples', '$schema', '$id', 'x-algites-schema-id', 'x-algites-schema-version', '$defs', 'x-algites-defscodegen-variant-schema-binding'} and obj.get('additionalProperties', True) in (True, {}):
+                return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_OBJECT, _variant_binding_format(obj.get("x-algites-defscodegen-variant-schema-binding"), resource + path))
             # These are instance-document metadata, not DataObject fields.
             # The names come exclusively from the selected naming convention.
             reserved = {value for role, value in self.naming.schema_metadata.items()
@@ -1025,16 +1068,14 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if isinstance(additional, Mapping) and not unrestricted:
                 pointer = path + '/additionalProperties'
                 value = self._json_node(additional, owner, pointer, kind, resource)
-                if isinstance(value, Scalar) and value.scalar_kind is ScalarKind.ANY:
-                    warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00008__WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_NO_CONCRETE_ADDITIONALPROPERTIES, str(resource), str(pointer)),
-                        UserWarning, stacklevel=2)
-                    value = None
+                if isinstance(value, ResolutionTerminalTypeNode) and value.resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.UNKNOWN:
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00395__UNKNOWN_TYPE_CANNOT_BE_EMITTED_AS_A_PUBLIC, f'{resource}{pointer}', 'Java/Python'))
                 if value is not None:
                     if isinstance(value, (ElementList, EnumNode)):
                         value = self._synthetic(owner, 'additionalProperties', pointer,
                             'synthetic_map_value_type', value, kind, resource)
                         value = replace(value, inherit_nongenerated_business_parent_interface=_json_business_parent(additional))
-                    key = Scalar(ScalarKind.STRING)
+                    key = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)
                     # Integrated property maps remain typed direct ELEMENTLIST children.
                     members.append(MapNode('additionalProperties',
                         MapKind.INTEGRATED_PROPERTY_MAP, key, value,
@@ -1126,10 +1167,10 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 items.append(rest)
             if not items:
                 # In Draft 2020-12 an unconstrained array still allows items.
-                return ListNode('items', Scalar(ScalarKind.ANY), minimum, maximum, unique_items=unique)
+                return ListNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN), minimum, maximum, unique_items=unique)
             if 'items' not in obj:
                 # Prefix items do not close the tuple; additional items are allowed.
-                items.append(ListNode('items', Scalar(ScalarKind.ANY)))
+                items.append(ListNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN)))
             return ElementList(Composition.SEQUENCE, tuple(items))
         if 'required' in obj:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00203__REQUIRED_IS_VALID_ONLY_FOR_OBJECT_SCHEMAS_AT, str(path)))
@@ -1155,9 +1196,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if all(isinstance(part, Mapping) and '$ref' in part for part in obj['allOf']) and any(
                     object_reference(part['$ref']) for part in obj['allOf']):
                 return ElementList(Composition.SEQUENCE, ())
-        scalar_kind = SCALAR_TYPES.get(t, ScalarKind.ANY)
-        return Scalar(scalar_kind, str(obj.get('format') or ''),
-                      **self._scalar_facets(obj, scalar_kind, path))
+        resolution_terminal_type_node_kind = SCALAR_TYPES.get(t, ResolutionTerminalTypeNodeKind.UNKNOWN)
+        return ResolutionTerminalTypeNode(resolution_terminal_type_node_kind, str(obj.get('format') or ''),
+                      **self._scalar_facets(obj, resolution_terminal_type_node_kind, path))
 
     @staticmethod
     def _bound(obj, key, path):
@@ -1168,15 +1209,15 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         return value
 
     @classmethod
-    def _scalar_facets(cls, obj, scalar_kind, path, *, xml_lexical=False):
-        """Preserve supported string and number restrictions in canonical Scalar."""
+    def _scalar_facets(cls, obj, resolution_terminal_type_node_kind, path, *, xml_lexical=False):
+        """Preserve supported string and number restrictions in canonical ResolutionTerminalTypeNode."""
         from decimal import Decimal, InvalidOperation
         string_keys = {'minLength', 'maxLength', 'pattern'}
         numeric_keys = {'minimum', 'maximum', 'exclusiveMinimum',
                         'exclusiveMaximum', 'multipleOf'}
-        if string_keys.intersection(obj) and scalar_kind is not ScalarKind.STRING:
+        if string_keys.intersection(obj) and resolution_terminal_type_node_kind is not ResolutionTerminalTypeNodeKind.STRING:
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00207__STRING_CONSTRAINTS_REQUIRE_A_STRING_SCHEMA_AT, str(path)))
-        if numeric_keys.intersection(obj) and scalar_kind not in (ScalarKind.INTEGER, ScalarKind.NUMBER):
+        if numeric_keys.intersection(obj) and resolution_terminal_type_node_kind not in (ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.NUMBER):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00208__NUMERIC_CONSTRAINTS_REQUIRE_A_NUMERIC_SCHEMA_AT, str(path)))
         lower = cls._bound(obj, 'minLength', path) if 'minLength' in obj else -1
         upper = cls._bound(obj, 'maxLength', path) if 'maxLength' in obj else -1
@@ -1251,8 +1292,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             NotImplementedError: Different nonempty patterns require a compound constraint.
         """
         from decimal import Decimal
-        if parent.scalar_kind != child.scalar_kind:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00211__XSD_SIMPLETYPE_SCALAR_KIND_MISMATCH_AT, str(path)))
+        if parent.resolution_terminal_type_node_kind != child.resolution_terminal_type_node_kind:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00211__XSD_SIMPLETYPE_RESOLUTION_TERMINAL_TYPE_NODE_KIND_MISMATCH_AT, str(path)))
         if parent.pattern and child.pattern and parent.pattern != child.pattern:
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00212__MULTIPLE_INHERITED_XSD_PATTERNS_REQUIRE_CONJUNCTIVE_PATTERN_ANNOTATIONS_AT, str(path)))
         low = max(parent.min_length, child.min_length)
@@ -1309,7 +1350,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 digits = digits.zfill(scale_digits + 1)
                 digits = (digits[:-scale_digits] + '.' + digits[-scale_digits:]).rstrip('0').rstrip('.')
             multiple = digits
-        return Scalar(child.scalar_kind, parent.format or child.format,
+        return ResolutionTerminalTypeNode(child.resolution_terminal_type_node_kind, parent.format or child.format,
                       min_length=low, max_length=high,
                       pattern=child.pattern or parent.pattern,
                       minimum=minimum, maximum=maximum,
@@ -1318,7 +1359,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                       multiple_of=multiple)
 
     @classmethod
-    def _assert_literal_facets(cls, facets, scalar_kind, literal, path, *, xml_lexical=False):
+    def _assert_literal_facets(cls, facets, resolution_terminal_type_node_kind, literal, path, *, xml_lexical=False):
         """Allow enum/const intersections only when every literal satisfies them.
 
         A finite enum already implies a scalar restriction satisfied by all
@@ -1330,9 +1371,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             NotImplementedError: A facet has incompatible scalar semantics.
         """
         from decimal import Decimal, InvalidOperation
-        bounds = cls._scalar_facets(facets, scalar_kind, path,
+        bounds = cls._scalar_facets(facets, resolution_terminal_type_node_kind, path,
                                      xml_lexical=xml_lexical)
-        if scalar_kind is ScalarKind.STRING:
+        if resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.STRING:
             text = str(literal)
             if (bounds['min_length'] >= 0 and len(text) < bounds['min_length'] or
                     bounds['max_length'] >= 0 and len(text) > bounds['max_length']):
@@ -1342,7 +1383,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 matcher = re.fullmatch if xml_lexical else re.search
                 if matcher(bounds['pattern'], text) is None:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00297__ENUM_CONST_LITERAL_VIOLATES_PATTERN_AT, str(path)))
-        elif scalar_kind in (ScalarKind.INTEGER, ScalarKind.NUMBER):
+        elif resolution_terminal_type_node_kind in (ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.NUMBER):
             try:
                 number = Decimal(str(literal))
             except InvalidOperation as error:
@@ -1363,14 +1404,14 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
     @staticmethod
     def _infer_scalar(value):
         if isinstance(value, bool):
-            return ScalarKind.BOOLEAN
+            return ResolutionTerminalTypeNodeKind.BOOLEAN
         if isinstance(value, int):
-            return ScalarKind.INTEGER
+            return ResolutionTerminalTypeNodeKind.INTEGER
         if isinstance(value, (float,)):
-            return ScalarKind.NUMBER
+            return ResolutionTerminalTypeNodeKind.NUMBER
         if value is None:
-            return ScalarKind.NULL
-        return ScalarKind.STRING
+            return ResolutionTerminalTypeNodeKind.NULL
+        return ResolutionTerminalTypeNodeKind.STRING
 
     @staticmethod
     def _parse_xsd_scopes(text: str | bytes):
@@ -1471,7 +1512,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             self._xml_wildcard_comments = []
             node = self._xml_node(child, name, '/schema/' + name, resource,
                                   declared, namespace, scopes)
-            if child.tag == XS + 'simpleType' and isinstance(node, Scalar):
+            if child.tag == XS + 'simpleType' and isinstance(node, ResolutionTerminalTypeNode):
                 if _xml_business_parent(child):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00300__BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE, str(name)))
                 # A simple scalar alias cannot be emitted as a DO interface;
@@ -1502,7 +1543,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # A global XML ELEMENT is a first-class DataObject declaration, not
         # merely a QName assigned to the named TYPE it happens to reference.
         # Reuse the same _xml_node() and xs:key logic as for local elements.
-        # Scalar-only global elements have no object contract to expose.
+        # ResolutionTerminalTypeNode-only global elements have no object contract to expose.
         global_elements = [child for child in schema if child.tag == XS + 'element']
         global_names = set()
         for global_element in global_elements:
@@ -1544,7 +1585,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                                                       remote_ns, remote_scopes)
                 else:
                     structure = structure.structure
-            if isinstance(structure, (Scalar, EnumNode)):
+            if isinstance(structure, (ResolutionTerminalTypeNode, EnumNode)):
                 if locBusinessParent:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00300__BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE, str(name)))
                 # Simple XML element declarations are not DataObjects.
@@ -1671,7 +1712,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if maximum != 1:
             return ListNode(label, item, minimum, maximum)
         return Element(label, item,
-                       source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:group'),
+                       source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'),
                        min_item_count=minimum, max_item_count=maximum,
                        element_kind=ElementKind.EMBEDDED)
 
@@ -1692,7 +1733,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if local_name in declared and uri in ('', target_namespace):
             return ('declared', ('{' + target_namespace + '}' + local_name)
                     if target_namespace else local_name)
-        external = '{' + uri + '}' + local_name
+        external = ('{' + uri + '}' if uri else '') + local_name
         if external in self.external_xsd_types:
             return 'declared', external
         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00177__UNRESOLVED_OR_EXTERNAL_XSD_QNAME_NAMESPACE, f'{qname!r}', f'{uri!r}'))
@@ -1747,7 +1788,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         """
         if 'default' in element.attrib and 'fixed' in element.attrib:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00223__XSD_DEFAULT_AND_FIXED_ARE_MUTUALLY_EXCLUSIVE))
-        allowed = isinstance(value, Scalar) and value.scalar_kind is ScalarKind.STRING
+        allowed = isinstance(value, ResolutionTerminalTypeNode) and value.resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.STRING
         if 'fixed' in element.attrib:
             kind = 'CONSTRAINT_DEFAULT'
             lexical = element.attrib['fixed']
@@ -1757,7 +1798,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             lexical = element.attrib['default']
         else:
             kind, lexical = '', ''
-        if kind and not isinstance(value, (Scalar, TypeNode, EnumNode)):
+        if kind and not isinstance(value, (ResolutionTerminalTypeNode, TypeNode, EnumNode)):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00224__XML_DEFAULT_FIXED_ON_STRUCTURED_VALUES_NEEDS_TYPED_CONTENT))
         return {'default_kind': kind, 'default_value': lexical,
                 'is_empty_allowed': allowed}
@@ -1819,13 +1860,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                                                    resource, declared, namespace, scopes)
                     finally:
                         self._xml_resolving_simple_types.remove(value)
-                    if not isinstance(inherited, Scalar):
+                    if not isinstance(inherited, ResolutionTerminalTypeNode):
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00324__RESTRICTION_OF_AN_XSD_ENUM_BASE_NEEDS_EXPLICIT_ENUM, str(pointer)))
                     inherited_scalar = inherited
-                    scalar = inherited.scalar_kind
+                    scalar = inherited.resolution_terminal_type_node_kind
                 else:
                     scalar = self._xsd_scalar(value)
-                if scalar is ScalarKind.ANY and value not in ('anyType', 'anySimpleType'):
+                if scalar is ResolutionTerminalTypeNodeKind.UNKNOWN and value not in ('anyType', 'anySimpleType'):
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, str(value)))
                 facets = {}
                 for child in restriction:
@@ -1868,13 +1909,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         if not numeric.is_finite():
                             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00340__NONFINITE_XML_AT, str(bound), str(pointer)))
                         facets[bound] = str(numeric)
-                local_scalar = Scalar(scalar, **self._scalar_facets(
+                local_scalar = ResolutionTerminalTypeNode(scalar, **self._scalar_facets(
                     facets, scalar, pointer, xml_lexical=True))
                 return (self._intersect_scalar_facets(inherited_scalar, local_scalar, pointer)
                         if inherited_scalar is not None else local_scalar)
             if any(child.tag != XS + 'annotation' for child in element):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00278__UNSUPPORTED_XML_SIMPLETYPE_WITHOUT_XS_RESTRICTION_AT, str(pointer)))
-            return Scalar(ScalarKind.ANY)
+            return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN)
         if tag in ('sequence', 'all', 'choice'):
             composition = {'sequence': Composition.SEQUENCE, 'all': Composition.ALL,
                            'choice': Composition.CHOICE}[tag]
@@ -1923,6 +1964,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         field = Element(group_name, self._synthetic(
                             owner, group_name, pointer + '/' + tag + '/' + str(i),
                             'synthetic_group_type', field, kind, resource),
+                            source_bindings=self._binding(kind, resource, pointer + '/' + tag + '/' + str(i), 'embedded_group'),
                             element_kind=ElementKind.EMBEDDED)
                     if isinstance(field, ListNode):
                         # One selected alternative owns the entire repeated particle.
@@ -1946,6 +1988,17 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             return ElementList(composition, tuple(children), minimum, maximum)
         if tag in ('complexType', 'complexContent', 'extension', 'restriction'):
             if tag == 'complexType':
+                particles = [part for part in element if part.tag != XS + 'annotation' and not (part.tag == XS + 'anyAttribute' and part.get('namespace') == 'urn:algites:variant-sdo:1' and part.get('processContents') == 'skip')]
+                if (len(particles) == 1 and particles[0].tag == XS + 'sequence'
+                        and element.get('mixed', 'false') in ('false', '0')):
+                    items = [part for part in particles[0] if part.tag != XS + 'annotation']
+                    if (len(items) == 1 and items[0].tag == XS + 'any'
+                            and items[0].get('namespace', '##any') == '##any'
+                            and items[0].get('minOccurs', '1') == '0'
+                            and items[0].get('maxOccurs') == 'unbounded'
+                            and items[0].get('processContents', 'strict') in ('lax', 'skip')
+                            and all(particles[0].get(bound, '1') == '1' for bound in ('minOccurs', 'maxOccurs'))):
+                        return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_OBJECT)
                 if is_xml_collection_wrapper(element, resource + pointer):
                     particles = [part for part in element if part.tag != XS + 'annotation']
                     if (len(particles) != 1 or particles[0].tag != XS + 'sequence'
@@ -2026,20 +2079,20 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     definition = self._xml_simple_types.get(type_name)
                     resolved = (self._xml_node(definition, owner, pointer, resource,
                                 declared, namespace, scopes) if definition is not None else None)
-                    value = resolved if isinstance(resolved, Scalar) else TypeNode(
+                    value = resolved if isinstance(resolved, ResolutionTerminalTypeNode) else TypeNode(
                         type_name, element.get('type').rsplit(':', 1)[-1], Origin.DECLARED,
                         (owner, name), (), None, Resolution.REFERENCE,
                         self._binding(kind, resource, pointer, 'xs:attribute/@type'))
                 else:
                     scalar = self._xsd_scalar(type_name)
-                    if scalar is ScalarKind.ANY:
+                    if scalar is ResolutionTerminalTypeNodeKind.UNKNOWN:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00331__UNSUPPORTED_XSD_ATTRIBUTE_SCALAR_AT, str(type_name), str(pointer)))
-                    value = Scalar(scalar)
+                    value = ResolutionTerminalTypeNode(scalar)
             elif element.find(XS + 'simpleType') is not None:
                 value = self._xml_node(element.find(XS + 'simpleType'), owner, pointer,
                                        resource, declared, namespace, scopes)
             else:
-                value = Scalar(ScalarKind.STRING)
+                value = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)
             if isinstance(value, EnumNode) and not element.get('type'):
                 value = self._synthetic(owner, name, pointer,
                     'synthetic_inline_enum_type', value, kind, resource)
@@ -2096,22 +2149,32 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                                 declared, namespace, scopes) if definition is not None else None)
                     if resolved is None:
                         resolved = self._xml_imported_collection(type_name, owner, pointer, resource)
-                    value = resolved if isinstance(resolved, (Scalar, ListNode)) else TypeNode(
+                    value = resolved if isinstance(resolved, (ResolutionTerminalTypeNode, ListNode)) else TypeNode(
                         type_name, raw_type.rsplit(':', 1)[-1], Origin.DECLARED,
                         (owner, name), (), None, Resolution.REFERENCE,
                         self._binding(kind, resource, pointer, 'xs:element/@type'))
                 else:
                     builtin = self._xsd_scalar(type_name)
-                    if builtin is ScalarKind.ANY and type_name not in ('anyType', 'anySimpleType'):
+                    if builtin is ResolutionTerminalTypeNodeKind.UNKNOWN and type_name not in ('anyType', 'anySimpleType'):
                         raise NotImplementedError(
                             _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00333__UNSUPPORTED_XSD_BUILT_IN_TYPE_AT, f'{type_name!r}', f'{resource}', f'{pointer}'))
-                    value = Scalar(builtin)
+                    value = ResolutionTerminalTypeNode(builtin)
             else:
                 nested = element.find(XS + 'complexType')
                 if nested is None:
                     nested = element.find(XS + 'simpleType')
                 value = (self._xml_node(nested, owner, pointer, resource, declared, namespace, scopes)
-                         if nested is not None else Scalar(ScalarKind.ANY))
+                         if nested is not None else ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN))
+            variant_markers = element.findall(XS + "annotation/" + XS + "appinfo/" + _BUSINESS_PARENT_XML.rsplit("}", 1)[0] + "}x-algites-defscodegen-variant-value")
+            if variant_markers:
+                if len(variant_markers) != 1 or not isinstance(value, ResolutionTerminalTypeNode) or value.resolution_terminal_type_node_kind is not ResolutionTerminalTypeNodeKind.UNKNOWN or raw_type.split(":")[-1] != "anyType":
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, resource + pointer))
+                value = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_VALUE)
+            markers = element.findall(XS + 'annotation/' + XS + 'appinfo/' + _BUSINESS_PARENT_XML.rsplit('}', 1)[0] + '}' + "x-algites-defscodegen-variant-schema-binding")
+            if markers:
+                if len(markers) != 1 or not isinstance(value, ResolutionTerminalTypeNode) or value.resolution_terminal_type_node_kind is not ResolutionTerminalTypeNodeKind.VARIANT_OBJECT:
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, resource + pointer + '/variant-schema-binding'))
+                value = replace(value, format=_variant_binding_format(dict(markers[0].attrib), resource + pointer))
             scoped_keys = []
             if key_nodes:
                 # xs:key and xs:unique constrain an *occurrence* of this element,
@@ -2272,11 +2335,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
     def _xsd_scalar(name):
         t = (name or '').split(':')[-1]
         if t in ('string', 'normalizedString', 'token', 'anyURI', 'date', 'dateTime'):
-            return ScalarKind.STRING
+            return ResolutionTerminalTypeNodeKind.STRING
         if t in ('int', 'integer', 'long', 'short', 'positiveInteger', 'nonNegativeInteger'):
-            return ScalarKind.INTEGER
+            return ResolutionTerminalTypeNodeKind.INTEGER
         if t in ('decimal', 'float', 'double'):
-            return ScalarKind.NUMBER
+            return ResolutionTerminalTypeNodeKind.NUMBER
         if t == 'boolean':
-            return ScalarKind.BOOLEAN
-        return ScalarKind.ANY
+            return ResolutionTerminalTypeNodeKind.BOOLEAN
+        if t == 'anySimpleType':
+            return ResolutionTerminalTypeNodeKind.VARIANT_SCALAR
+        return ResolutionTerminalTypeNodeKind.UNKNOWN

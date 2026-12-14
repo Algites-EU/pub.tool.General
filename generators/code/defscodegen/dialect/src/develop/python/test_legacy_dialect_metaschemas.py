@@ -24,7 +24,8 @@ DRAFTS = {
     'draft-07': Draft7Validator,
 }
 KEYS = ('x-algites-defscodegen-extends', 'x-algites-defscodegen-choice',
-        'x-algites-defscodegen-key', 'x-algites-defscodegen-root-type-name')
+        'x-algites-defscodegen-key', 'x-algites-defscodegen-root-type-name',
+        'x-algites-defscodegen-inherit-nongenerated-business-parent-interface')
 COMMON_KEYS = ('x-algites-schema-id', 'x-algites-schema-version')
 
 

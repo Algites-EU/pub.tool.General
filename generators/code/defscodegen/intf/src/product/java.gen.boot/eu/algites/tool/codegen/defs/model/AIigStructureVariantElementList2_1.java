@@ -21,7 +21,7 @@ public record AIigStructureVariantElementList2_1(AIigElementList_1 field1) imple
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "ElementList", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
-    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "ElementList", order = 0, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "ElementList", order = 0, presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false)
     /** @return Value of ElementList (required) */
     public AIigElementList_1 getElementList() { return field1; }
 }

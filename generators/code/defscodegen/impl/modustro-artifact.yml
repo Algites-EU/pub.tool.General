@@ -108,6 +108,9 @@ Dependencies:
         VersionRequirement:
           Minimum: {"Version": "6.0", "Inclusive": true}
           Maximum: {"Version": "7.0", "Inclusive": false}
+      - ArtifactId: lxml
+        Usages: [develop_implementation]
+        VersionRequirement: { Minimum: {"Version": "5.0", "Inclusive": true}, Maximum: {"Version": "7.0", "Inclusive": false}, MaximumStrict: true }
       - ArtifactId: pytest
         Usages: [develop_implementation]
         VersionRequirement:

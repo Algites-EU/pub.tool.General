@@ -107,6 +107,8 @@ public class AItcLayeredCodegenSettingsTest {
     private static List<String> expand(URL[] aUrls, String[] aArguments) throws Exception {
         Thread locThread = Thread.currentThread();
         ClassLoader locPrevious = locThread.getContextClassLoader();
+        // Initialize application services before isolating settings resources.
+        eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery.getRegistry();
         try (var locLoader = new URLClassLoader(aUrls, null)) {
             locThread.setContextClassLoader(locLoader);
             return Arrays.asList(AIcLayeredCodegenSettings.expand(aArguments, "sdocodegen", "java", "sdo"));

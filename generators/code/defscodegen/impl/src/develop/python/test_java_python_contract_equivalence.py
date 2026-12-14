@@ -88,14 +88,37 @@ class TestReadOnlyContractParity:
         ([True, False], 'Boolean'),
         ([100000000000000000000000000000, -4], 'java.math.BigInteger'),
     ))
-    def test_enum_wire_code_and_member_count(self, values, expected_type):
+    def test_enum_wire_code_and_member_count(self, values, expected_type, tmp_path):
         """Enums retain value order/type and identical stable member ordinals."""
         type_name = ('string' if isinstance(values[0], str) else
                      'boolean' if isinstance(values[0], bool) else 'integer')
         sources = _sources({'$id': 'urn:enum', 'type': type_name, 'enum': values})
         java = sources['java', 'AIigT0.java']
         python = sources['python', 'aiig_t0.py']
-        assert f'{expected_type} code()' in java
-        assert 'def code(self)' in python
-        assert [int(n) for n in re.findall(r'\bVALUE_(\d+)\s*\(', java)] == [1, 2]
-        assert [int(n) for n in re.findall(r'\bVALUE_(\d+)\s*=', python)] == [1, 2]
+        import subprocess
+        from test_canonical_source_emitter import JAVA_SOURCEPATH
+        namespace = {}
+        exec(compile(python, '<generated enum>', 'exec'), namespace)
+        enum_type = namespace['AIigT0']
+        assert [member.code() for member in enum_type] == values
+        assert all(type(member.code()) is type(values[0]) for member in enum_type)
+        enum_file = tmp_path / 'AIigT0.java'
+        enum_file.write_text(java)
+        probe = tmp_path / 'EnumProbe.java'
+        probe.write_text("""
+            import equivalence.contract.AIigT0;
+            public class EnumProbe {
+                public static void main(String[] args) throws Exception {
+                    for (var member : AIigT0.values()) {
+                        var code = member.code();
+                        System.out.println(code.getClass().getName() + ":" + code);
+                    }
+                }
+            }
+        """)
+        subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH, '-d', str(tmp_path),
+                        str(enum_file), str(probe)], check=True)
+        lines = subprocess.check_output(['java', '-cp', str(tmp_path), 'EnumProbe'], text=True).splitlines()
+        java_type = expected_type if '.' in expected_type else 'java.lang.' + expected_type
+        assert lines == [java_type + ':' + (str(value).lower() if isinstance(value, bool) else str(value))
+                         for value in values]

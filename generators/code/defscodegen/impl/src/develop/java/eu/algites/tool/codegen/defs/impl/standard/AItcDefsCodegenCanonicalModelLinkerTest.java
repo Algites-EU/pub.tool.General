@@ -4,12 +4,12 @@ import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalSourceBinding;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
 import java.util.List;
@@ -100,7 +100,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
         var second = declared("a.json#/$defs/Branch", "Branch", "a.json", "#/$defs/Branch",
                 reference("#/$defs/Node", "a.json", "#/$defs/Branch/properties/node"));
         var foreign = declared("b.json#/$defs/Branch", "Branch", "b.json", "#/$defs/Branch",
-                new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, ""));
+                new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""));
         var linked = AIcDefsCodegenCanonicalModelLinker.link(List.of(first, second, foreign));
         Assert.assertEquals(((AIcDefsCanonicalType) linked.get(0).structure()).targetIdentity(),
                 "a.json#/$defs/Branch");
@@ -116,7 +116,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
     public void AIcSchemaValidationPrecedesNormalization() {
         var nested = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
                 List.of(new AIcDefsCanonicalElement("name",
-                        new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, ""),
+                        new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
                         List.of(), Map.of())));
         var root = declared("Root", "Root", "root.json", "#",
                 new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
@@ -124,7 +124,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
         var wasCalled = new AtomicBoolean();
         var normalized = AIcDefsCodegenCanonicalModelLinker.link(List.of(root), payload -> {
             var rootPayload = (Map<?, ?>) ((List<?>) payload.get("types")).get(0);
-            var field = (Map<?, ?>) ((Map<?, ?>) rootPayload.get("structure")).get("ElementList");
+            var field = (Map<?, ?>) ((Map<?, ?>) ((Map<?, ?>) rootPayload.get("content")).get("structure")).get("ElementList");
             var first = (Map<?, ?>) ((List<?>) field.get("children")).get(0);
             Assert.assertTrue(first.containsKey("ElementList"));
             wasCalled.set(true);
@@ -158,7 +158,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
      */
     @Test
     public void AIcCyclicInheritanceIsRejected() {
-        var scalar = new AIcDefsCanonicalScalar(AIngScalarKind_1.ANY, "");
+        var scalar = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "");
         var a = new AIcDefsCanonicalType("A", "A", AIngTypeOrigin_1.DECLARED,
                 List.of("A"), List.of("B"), scalar, AIngResolutionState_1.RESOLVED, Map.of());
         var b = new AIcDefsCanonicalType("B", "B", AIngTypeOrigin_1.DECLARED,

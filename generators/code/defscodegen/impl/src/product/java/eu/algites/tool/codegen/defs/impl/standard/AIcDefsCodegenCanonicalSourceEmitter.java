@@ -11,13 +11,13 @@ import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementL
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalEnum;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalMap;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIiDefsCanonicalStructure;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngMapKind_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import java.util.Locale;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -42,6 +42,39 @@ import java.util.regex.Pattern;
  */
 public final class AIcDefsCodegenCanonicalSourceEmitter {
     /** Valid identifier characters for the Java compilation unit and package. */
+    /** Resolve wrapper placement from the format-specific source bindings. */
+    private static String embeddingAnnotations(AIiDefsCanonicalStructure member, AIcDefsCanonicalType owner, boolean aJava) {
+        var kinds = java.util.EnumSet.noneOf(AIngSourceInputKind_1.class);
+        if (member instanceof AIcDefsCanonicalList locList && locList.xmlWire() == null
+                && locList.item() instanceof AIcDefsCanonicalType locItem) {
+            if (locItem.sourceBindings().getOrDefault(AIngSourceInputKind_1.XMLDEFS, List.of()).stream()
+                    .anyMatch(aBinding -> aBinding.representationKind().equals("embedded_group")))
+                kinds.add(AIngSourceInputKind_1.XMLDEFS);
+        } else if (member instanceof AIcDefsCanonicalElement locElement) {
+            locElement.sourceBindings().forEach((aKind, aBindings) -> {
+                if (aBindings.stream().anyMatch(aBinding -> aBinding.representationKind().equals("embedded_group")))
+                    kinds.add(aKind);
+            });
+            if (kinds.isEmpty() && locElement.elementKind() == AIngElementKind_1.EMBEDDED)
+                kinds.addAll((locElement.sourceBindings().isEmpty() ? owner.sourceBindings() : locElement.sourceBindings()).keySet());
+        }
+        var result = new StringBuilder();
+        for (var kind : kinds) {
+            String format = switch (kind) {
+                case JSONDEFS -> "Json";
+                case YAMLDEFS -> "Yaml";
+                case XMLDEFS -> "Xml";
+                default -> "";
+            };
+            if (format.isEmpty()) continue;
+            if (aJava) result.append("    @eu.algites.lib.data.dataobject.")
+                    .append(format.toLowerCase(java.util.Locale.ROOT)).append("defs.AIaDataObjectField")
+                    .append(format).append("Schema(embedded = true)\n");
+            else result.append("    @AIaDataObjectField").append(format).append("Schema(embedded=True)\n");
+        }
+        return result.toString();
+    }
+
     private static final Pattern JAVA_ID = Pattern.compile("[A-Za-z_$][A-Za-z0-9_$]*");
     /** Valid identifier characters for Python modules and definitions. */
     private static final Pattern PYTHON_ID = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
@@ -382,7 +415,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                         || !primary.pythonModule().equals(names.pythonModule()) || !primary.subpackage().equals(names.subpackage()))
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00421__INVALID_EQUIVALENT_DECLARATION_ALIAS, String.valueOf(type.identity())));
             } else if (!(type.structure() instanceof AIcDefsCanonicalList)
-                    && (!(type.structure() instanceof AIcDefsCanonicalScalar) || choiceParents.containsKey(type.identity()))
+                    && (!(type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) || choiceParents.containsKey(type.identity()))
                     && (!paths.add("java:" + packageFor(names).toLowerCase(Locale.ROOT)+":" + names.javaType().toLowerCase(Locale.ROOT)) ||
                     !paths.add("python:" + packageFor(names).toLowerCase(Locale.ROOT)+":" + names.pythonModule().toLowerCase(Locale.ROOT)))) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00599__GENERATED_OUTPUT_PATH_COLLISION_AT, String.valueOf(type.identity())));
@@ -406,12 +439,14 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         scopedIndexedMembers = Set.copyOf(indexed);
         List<Output> result = new ArrayList<>();
         for (var type : types.values()) {
+            if (type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode locUnknown && locUnknown.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN)
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00395__UNKNOWN_TYPE_CANNOT_BE_EMITTED_AS_A_PUBLIC, type.identity(), targetLanguage.isEmpty() ? "Java/Python" : targetLanguage));
             // A named list schema is a referenceable collection shape, not
             // a generated DataObject that inherits AIiMultiMappedList.
             if (type.structure() instanceof AIcDefsCanonicalList ||
-                    type.structure() instanceof AIcDefsCanonicalScalar locScalar
-                    && java.util.Set.of(AIngScalarKind_1.STRING, AIngScalarKind_1.INTEGER,
-                            AIngScalarKind_1.NUMBER, AIngScalarKind_1.BOOLEAN).contains(locScalar.scalarKind())
+                    type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode locScalar
+                    && java.util.Set.of(AIngResolutionTerminalTypeNodeKind_1.STRING, AIngResolutionTerminalTypeNodeKind_1.INTEGER,
+                            AIngResolutionTerminalTypeNodeKind_1.NUMBER, AIngResolutionTerminalTypeNodeKind_1.BOOLEAN, AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT, AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR, AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE).contains(locScalar.resolutionTerminalTypeNodeKind())
                     && !choiceParents.containsKey(type.identity())) {
                 if (!type.inheritedFromTypes().isEmpty())
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00415__VALUE_ALIAS_CANNOT_HAVE_DATAOBJECT_PARENTS, String.valueOf(type.identity())));
@@ -575,25 +610,25 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
      * @return constraints shared safely across every representation
      */
     private static AIiDefsCanonicalStructure commonScalar(List<AIiDefsCanonicalStructure> candidates) {
-        if (candidates.stream().anyMatch(value -> !(value instanceof AIcDefsCanonicalScalar)))
+        if (candidates.stream().anyMatch(value -> !(value instanceof AIcDefsCanonicalResolutionTerminalTypeNode)))
             return candidates.get(0);
-        var scalars = candidates.stream().map(value -> (AIcDefsCanonicalScalar) value).toList();
+        var scalars = candidates.stream().map(value -> (AIcDefsCanonicalResolutionTerminalTypeNode) value).toList();
         var source = scalars.get(0);
-        if (scalars.stream().anyMatch(value -> value.scalarKind() != source.scalarKind()))
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00603__DIFFERENT_SCALAR_KINDS_IN_A_SHARED_GETTER));
+        if (scalars.stream().anyMatch(value -> value.resolutionTerminalTypeNodeKind() != source.resolutionTerminalTypeNodeKind()))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00603__DIFFERENT_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_IN_A_SHARED_GETTER));
         int min = scalars.stream().anyMatch(value -> value.minLength() == -1)
-                ? -1 : scalars.stream().mapToInt(AIcDefsCanonicalScalar::minLength).min().orElse(-1);
+                ? -1 : scalars.stream().mapToInt(AIcDefsCanonicalResolutionTerminalTypeNode::minLength).min().orElse(-1);
         int max = scalars.stream().anyMatch(value -> value.maxLength() == -1)
-                ? -1 : scalars.stream().mapToInt(AIcDefsCanonicalScalar::maxLength).max().orElse(-1);
+                ? -1 : scalars.stream().mapToInt(AIcDefsCanonicalResolutionTerminalTypeNode::maxLength).max().orElse(-1);
         String pattern = scalars.stream().allMatch(value -> value.pattern().equals(source.pattern()))
                 ? source.pattern() : "";
         String format = scalars.stream().allMatch(value -> value.format().equals(source.format()))
                 ? source.format() : "";
         String minimum = scalars.stream().anyMatch(value -> value.minimum().isBlank()) ? ""
-                : scalars.stream().map(AIcDefsCanonicalScalar::minimum)
+                : scalars.stream().map(AIcDefsCanonicalResolutionTerminalTypeNode::minimum)
                     .min((a, b) -> new java.math.BigDecimal(a).compareTo(new java.math.BigDecimal(b))).orElse("");
         String maximum = scalars.stream().anyMatch(value -> value.maximum().isBlank()) ? ""
-                : scalars.stream().map(AIcDefsCanonicalScalar::maximum)
+                : scalars.stream().map(AIcDefsCanonicalResolutionTerminalTypeNode::maximum)
                     .max((a, b) -> new java.math.BigDecimal(a).compareTo(new java.math.BigDecimal(b))).orElse("");
         boolean exclusiveMinimum = !minimum.isBlank() && scalars.stream().allMatch(value ->
                 value.minimum().equals(minimum) && value.exclusiveMinimum());
@@ -601,7 +636,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 value.maximum().equals(maximum) && value.exclusiveMaximum());
         String multiple = scalars.stream().allMatch(value -> value.multipleOf().equals(source.multipleOf()))
                 ? source.multipleOf() : "";
-        return new AIcDefsCanonicalScalar(source.scalarKind(), format, min, max, pattern,
+        return new AIcDefsCanonicalResolutionTerminalTypeNode(source.resolutionTerminalTypeNodeKind(), format, min, max, pattern,
                 minimum, maximum, exclusiveMinimum, exclusiveMaximum, multiple);
     }
 
@@ -688,7 +723,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         } else if (node instanceof AIcDefsCanonicalMap map) {
             collect(map.keyType(), result);
             collect(map.valueType(), result);
-        } else if (!(node instanceof AIcDefsCanonicalScalar) && !(node instanceof AIcDefsCanonicalEnum)) {
+        } else if (!(node instanceof AIcDefsCanonicalResolutionTerminalTypeNode) && !(node instanceof AIcDefsCanonicalEnum)) {
             throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00053__UNSUPPORTED_CANONICAL_STRUCTURE, new String[]{String.valueOf(node)});
         }
     }
@@ -717,7 +752,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                         !variant.targetIdentity().isEmpty() || element.minItemCount() != 0 || element.maxItemCount() != 1) {
                     throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00607__CHOICE_REQUIRES_NAMED_EXCLUSIVE_VARIANTS, String.valueOf(owner.identity())));
                 }
-                if (!(variant.structure() instanceof AIcDefsCanonicalScalar) &&
+                if (!(variant.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) &&
                         !(variant.structure() instanceof AIcDefsCanonicalElementList object &&
                         (object.composition() == AIngComposition_1.SEQUENCE ||
                          object.composition() == AIngComposition_1.ALL))) {
@@ -898,22 +933,22 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 if (attributeTerminal != isAttribute && wire != null) throw new IllegalArgumentException(
                         AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00625__INDEXED_XML_PATH_ATTRIBUTE_MISMATCH, String.valueOf(path)));
                 node = indexStructure(node, types);
-                if (!(node instanceof AIcDefsCanonicalScalar) && !(node instanceof AIcDefsCanonicalEnum)) {
+                if (!(node instanceof AIcDefsCanonicalResolutionTerminalTypeNode) && !(node instanceof AIcDefsCanonicalEnum)) {
                     throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00626__INDEX_MUST_RESOLVE_TO_A_TYPED_SCALAR, String.valueOf(path)));
                 }
-                if (node instanceof AIcDefsCanonicalScalar scalar &&
-                        (scalar.scalarKind() == AIngScalarKind_1.ANY ||
-                         scalar.scalarKind() == AIngScalarKind_1.NULL)) {
-                    throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00627__UNINDEXABLE_SCALAR_KIND_AT, String.valueOf(path)));
+                if (node instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar &&
+                        (scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN ||
+                         scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.NULL)) {
+                    throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00627__UNINDEXABLE_RESOLUTION_TERMINAL_TYPE_NODE_KIND_AT, String.valueOf(path)));
                 }
                 boolean virtualMapKey = match.sourceBindings().values().stream()
                         .flatMap(List::stream)
                         .anyMatch(binding -> "synthetic_map_key".equals(binding.representationKind()));
                 if (virtualMapKey &&
-                        (node instanceof AIcDefsCanonicalScalar scalar
-                            && scalar.scalarKind() != AIngScalarKind_1.STRING ||
+                        (node instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar
+                            && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.STRING ||
                          node instanceof AIcDefsCanonicalEnum enumeration
-                            && enumeration.baseScalarType() != AIngScalarKind_1.STRING)) {
+                            && enumeration.baseScalarType() != AIngResolutionTerminalTypeNodeKind_1.STRING)) {
                     throw new UnsupportedOperationException(
                             AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00412__JSON_YAML_PROPERTYNAMES_KEYS_MUST_RESOLVE_TO_STRING_OR, String.valueOf(path)));
                 }
@@ -1125,25 +1160,28 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00054__UNKNOWN_REFERENCED_TYPE_AT, new String[]{String.valueOf(key), String.valueOf(context)});
             }
             var declaration = types.get(key);
-            if (declaration.structure() instanceof AIcDefsCanonicalList || declaration.structure() instanceof AIcDefsCanonicalScalar) {
+            if (declaration.structure() instanceof AIcDefsCanonicalList || declaration.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) {
                 return typed(declaration.structure(), types, javaTarget, context);
             }
             var names = outputNames.get(key);
             return javaTarget ? javaRef(names) : (context.startsWith(key + "/") ? names.pythonType() : pythonRef(names));
         }
-        if (node instanceof AIcDefsCanonicalScalar scalar) {
-            if (!scalar.format().isEmpty() && scalar.scalarKind() != AIngScalarKind_1.STRING
-                    && scalar.scalarKind() != AIngScalarKind_1.INTEGER
-                    && scalar.scalarKind() != AIngScalarKind_1.NUMBER) {
+        if (node instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar) {
+            if (!scalar.format().isEmpty() && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.STRING
+                    && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.INTEGER
+                    && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.NUMBER && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT) {
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00636__UNSUPPORTED_SCALAR_FORMAT_AT, String.valueOf(scalar.format()), String.valueOf(context)));
             }
-            return switch (scalar.scalarKind()) {
+            return switch (scalar.resolutionTerminalTypeNodeKind()) {
                 case STRING -> javaTarget ? "String" : "str";
                 case INTEGER -> javaTarget ? "Long" : "int";
                 case NUMBER -> javaTarget ? "Double" : "float";
                 case BOOLEAN -> javaTarget ? "Boolean" : "bool";
-                case ANY -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00395__UNTYPED_ANY_SCALAR_CANNOT_BE_EMITTED_AS_A_PUBLIC, String.valueOf(context), String.valueOf((javaTarget ? "Java" : "Python"))));
-                default -> throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00637__UNREPRESENTABLE_SCALAR_AT, String.valueOf(scalar.scalarKind()), String.valueOf(context)));
+                case VARIANT_OBJECT -> javaTarget ? "eu.algites.lib.data.dataobject.AIiVariantDataObject" : "AIiVariantDataObject";
+                case VARIANT_VALUE -> javaTarget ? "eu.algites.lib.data.dataobject.AIiVariantValue" : "AIiVariantValue";
+                case VARIANT_SCALAR -> javaTarget ? "eu.algites.lib.common.scalar.AIiVariantScalar" : "AIiVariantScalar";
+                case UNKNOWN -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00395__UNKNOWN_TYPE_CANNOT_BE_EMITTED_AS_A_PUBLIC, String.valueOf(context), String.valueOf((javaTarget ? "Java" : "Python"))));
+                default -> throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00637__UNREPRESENTABLE_SCALAR_AT, String.valueOf(scalar.resolutionTerminalTypeNodeKind()), String.valueOf(context)));
             };
         }
         if (node instanceof AIcDefsCanonicalList list) {
@@ -1227,12 +1265,30 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (locType != null && locType.structure() instanceof AIcDefsCanonicalEnum locEnum) {
             if (locEnum.values().stream().noneMatch(aItem -> aItem.wireValue().equals(aWire)))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00393__INVALID_ENUM_DEFAULT_AT, String.valueOf(aWire), String.valueOf(locType.identity())));
-            String locRole = locEnum.baseScalarType() == AIngScalarKind_1.STRING ? "string_enum_item" : "non_string_enum_item";
+            String locRole = locEnum.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING ? "string_enum_item" : "non_string_enum_item";
             String locSymbol = identifier(naming.render(locRole, aWire, Map.of()), aJava);
             String locContainer = identifier(naming.render("const_container_interface", locType.name(), Map.of()), aJava);
             return aTypeName + "." + locContainer + "." + identifier(naming.render("enum_item_code_constant", locSymbol, Map.of()), aJava);
         }
         return aJava ? javaString(aWire) : pyString(aWire);
+    }
+
+    private void appendPythonXmlField(StringBuilder result, AIcDefsCanonicalType type,
+            String name, Map<String, AIcDefsCanonicalType> types) {
+        if (!(type.structure() instanceof AIcDefsCanonicalElementList group)) return;
+        for (var child : group.children()) {
+            String memberName = child instanceof AIcDefsCanonicalElement element ? element.name()
+                    : child instanceof AIcDefsCanonicalList list ? list.name() : null;
+            if (!name.equals(memberName)) continue;
+            var wire = child instanceof AIcDefsCanonicalElement element ? element.xmlWire()
+                    : ((AIcDefsCanonicalList) child).xmlWire();
+            if (wire != null) {
+                result.append("    @AIaDataObjectFieldXmlSchema(namespace=")
+                        .append(pyString(wire.namespaceUri())).append(", namespace_local_name=")
+                        .append(pyString(wire.localName())).append(", value_kind=AInXmlValueKind.")
+                        .append(wire.valueKind().name()).append(xmlCollectionArguments(child, types, false)).append(")\n");
+            }
+        }
     }
 
     private String xmlCollectionArguments(AIiDefsCanonicalStructure aMember,
@@ -1287,15 +1343,15 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (value == null) return "";
         String category = "";
         var values = new LinkedHashMap<String, Object>();
-        if (value instanceof AIcDefsCanonicalScalar scalar) {
-            if (scalar.scalarKind() == AIngScalarKind_1.STRING) {
+        if (value instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar) {
+            if (scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.STRING) {
                 category = "String";
                 if (scalar.minLength() >= 0) values.put("minLength", scalar.minLength());
                 if (scalar.maxLength() >= 0) values.put("maxLength", scalar.maxLength());
                 if (!scalar.pattern().isEmpty()) values.put("pattern", scalar.pattern());
                 if (!scalar.format().isEmpty()) values.put("format", scalar.format());
-            } else if (scalar.scalarKind() == AIngScalarKind_1.INTEGER
-                    || scalar.scalarKind() == AIngScalarKind_1.NUMBER) {
+            } else if (scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.INTEGER
+                    || scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.NUMBER) {
                 category = "Numeric";
                 if (!scalar.minimum().isEmpty()) values.put("minimum", scalar.minimum());
                 if (!scalar.maximum().isEmpty()) values.put("maximum", scalar.maximum());
@@ -1379,7 +1435,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00402__CHOICE_VARIANT_INHERITANCE_UNSUPPORTED, String.valueOf(type.identity())));
             }
             String parent = javaRef(outputNames.get(choiceParents.get(type.identity())));
-            if (type.structure() instanceof AIcDefsCanonicalScalar) {
+            if (type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) {
                 String scalarType = typed(type.structure(), types, true, type.identity() + "/value");
                 String getter = identifier(naming.render("standard_getter", "value", Map.of()), true);
                 return result.append("public record ").append(name).append('(').append(scalarType)
@@ -1440,9 +1496,9 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                             .append(javaString(locWire.localName())).append(", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.")
                             .append(locWire.valueKind().name()).append(xmlCollectionArguments(locMember, types, true)).append(")\n");
                 }
+                result.append(embeddingAnnotations(locMember, type, true));
                 result.append("    @eu.algites.lib.data.dataobject.AIaDataObjectField(")
-                        .append(locMember instanceof AIcDefsCanonicalElement locElement && locElement.elementKind() == AIngElementKind_1.EMBEDDED
-                                ? "embedded = true" : "dataFieldName = " + javaString(field.sourceName()))
+                        .append("dataFieldName = " + javaString(field.sourceName()))
                         .append(", order = ").append(index).append(", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.")
                         .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED");
                 result.append(", allowsNull = ").append(variantNullable(type, field.sourceName()));
@@ -1485,7 +1541,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00646__DUPLICATE_ENUM_WIRE_CODE_AT, String.valueOf(type.identity())));
                 }
                 if (index > 0) result.append(",\n");
-                String role = enumeration.baseScalarType() == AIngScalarKind_1.STRING
+                String role = enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING
                         ? "string_enum_item" : "non_string_enum_item";
                 String symbol = identifier(naming.render(role, value.wireValue(), Map.of()), true);
                 if (!identifiers.add(symbol)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00647__ENUM_SYMBOL_COLLISION, String.valueOf(symbol)));
@@ -1647,10 +1703,10 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     ? collection.minItemCount() : field.minimum();
             int countMaximum = constrained instanceof AIcDefsCanonicalList collection
                     ? collection.maxItemCount() : field.maximum();
+            result.append(embeddingAnnotations(metadata != null ? metadata : type.structure() instanceof AIcDefsCanonicalElementList locGroup ? locGroup.children().stream().filter(aChild -> aChild instanceof AIcDefsCanonicalList aList && aList.name().equals(field.sourceName())).findFirst().orElse(null) : null, type, true));
             if (commonProjection) {
             result.append("    @eu.algites.lib.data.dataobject.AIaDataObjectField(")
-                    .append(metadata != null && metadata.elementKind() == AIngElementKind_1.EMBEDDED
-                            ? "embedded = true" : "dataFieldName = " + javaString(field.sourceName()))
+                    .append("dataFieldName = " + javaString(field.sourceName()))
                     .append(", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.")
                     .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED")
                     .append(", allowsNull = ").append(metadata != null && metadata.isNullAllowed())
@@ -1658,6 +1714,10 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .append(", minItemCount = ").append(countMinimum)
                     .append(", maxItemCount = ").append(countMaximum)
                     .append(", isEmptyAllowed = ").append(metadata != null && metadata.isEmptyAllowed());
+            if (constrained instanceof AIcDefsCanonicalResolutionTerminalTypeNode locVariant && locVariant.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT && locVariant.format().startsWith("sibling:")) {
+                String[] locNames = locVariant.format().split(":");
+                result.append(", variantSchemaIdField = ").append(javaString(locNames[1])).append(", variantSchemaVersionField = ").append(javaString(locNames[2]));
+            }
             result.append(")\n");
             if (metadata != null && !metadata.defaultKind().isEmpty()) {
                 result.append("    @eu.algites.lib.data.dataobject.AIaDataObjectFieldDefault(")
@@ -1740,6 +1800,29 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
 
     private String pythonSource(AIcDefsCanonicalType type, Map<String, AIcDefsCanonicalType> types,
             Map<String, String> choiceParents) {
+        String locSource = pythonSourceBody(type, types, choiceParents);
+        var locDeclarations = java.util.regex.Pattern.compile(
+                "(?m)^    __(?:data_object|json_schema|yaml_schema|xml_schema)__ = (AI[^\\n]+)\\n").matcher(locSource);
+        var locDecorators = new StringBuilder();
+        while (locDeclarations.find()) locDecorators.append('@').append(locDeclarations.group(1)).append('\n');
+        locSource = locDeclarations.replaceAll("");
+        String locClass = "class " + outputNames.get(type.identity()).pythonType() + "(";
+        int locClassIndex = locSource.indexOf(locClass);
+        if (locClassIndex >= 0) locSource = locSource.substring(0, locClassIndex)
+                + locDecorators + locSource.substring(locClassIndex);
+
+        String locImports = "";
+        if (locSource.contains("AIiVariantDataObject"))
+            locImports += "from eu.algites.lib.data.dataobject.aii_variant_data_object import AIiVariantDataObject\n";
+        if (locSource.contains("AIiVariantValue"))
+            locImports += "from eu.algites.lib.data.dataobject.aii_variant_value import AIiVariantValue\n";
+        if (locSource.contains("AIiVariantScalar"))
+            locImports += "from eu.algites.lib.common.scalar.aii_variant_scalar import AIiVariantScalar\n";
+        return locSource.replace("from __future__ import annotations\n", "from __future__ import annotations\n" + locImports);
+    }
+
+    private String pythonSourceBody(AIcDefsCanonicalType type, Map<String, AIcDefsCanonicalType> types,
+            Map<String, String> choiceParents) {
         String name = outputNames.get(type.identity()).pythonType();
         StringBuilder result = new StringBuilder("from __future__ import annotations\n\n");
         if (type.structure() instanceof AIcDefsCanonicalElementList choice &&
@@ -1769,7 +1852,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             }
             var parent = outputNames.get(choiceParents.get(type.identity()));
             result.append("from dataclasses import dataclass\nfrom typing import final\n")
-                    .append("from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n")
+                    .append("from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\nfrom eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema\nfrom eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema\nfrom eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema\n")
                     .append("from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n")
                     .append("from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList\n")
                     .append("from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList\n")
@@ -1786,7 +1869,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .append("    \"\"\"").append(pyDoc(type.description().isEmpty()
                             ? "Exclusive canonical variant" : type.description()))
                     .append("\"\"\"\n");
-            if (type.structure() instanceof AIcDefsCanonicalScalar) {
+            if (type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) {
                 String scalarType = typed(type.structure(), types, false, type.identity() + "/value");
                 String getter = identifier(naming.render("standard_getter", "value", Map.of()), false);
                 return result.append("    value: ").append(scalarType).append("\n\n")
@@ -1813,18 +1896,6 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (!locXmlFields.isEmpty()) {
                 result.insert("from __future__ import annotations\n\n".length(), "from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema\n"
                         + "from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind\n");
-                result.append("    __xml_schema_fields__ = {\n");
-                for (var child : locXmlFields) {
-                    var wire = child instanceof AIcDefsCanonicalElement field ? field.xmlWire()
-                            : ((AIcDefsCanonicalList) child).xmlWire();
-                    String locName = child instanceof AIcDefsCanonicalElement field ? field.name()
-                            : ((AIcDefsCanonicalList) child).name();
-                    result.append("        ").append(pyString(locName)).append(": AIaDataObjectFieldXmlSchema(namespace=")
-                            .append(pyString(wire.namespaceUri())).append(", namespace_local_name=")
-                            .append(pyString(wire.localName())).append(", value_kind=AInXmlValueKind.")
-                            .append(wire.valueKind().name()).append(xmlCollectionArguments(child, types, false)).append("),\n");
-                }
-                result.append("    }\n");
             }
             if (fields.isEmpty()) result.append("    pass\n");
             int index = 0;
@@ -1853,8 +1924,12 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 var locEmbedded = ((AIcDefsCanonicalElementList) type.structure()).children().stream()
                         .anyMatch(aChild -> aChild instanceof AIcDefsCanonicalElement aElement
                                 && aElement.name().equals(field.sourceName()) && aElement.elementKind() == AIngElementKind_1.EMBEDDED);
-                result.append("\n    @AIaDataObjectField(")
-                        .append(locEmbedded ? "embedded=True" : "dataFieldName=" + pyString(field.sourceName()))
+                result.append("\n").append(embeddingAnnotations(((AIcDefsCanonicalElementList) type.structure()).children().stream()
+                        .filter(aChild -> aChild instanceof AIcDefsCanonicalElement aElement && aElement.name().equals(field.sourceName()))
+                        .map(aChild -> (AIcDefsCanonicalElement) aChild).findFirst().orElse(null), type, false));
+                appendPythonXmlField(result, type, field.sourceName(), types);
+                result.append("    @AIaDataObjectField(")
+                        .append("dataFieldName=" + pyString(field.sourceName()))
                         .append(", order=").append(index).append(", presence=AInFieldPresenceKind.")
                         .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED")
                         .append(", allows_null=").append(variantNullable(type, field.sourceName()) ? "True" : "False");
@@ -1905,7 +1980,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             int index = 0;
             for (var value : enumeration.values()) {
                 if (!values.add(value.wireValue())) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00646__DUPLICATE_ENUM_WIRE_CODE_AT, String.valueOf(type.identity())));
-                String role = enumeration.baseScalarType() == AIngScalarKind_1.STRING
+                String role = enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING
                         ? "string_enum_item" : "non_string_enum_item";
                 String symbol = identifier(naming.render(role, value.wireValue(), Map.of()), false);
                 if (!identifiers.add(symbol)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00647__ENUM_SYMBOL_COLLISION, String.valueOf(symbol)));
@@ -1933,7 +2008,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         var fields = members(type, types, false);
         result.append("from abc import ABC, abstractmethod\nfrom typing import TYPE_CHECKING\n")
                 .append("from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n")
-                .append("from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n")
+                .append("from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\nfrom eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema\nfrom eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema\nfrom eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema\n")
                 .append("from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind\n");
         int locDefaultImportPosition = result.length();
         var locDefaultFactories = new java.util.TreeSet<String>();
@@ -1980,20 +2055,20 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                         || child instanceof AIcDefsCanonicalList list && list.xmlWire() != null);
         for (AIngSourceInputKind_1 kind : List.of(AIngSourceInputKind_1.JSONDEFS,
                 AIngSourceInputKind_1.YAMLDEFS)) {
-            if (commonProjection || !type.sourceBindings().containsKey(kind)) continue;
+            if ((commonProjection && representations.isEmpty()) || !type.sourceBindings().containsKey(kind)) continue;
             String prefix = kind == AIngSourceInputKind_1.JSONDEFS ? "json" : "yaml";
             String typeName = kind == AIngSourceInputKind_1.JSONDEFS ? "Json" : "Yaml";
             result.append("from eu.algites.lib.data.dataobject.").append(prefix)
                     .append("defs.aia_data_object_").append(prefix).append("_schema import AIaDataObject")
                     .append(typeName).append("Schema\n");
         }
-        if (hasXmlWires && !commonProjection) {
+        if (hasXmlWires && (!commonProjection || !representations.isEmpty())) {
             result.append("from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema "
                     + "import AIaDataObjectFieldXmlSchema\n")
                     .append("from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind "
                     + "import AInXmlValueKind\n");
         }
-        for (String parent : commonProjection && !type.inheritNongeneratedBusinessParentInterface() ? List.<String>of() : type.inheritedFromTypes()) {
+        for (String parent : type.inheritedFromTypes()) {
             var names = outputNames.containsKey(parent) ? outputNames.get(parent) : externalParents.get(parent);
             if (externalParents.containsKey(parent))
                 result.append("from ").append(names.pythonModule()).append(" import ").append(names.pythonType()).append('\n');
@@ -2053,7 +2128,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             result.append(commonOutputNames.get(type.identity()).pythonType());
             separator = ", ";
         }
-        for (var parent : commonProjection && !type.inheritNongeneratedBusinessParentInterface() ? List.<String>of() : type.inheritedFromTypes()) {
+        for (var parent : type.inheritedFromTypes()) {
             result.append(separator).append((outputNames.containsKey(parent) ? pythonRef(outputNames.get(parent))
                     : externalParents.get(parent).pythonType()));
             separator = ", ";
@@ -2073,11 +2148,11 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 .append(pyString(type.description())).append(")\n");
         for (AIngSourceInputKind_1 kind : List.of(AIngSourceInputKind_1.JSONDEFS,
                 AIngSourceInputKind_1.YAMLDEFS)) {
-            if (commonProjection || !type.sourceBindings().containsKey(kind)) continue;
+            if ((commonProjection && representations.isEmpty()) || !type.sourceBindings().containsKey(kind)) continue;
             String prefix = kind == AIngSourceInputKind_1.JSONDEFS ? "json" : "yaml";
             result.append("    __").append(prefix).append("_schema__ = AIaDataObject")
                     .append(kind == AIngSourceInputKind_1.JSONDEFS ? "Json" : "Yaml")
-                    .append("Schema(schema_id=").append(pyString(AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity())))
+                    .append("Schema(schema_id=").append(pyString(AIcDefsCodegenSemanticIdentity.logicalIdentity(representation(kind, type).identity())))
                     .append(", schema_version=").append(schemaVersion);
             String schemaUrl = publishedSchemaUrl(type, kind);
             if (!schemaUrl.isEmpty()) result.append(", schema_url=").append(pyString(schemaUrl));
@@ -2100,21 +2175,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                         .append(pyString(declaration.localName())).append(")\n\n");
             }
         }
-        if (hasXmlWires && !commonProjection && type.structure() instanceof AIcDefsCanonicalElementList group) {
-            result.append("    __xml_schema_fields__ = {\n");
-            for (var child : group.children()) {
-                var wire = child instanceof AIcDefsCanonicalElement element ? element.xmlWire()
-                        : child instanceof AIcDefsCanonicalList collection ? collection.xmlWire() : null;
-                if (wire == null) continue;
-                String fieldName = child instanceof AIcDefsCanonicalElement element ? element.name()
-                        : ((AIcDefsCanonicalList) child).name();
-                result.append("        ").append(pyString(fieldName))
-                        .append(": AIaDataObjectFieldXmlSchema(namespace=").append(pyString(wire.namespaceUri()))
-                        .append(", namespace_local_name=").append(pyString(wire.localName()))
-                        .append(", value_kind=AInXmlValueKind.").append(wire.valueKind().name())
-                        .append(xmlCollectionArguments(child, types, false)).append("),\n");
-            }
-            result.append("    }\n\n");
+        if (hasXmlWires && (!commonProjection || !representations.isEmpty()) && type.structure() instanceof AIcDefsCanonicalElementList group) {
             result.append("    __xml_repeated_fields__ = (");
             for (var child : group.children()) {
                 if (child instanceof AIcDefsCanonicalList list) result.append(pyString(list.name())).append(", ");
@@ -2204,10 +2265,11 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     ? collection.minItemCount() : field.minimum();
             int countMaximum = constrained instanceof AIcDefsCanonicalList collection
                     ? collection.maxItemCount() : field.maximum();
+            result.append(embeddingAnnotations(metadata != null ? metadata : type.structure() instanceof AIcDefsCanonicalElementList locGroup ? locGroup.children().stream().filter(aChild -> aChild instanceof AIcDefsCanonicalList aList && aList.name().equals(field.sourceName())).findFirst().orElse(null) : null, type, false));
+            if (hasXmlWires && (!commonProjection || !representations.isEmpty())) appendPythonXmlField(result, type, field.sourceName(), types);
             if (commonProjection) {
             result.append("    @AIaDataObjectField(")
-                    .append(metadata != null && metadata.elementKind() == AIngElementKind_1.EMBEDDED
-                            ? "embedded=True" : "field_name=" + pyString(field.sourceName()))
+                    .append("dataFieldName=" + pyString(field.sourceName()))
                     .append(", presence=AInFieldPresenceKind.")
                     .append(field.minimum() > 0 ? "REQUIRED" : "ALLOWED")
                     .append(", allows_null=").append(metadata != null && metadata.isNullAllowed() ? "True" : "False")
@@ -2215,6 +2277,10 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .append(", min_item_count=").append(countMinimum)
                     .append(", max_item_count=").append(countMaximum)
                     .append(", is_empty_allowed=").append(metadata != null && metadata.isEmptyAllowed() ? "True" : "False");
+            if (constrained instanceof AIcDefsCanonicalResolutionTerminalTypeNode locVariant && locVariant.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT && locVariant.format().startsWith("sibling:")) {
+                String[] locNames = locVariant.format().split(":");
+                result.append(", variant_schema_id_field=").append(pyString(locNames[1])).append(", variant_schema_version_field=").append(pyString(locNames[2]));
+            }
             if (metadata != null && !metadata.defaultKind().isEmpty()
                     && (defaultEnumType(metadata.structure(), types) != null || defaultCollection(metadata.structure(), types) != null)) {
                 result.append(", expected_type=").append(field.type());
@@ -2341,7 +2407,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
      * @throws IllegalArgumentException if lexical syntax is invalid
      * @throws UnsupportedOperationException if the scalar kind is unsupported
      */
-    private static String enumLiteral(String wire, AIngScalarKind_1 kind, boolean javaTarget) {
+    private static String enumLiteral(String wire, AIngResolutionTerminalTypeNodeKind_1 kind, boolean javaTarget) {
         return switch (kind) {
             case STRING -> javaTarget ? javaString(wire) : pyString(wire);
             case INTEGER -> {

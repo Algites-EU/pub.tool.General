@@ -17,6 +17,12 @@ public class AItcSdoInputEligibilityTest {
     @AIaDataObjectJsonSchema(schemaId = "test", schemaVersion = 1)
     public interface Projection extends NeutralContract { }
 
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(namespaceLocalName = "Projection")
+    public interface XmlProjection extends NeutralContract { }
+    @AIaDataObject
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(namespaceLocalName = "Independent")
+    public interface IndependentXmlContract extends NeutralContract { }
+
     @Test
     public void testChoiceAndNamespaceAreNotGenerationInputs() {
         Assert.assertFalse(AIcSdoCodegenService.isSdoInput(ChoiceHelper.class));
@@ -29,6 +35,8 @@ public class AItcSdoInputEligibilityTest {
         Assert.assertTrue(AIcSdoCodegenService.isSdoInput(NeutralContract.class));
         Assert.assertTrue(AIcSdoCodegenService.isSdoInput(NeutralDescendant.class));
         Assert.assertFalse(AIcSdoCodegenService.isSdoInput(Projection.class));
+        Assert.assertFalse(AIcSdoCodegenService.isSdoInput(XmlProjection.class));
+        Assert.assertTrue(AIcSdoCodegenService.isSdoInput(IndependentXmlContract.class));
     }
     @Test
     public void testRetiredImplementationIsNotOnTheProductClasspath() {

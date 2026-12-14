@@ -86,9 +86,9 @@ def test_external_parent_uses_existing_interfaces_without_duplicate_output(tmp_p
                     'public interface AIigCommonNamingConventions_1 {}\n')
     python = parent_root / 'src/product/python.gen/eu/algites/lib/naming/convention/aiig_common_naming_conventions_1.py'
     python.parent.mkdir(parents=True)
-    python.write_text('class AIigCommonNamingConventions_1(object):\n'
-                      '    __data_object__ = AIcdDataObject()\n'
-                      f'    __json_schema__ = AIaDataObjectJsonSchema(schema_id="urn:parent", schema_url={PARENT!r})\n')
+    python.write_text(('@AIaDataObjectJsonSchema(schema_id="urn:parent", schema_url=' +
+                       f'{PARENT!r}' +
+                       ')\nclass AIigCommonNamingConventions_1(object):\n    __data_object__ = AIcdDataObject()\n'))
     child_path = root / model['inputs'][0]['path']
     child_path.write_text(json.dumps({'$id': 'urn:child', 'type': 'object',
         'allOf': [{'$ref': PARENT}], 'x-algites-defscodegen-extends': [PARENT],
@@ -129,9 +129,9 @@ def test_external_xsd_extension_uses_existing_contract_and_local_import(tmp_path
                     'public interface AIigCommonNamingConventions_1 {}\n')
     python = parent_root / 'src/product/python.gen/eu/algites/lib/naming/convention/aiig_common_naming_conventions_1.py'
     python.parent.mkdir(parents=True)
-    python.write_text('class AIigCommonNamingConventions_1(object):\n'
-                      '    __data_object__ = AIcdDataObject()\n'
-                      f'    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace={uri!r}, namespace_local_name="CommonNamingConventions")\n')
+    python.write_text(('@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace=' +
+                       f'{uri!r}' +
+                       ', namespace_local_name="CommonNamingConventions")\nclass AIigCommonNamingConventions_1(object):\n    __data_object__ = AIcdDataObject()\n'))
     original = root / setting['inputs'][0]['path']
     original.unlink()
     local = root / 'intf/src/product/xmldefs/example/aux_1.xsd'
@@ -193,25 +193,21 @@ def test_external_xsd_prefers_readonly_derived_contract_over_common_and_sdo(tmp_
         'example.contracts.AIiSmartDataObject {\n'
         '    void setField(Object value);\n}\n', encoding='utf-8')
     (python / 'generic_contract.py').write_text(
-        'class GenericContract(object):\n'
-        '    __data_object__ = Metadata()\n'
-        f'    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace={uri!r}, namespace_local_name="SharedType")\n',
+        ('@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace=' +
+         f'{uri!r}' +
+         ', namespace_local_name="SharedType")\nclass GenericContract(object):\n    __data_object__ = Metadata()\n'),
         encoding='utf-8')
     (python / 'xml_derived_contract.py').write_text(
-        'from example.contracts.generic_contract import GenericContract\n'
-        'class XmlDerivedContract(GenericContract):\n'
-        '    __data_object__ = Metadata()\n'
-        f'    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace={uri!r}, namespace_local_name="SharedType")\n',
+        ('from example.contracts.generic_contract import GenericContract\n@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace=' +
+         f'{uri!r}' +
+         ', namespace_local_name="SharedType")\nclass XmlDerivedContract(GenericContract):\n    __data_object__ = Metadata()\n'),
         encoding='utf-8')
     writable = python / 'impl/intf/mutable.py'
     writable.parent.mkdir(parents=True)
     writable.write_text(
-        'from example.contracts.xml_derived_contract import XmlDerivedContract\n'
-        'class WritableLayer(XmlDerivedContract):\n'
-        '    """Generated mutable contract for XmlDerivedContract."""\n'
-        f'    __data_object__ = Metadata(schema_id={uri!r}, schema_url="")\n'
-        '    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace_local_name="SharedType")\n'
-        '    def setField(self, value): ...\n', encoding='utf-8')
+        ('from example.contracts.xml_derived_contract import XmlDerivedContract\n@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace_local_name="SharedType")\nclass WritableLayer(XmlDerivedContract):\n    """Generated mutable contract for XmlDerivedContract."""\n    __data_object__ = Metadata(schema_id=' +
+         f'{uri!r}' +
+         ', schema_url="")\n    def setField(self, value): ...\n'), encoding='utf-8')
     assert _existing_contracts((tmp_path,))[key] == {
         'java': 'example.contracts.XmlDerivedContract',
         'python_module': 'example.contracts.xml_derived_contract',
@@ -364,12 +360,7 @@ def test_wheel_module_index_without_python_gen_layout(tmp_path):
     root = tmp_path / 'unpacked-wheel'
     module = root / 'eu/algites/lib/naming/convention/aiig_source_1.py'
     module.parent.mkdir(parents=True)
-    module.write_text('''from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-class AIigSource_1(object):
-    __data_object__ = AIcdDataObject()
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id="source", schema_url="https://example.org/source_1.jsondef.schema.json")
-''')
+    module.write_text(('from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\nfrom eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema\n@AIaDataObjectJsonSchema(schema_id="source", schema_url="https://example.org/source_1.jsondef.schema.json")\nclass AIigSource_1(object):\n    __data_object__ = AIcdDataObject()\n'))
     assert _existing_contracts((root,), frozenset({
         'https://example.org/source_1.jsondef.schema.json'})) == {
         'https://example.org/source_1.jsondef.schema.json': {
@@ -480,15 +471,11 @@ def test_migrated_schema_metadata_indexed_without_generic_annotation(tmp_path):
     (python / 'common.py').write_text(
         'class Common:\n    __data_object__ = AIcdDataObject()\n')
     (python / 'json_specific.py').write_text(
-        'from demo.common import Common\n'
-        'class JsonSpecific(Common):\n'
-        '    __json_schema__ = AIaDataObjectJsonSchema('
-        'schema_id="common", schema_version=1, schema_url="' + url + '")\n')
+        ('from demo.common import Common\n@AIaDataObjectJsonSchema(schema_id="common", schema_version=1, schema_url="' +
+         url +
+         '")\nclass JsonSpecific(Common):\n    pass\n'))
     (python / 'xml_specific.py').write_text(
-        'from demo.common import Common\n'
-        'class XmlSpecific(Common):\n'
-        '    __xml_schema__ = AIaDataObjectXmlSchema('
-        'definition_kind=K.TYPE, namespace="urn:algites:test", namespace_local_name="Common")\n')
+        ('from demo.common import Common\n@AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace="urn:algites:test", namespace_local_name="Common")\nclass XmlSpecific(Common):\n    pass\n'))
     result = _existing_contracts((root,), frozenset({url, xml_id}))
     assert result[url] == {
         'java': 'demo.JsonSpecific',
@@ -549,10 +536,11 @@ def test_live_python_contract_beats_stale_packaging_copy(tmp_path):
     for path, name in ((live, 'AIigCommonNamingConventions_1'),
                        (stale, 'AIigCommonNamingConventions_1')):
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('class ' + name + ':\n'
-                        '    __xml_schema__ = AIaDataObjectXmlSchema('
-                        'definition_kind=K.TYPE, namespace="' + uri + '", '
-                        'namespace_local_name="CommonNamingConventions")\n',
+        path.write_text(('@AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace="' +
+                         uri +
+                         '", namespace_local_name="CommonNamingConventions")\nclass ' +
+                         name +
+                         ':\n    pass\n'),
                         encoding='utf-8')
     key = '{' + uri + '}CommonNamingConventions'
     assert _existing_contracts((tmp_path,), frozenset({key}))[key] == {
@@ -588,9 +576,11 @@ def test_prior_bootstrap_run_staging_is_not_external_contract_source(tmp_path):
     ]:
         source = base / 'eu/algites/lib/naming/convention' / (module_name + '.py')
         source.parent.mkdir(parents=True)
-        source.write_text(f'class {typename}:\n'
-                          '    __json_schema__ = AIaDataObjectJsonSchema('
-                          f'schema_id="common", schema_url="{url}")\n')
+        source.write_text(('@AIaDataObjectJsonSchema(schema_id="common", schema_url="' +
+                           f'{url}' +
+                           '")\nclass ' +
+                           f'{typename}' +
+                           ':\n    pass\n'))
 
     # Staging must not become an external contract when the source is absent.
     assert _existing_contracts((checkout,), frozenset({url})) == {}
@@ -599,9 +589,9 @@ def test_prior_bootstrap_run_staging_is_not_external_contract_source(tmp_path):
                / 'eu/algites/lib/naming/convention/aiig_common_naming_conventions_1.py')
     current.parent.mkdir(parents=True)
     current.write_text(
-        'class AIigCommonNamingConventions_1:\n'
-        '    __json_schema__ = AIaDataObjectJsonSchema('
-        f'schema_id="common", schema_url="{url}")\n')
+        ('@AIaDataObjectJsonSchema(schema_id="common", schema_url="' +
+         f'{url}' +
+         '")\nclass AIigCommonNamingConventions_1:\n    pass\n'))
     assert _existing_contracts((checkout,), frozenset({url})) == {
         url: {'python_module':
               'eu.algites.lib.naming.convention.aiig_common_naming_conventions_1',
@@ -628,10 +618,9 @@ def test_real_live_python_contract_ambiguity_is_not_hidden(tmp_path):
     for name in ('first', 'second'):
         path = tmp_path / name / 'src/product/python.gen/demo' / (name + '.py')
         path.parent.mkdir(parents=True)
-        path.write_text('class ' + name.title() + ':\n'
-                        '    __xml_schema__ = AIaDataObjectXmlSchema('
-                        'definition_kind=K.TYPE, namespace="urn:test", '
-                        'namespace_local_name="Shared")\n')
+        path.write_text(('@AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace="urn:test", namespace_local_name="Shared")\nclass ' +
+                         name.title() +
+                         ':\n    pass\n'))
     with pytest.raises(ValueError, match='unrelated candidates'):
         _existing_contracts((tmp_path,), frozenset({key}))
 
@@ -654,9 +643,9 @@ def test_external_field_uses_existing_interfaces_without_duplicate_output(tmp_pa
                     'public interface AIigCommonNamingConventions_1 {}\n')
     python = parent_root / 'src/product/python.gen/eu/algites/lib/naming/convention/aiig_common_naming_conventions_1.py'
     python.parent.mkdir(parents=True)
-    python.write_text('class AIigCommonNamingConventions_1(object):\n'
-                      '    __data_object__ = AIcdDataObject()\n'
-                      f'    __json_schema__ = AIaDataObjectJsonSchema(schema_id="urn:parent", schema_url={PARENT!r})\n')
+    python.write_text(('@AIaDataObjectJsonSchema(schema_id="urn:parent", schema_url=' +
+                       f'{PARENT!r}' +
+                       ')\nclass AIigCommonNamingConventions_1(object):\n    __data_object__ = AIcdDataObject()\n'))
     child_path = root / model['inputs'][0]['path']
     child_path.write_text(json.dumps({'$id': 'urn:child', 'type': 'object',
         'properties': {'External': {'$ref': PARENT}, 'Many': {'type': 'array', 'items': {'$ref': PARENT}}}}))
@@ -673,4 +662,3 @@ def test_external_field_uses_existing_interfaces_without_duplicate_output(tmp_pa
                in source for source in python_files)
     assert all('class AIig' in source for source in python_files)
     assert all('def getExternal(self) -> AIigCommonNamingConventions_1' in source for source in python_files)
-

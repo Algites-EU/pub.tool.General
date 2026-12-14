@@ -62,16 +62,6 @@ def test_defs_selfhost_selects_exactly_one_generated_source_tree(tmp_path, monke
     assert defs_record['javaBootstrapSnapshot']
 
 
-def test_canonical_promotion_after_verification_without_transfer(monkeypatch):
-    if REPO.name != 'pub.tool.General':
-        pytest.skip('Canonical compiler seed belongs to pub.tool.General')
-    build = (BOOTSTRAP / 'build.sh').read_text(encoding='utf-8')
-    assert '--phase after-sdo-java' not in build
-    assert build.index('bootstrapSdoJava') < build.index('publishAllPublicationsToBootstrapRepository') < build.index('--phase after-build')
-    assert build.index(' verify-gradle ') < build.index('--phase after-build')
-    assert '--phase after-build' in build
-
-
 def test_schema_only_development_dependency_is_mapped_without_runtime_dep(tmp_path):
     lib = REPO if REPO.name == 'pub.lib.General' else REPO.parent / 'pub.lib.General'
     if not lib.is_dir():

@@ -23,7 +23,7 @@ public interface AIigEnum_1 extends eu.algites.lib.data.dataobject.AIiDataObject
     /** Value of schema field base_scalar_type. Field is required; cardinality 1..1.
      * @return field value in its canonical representation
      */
-    AIngScalarKind_1 getBaseScalarType();
+    AIngResolutionTerminalTypeNodeKind_1 getBaseScalarType();
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "values", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1)

@@ -74,17 +74,20 @@
       ],
       "description": "Temporary resolution state on TYPE; only RESOLVED survives finalization"
     },
-    "ScalarKind": {
+    "ResolutionTerminalTypeNodeKind": {
       "type": "string",
       "enum": [
-        "ANY",
+        "UNKNOWN",
+        "VARIANT_OBJECT",
+        "VARIANT_SCALAR",
+        "VARIANT_VALUE",
         "STRING",
         "INTEGER",
         "NUMBER",
         "BOOLEAN",
         "NULL"
       ],
-      "description": "Canonical scalar type"
+      "description": "Canonical terminal type resolution kind"
     },
     "SourceInputKind": {
       "type": "string",
@@ -211,8 +214,8 @@
         "Map": {
           "$ref": "#/$defs/Map"
         },
-        "Scalar": {
-          "$ref": "#/$defs/Scalar"
+        "ResolutionTerminalTypeNode": {
+          "$ref": "#/$defs/ResolutionTerminalTypeNode"
         },
         "Enum": {
           "$ref": "#/$defs/Enum"
@@ -482,13 +485,13 @@
       ],
       "additionalProperties": false
     },
-    "Scalar": {
+    "ResolutionTerminalTypeNode": {
       "type": "object",
-      "title": "Canonical scalar value",
-      "description": "Canonical scalar value",
+      "title": "Canonical terminal type resolution node",
+      "description": "Canonical terminal type resolution node",
       "properties": {
-        "scalar_kind": {
-          "$ref": "#/$defs/ScalarKind"
+        "resolution_terminal_type_node_kind": {
+          "$ref": "#/$defs/ResolutionTerminalTypeNodeKind"
         },
         "format": {
           "type": "string"
@@ -527,7 +530,7 @@
         }
       },
       "required": [
-        "scalar_kind"
+        "resolution_terminal_type_node_kind"
       ],
       "additionalProperties": false
     },
@@ -537,7 +540,7 @@
       "description": "Canonical enumeration",
       "properties": {
         "base_scalar_type": {
-          "$ref": "#/$defs/ScalarKind"
+          "$ref": "#/$defs/ResolutionTerminalTypeNodeKind"
         },
         "values": {
           "type": "array",

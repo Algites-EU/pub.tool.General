@@ -4,7 +4,7 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "CanonicalModelElement", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.ELEMENT, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "CanonicalModel")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigCanonicalModelElement_1.class})
-public class AIcgdCanonicalModelElement_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdCanonicalModelElement_1, AIcgdCanonicalModelElement_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdCanonicalModelElement_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>> {
+public class AIcgdCanonicalModelElement_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdCanonicalModelElement_1, AIcgdCanonicalModelElement_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdCanonicalModelElement_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<?, ?, ?>> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.

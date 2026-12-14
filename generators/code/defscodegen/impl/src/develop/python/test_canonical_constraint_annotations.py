@@ -349,20 +349,20 @@ def test_json_yaml_scalar_allof_exact_multiple_of_lcm(tmp_path):
 def test_scalar_intersection_preserves_large_decimal_precision():
     """The effective multipleOf must never round at Decimal context precision."""
     from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-        AIcgdScalar_1 as Scalar, AIngScalarKind_1 as ScalarKind)
+        AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode, AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind)
     from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import (
         AIcDefsCodegenCanonicalSchemaFrontend as Frontend)
     # Long exact terminating decimals must behave like Java BigDecimal's LCM.
     first = '123456789012345678901234567890.1'
     combined = Frontend._intersect_scalar_facets(
-        Scalar(ScalarKind.NUMBER, multiple_of=first),
-        Scalar(ScalarKind.NUMBER, multiple_of='0.2'), '#/price')
+        ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.NUMBER, multiple_of=first),
+        ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.NUMBER, multiple_of='0.2'), '#/price')
     assert combined.multiple_of == '246913578024691357802469135780.2'
     # Even a 50-digit fractional component must remain exact.
     tiny = '0.' + '0' * 49 + '2'
     result = Frontend._intersect_scalar_facets(
-        Scalar(ScalarKind.NUMBER, multiple_of='0.1'),
-        Scalar(ScalarKind.NUMBER, multiple_of=tiny), '#/quantity')
+        ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.NUMBER, multiple_of='0.1'),
+        ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.NUMBER, multiple_of=tiny), '#/quantity')
     assert result.multiple_of == '0.1'
 
 

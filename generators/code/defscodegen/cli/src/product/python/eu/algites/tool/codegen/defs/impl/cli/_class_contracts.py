@@ -141,7 +141,7 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
             reader.take(length)
     if reader.pos != len(reader.data):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00004__UNEXPECTED_TRAILING_CLASS_FILE_DATA, f'{path}'))
-    if not access & 0x0200 or mutations or any(name.endswith('.AIiSmartDataObject') for name in parents):
+    if not access & 0x0200 or mutations or any(name.endswith(('.AIiSmartDataObject', '.AIiTypedSmartDataObject')) for name in parents):
         return ()
     # One unified read-only interface can provide independent identities for
     # all three formats. Never select only XML because its annotation appears.

@@ -58,7 +58,7 @@ public final class AItcDefsCodegenSemanticIdentityTest {
         Assert.assertEquals(plan.values().stream().map(Assignment::postfix).distinct().count(),2L);
     }
 
-    @Test(expectedExceptions=IllegalArgumentException.class,expectedExceptionsMessageRegExp="Output path collision:.*")
+    @Test(expectedExceptions=IllegalArgumentException.class,expectedExceptionsMessageRegExp=".*Output path collision:.*")
     public void failStrategyRejectsDifferentStructures() {
         allocate(List.of(candidate("A","1",true),candidate("B","2",true)),
                 ConflictKind.FAIL,DisambiguationKind.ON_CONFLICT);

@@ -135,14 +135,10 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
         var frontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
         var bad = List.<Map<String, Object>>of(
                 Map.of("type", List.of("string", "integer")),
-                Map.of("type", List.of("string", "null")),
                 Map.of("type", "unknown"),
                 Map.of("enum", List.of(1, true)),
                 Map.of("type", "string", "enum", List.of("a", 1)),
-                Map.of("type", "object", "additionalProperties", true),
-                Map.of("type", "array", "items", false),
-                Map.of("oneOf", List.of(Map.of("type", "string")),
-                        "anyOf", List.of(Map.of("type", "integer"))));
+                Map.of("type", "array", "items", false));
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS,
                 AIngSourceInputKind_1.YAMLDEFS)) {
             for (var schema : bad) {

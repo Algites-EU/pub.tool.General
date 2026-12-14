@@ -54,3 +54,18 @@ object maps retain synthetic property-name keys. Optional `xs:any` and
 `xs:anyAttribute` produce source-located warnings with typed-declaration
 hints; mandatory `xs:any` is an error. See the published Defs vocabulary
 for the exact extension syntax.
+
+## Regression verification
+
+Tests of emitted contracts should exercise the final unified projection,
+including the schema-specific metadata, rather than an intermediate common
+or format projection. Compile Java contracts and inspect their public
+types and runtime annotations; import Python contracts and inspect their
+actual types and field descriptors. Test canonical graph semantics directly
+when no generated contract is involved. Do not assert the inventory size
+of a repository or the presentation of a generated source file.
+
+XML metadata declarations inside `xs:appinfo` are foreign-namespace
+elements. The frontend must inspect their expanded names without mistaking
+them for XSD grammar children. Schema identity, not a generated naming
+prefix, identifies canonical Python model classes.

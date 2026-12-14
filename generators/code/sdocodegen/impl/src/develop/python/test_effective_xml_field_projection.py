@@ -17,9 +17,9 @@ class Common:
 
 class Xml(Common):
     """XML projection of only the explicitly mapped child."""
-    __xml_schema_fields__ = {
-        'Child': AIaDataObjectFieldXmlSchema(namespace_local_name='Child'),
-    }
+    @AIaDataObjectFieldXmlSchema(namespace_local_name='Child')
+    def getChild(self):
+        return super().getChild()
 
 
 def test_explicit_xml_child_is_joined_without_mapping_shared_fields():
@@ -33,6 +33,8 @@ def test_explicit_xml_child_is_joined_without_mapping_shared_fields():
 
 def test_orphan_xml_mapping_is_not_silently_ignored():
     class Invalid(Common):
-        __xml_schema_fields__ = {'Other': AIaDataObjectFieldXmlSchema(namespace_local_name='Other')}
+        @AIaDataObjectFieldXmlSchema(namespace_local_name='Other')
+        def getOther(self):
+            return super().getOther()
     with pytest.raises(AIxCodegenValidationException, match='no inherited DataObject field'):
         _effective_xml_fields(Invalid, {field.name: field for field in Common.__data_object_fields__})

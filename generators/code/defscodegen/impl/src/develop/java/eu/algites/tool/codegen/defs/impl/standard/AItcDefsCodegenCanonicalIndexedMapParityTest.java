@@ -45,7 +45,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
         map.put("propertyNames", Map.of("type", "string"));
         map.put("additionalProperties", value);
         map.put("properties", Map.of("standard_getter", differing
-                ? Map.of("type", "string", "minLength", 1) : value, "raw_getter", value));
+                ? Map.of("type", "integer") : value, "raw_getter", value));
         return Map.of("$id", "urn:parity", "title", "Naming", "type", "object",
                 "properties", Map.of("StructureNaming", map));
     }
@@ -75,7 +75,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
         }
     }
 
-    /** Reject per-key constraints until they can be represented losslessly. */
+    /** Reject per-key structural type differences; validation-only facets are handled separately. */
     @Test
     public void differentValueConstraintsRemainUnsupported() {
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS,
@@ -85,7 +85,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
                         .loadJsonOrYaml(schema(true), "schema.json", kind);
                 Assert.fail("Distinct explicit property constraint was silently discarded");
             } catch (UnsupportedOperationException expected) {
-                Assert.assertTrue(expected.getMessage().contains("property constraints"));
+                Assert.assertTrue(expected.getMessage().contains("different structural type"));
             }
         }
     }

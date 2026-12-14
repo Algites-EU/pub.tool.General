@@ -89,7 +89,7 @@ public final class AIcSdoCodegenCli {
         String locGeneratedMethodsProfile = null;
         String locCommonCodegenProfile = null;
         String locSdoCodegenProfile = null;
-        String locDefaultSdoImpl = "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject";
+        String locDefaultSdoImpl = "eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject";
         String locDefaultSdoRop = "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy";
         Set<String> locCatalogKinds = new LinkedHashSet<>();
         boolean locCheck = false;

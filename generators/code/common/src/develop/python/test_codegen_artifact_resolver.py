@@ -8,7 +8,9 @@ from eu.algites.tool.codegen.common.artifact_resolver import (
 )
 
 
-def test_maven_and_modustro_use_same_resolved_jar(tmp_path):
+def test_maven_and_modustro_use_same_resolved_jar(tmp_path, monkeypatch):
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_DEPENDENCY_MODE", raising=False)
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_PREPARED_ARTIFACTS", raising=False)
     jar = (tmp_path / 'java/maven/eu/algites/lib/contract/1.1-SNAPSHOT/'
            'contract-1.1-SNAPSHOT.jar')
     jar.parent.mkdir(parents=True)
@@ -20,7 +22,9 @@ def test_maven_and_modustro_use_same_resolved_jar(tmp_path):
     assert resolve_artifacts(two, 'java', tmp_path) == (jar,)
 
 
-def test_python_specifiers_and_modustro_snapshot(tmp_path):
+def test_python_specifiers_and_modustro_snapshot(tmp_path, monkeypatch):
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_DEPENDENCY_MODE", raising=False)
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_PREPARED_ARTIFACTS", raising=False)
     directory = tmp_path / 'python/wheels'
     directory.mkdir(parents=True)
     for version in ('1.1.dev20261031', '1.1.dev20261101'):
@@ -32,7 +36,9 @@ def test_python_specifiers_and_modustro_snapshot(tmp_path):
     assert resolve_artifacts(modustro, 'python', tmp_path) == resolve_artifacts(selected, 'python', tmp_path)
 
 
-def test_prefixed_modustro_python_distribution(tmp_path):
+def test_prefixed_modustro_python_distribution(tmp_path, monkeypatch):
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_DEPENDENCY_MODE", raising=False)
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_PREPARED_ARTIFACTS", raising=False)
     directory = tmp_path / 'python/wheels'
     directory.mkdir(parents=True)
     wheel = directory / 'eu_algites_pub_lib_general_example_defsintf-1.1.dev20261101-py3-none-any.whl'

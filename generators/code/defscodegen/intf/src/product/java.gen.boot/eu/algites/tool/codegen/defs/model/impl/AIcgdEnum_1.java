@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Enum", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Enum")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigEnum_1.class})
-public class AIcgdEnum_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdEnum_1, AIcgdEnum_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnum_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1> {
+public class AIcgdEnum_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdEnum_1, AIcgdEnum_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnum_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.
@@ -17,9 +17,9 @@ public class AIcgdEnum_1 extends eu.algites.lib.data.smartdataobject.impl.common
     public AIcgdEnum_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdEnum_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
-    @Override public eu.algites.tool.codegen.defs.model.AIngScalarKind_1 getBaseScalarType() { return (eu.algites.tool.codegen.defs.model.AIngScalarKind_1) get_EffectiveField("BaseScalarType"); }
-    @Override public void setBaseScalarType(eu.algites.tool.codegen.defs.model.AIngScalarKind_1 aBaseScalarType) { set_RawField("BaseScalarType", aBaseScalarType); }
-    @Override public eu.algites.tool.codegen.defs.model.AIngScalarKind_1 _getRaw_BaseScalarType() { return (eu.algites.tool.codegen.defs.model.AIngScalarKind_1) get_RawField("BaseScalarType"); }
+    @Override public eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1 getBaseScalarType() { return (eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1) get_EffectiveField("BaseScalarType"); }
+    @Override public void setBaseScalarType(eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1 aBaseScalarType) { set_RawField("BaseScalarType", aBaseScalarType); }
+    @Override public eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1 _getRaw_BaseScalarType() { return (eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1) get_RawField("BaseScalarType"); }
     @Override public boolean _isPresent_BaseScalarType() { return isPresent_Field("BaseScalarType"); }
     @Override public void _unset_BaseScalarType() { unset_Field("BaseScalarType"); }
     @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1> getValuesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdEnumValue_1>) get_OrCreateCollectionField("ValuesList", false); }
@@ -35,7 +35,7 @@ public class AIcgdEnum_1 extends eu.algites.lib.data.smartdataobject.impl.common
         /** Read BaseScalarType without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIngScalarKind_1 getBaseScalarType() { return (eu.algites.tool.codegen.defs.model.AIngScalarKind_1) getReadOnlyEffectiveField("BaseScalarType"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1 getBaseScalarType() { return (eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1) getReadOnlyEffectiveField("BaseScalarType"); }
         /** Read ValuesList without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

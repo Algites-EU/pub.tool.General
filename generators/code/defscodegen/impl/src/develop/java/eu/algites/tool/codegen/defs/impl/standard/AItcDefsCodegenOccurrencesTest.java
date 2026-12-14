@@ -21,7 +21,11 @@ public final class AItcDefsCodegenOccurrencesTest {
     private static AIcCodegenNamingProfileResolver.Profile profile() {
         return new AIcCodegenNamingProfileResolver.Profile("test",
                 Map.of("standard_getter", "unused", "standard_setter", "unused"),
-                Map.of(), Map.of(), Map.of(), 1, Map.of());
+                Map.of("synthetic_choice_variant_type", "test-choice"), Map.of(), Map.of(), 1,
+                Map.of("test-choice", Map.of("Segments", List.of(
+                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
+                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Variant")),
+                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "position", "Regexp", "[0-9]+"))))));
     }
 
     /** Required fields, optional fields and array bounds survive validation and linking. */
@@ -74,12 +78,19 @@ public final class AItcDefsCodegenOccurrencesTest {
         var group = (AIcDefsCanonicalElementList) result.types().get(0).structure();
         var name = (AIcDefsCanonicalElement) group.children().get(0);
         var tags = (AIcDefsCanonicalList) group.children().get(1);
-        var choice = (AIcDefsCanonicalElementList) group.children().get(2);
+        var choice = (AIcDefsCanonicalList) group.children().get(2);
         Assert.assertEquals(name.minItemCount(), 0);
         Assert.assertEquals(tags.minItemCount(), 2);
         Assert.assertEquals(tags.maxItemCount(), -1);
         Assert.assertEquals(choice.minItemCount(), 0);
         Assert.assertEquals(choice.maxItemCount(), 3);
+        var item = (AIcDefsCanonicalType) choice.item();
+        var variants = (AIcDefsCanonicalElementList) item.structure();
+        Assert.assertEquals(variants.composition(), AIngComposition_1.CHOICE);
+        Assert.assertEquals(variants.minItemCount(), 1);
+        Assert.assertEquals(variants.maxItemCount(), 1);
+        Assert.assertEquals(variants.children().size(), 1);
+        Assert.assertEquals(((AIcDefsCanonicalElement) variants.children().get(0)).name(), "Yes");
     }
 
     /** Rejects disagreements instead of silently taking one representation's required status. */
@@ -93,9 +104,9 @@ public final class AItcDefsCodegenOccurrencesTest {
         try {
             new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
                     new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,
-                            "required.json", required),
+                            "example.json", required),
                     new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.YAMLDEFS,
-                            "optional.yaml", optional)));
+                            "example.yaml", optional)));
         } catch (IllegalArgumentException expected) {
             rejected = expected.getMessage().contains("Conflicting canonical definitions");
         }
@@ -105,14 +116,13 @@ public final class AItcDefsCodegenOccurrencesTest {
     /** Reject anyOf because multiple simultaneous matches are not a closed choice. */
     @Test
     public void AIcAnyOfIsNotRewrittenAsExclusiveChoice() {
-        boolean rejected = false;
-        try {
-            new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(
-                    Map.of("anyOf", List.of(Map.of("type", "string"), Map.of("type", "integer"))),
-                    "choice.json", AIngSourceInputKind_1.JSONDEFS);
-        } catch (UnsupportedOperationException expected) {
-            rejected = expected.getMessage().contains("anyOf");
-        }
-        Assert.assertTrue(rejected);
+        var locType = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(
+                Map.of("type", "object", "properties", Map.of(
+                        "Name", Map.of("type", "string"), "Count", Map.of("type", "integer")),
+                        "anyOf", List.of(Map.of("required", List.of("Name")), Map.of("required", List.of("Count")))),
+                "choice.json", AIngSourceInputKind_1.JSONDEFS);
+        var locFields = (AIcDefsCanonicalElementList) locType.structure();
+        Assert.assertEquals(locFields.composition(), AIngComposition_1.SEQUENCE);
+        Assert.assertEquals(locFields.children().size(), 2);
     }
 }

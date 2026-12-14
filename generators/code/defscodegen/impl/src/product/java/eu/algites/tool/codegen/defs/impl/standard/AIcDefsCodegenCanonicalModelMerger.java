@@ -11,7 +11,7 @@ import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementL
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalEnum;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalMap;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIiDefsCanonicalStructure;
 import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
@@ -136,7 +136,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
             return new AIcDefsCanonicalElementList(left.composition(), children, left.minItemCount(), left.maxItemCount(), left.minProperties(), left.maxProperties());
         }
         if (a instanceof AIcDefsCanonicalElement left && b instanceof AIcDefsCanonicalElement right) {
-            if (!left.name().equals(right.name()) || left.elementKind() != right.elementKind()
+            if (!left.name().equals(right.name()) || (left.elementKind() != right.elementKind() && !java.util.Collections.disjoint(left.sourceBindings().keySet(), right.sourceBindings().keySet()))
                     || !left.keyDefinitions().equals(right.keyDefinitions())
                     || left.minItemCount() != right.minItemCount() || left.maxItemCount() != right.maxItemCount()
                     || (left.xmlWire() != null && right.xmlWire() != null
@@ -154,7 +154,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                     left.xmlWire() == null ? right.xmlWire() : left.xmlWire(),
                     left.defaultKind().isEmpty() ? right.defaultKind() : left.defaultKind(),
                     left.defaultKind().isEmpty() ? right.defaultValue() : left.defaultValue(),
-                    left.isEmptyAllowed() || right.isEmptyAllowed(), left.elementKind(), left.isNullAllowed() || right.isNullAllowed());
+                    left.isEmptyAllowed() || right.isEmptyAllowed(), left.elementKind() == right.elementKind() ? left.elementKind() : eu.algites.tool.codegen.defs.model.AIngElementKind_1.REFERENCED, left.isNullAllowed() || right.isNullAllowed());
         }
         if (a instanceof AIcDefsCanonicalList left && b instanceof AIcDefsCanonicalList right) {
             if (!left.name().equals(right.name()) || left.minItemCount() != right.minItemCount()
@@ -175,7 +175,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                     combine(left.valueType(), right.valueType(), path + "/values"),
                     AIcDefsCanonicalSourceBindings.merge(left.sourceBindings(), right.sourceBindings()));
         }
-        if (a instanceof AIcDefsCanonicalScalar || a instanceof AIcDefsCanonicalEnum) {
+        if (a instanceof AIcDefsCanonicalResolutionTerminalTypeNode || a instanceof AIcDefsCanonicalEnum) {
             if (!a.equals(b)) throw conflict(path, "scalar kind, format or enumeration values differ");
             return a;
         }

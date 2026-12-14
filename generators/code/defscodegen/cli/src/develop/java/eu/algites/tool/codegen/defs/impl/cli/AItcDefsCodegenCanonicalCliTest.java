@@ -8,19 +8,19 @@ import org.testng.annotations.Test;
 
 /**
  * Regression checks for the independent Java native Defs CLI argument contract.
- * The Python CLI uses the same manifest and check option spelling.
+ * The Python CLI uses the same qualified settings and check option spelling.
  *
  * @author linhart1
  */
 public final class AItcDefsCodegenCanonicalCliTest {
-    /** Rejects an invocation without any generation manifest. */
+    /** Rejects an invocation without an output technology. */
     @Test
-    public void AIcJavaCanonicalCliRequiresManifest() throws Exception {
+    public void AIcJavaCanonicalCliRequiresOutputTechnology() throws Exception {
         try {
             AIcDefsCodegenCanonicalCli.run(List.of());
-            Assert.fail("Empty manifest list was accepted");
+            Assert.fail("Missing output technology was accepted");
         } catch (IllegalArgumentException expected) {
-            Assert.assertTrue(expected.getMessage().contains("--manifest"));
+            Assert.assertTrue(expected.getMessage().contains("ALG-CDG-DEFS-ERR-00485"));
         }
     }
 
@@ -92,20 +92,42 @@ public final class AItcDefsCodegenCanonicalCliTest {
                     "--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml",
                     "--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml",
                     "--defs-dependency-paths:java=artifact", "--defs-dependency-paths:python=artifact",
+                    "--input-schema-naming-convention:xmldefs=algites-xmldef-schema-versioned_1",
+                    "--naming-conventions-file:xmldefs=classpath:algites-xmldef-name-conventions.yml",
                     "--defs-input-paths:java=artifact/src/product/xmldefs",
                     "--defs-input-paths:python=artifact/src/product/xmldefs",
                     "--technology-dointf-output-dir:java=artifact/src/product/java.gen",
                     "--technology-dointf-output-dir:python=artifact/src/product/python.gen")), 0);
             Path locOutput = locRepository.resolve("artifact/src/product");
-            String locJava = Files.readString(locOutput.resolve("java.gen/demo/AIigModel_1.java"));
-            String locPython = Files.readString(locOutput.resolve("python.gen/demo/aiig_model_1.py"));
-            Assert.assertTrue(locJava.contains("AIiBoundedList<? extends String> getIdsList()"));
-            Assert.assertTrue(locJava.contains("collectionItemElementName = \"Item\""));
-            Assert.assertTrue(locJava.contains("collectionItemElementNamespace = \"urn:owner\""));
-            Assert.assertTrue(locJava.contains("minItemCount = 1, maxItemCount = 3"));
-            Assert.assertTrue(locPython.contains("collection_item_element_name=\"Item\""));
-            Assert.assertTrue(locPython.contains("collection_item_element_namespace=\"urn:owner\""));
-            Assert.assertTrue(locJava.contains("AIigOrdinary_1") && locPython.contains("AIigOrdinary_1"));
+            Path locClasses = Files.createDirectory(locRepository.resolve("classes"));
+            var locArguments = new java.util.ArrayList<String>(List.of("-d", locClasses.toString()));
+            try (var locSources = Files.walk(locOutput.resolve("java.gen"))) {
+                locSources.filter(aPath -> aPath.toString().endsWith(".java"))
+                        .forEach(aPath -> locArguments.add(aPath.toString()));
+            }
+            Assert.assertEquals(javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                    locArguments.toArray(String[]::new)), 0);
+            try (var locLoader = new java.net.URLClassLoader(
+                    new java.net.URL[]{locClasses.toUri().toURL()}, getClass().getClassLoader())) {
+                var locModel = locLoader.loadClass("demo.AIigModel_1");
+                var locGetter = locModel.getMethod("getIdsList");
+                Assert.assertEquals(locGetter.getReturnType(), eu.algites.lib.common.list.AIiBoundedList.class);
+                var locGeneric = (java.lang.reflect.ParameterizedType) locGetter.getGenericReturnType();
+                var locItem = (java.lang.reflect.WildcardType) locGeneric.getActualTypeArguments()[0];
+                Assert.assertEquals(locItem.getUpperBounds()[0], String.class);
+                var locXml = locGetter.getAnnotation(eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema.class);
+                Assert.assertNotNull(locXml);
+                Assert.assertEquals(locXml.collectionItemElementName(), "Item");
+                Assert.assertEquals(locXml.collectionItemElementNamespace(), "urn:owner");
+                var locField = locGetter.getAnnotation(eu.algites.lib.data.dataobject.AIaDataObjectField.class);
+                Assert.assertNotNull(locField);
+                Assert.assertEquals(locField.minItemCount(), 1);
+                Assert.assertEquals(locField.maxItemCount(), 3);
+                Assert.assertEquals(locModel.getMethod("getOrdinary").getReturnType(),
+                        locLoader.loadClass("demo.AIigOrdinary_1"));
+            }
+            Assert.assertTrue(Files.isRegularFile(locOutput.resolve("python.gen/demo/aiig_model_1.py")));
+            Assert.assertTrue(Files.isRegularFile(locOutput.resolve("python.gen/demo/aiig_ordinary_1.py")));
             try (var locFiles = Files.walk(locOutput)) {
                 Assert.assertFalse(locFiles.anyMatch(aPath -> List.of("AIigIds_1.java", "aiig_ids_1.py")
                         .contains(aPath.getFileName().toString())));
@@ -165,6 +187,8 @@ public final class AItcDefsCodegenCanonicalCliTest {
                     "--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml",
                     "--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml",
                     "--defs-dependency-paths:java=artifact", "--defs-dependency-paths:python=artifact",
+                    "--input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned_1",
+                    "--naming-conventions-file:jsondefs=classpath:algites-jsondef-name-conventions.yml",
                     "--defs-input-paths:java=artifact/src/product/jsondefs",
                     "--defs-input-paths:python=artifact/src/product/jsondefs",
                     "--technology-dointf-output-dir:java=artifact/src/product/java.gen",

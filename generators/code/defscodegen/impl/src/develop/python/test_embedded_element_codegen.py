@@ -28,7 +28,7 @@ def test_nested_choice_has_embedded_member_and_emits_without_wire_name(tmp_path)
     embedded = [child for child in employee.structure.children
                 if getattr(child, 'element_kind', None) is ElementKind.EMBEDDED]
     assert len(embedded) == 1
-    assert embedded[0].structure.origin.name == 'SYNTHETIC'
+    assert embedded[0].structure.origin.name == 'DECLARED'
     all_types = Emitter.declarations(result.types)
     names = {t.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}')
              for i, t in enumerate(all_types)}
@@ -36,17 +36,19 @@ def test_nested_choice_has_embedded_member_and_emits_without_wire_name(tmp_path)
     java = {o.relative_path: o.content for o in output if o.language == 'java'}
     py = {o.relative_path: o.content for o in output if o.language == 'python'}
     main = java['test/output/' + names[employee.identity].java_type + '.java']
-    assert 'embedded = true' in main
+    assert 'AIaDataObjectFieldXmlSchema(embedded = true)' in main
+    assert 'AIaDataObjectFieldJsonSchema(embedded' not in main
+    assert 'AIaDataObjectFieldYamlSchema(embedded' not in main
     assert 'fieldName = "Choice' not in main
     main_python = py['test/output/' + names[employee.identity].python_module + '.py']
-    assert 'embedded=True' in main_python
+    assert 'AIaDataObjectFieldXmlSchema(embedded=True)' in main_python
     for output_file, content in java.items():
         path = tmp_path / 'java' / output_file
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
     import subprocess
-    from test_canonical_source_emitter import LIB
-    compiled = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'),
+    from test_canonical_source_emitter import JAVA_SOURCEPATH
+    compiled = subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH,
         '-d', str(tmp_path / 'classes'), *map(str, (tmp_path / 'java').rglob('*.java'))],
         capture_output=True, text=True)
     assert compiled.returncode == 0, compiled.stderr

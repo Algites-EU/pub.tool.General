@@ -20,7 +20,7 @@ from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import mai
 uri = 'https://example.org/contracts/base_1.xsd'
 xsd = f'''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="{uri}">
 <xs:complexType name="BaseType"><xs:sequence><xs:element name="Inherited" type="xs:string"/></xs:sequence></xs:complexType></xs:schema>'''
-def test_public_defs_cli_resolves_xsd_and_binary_interfaces_from_jar_and_wheel(tmp_path):
+def test_public_defs_cli_resolves_xsd_and_binary_interfaces_from_jar_and_wheel(tmp_path, monkeypatch):
     """Dependency archives supply source definitions and already compiled contracts, but are not generated."""
     dirname = str(tmp_path)
     t=Path(dirname); root=t/'repo'; artifact=root/'sample'/'intf'
@@ -52,11 +52,31 @@ def test_public_defs_cli_resolves_xsd_and_binary_interfaces_from_jar_and_wheel(t
         z.writestr('eu/example/contracts/base_1.xsd', xsd)
     wheel=t/'dependency-1.0-py3-none-any.whl'
     with ZipFile(wheel,'w') as z:
-        z.writestr('eu/algites/lib/naming/convention/base_type.py',f'''class BaseType(object):
-    __data_object__ = Metadata()
-    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace={uri!r}, namespace_local_name="BaseType")
+        z.writestr('eu/algites/lib/naming/convention/base_type.py',f'''from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+
+@AIcdDataObject()
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace={uri!r}, namespace_local_name="BaseType")
+class BaseType(AIiDataObject):
+
+    def getInherited(self) -> str:
+        raise NotImplementedError
 ''')
+    naming = LIB / 'naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
+    profile = TOOL / 'generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
+    schema_path = Path('generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json')
+    (root / schema_path).parent.mkdir(parents=True)
+    (root / schema_path).write_bytes((TOOL / schema_path).read_bytes())
     args=[f'--repository-root={root}',
+          '--input-schema-naming-convention:xmldefs=algites-xmldef-schema-versioned_1',
+          f'--naming-conventions-file:xmldefs={naming / "algites-xmldef-name-conventions.yml"}',
+          f'--naming-conventions-file:python={naming / "algites-python-name-conventions.yml"}',
+          f'--naming-conventions-file:codegen_common_python={profile / "algites-python-common-codegen-conventions.yml"}',
+          f'--naming-conventions-file:codegen_defs_python={profile / "algites-python-defs-codegen-conventions.yml"}',
+          '--dointf-naming-convention:python=algites-python-gen-intf-versioned_1',
+          '--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned_1',
           '--defs-input-paths:python=sample/intf/src/product/xmldefs/example/contracts/child_1.xsd',
           f'--defs-dependency-paths:java={jar}',f'--defs-dependency-paths:python={wheel}',
           '--technology-dointf-output-dir:python=sample/intf/src/product/python.gen',
@@ -65,11 +85,31 @@ def test_public_defs_cli_resolves_xsd_and_binary_interfaces_from_jar_and_wheel(t
     assert main(args) == 0
     out=artifact/'src/product/python.gen/example/contracts'
     generated = sorted(out.glob('*.py'))
-    assert {p.name for p in generated} == {'aiig_child_type_1.py', 'aiig_child_type_1.py'}
-    specialized = (out / 'aiig_child_type_1.py').read_text(encoding='utf-8')
-    assert 'from eu.algites.lib.naming.convention.base_type import BaseType' in specialized
-    assert 'class AIigChildType_1(AIigChildType_1, BaseType, AIiXmlDataObject):' in specialized
-    assert 'class AIigChildType_1(AIiDataObject):' in (out / 'aiig_child_type_1.py').read_text()
+    assert {p.name for p in generated} == {'aiig_child_type_1.py'}
+    # The external wheel fixture is parsed without importing it by Codegen.
+    # Load a real Python parent to verify that the generated class inherits it.
+    import importlib
+    installed = tmp_path / 'installed_dependency'
+    with ZipFile(wheel) as dependency:
+        dependency.extractall(installed)
+    monkeypatch.syspath_prepend(str(installed))
+    module_name = 'eu.algites.lib.naming.convention.base_type'
+    monkeypatch.delitem(sys.modules, module_name, raising=False)
+    BaseType = importlib.import_module(module_name).BaseType
+    monkeypatch.syspath_prepend(str(artifact / 'src/product/python.gen'))
+    for module in tuple(sys.modules):
+        if module == 'example' or module.startswith('example.'):
+            monkeypatch.delitem(sys.modules, module)
+    try:
+        child_contract = importlib.import_module('example.contracts.aiig_child_type_1').AIigChildType_1
+        assert issubclass(child_contract, BaseType)
+        assert callable(child_contract.getChildField)
+        assert child_contract.getInherited is BaseType.getInherited
+    finally:
+        for module in tuple(sys.modules):
+            if module == 'example' or module.startswith('example.'):
+                sys.modules.pop(module)
+        sys.modules.pop(module_name, None)
     # Neither the imported parent XML model nor its annotated contracts are
     # generation inputs: do not create duplicate inherited interfaces.
     assert not any('base_type' in file.name for file in generated)

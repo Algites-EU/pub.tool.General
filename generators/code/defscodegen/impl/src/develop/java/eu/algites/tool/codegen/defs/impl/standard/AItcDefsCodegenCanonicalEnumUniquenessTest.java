@@ -4,7 +4,7 @@ import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalEnum;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalEnumValue;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import java.util.List;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -19,8 +19,8 @@ public final class AItcDefsCodegenCanonicalEnumUniquenessTest {
     /** Rejects duplicate integers with different legal XML lexical spellings. */
     @Test
     public void AIcCanonicalEnumRejectsNumericallyEquivalentCodes() {
-        for (var kind : List.of(AIngScalarKind_1.INTEGER,
-                AIngScalarKind_1.NUMBER, AIngScalarKind_1.BOOLEAN)) {
+        for (var kind : List.of(AIngResolutionTerminalTypeNodeKind_1.INTEGER,
+                AIngResolutionTerminalTypeNodeKind_1.NUMBER, AIngResolutionTerminalTypeNodeKind_1.BOOLEAN)) {
             List<String> lexical = switch (kind) {
                 case INTEGER -> List.of("1", "01");
                 case NUMBER -> List.of("1.0", "1.00");
@@ -42,7 +42,7 @@ public final class AItcDefsCodegenCanonicalEnumUniquenessTest {
     public void AIcCanonicalEnumPreservesDistinctCodes() {
         var values = List.of(new AIcDefsCanonicalEnumValue("001", ""),
                 new AIcDefsCanonicalEnumValue("2", ""));
-        var definition = new AIcDefsCanonicalEnum(AIngScalarKind_1.INTEGER, values);
+        var definition = new AIcDefsCanonicalEnum(AIngResolutionTerminalTypeNodeKind_1.INTEGER, values);
         Assert.assertEquals(definition.values(), values);
     }
 }

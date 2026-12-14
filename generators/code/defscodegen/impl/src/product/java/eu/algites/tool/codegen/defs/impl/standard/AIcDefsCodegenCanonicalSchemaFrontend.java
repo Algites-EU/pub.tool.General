@@ -19,6 +19,7 @@ import javax.xml.transform.stream.StreamResult;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -39,6 +40,28 @@ import org.xml.sax.InputSource;
  */
 public final class AIcDefsCodegenCanonicalSchemaFrontend {
     /** Namespace URI for XML Schema. */
+    private static boolean isEnumDocumentationOneOf(Map<?, ?> aSchema, List<?> aBranches) {
+        if (!(aSchema.get("enum") instanceof List<?> locItems) || locItems.isEmpty()
+                || locItems.size() != aBranches.size()) return false;
+        java.util.Set<Object> locKeys = new java.util.HashSet<>();
+        for (Object locItem : locItems) {
+            if (!isEnumDocumentationLiteral(locItem) || !locKeys.add(locItem)) return false;
+        }
+        java.util.Set<Object> locBranchKeys = new java.util.HashSet<>();
+        for (Object locBranch : aBranches) {
+            if (!(locBranch instanceof Map<?, ?> locMap) || !locMap.containsKey("const")
+                    || !java.util.Set.of("const", "title", "description", "$comment").containsAll(locMap.keySet())
+                    || !isEnumDocumentationLiteral(locMap.get("const"))) return false;
+            locBranchKeys.add(locMap.get("const"));
+        }
+        return locKeys.equals(locBranchKeys);
+    }
+
+    private static boolean isEnumDocumentationLiteral(Object aValue) {
+        return aValue instanceof String || aValue instanceof Boolean || aValue instanceof Integer
+                || aValue instanceof Long || aValue instanceof java.math.BigInteger;
+    }
+
     private static final String XS = XMLConstants.W3C_XML_SCHEMA_NS_URI;
     /** Resolved naming conventions including Defs synthetic-type naming. */
     private final AIcCodegenNamingProfileResolver.Profile naming;
@@ -109,7 +132,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             Map<String, Map<String, Object>> aExternalScalarSchemas) {
         this.externalScalarSchemas = Map.copyOf(aExternalScalarSchemas);
         this.naming = Objects.requireNonNull(naming, "naming");
-        this.importedTypes = java.util.Set.copyOf(Objects.requireNonNull(importedTypes, "importedTypes"));
+        var locImportedTypes = new java.util.LinkedHashSet<>(Objects.requireNonNull(importedTypes, "importedTypes"));
         var indexed = new java.util.LinkedHashMap<String, Element>();
         for (var entry : Objects.requireNonNull(importedDocuments, "importedDocuments").entrySet()) {
             try {
@@ -129,11 +152,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 for (var child : elements(root)) {
                     if (is(child, "element") && child.hasAttribute("name"))
                         xsdNullable.put("xml:element:" + (ns.isEmpty() ? "" : "{" + ns + "}") + child.getAttribute("name"), nillable(child));
+                    if ((is(child, "complexType") || is(child, "simpleType")) && child.hasAttribute("name"))
+                        locImportedTypes.add((ns.isEmpty() ? "" : "{" + ns + "}") + child.getAttribute("name"));
                     if (!is(child, "complexType") || !child.hasAttribute("name")) continue;
                     String id = ns.isEmpty() ? child.getAttribute("name")
                             : "{" + ns + "}" + child.getAttribute("name");
                     isXmlCollectionWrapper(child, entry.getKey() + "#" + id);
-                    if (this.importedTypes.contains(id) && indexed.putIfAbsent(id, child) != null) {
+                    if (indexed.putIfAbsent(id, child) != null) {
                         throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00515__DUPLICATE_IMPORTED_COMPLEXTYPE, String.valueOf(id)));
                     }
                 }
@@ -142,6 +167,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00516__CANNOT_PARSE_IMPORTED_XSD, String.valueOf(entry.getKey())), e);
             }
         }
+        this.importedTypes = java.util.Set.copyOf(locImportedTypes);
         this.importedComplexTypes = Map.copyOf(indexed);
     }
 
@@ -684,7 +710,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 String name = child.getAttribute("name");
                 List<String> ignoredWildcards = new ArrayList<>();
                 var value = xmlNode(child, name, "/schema/" + name, resource, declared, false, ignoredWildcards);
-                if (is(child, "simpleType") && value instanceof AIcDefsCanonicalScalar) {
+                if (is(child, "simpleType") && value instanceof AIcDefsCanonicalResolutionTerminalTypeNode) {
                     if (xmlBusinessParent(child)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00300__BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE, String.valueOf(name)));
                     // Inline scalar alias restrictions on their consuming DO fields.
                     continue;
@@ -771,7 +797,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         structure = reference.structure();
                     }
                 }
-                if (structure instanceof AIcDefsCanonicalScalar
+                if (structure instanceof AIcDefsCanonicalResolutionTerminalTypeNode
                         || structure instanceof AIcDefsCanonicalEnum) {
                     if (locBusinessParent) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00300__BUSINESS_PARENT_REQUIRES_A_NOMINAL_DATAOBJECT_INTERFACE, String.valueOf(name)));
                     if (!element.keyDefinitions().isEmpty()) {
@@ -1008,7 +1034,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                     .log(System.Logger.Level.WARNING,
                             AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00002__VALIDATION_ONLY_EXTERNAL_PROPERTYNAMES_IS_NOT_ENFORCED_BY_GENERATED, String.valueOf(resource), String.valueOf(keyPath), String.valueOf(uri)));
-            keyType = new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, "");
+            keyType = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, "");
         } else {
             keyType = jsonNode(keySchema, owner, keyPath, kind, resource);
         }
@@ -1018,7 +1044,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             keyType = synthetic(owner, fieldName, keyPath, "synthetic_inline_enum_type",
                     keyType, kind, resource, null);
         }
-        if (!(keyType instanceof AIcDefsCanonicalScalar || keyType instanceof AIcDefsCanonicalType)) {
+        if (!(keyType instanceof AIcDefsCanonicalResolutionTerminalTypeNode || keyType instanceof AIcDefsCanonicalType)) {
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00534__INDEXED_MAP_PROPERTYNAMES_MUST_BE_SCALAR_OR_ENUM_AT, String.valueOf(path)));
         }
         String valuePath = path + "/additionalProperties";
@@ -1030,7 +1056,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (jsonBusinessParent(map(schema.get("additionalProperties"), valuePath)))
                 ((AIcDefsCanonicalType)value).setInheritNongeneratedBusinessParentInterface(true);
         }
-        if (!(value instanceof AIcDefsCanonicalScalar || value instanceof AIcDefsCanonicalType)) {
+        if (!(value instanceof AIcDefsCanonicalResolutionTerminalTypeNode || value instanceof AIcDefsCanonicalType)) {
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00535__INDEXED_MAP_VALUE_MUST_BE_SCALAR_OR_NAMED_TYPE, String.valueOf(path)));
         }
         var itemFields = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(
@@ -1079,14 +1105,14 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @throws IllegalArgumentException for invalid numeric or length bounds
      * @throws UnsupportedOperationException for constraints on incompatible scalar types
      */
-    private static AIcDefsCanonicalScalar scalarFacets(Map<String, Object> schema,
-            AIngScalarKind_1 scalar, String format, String path) {
+    private static AIcDefsCanonicalResolutionTerminalTypeNode scalarFacets(Map<String, Object> schema,
+            AIngResolutionTerminalTypeNodeKind_1 scalar, String format, String path) {
         boolean string = List.of("minLength", "maxLength", "pattern").stream().anyMatch(schema::containsKey);
         boolean numeric = List.of("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf")
                 .stream().anyMatch(schema::containsKey);
-        if (string && scalar != AIngScalarKind_1.STRING)
+        if (string && scalar != AIngResolutionTerminalTypeNodeKind_1.STRING)
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00207__STRING_CONSTRAINTS_REQUIRE_A_STRING_SCHEMA_AT, String.valueOf(path)));
-        if (numeric && scalar != AIngScalarKind_1.INTEGER && scalar != AIngScalarKind_1.NUMBER)
+        if (numeric && scalar != AIngResolutionTerminalTypeNodeKind_1.INTEGER && scalar != AIngResolutionTerminalTypeNodeKind_1.NUMBER)
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00536__NUMERIC_CONSTRAINTS_REQUIRE_NUMERIC_SCHEMA_AT, String.valueOf(path)));
         int min = nonnegativeFacet(schema, "minLength", path);
         int max = nonnegativeFacet(schema, "maxLength", path);
@@ -1133,7 +1159,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (comparison > 0 || comparison == 0 && (lowerExclusive || upperExclusive))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00263__UNSATISFIABLE_NUMERIC_BOUNDS_AT, String.valueOf(path)));
         }
-        return new AIcDefsCanonicalScalar(scalar, format, min, max, pattern,
+        return new AIcDefsCanonicalResolutionTerminalTypeNode(scalar, format, min, max, pattern,
                 lower, upper, lowerExclusive, upperExclusive, multiple);
     }
 
@@ -1149,10 +1175,10 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @throws IllegalArgumentException if the intersection is contradictory
      * @throws UnsupportedOperationException if multiple patterns need a composite contract
      */
-    private static AIcDefsCanonicalScalar intersectScalarFacets(
-            AIcDefsCanonicalScalar parent, AIcDefsCanonicalScalar child, String path) {
-        if (parent.scalarKind() != child.scalarKind())
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00211__XSD_SIMPLETYPE_SCALAR_KIND_MISMATCH_AT, String.valueOf(path)));
+    private static AIcDefsCanonicalResolutionTerminalTypeNode intersectScalarFacets(
+            AIcDefsCanonicalResolutionTerminalTypeNode parent, AIcDefsCanonicalResolutionTerminalTypeNode child, String path) {
+        if (parent.resolutionTerminalTypeNodeKind() != child.resolutionTerminalTypeNodeKind())
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00211__XSD_SIMPLETYPE_RESOLUTION_TERMINAL_TYPE_NODE_KIND_MISMATCH_AT, String.valueOf(path)));
         if (!parent.pattern().isEmpty() && !child.pattern().isEmpty()
                 && !parent.pattern().equals(child.pattern()))
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00212__MULTIPLE_INHERITED_XSD_PATTERNS_REQUIRE_CONJUNCTIVE_PATTERN_ANNOTATIONS_AT, String.valueOf(path)));
@@ -1191,7 +1217,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             multiple = new BigDecimal(ai.divide(ai.gcd(bi)).multiply(bi), scale)
                     .stripTrailingZeros().toPlainString();
         }
-        return new AIcDefsCanonicalScalar(child.scalarKind(),
+        return new AIcDefsCanonicalResolutionTerminalTypeNode(child.resolutionTerminalTypeNodeKind(),
                 parent.format().isEmpty() ? child.format() : parent.format(),
                 minimumLength, maximumLength, child.pattern().isEmpty() ? parent.pattern() : child.pattern(),
                 lower, upper, lowerExclusive, upperExclusive,
@@ -1210,10 +1236,10 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @throws IllegalArgumentException when a member contradicts a restriction
      * @throws UnsupportedOperationException when a facet is incompatible with the kind
      */
-    private static void validateEnumFacets(Map<String, Object> facets, AIngScalarKind_1 kind,
+    private static void validateEnumFacets(Map<String, Object> facets, AIngResolutionTerminalTypeNodeKind_1 kind,
             Object literal, String path, boolean xmlLexical) {
-        AIcDefsCanonicalScalar limits = scalarFacets(facets, kind, "", path);
-        if (kind == AIngScalarKind_1.STRING) {
+        AIcDefsCanonicalResolutionTerminalTypeNode limits = scalarFacets(facets, kind, "", path);
+        if (kind == AIngResolutionTerminalTypeNodeKind_1.STRING) {
             String value = Objects.toString(literal, "");
             if (limits.minLength() >= 0 && value.codePointCount(0, value.length()) < limits.minLength()
                     || limits.maxLength() >= 0 && value.codePointCount(0, value.length()) > limits.maxLength())
@@ -1223,7 +1249,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 if (!(xmlLexical ? matcher.matches() : matcher.find()))
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00297__ENUM_CONST_LITERAL_VIOLATES_PATTERN_AT, String.valueOf(path)));
             }
-        } else if (kind == AIngScalarKind_1.NUMBER || kind == AIngScalarKind_1.INTEGER) {
+        } else if (kind == AIngResolutionTerminalTypeNodeKind_1.NUMBER || kind == AIngResolutionTerminalTypeNodeKind_1.INTEGER) {
             BigDecimal value;
             try { value = new BigDecimal(Objects.toString(literal, "")); }
             catch (NumberFormatException error) {
@@ -1255,7 +1281,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @throws IllegalArgumentException if types or limits contradict
      * @throws UnsupportedOperationException if the intersection is not representable
      */
-    private static AIcDefsCanonicalScalar jsonInlineScalarAllOf(
+    private static AIcDefsCanonicalResolutionTerminalTypeNode jsonInlineScalarAllOf(
             Map<String, Object> schema, String path) {
         List<?> parts = list(schema.get("allOf"));
         if (parts.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00193__ALLOF_REQUIRES_A_NONEMPTY_ARRAY_AT, String.valueOf(path)));
@@ -1296,12 +1322,12 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         if (sources.stream().anyMatch(part -> part.containsKey("format")) &&
                 !List.of("string", "number", "integer").contains(type))
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00200__FORMAT_ON_AN_UNTYPED_OR_NON_SCALAR_SCHEMA_AT, String.valueOf(path)));
-        AIngScalarKind_1 kind = scalarKind(type);
-        AIcDefsCanonicalScalar merged = null;
+        AIngResolutionTerminalTypeNodeKind_1 kind = resolutionTerminalTypeNodeKind(type);
+        AIcDefsCanonicalResolutionTerminalTypeNode merged = null;
         for (var part : sources) {
             if (part.containsKey("format") && !(part.get("format") instanceof String))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00236__FORMAT_MUST_BE_A_STRING_AT, String.valueOf(path)));
-            AIcDefsCanonicalScalar current = scalarFacets(part, kind, string(part.get("format"), ""), path);
+            AIcDefsCanonicalResolutionTerminalTypeNode current = scalarFacets(part, kind, string(part.get("format"), ""), path);
             if (merged == null) merged = current;
             else {
                 if (!merged.format().isEmpty() && !current.format().isEmpty()
@@ -1458,6 +1484,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         branches.stream().anyMatch(v -> !(v instanceof Map<?, ?> || v instanceof Boolean))) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, String.valueOf(assertion), String.valueOf(path)));
                 }
+                if ("oneOf".equals(assertion) && isEnumDocumentationOneOf(schema, branches)) continue;
                 System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                         .log(System.Logger.Level.WARNING, AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00006__VALIDATION_ONLY_JSON_SCHEMA_IS_NOT_ENFORCED_BY_GENERATED, String.valueOf(assertion), String.valueOf(resource), String.valueOf(path)));
             }
@@ -1545,6 +1572,14 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (types.size() == 2 && types.contains("null") &&
                     types.stream().allMatch(value -> value instanceof String)) {
                 type = (String) (types.get(0).equals("null") ? types.get(1) : types.get(0));
+            } else if (types.containsAll(List.of("string", "number", "boolean", "null", "object", "array"))
+                    && List.of("string", "number", "integer", "boolean", "null", "object", "array").containsAll(types)
+                    && java.util.Set.of("type", "title", "description", "$comment", "examples").containsAll(schema.keySet())) {
+                return new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE, "");
+            } else if (types.containsAll(List.of("string", "number", "boolean"))
+                    && List.of("string", "number", "integer", "boolean", "null").containsAll(types)
+                    && java.util.Set.of("type", "title", "description", "$comment", "examples").containsAll(schema.keySet())) {
+                return new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR, "");
             } else if (types.size() == 1 && types.get(0) instanceof String singular) {
                 type = singular;
             } else {
@@ -1605,10 +1640,10 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00245__COMBINED_CONST_REFERENCE_COMPOSITION_CONSTRAINTS_NEED_CANONICAL_INTERSECTION_AT, String.valueOf(path)));
             }
             var actual = inferScalar(value);
-            var base = scalarKind(type);
-            if (base == AIngScalarKind_1.ANY) base = actual;
-            if (base != actual && !(base == AIngScalarKind_1.NUMBER
-                    && actual == AIngScalarKind_1.INTEGER)) {
+            var base = resolutionTerminalTypeNodeKind(type);
+            if (base == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) base = actual;
+            if (base != actual && !(base == AIngResolutionTerminalTypeNodeKind_1.NUMBER
+                    && actual == AIngResolutionTerminalTypeNodeKind_1.INTEGER)) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00246__JSON_SCHEMA_CONST_CONFLICTS_WITH_DECLARED_TYPE_AT, String.valueOf(path)));
             }
             if (schema.containsKey("enum")) {
@@ -1623,12 +1658,12 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00294__JSON_SCHEMA_CONST_IS_NOT_ALLOWED_BY_ENUM_AT, String.valueOf(path)));
                 }
             }
-            if (base == AIngScalarKind_1.NUMBER && actual == AIngScalarKind_1.INTEGER)
-                base = AIngScalarKind_1.INTEGER;
+            if (base == AIngResolutionTerminalTypeNodeKind_1.NUMBER && actual == AIngResolutionTerminalTypeNodeKind_1.INTEGER)
+                base = AIngResolutionTerminalTypeNodeKind_1.INTEGER;
             validateEnumFacets(schema, base, value, path, false);
-            if (base == AIngScalarKind_1.NULL)
+            if (base == AIngResolutionTerminalTypeNodeKind_1.NULL)
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00247__NULL_CONST_NEEDS_A_NULLABLE_LITERAL_REPRESENTATION_AT, String.valueOf(path)));
-            if (base == AIngScalarKind_1.NUMBER)
+            if (base == AIngResolutionTerminalTypeNodeKind_1.NUMBER)
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00248__NON_INTEGER_NUMERIC_CONST_NEEDS_EXACT_DECIMAL_ENUM_EMISSION, String.valueOf(path)));
             return new AIcDefsCanonicalEnum(base,
                     List.of(new AIcDefsCanonicalEnumValue(String.valueOf(value), "")));
@@ -1646,13 +1681,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             raw = raw.stream().filter(Objects::nonNull).toList();
             if (raw.isEmpty()) throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00252__NULL_ONLY_ENUM_HAS_NO_NON_NULL_STORAGE_TYPE, String.valueOf(path)));
-            var base = scalarKind(type);
-            if (base == AIngScalarKind_1.ANY) base = inferScalar(raw.get(0));
+            var base = resolutionTerminalTypeNodeKind(type);
+            if (base == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) base = inferScalar(raw.get(0));
             for (var item : raw) {
                 var actual = inferScalar(item);
-                if (actual != base && !(base == AIngScalarKind_1.NUMBER
-                        && actual == AIngScalarKind_1.INTEGER)) {
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00295__MIXED_OR_INCOMPATIBLE_ENUM_SCALAR_KINDS_AT_VERSUS, String.valueOf(path), String.valueOf(base), String.valueOf(actual)));
+                if (actual != base && !(base == AIngResolutionTerminalTypeNodeKind_1.NUMBER
+                        && actual == AIngResolutionTerminalTypeNodeKind_1.INTEGER)) {
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00295__MIXED_OR_INCOMPATIBLE_ENUM_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_AT_VERSUS, String.valueOf(path), String.valueOf(base), String.valueOf(actual)));
                 }
                 validateEnumFacets(schema, base, item, path, false);
             }
@@ -1685,6 +1720,12 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (!properties.keySet().containsAll(required)) {
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00256__REQUIRED_PROPERTIES_WITHOUT_DEFINITIONS_CANNOT_BE_REPRESENTED_AT, String.valueOf(path)));
             }
+            if ("object".equals(type) && properties.isEmpty() && required.isEmpty()
+                    && java.util.Set.of("type", "properties", "required", "additionalProperties", "title", "description",
+                        "$comment", "examples", "$schema", "$id", "x-algites-schema-id", "x-algites-schema-version", "$defs", "x-algites-defscodegen-variant-schema-binding").containsAll(schema.keySet())
+                    && (Boolean.TRUE.equals(schema.getOrDefault("additionalProperties", true))
+                        || Map.of().equals(schema.get("additionalProperties"))))
+                return new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT, variantBindingFormat(schema.get("x-algites-defscodegen-variant-schema-binding"), resource + path));
             /* Configured serialized-document schema metadata is not a
              * DataObject property. Match its actual naming-convention values,
              * never a hard-coded "$schema" field. */
@@ -1768,11 +1809,9 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (additional instanceof Map<?, ?> raw && !unrestricted) {
                 String pointer = path + "/additionalProperties";
                 AIiDefsCanonicalStructure value = jsonNode(map(raw, pointer), owner, pointer, kind, resource);
-                if (value instanceof AIcDefsCanonicalScalar scalar &&
-                        scalar.scalarKind() == AIngScalarKind_1.ANY) {
-                    System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
-                            .log(System.Logger.Level.WARNING,
-                                    AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00012__WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_NO_CONCRETE_VALUE, String.valueOf(resource), String.valueOf(pointer)));
+                if (value instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar &&
+                        scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) {
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00395__UNKNOWN_TYPE_CANNOT_BE_EMITTED_AS_A_PUBLIC, resource + pointer, "Java/Python"));
                 } else {
                     if (value instanceof AIcDefsCanonicalElementList || value instanceof AIcDefsCanonicalEnum) {
                         value = synthetic(owner, "additionalProperties", pointer,
@@ -1782,7 +1821,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     }
                     var integrated = new AIcDefsCanonicalMap("additionalProperties",
                             AIngMapKind_1.INTEGRATED_PROPERTY_MAP,
-                            new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, ""), value,
+                            new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""), value,
                             binding(kind, resource, pointer, "additionalProperties"));
                     members.add(integrated);
                 }
@@ -1889,11 +1928,11 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             if (items.isEmpty()) {
                 /* A bare array is unconstrained, not an empty fixed-length tuple. */
-                return new AIcDefsCanonicalList("items", new AIcDefsCanonicalScalar(AIngScalarKind_1.ANY, ""), minItems, maxItems, List.of(), null, uniqueItems);
+                return new AIcDefsCanonicalList("items", new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, ""), minItems, maxItems, List.of(), null, uniqueItems);
             }
             if (!schema.containsKey("items")) {
                 /* prefixItems by itself still permits additional unconstrained entries. */
-                items.add(new AIcDefsCanonicalList("items", new AIcDefsCanonicalScalar(AIngScalarKind_1.ANY, "")));
+                items.add(new AIcDefsCanonicalList("items", new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "")));
             }
             return new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, items);
         }
@@ -1906,7 +1945,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 && parts.stream().allMatch(part->part instanceof Map<?,?> m && m.containsKey("$ref"))
                 && parts.stream().anyMatch(part->objectReference(((Map<?,?>)part).get("$ref"),resource,new java.util.HashSet<>())))
             return new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,List.of());
-        return scalarFacets(schema, scalarKind(type), string(schema.get("format"), ""), path);
+        return scalarFacets(schema, resolutionTerminalTypeNodeKind(type), string(schema.get("format"), ""), path);
     }
 
     private boolean objectReference(Object raw, String resource, java.util.Set<String> active) {
@@ -1988,11 +2027,11 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         if (element.hasAttribute("default") && element.hasAttribute("fixed")) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00551__XSD_DEFAULT_AND_FIXED_ARE_MUTUALLY_EXCLUSIVE_AT, String.valueOf(path)));
         }
-        boolean stringType = value instanceof AIcDefsCanonicalScalar scalar
-                && scalar.scalarKind() == AIngScalarKind_1.STRING;
+        boolean stringType = value instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar
+                && scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.STRING;
         boolean hasFixed = element.hasAttribute("fixed");
         boolean hasDefault = element.hasAttribute("default");
-        if ((hasFixed || hasDefault) && !(value instanceof AIcDefsCanonicalScalar
+        if ((hasFixed || hasDefault) && !(value instanceof AIcDefsCanonicalResolutionTerminalTypeNode
                 || value instanceof AIcDefsCanonicalType || value instanceof AIcDefsCanonicalEnum)) {
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00552__STRUCTURED_XML_DEFAULT_FIXED_UNSUPPORTED_AT, String.valueOf(path)));
         }
@@ -2089,7 +2128,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             return new AIcDefsCanonicalList(label, item, minimum, maximum);
         }
         return new AIcDefsCanonicalElement(label, item, List.of(),
-                binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "xs:group"),
+                binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "embedded_group"),
                 minimum, maximum, "", null, "", "", false, AIngElementKind_1.EMBEDDED);
     }
 
@@ -2171,8 +2210,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (restriction != null) {
                 String baseReference = xmlTypeIdentity(restriction,
                         restriction.getAttribute("base"), declared);
-                AIcDefsCanonicalScalar inheritedScalar = null;
-                AIngScalarKind_1 base;
+                AIcDefsCanonicalResolutionTerminalTypeNode inheritedScalar = null;
+                AIngResolutionTerminalTypeNodeKind_1 base;
                 if (!baseReference.startsWith("@xs:")) {
                     Element definition = localXsdSimpleTypes.get(baseReference);
                     if (definition == null) {
@@ -2188,15 +2227,15 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     } finally {
                         resolvingXsdSimpleTypes.remove(baseReference);
                     }
-                    if (!(resolved instanceof AIcDefsCanonicalScalar scalarAlias)) {
+                    if (!(resolved instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalarAlias)) {
                         throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00324__RESTRICTION_OF_AN_XSD_ENUM_BASE_NEEDS_EXPLICIT_ENUM, String.valueOf(path)));
                     }
                     inheritedScalar = scalarAlias;
-                    base = scalarAlias.scalarKind();
+                    base = scalarAlias.resolutionTerminalTypeNodeKind();
                 } else {
-                    base = scalarKindXsd(baseReference.substring(4));
+                    base = resolutionTerminalTypeNodeKindXsd(baseReference.substring(4));
                 }
-                if (base == AIngScalarKind_1.ANY
+                if (base == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN
                         && !List.of("anyType", "anySimpleType").contains(baseReference.substring(4))) {
                     throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, String.valueOf(baseReference)));
                 }
@@ -2241,7 +2280,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                             facets, base, item.wireValue(), path, true);
                     return new AIcDefsCanonicalEnum(base, values);
                 }
-                AIcDefsCanonicalScalar localScalar = scalarFacets(facets, base, "", path);
+                AIcDefsCanonicalResolutionTerminalTypeNode localScalar = scalarFacets(facets, base, "", path);
                 return inheritedScalar == null ? localScalar : intersectScalarFacets(inheritedScalar, localScalar, path);
             }
             for (var child : elements(element)) {
@@ -2249,7 +2288,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00278__UNSUPPORTED_XML_SIMPLETYPE_WITHOUT_XS_RESTRICTION_AT, String.valueOf(path)));
                 }
             }
-            return new AIcDefsCanonicalScalar(AIngScalarKind_1.ANY, "");
+            return new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "");
         }
         if (List.of("sequence", "all", "choice").contains(tag)) {
             AIngComposition_1 composition = switch (tag) {
@@ -2282,7 +2321,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                                 "synthetic_group_type", group, AIngSourceInputKind_1.XMLDEFS,
                                 resource, index);
                         children.add(new AIcDefsCanonicalElement(groupName + (index + 1),
-                                groupType, List.of(), Map.of(),
+                                groupType, List.of(), binding(AIngSourceInputKind_1.XMLDEFS, resource, groupPath, "embedded_group"),
                                 group.minItemCount(), group.maxItemCount(), "", null,
                                 "", "", false, AIngElementKind_1.EMBEDDED));
                     } else if (nested != null) children.add(nested);
@@ -2317,7 +2356,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                                 synthetic(owner, groupName, path + "/" + tag + "/" + position,
                                         "synthetic_group_type", sequence,
                                         AIngSourceInputKind_1.XMLDEFS, resource, null),
-                                List.of(), Map.of(), 1, 1, "", null,
+                                List.of(), binding(AIngSourceInputKind_1.XMLDEFS, resource, path + "/" + tag + "/" + position, "embedded_group"), 1, 1, "", null,
                                 "", "", false, AIngElementKind_1.EMBEDDED);
                     }
                     if (candidate instanceof AIcDefsCanonicalList locList) {
@@ -2350,6 +2389,23 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             return new AIcDefsCanonicalElementList(composition, children, minimum, maximum);
         }
         if (List.of("complexType", "complexContent", "extension", "restriction").contains(tag)) {
+            if (tag.equals("complexType") && !List.of("true", "1").contains(element.getAttribute("mixed"))) {
+                var locParticles = elements(element).stream().filter(aNode -> !is(aNode, "annotation") && !(is(aNode, "anyAttribute") && "urn:algites:variant-sdo:1".equals(aNode.getAttribute("namespace")) && "skip".equals(aNode.getAttribute("processContents")))).toList();
+                if (locParticles.size() == 1 && is(locParticles.get(0), "sequence")) {
+                    var locSequence = locParticles.get(0);
+                    var locItems = elements(locSequence).stream().filter(aNode -> !is(aNode, "annotation")).toList();
+                    if (locItems.size() == 1 && is(locItems.get(0), "any")) {
+                        var locItem = locItems.get(0);
+                        if (List.of("", "##any").contains(locItem.getAttribute("namespace"))
+                                && "0".equals(locItem.getAttribute("minOccurs"))
+                                && "unbounded".equals(locItem.getAttribute("maxOccurs"))
+                                && List.of("lax", "skip").contains(locItem.getAttribute("processContents"))
+                                && List.of("", "1").contains(locSequence.getAttribute("minOccurs"))
+                                && List.of("", "1").contains(locSequence.getAttribute("maxOccurs")))
+                            return new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT, "");
+                    }
+                }
+            }
             if (tag.equals("complexType") && isXmlCollectionWrapper(element, resource + path)) {
                 var locParticles = elements(element).stream().filter(aNode -> !is(aNode, "annotation")).toList();
                 if (locParticles.size() != 1 || !is(locParticles.get(0), "sequence")
@@ -2435,21 +2491,21 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     Element declaration = localXsdSimpleTypes.get(reference);
                     AIiDefsCanonicalStructure resolved = declaration == null ? null
                             : xmlNode(declaration, owner, path, resource, declared, optionalContext, ignoredWildcards);
-                    value = resolved instanceof AIcDefsCanonicalScalar ? resolved
+                    value = resolved instanceof AIcDefsCanonicalResolutionTerminalTypeNode ? resolved
                             : new AIcDefsCanonicalType(reference, local(element.getAttribute("type")),
                                     AIngTypeOrigin_1.DECLARED, List.of(owner, name), List.of(), null,
                                     AIngResolutionState_1.REFERENCE,
                                     binding(kind, resource, path, "xs:attribute/@type"));
                 } else {
-                    var scalar = scalarKindXsd(reference.substring(4));
-                    if (scalar == AIngScalarKind_1.ANY) {
+                    var scalar = resolutionTerminalTypeNodeKindXsd(reference.substring(4));
+                    if (scalar == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) {
                         throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00571__UNSUPPORTED_XML_ATTRIBUTE_TYPE, String.valueOf(reference)));
                     }
-                    value = new AIcDefsCanonicalScalar(scalar, "");
+                    value = new AIcDefsCanonicalResolutionTerminalTypeNode(scalar, "");
                 }
             } else {
                 Element inline = first(element, "simpleType");
-                value = inline == null ? new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, "")
+                value = inline == null ? new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, "")
                         : xmlNode(inline, owner, path, resource, declared, optionalContext, ignoredWildcards);
             }
             if (value instanceof AIcDefsCanonicalEnum && !element.hasAttribute("type")) {
@@ -2514,18 +2570,18 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 String type = xmlTypeIdentity(element, rawType, declared);
                 if (type.startsWith("@xs:")) {
                     String builtinName = type.substring(4);
-                    var builtin = scalarKindXsd(builtinName);
-                    if (builtin == AIngScalarKind_1.ANY
+                    var builtin = resolutionTerminalTypeNodeKindXsd(builtinName);
+                    if (builtin == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN
                             && !List.of("anyType", "anySimpleType").contains(builtinName)) {
                         throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00333__UNSUPPORTED_XSD_BUILT_IN_TYPE_AT, String.valueOf(rawType), String.valueOf(resource), String.valueOf(path)));
                     }
-                    value = new AIcDefsCanonicalScalar(builtin, "");
+                    value = new AIcDefsCanonicalResolutionTerminalTypeNode(builtin, "");
                 } else {
                     Element declaration = localXsdSimpleTypes.get(type);
                     AIiDefsCanonicalStructure resolved = declaration == null ? null
                             : xmlNode(declaration, owner, path, resource, declared, optionalContext, ignoredWildcards);
                     if (resolved == null) resolved = importedXmlCollection(type, owner, path, resource, optionalContext, ignoredWildcards);
-                    value = resolved instanceof AIcDefsCanonicalScalar || resolved instanceof AIcDefsCanonicalList ? resolved
+                    value = resolved instanceof AIcDefsCanonicalResolutionTerminalTypeNode || resolved instanceof AIcDefsCanonicalList ? resolved
                             : new AIcDefsCanonicalType(type, local(rawType), AIngTypeOrigin_1.DECLARED,
                                     List.of(owner, name), List.of(), null, AIngResolutionState_1.REFERENCE,
                                     binding(kind, resource, path, "xs:element/@type"));
@@ -2533,8 +2589,24 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             } else {
                 Element inline = first(element, "complexType");
                 if (inline == null) inline = first(element, "simpleType");
-                value = inline == null ? new AIcDefsCanonicalScalar(AIngScalarKind_1.ANY, "")
+                value = inline == null ? new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "")
                         : xmlNode(inline, owner, path, resource, declared, optionalContext, ignoredWildcards);
+            }
+            var locVariantMarkers = element.getElementsByTagNameNS("https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/type-annotations_1.xmlmetadef.xsd", "x-algites-defscodegen-variant-value");
+            for (int locIndex = 0; locIndex < locVariantMarkers.getLength(); locIndex++) {
+                Element locMarker = (Element) locVariantMarkers.item(locIndex);
+                if (locMarker.getParentNode().getParentNode().getParentNode() != element) continue;
+                if (!(value instanceof AIcDefsCanonicalResolutionTerminalTypeNode locTerminal) || locTerminal.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.UNKNOWN || !xmlTypeIdentity(element, rawType, declared).equals("@xs:anyType"))
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, resource + path));
+                value = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE, "");
+            }
+            var locBindingMarkers = element.getElementsByTagNameNS("https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/type-annotations_1.xmlmetadef.xsd", "x-algites-defscodegen-variant-schema-binding");
+            for (int locIndex = 0; locIndex < locBindingMarkers.getLength(); locIndex++) {
+                Element locMarker = (Element) locBindingMarkers.item(locIndex);
+                if (locMarker.getParentNode().getParentNode().getParentNode() != element) continue;
+                if (!(value instanceof AIcDefsCanonicalResolutionTerminalTypeNode locScalar) || locScalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT)
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, resource + path));
+                value = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT, variantBindingFormat(Map.of("schemaIdField", locMarker.getAttribute("schemaIdField"), "schemaVersionField", locMarker.getAttribute("schemaVersionField")), resource + path));
             }
             // Identity constraints are scoped to this element occurrence.
             // Parsing its named TYPE for selector validation must never create
@@ -2812,13 +2884,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     private static boolean xmlBusinessParent(Element aElement) {
         var locMarkers = elements(aElement).stream().filter(aNode -> is(aNode, "annotation"))
                 .flatMap(aNode -> elements(aNode).stream()).filter(aNode -> is(aNode, "appinfo"))
-                .flatMap(aNode -> elements(aNode).stream())
+                .flatMap(aNode -> allChildElements(aNode).stream())
                 .filter(aNode -> "https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/type-annotations_1.xmlmetadef.xsd".equals(aNode.getNamespaceURI())
                         && BUSINESS_PARENT_KEY.equals(aNode.getLocalName())).toList();
         if (locMarkers.isEmpty()) return false;
         var locMarker = locMarkers.get(0);
         String locFlag = locMarker.getTextContent().trim();
-        if (locMarkers.size() != 1 || !elements(locMarker).isEmpty()
+        if (locMarkers.size() != 1 || !allChildElements(locMarker).isEmpty()
                 || java.util.stream.IntStream.range(0, locMarker.getAttributes().getLength()).anyMatch(
                     aIndex -> !"http://www.w3.org/2000/xmlns/".equals(locMarker.getAttributes().item(aIndex).getNamespaceURI()))
                 || !List.of("true", "1", "false", "0").contains(locFlag))
@@ -2830,13 +2902,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     public static boolean isXmlCollectionWrapper(Element aElement, String aLocation) {
         var locMarkers = elements(aElement).stream().filter(aNode -> is(aNode, "annotation"))
                 .flatMap(aNode -> elements(aNode).stream()).filter(aNode -> is(aNode, "appinfo"))
-                .flatMap(aNode -> elements(aNode).stream())
+                .flatMap(aNode -> allChildElements(aNode).stream())
                 .filter(aNode -> "https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd".equals(aNode.getNamespaceURI())
                         && "x-algites-defscodegen-collection-wrapper".equals(aNode.getLocalName())).toList();
         if (locMarkers.isEmpty()) return false;
         var locMarker = locMarkers.get(0);
         String locFlag = locMarker.getTextContent().trim();
-        if (locMarkers.size() != 1 || !elements(locMarker).isEmpty()
+        if (locMarkers.size() != 1 || !allChildElements(locMarker).isEmpty()
                 || java.util.stream.IntStream.range(0, locMarker.getAttributes().getLength()).anyMatch(
                     aIndex -> !"http://www.w3.org/2000/xmlns/".equals(locMarker.getAttributes().item(aIndex).getNamespaceURI()))
                 || !List.of("true", "1", "false", "0").contains(locFlag))
@@ -2939,34 +3011,44 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         return Objects.equals(first, second);
     }
 
-    private static AIngScalarKind_1 scalarKind(String type) {
+    private static String variantBindingFormat(Object aBinding, String aContext) {
+        if (aBinding == null) return "";
+        if (!(aBinding instanceof Map<?, ?> locMap) || !locMap.keySet().equals(Set.of("schemaIdField", "schemaVersionField"))
+                || !(locMap.get("schemaIdField") instanceof String locId) || !(locMap.get("schemaVersionField") instanceof String locVersion)
+                || !locId.matches("[A-Za-z_][A-Za-z0-9_]*") || !locVersion.matches("[A-Za-z_][A-Za-z0-9_]*") || locId.equals(locVersion))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, aContext + "/variant-schema-binding"));
+        return "sibling:" + locId + ":" + locVersion;
+    }
+
+    private static AIngResolutionTerminalTypeNodeKind_1 resolutionTerminalTypeNodeKind(String type) {
         return switch (type) {
-            case "string" -> AIngScalarKind_1.STRING;
-            case "integer" -> AIngScalarKind_1.INTEGER;
-            case "number" -> AIngScalarKind_1.NUMBER;
-            case "boolean" -> AIngScalarKind_1.BOOLEAN;
-            case "null" -> AIngScalarKind_1.NULL;
-            default -> AIngScalarKind_1.ANY;
+            case "string" -> AIngResolutionTerminalTypeNodeKind_1.STRING;
+            case "integer" -> AIngResolutionTerminalTypeNodeKind_1.INTEGER;
+            case "number" -> AIngResolutionTerminalTypeNodeKind_1.NUMBER;
+            case "boolean" -> AIngResolutionTerminalTypeNodeKind_1.BOOLEAN;
+            case "null" -> AIngResolutionTerminalTypeNodeKind_1.NULL;
+            default -> AIngResolutionTerminalTypeNodeKind_1.UNKNOWN;
         };
     }
 
-    private static AIngScalarKind_1 inferScalar(Object value) {
-        if (value instanceof Boolean) return AIngScalarKind_1.BOOLEAN;
+    private static AIngResolutionTerminalTypeNodeKind_1 inferScalar(Object value) {
+        if (value instanceof Boolean) return AIngResolutionTerminalTypeNodeKind_1.BOOLEAN;
         if (value instanceof Byte || value instanceof Short || value instanceof Integer ||
                 value instanceof Long || value instanceof java.math.BigInteger)
-            return AIngScalarKind_1.INTEGER;
-        if (value instanceof Number) return AIngScalarKind_1.NUMBER;
-        if (value == null) return AIngScalarKind_1.NULL;
-        return AIngScalarKind_1.STRING;
+            return AIngResolutionTerminalTypeNodeKind_1.INTEGER;
+        if (value instanceof Number) return AIngResolutionTerminalTypeNodeKind_1.NUMBER;
+        if (value == null) return AIngResolutionTerminalTypeNodeKind_1.NULL;
+        return AIngResolutionTerminalTypeNodeKind_1.STRING;
     }
 
-    private static AIngScalarKind_1 scalarKindXsd(String qname) {
+    private static AIngResolutionTerminalTypeNodeKind_1 resolutionTerminalTypeNodeKindXsd(String qname) {
         return switch (local(qname)) {
-            case "string", "normalizedString", "token", "anyURI", "date", "dateTime" -> AIngScalarKind_1.STRING;
-            case "int", "integer", "long", "short", "positiveInteger", "nonNegativeInteger" -> AIngScalarKind_1.INTEGER;
-            case "decimal", "float", "double" -> AIngScalarKind_1.NUMBER;
-            case "boolean" -> AIngScalarKind_1.BOOLEAN;
-            default -> AIngScalarKind_1.ANY;
+            case "string", "normalizedString", "token", "anyURI", "date", "dateTime" -> AIngResolutionTerminalTypeNodeKind_1.STRING;
+            case "int", "integer", "long", "short", "positiveInteger", "nonNegativeInteger" -> AIngResolutionTerminalTypeNodeKind_1.INTEGER;
+            case "decimal", "float", "double" -> AIngResolutionTerminalTypeNodeKind_1.NUMBER;
+            case "anySimpleType" -> AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR;
+            case "boolean" -> AIngResolutionTerminalTypeNodeKind_1.BOOLEAN;
+            default -> AIngResolutionTerminalTypeNodeKind_1.UNKNOWN;
         };
     }
 
@@ -2987,6 +3069,15 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
 
     private static boolean is(Element node, String localName) {
         return XS.equals(node.getNamespaceURI()) && localName.equals(node.getLocalName());
+    }
+
+    /** Direct element children, including foreign-namespace appinfo markers. */
+    private static List<Element> allChildElements(Element parent) {
+        List<Element> result = new ArrayList<>();
+        for (Node child = parent.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child instanceof Element element) result.add(element);
+        }
+        return result;
     }
 
     private static List<Element> elements(Element parent) {

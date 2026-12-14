@@ -79,15 +79,17 @@ selectors:
 ```
 
 When omitted, the generated writable implementation extends
-`eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject`
+`eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject`
 and the generated nested read-only proxy extends
 `eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy`.
 Custom bases must respectively inherit from these classes and preserve the
 required generic type and constructor signatures: the writable base accepts
 its generated no-argument and mapping constructors; the proxy base accepts the
 owning writable SDO. Python validates importability and subclass relationships
-when initializing the generator; Java checks the qualified names and requires
-the generated code to compile against compatible base classes.
+when initializing the generator; Java validates ancestry using the input
+contract class loader before emitting source. Java compilation checks the
+generic and constructor contracts. The general AIcSmartDataObject base is
+not a valid writable parent for generated typed implementations.
 
 The cloning protocols used by these bases are in
 `eu.algites.lib.common.object.cloning` in Java and the equivalent Python
@@ -219,7 +221,7 @@ reference for the corresponding independent workspace layout.
 A format-specific read-only contract may extend a common read-only contract.
 The generated mutable interface retains the corresponding read-only and
 mutable inheritance rules, but each newly generated concrete SDO uses the
-single `impl.common.AIcSmartDataObject` runtime (or a generated non-final
+single `impl.common.AIcTypedSmartDataObject` runtime (or a generated non-final
 concrete parent where inheritance permits). XML/JSON/YAML marshalling is
 provided by independently discovered format-binding providers, not by
 technology-specific SDO bases or static `xmlNestedTypes()` maps. Every new
@@ -545,8 +547,8 @@ marker for compatibility. Only annotated DataObjects and eligible neutral
 descendants are transformed into mutable nested references.
 
 Generated writable DataObject interfaces extend the **common**
-`AIiSmartDataObject` interface and their implementations use the common
-`AIcSmartDataObject` runtime, rather than technology-specific SDO classes. Remaining limitations are documented in
+`AIiTypedSmartDataObject` interface and their implementations use the
+`AIcTypedSmartDataObject` runtime (a subclass of the shared `AIcSmartDataObject`), rather than technology-specific SDO classes. Remaining limitations are documented in
 [Defs Codegen recursive types](../defscodegen/DEFS-CODEGEN-REFERENCE.md).
 
 #### Separate Common and SDO naming conventions (1.1-SNAPSHOT)
@@ -1013,3 +1015,48 @@ Python imports between Modustro artifacts follow the same direct
 dependency rule as Java references. The number of referenced classes is
 not the number of dependency artifacts; identify the actual owner of each
 import and declare it directly.
+
+## Python SDO type-checking regressions
+
+The `mypy` and `pytest` tools are declared as Python `develop_implementation`
+dependencies in `modustro-artifact.yml`. They are **not** production requirements
+and must not appear in published wheel metadata.
+
+The SDO Mypy regressions are ordinary `pytest` tests in
+`generators/code/sdocodegen/impl/src/develop/python/test_sdo_mypy_typecheck.py`.
+They are executed by the shared Modustro native Python test lifecycle, not by
+an artifact-specific shell script.
+
+Run from the `pub.tool.General` checkout:
+
+- Linux/macOS: `./gradlew testModustroPython`
+- Windows: `gradlew.bat testModustroPython`
+
+The repository enables this native testing through
+`MODUSTRO_ENABLE_NATIVE_PYTHON_TESTS=true` in `gradle.properties`.
+The Gradle-managed Python test environment must install the artifact's declared
+`develop_implementation` dependencies (`pytest` and `mypy`); neither is a
+product runtime dependency. If a dependency is unavailable, the test fails.
+
+The tests invoke Mypy with `sys.executable -m mypy`, using the same Python
+interpreter as Gradle's pytest execution. Temporary generated modules are
+supplied through `MYPYPATH` using Python's platform-specific `os.pathsep`.
+The tests generate FIXED and GENERIC Python
+`AIig*`/`AIigd*`/`AIcgd*` modules before invoking Mypy via the same Python
+interpreter. It checks that correctly typed `append`, indexed replacement,
+and nested-object setters are accepted, and that incorrect element types
+are rejected at **every** call site. It also checks inherited mutable SDOs
+and both `AIiBoundedList` and `AIiMultiMappedList`.
+
+The Mypy tests check both **the actual emitted modules** and client code
+importing them. They use `--follow-imports=silent` to retain type information
+from imports and suppress unrelated diagnostics inside existing framework
+runtime dependencies; explicitly selected generated modules are checked.
+Any existing incompatibility in read-only/mutable return-type variance will
+therefore be reported as a real failing test, not hidden by a skip or a stub.
+This is targeted SDO coverage, not a project-wide strict Mypy clean bill.
+
+The standalone `devops/bootstrap/bootstrap.sh --prepare-only` workflow does
+not run these tests. The standard Gradle `check` lifecycle includes native
+Python testing when the matching shared Modustro Builder is available.
+Mypy absence is a failure, not a skip.

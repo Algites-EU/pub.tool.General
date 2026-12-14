@@ -46,12 +46,12 @@ structural kinds are `TYPE`, `ELEMENTLIST`, `ELEMENT`, `LIST`, `MAP`,
 `SCALAR` and `ENUM`. `REFERENCE` and `UNDEFINED` denote intermediate states,
 not public field types. `sourceBindings` must preserve source format,
 identity and pointer provenance for every representation. Unknown structural
-semantics must not be silently collapsed to `ANY`.
+semantics must not be silently collapsed to a supported variant kind.
 
 **Public getter type safety.** Java and Python emitters must not substitute
 `Object` or `Any` for an unresolved getter type, including elements of
 `List`, `Map` or `AIiMultiMappedList`. Internal parser values may temporarily
-use `ScalarKind.ANY`, but public emission must diagnose the exact field and
+use `ResolutionTerminalTypeNodeKind.UNKNOWN`, but public emission must diagnose the exact field and
 require a concrete type. Merging inconsistent XML/JSON/YAML signatures must
 report the conflicting getter identity and types; it must not silently drop
 a getter. Dynamic internal parser or cache state is outside this restriction.
@@ -97,7 +97,7 @@ pass. `model.impl.intf` is selected by the existing
 Changing it requires coordinated Java/Python resolver, generator and test
 updates, never hand relocation of generated files. The Python SDO input
 scanner excludes previously generated mutable SDO contracts even under
-custom naming profiles; Java checks `AIiSmartDataObject` inheritance.
+custom naming profiles; Java checks `AIiSmartDataObject` inheritance, including its typed subinterface.
 
 In `eu.algites.tool.codegen.defs.impl.standard.model`, hand-maintained
 canonical-model adapter types carry the `AIcDefsCanonical*` prefix and
@@ -3228,3 +3228,58 @@ The canonical TYPE stores the flag as the optional Boolean
 `inherit_nongenerated_business_parent_interface` (effective default false).
 Linking, normalizing and common-contract coalescing preserve the declaration
 rather than inventing schema references for the handwritten interface.
+
+### Open variant declarations
+
+The canonical resolution-terminal-type-node-kind enumeration distinguishes deliberate
+`VARIANT_OBJECT` and `VARIANT_SCALAR` from `UNKNOWN`. An unrestricted
+object with no declared fields maps to the shared `AIiVariantDataObject`.
+A type union covering string, number and boolean (with optional integer and
+null) or XSD anySimpleType maps to `AIiVariantScalar`. Do not guess a type
+for a completely unconstrained schema or an unsupported construct; UNKNOWN
+reports the normal catalog diagnostic and prevents generation. The explicit
+open XSD object shape is a unit sequence containing only an unrestricted
+optional repeated wildcard; the variant XML profile also permits its
+namespaced kind attribute. Existing typed and constrained maps are distinct.
+
+The optional keyword `x-algites-defscodegen-variant-schema-binding` names
+two canonical sibling fields using `schemaIdField` and
+`schemaVersionField`. The canonical variant format qualifier
+`sibling:<id field>:<version field>` carries those names to the emitter;
+it is not an external JSON Schema format. The generated field annotation
+supplies the names to the common SDO factory. No AAC-specific convention is
+embedded in the runtime. Schema validation and complete cross-format
+equivalence remain independent acceptance checks.
+
+### Terminal type resolution
+
+`ResolutionTerminalTypeNode` represents a terminal result of schema type analysis. Its `ResolutionTerminalTypeNodeKind` distinguishes concrete scalar kinds, explicitly variant object/scalar contracts, and `UNKNOWN` (an unresolved type). Terminal means that the generator does not expand the internal structure. This rename does not change type resolution or introduce a new variant kind.
+
+### Recursive variant values
+
+`VARIANT_VALUE` maps to the shared `AIiVariantValue` contract in Java and Python.
+JSONDEFS and YAMLDEFS explicitly declare `type: [string, integer, number, boolean, "null", object, array]` (integer is redundant when number is present). XMLDEFS declares an element of type `xs:anyType` with an empty `x-algites-defscodegen-variant-value` appinfo element in the type-annotations vocabulary namespace. Unannotated `xs:anyType` and missing JSON types remain UNKNOWN. The schema identity binding mechanism is unchanged.
+
+### Format-specific wrapper placement
+
+Wrapper placement is emitted through `AIaDataObjectFieldXmlSchema`,
+`AIaDataObjectFieldJsonSchema` and `AIaDataObjectFieldYamlSchema`, never
+through the common `AIaDataObjectField` annotation. The latter continues to
+carry the canonical `dataFieldName`, even when a source dialect has no wire
+wrapper. The Java and Python emitters derive placement from the corresponding
+source binding group (`embedded_group`). In the canonical model, the existing
+technology-to-source binding groups hold the format-specific placement without
+requiring a new schema version. `ElementKind.EMBEDDED` remains a structural
+classification for existing models, and is a fallback for older canonical
+inputs without explicit group provenance.
+
+XML group references and nested compositors record the embedding representation
+in the XML source group; JSON/YAML sibling CHOICE declarations record it in
+their own source groups. A repeated XML compositor without an element QName
+is an unwrapped collection; a JSON or YAML array retains its named property.
+The SDO emitter inherits or copies the format metadata independently of common
+getter names. It must not erase an explicitly supplied `dataFieldName`.
+
+The TYPE target permits a future mixed-content frontend to emit transparent
+CHOICE alternatives. This migration does not itself synthesize mixed-content
+CHOICEs from arbitrary XSD `mixed="true"` declarations.

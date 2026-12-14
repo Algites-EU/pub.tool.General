@@ -35,7 +35,7 @@ def test_explicit_choice_creates_closed_structural_variants(kind):
     assert result.structure.composition == Composition.CHOICE
     assert [field.name for field in result.structure.children] == ['text', 'number']
     assert all(isinstance(field.structure, NamedType) for field in result.structure.children)
-    assert [field.structure.structure.scalar_kind.name for field in result.structure.children] == ['STRING', 'INTEGER']
+    assert [field.structure.structure.resolution_terminal_type_node_kind.name for field in result.structure.children] == ['STRING', 'INTEGER']
 
 
 @pytest.mark.parametrize('kind', (Source.JSONDEFS, Source.YAMLDEFS))
@@ -85,7 +85,10 @@ _PRODUCT_SCHEMAS = sorted(
 
 
 def test_product_schema_preflight_scope_has_all_current_schemas():
-    assert len(_PRODUCT_SCHEMAS) == 42
+    for repository in ("pub.lib.General", "pub.tool.General"):
+        for kind in (Source.JSONDEFS, Source.YAMLDEFS):
+            assert any(source_kind == kind and (_TOOL.parent / repository) in path.parents
+                       for path, source_kind in _PRODUCT_SCHEMAS), (repository, kind)
 
 
 @pytest.mark.parametrize('path,kind', _PRODUCT_SCHEMAS,

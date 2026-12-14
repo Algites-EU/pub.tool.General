@@ -1457,7 +1457,7 @@ Definitions:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00211
-  SymbolicName: XSD_SIMPLETYPE_SCALAR_KIND_MISMATCH_AT
+  SymbolicName: XSD_SIMPLETYPE_RESOLUTION_TERMINAL_TYPE_NODE_KIND_MISMATCH_AT
   LifecycleStatus: ACTIVE
   Message: XSD simpleType scalar kind mismatch at {p1}
   Parameters:
@@ -2086,7 +2086,7 @@ Definitions:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00295
-  SymbolicName: MIXED_OR_INCOMPATIBLE_ENUM_SCALAR_KINDS_AT_VERSUS
+  SymbolicName: MIXED_OR_INCOMPATIBLE_ENUM_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_AT_VERSUS
   LifecycleStatus: ACTIVE
   Message: 'Mixed or incompatible enum scalar kinds at {p1}: {p2} versus {p3}'
   Parameters:
@@ -2845,9 +2845,9 @@ Definitions:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00395
-  SymbolicName: UNTYPED_ANY_SCALAR_CANNOT_BE_EMITTED_AS_A_PUBLIC
+  SymbolicName: UNKNOWN_TYPE_CANNOT_BE_EMITTED_AS_A_PUBLIC
   LifecycleStatus: ACTIVE
-  Message: '{p1}: untyped ANY scalar cannot be emitted as a public {p2} DataObject getter (Object/Any is forbidden); supply
+  Message: '{p1}: unknown schema type cannot be emitted as a public {p2} DataObject getter (Object/Any is forbidden); supply
     a concrete scalar, enum, or named structured type in the schema'
   Parameters:
   - Id: p1
@@ -4360,7 +4360,7 @@ Definitions:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00603
-  SymbolicName: DIFFERENT_SCALAR_KINDS_IN_A_SHARED_GETTER
+  SymbolicName: DIFFERENT_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_IN_A_SHARED_GETTER
   LifecycleStatus: ACTIVE
   Message: Different scalar kinds in a shared getter
 - Id: ALG-CDG-DEFS-ERR-00604
@@ -4529,7 +4529,7 @@ Definitions:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00627
-  SymbolicName: UNINDEXABLE_SCALAR_KIND_AT
+  SymbolicName: UNINDEXABLE_RESOLUTION_TERMINAL_TYPE_NODE_KIND_AT
   LifecycleStatus: ACTIVE
   Message: Unindexable scalar kind at {p1}
   Parameters:

@@ -46,7 +46,7 @@ def test_real_array_key_is_not_interpreted_as_object_map(kind, tmp_path):
             dst.write_text(content)
             sources.append(dst)
     cp = ':'.join(map(str, (LIB/'data/dataobject/intf/src/product/java',
-                            LIB/'common/util/src/product/java')))
+                            LIB/'common/util/src/product/java', LIB/'common/base/src/product/java', LIB/'collection/intf/src/product/java')))
     result = subprocess.run(['javac', '-sourcepath', cp, '-d', str(tmp_path/'classes'),
                              *map(str, sources)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

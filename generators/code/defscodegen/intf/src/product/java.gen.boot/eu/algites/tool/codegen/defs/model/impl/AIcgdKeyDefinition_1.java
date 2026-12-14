@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/KeyDefinition", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "KeyDefinition")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigKeyDefinition_1.class})
-public class AIcgdKeyDefinition_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdKeyDefinition_1, AIcgdKeyDefinition_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<java.lang.String> {
+public class AIcgdKeyDefinition_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdKeyDefinition_1, AIcgdKeyDefinition_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<java.lang.String> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.

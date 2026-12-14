@@ -84,8 +84,13 @@ def test_source_profiles_are_nested_without_redefining_filename_patterns():
 
 
 def test_invalid_mode_is_rejected():
-    from eu.algites.lib.data.smartdataobject.impl.standard.aic_smart_data_object import AIcSmartDataObject
-    obj=AIcSmartDataObject()
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
+    class EmptySDO(AIcTypedSmartDataObject):
+        def __init__(self, aMapping=None):
+            super().__init__(aMapping)
+
+        pass
+    obj = EmptySDO()
     with pytest.raises(TypeError):
         obj._toMapping(None)
     with pytest.raises(TypeError):

@@ -93,7 +93,7 @@ AIngComposition_1 = _enum('composition')
 AIngMapKind_1 = _enum('map_kind')
 AIngTypeOrigin_1 = _enum('type_origin')
 AIngResolutionState_1 = _enum('resolution_state')
-AIngScalarKind_1 = _enum('scalar_kind')
+AIngResolutionTerminalTypeNodeKind_1 = _enum('resolution_terminal_type_node_kind')
 AIngSourceInputKind_1 = _enum('source_input_kind')
 
 # These aliases point to actual generated SDO implementation classes. They do
@@ -103,7 +103,7 @@ AIcgdElementList_1 = _impl('element_list')
 AIcgdElement_1 = _impl('element')
 AIcgdList_1 = _impl('list')
 AIcgdMap_1 = _impl('map')
-AIcgdScalar_1 = _impl('scalar')
+AIcgdResolutionTerminalTypeNode_1 = _impl('resolution_terminal_type_node')
 AIcgdEnum_1 = _impl('enum')
 AIcgdEnumValue_1 = _impl('enum_value')
 AIcgdSourceBinding_1 = _impl('source_binding')
@@ -114,7 +114,7 @@ AIcgdSourceBindingGroup_1 = _impl('source_binding_group')
 AIcgdCanonicalModel_1 = _impl('canonical_model')
 
 _NODES = (AIcgdType_1, AIcgdElementList_1, AIcgdElement_1,
-          AIcgdList_1, AIcgdMap_1, AIcgdScalar_1,
+          AIcgdList_1, AIcgdMap_1, AIcgdResolutionTerminalTypeNode_1,
           AIcgdEnum_1)
 GENERATED_STRUCTURE_NODES = _NODES
 
@@ -143,7 +143,7 @@ _FIELDS = {
     AIcgdMap_1: (
         ('name', 'map_kind', 'key_type', 'value_type', 'source_bindings'),
         {'source_bindings': {}}),
-    AIcgdScalar_1: (('scalar_kind', 'format', 'min_length', 'max_length', 'pattern',
+    AIcgdResolutionTerminalTypeNode_1: (('resolution_terminal_type_node_kind', 'format', 'min_length', 'max_length', 'pattern',
                              'minimum', 'maximum', 'exclusive_minimum', 'exclusive_maximum', 'multiple_of'),
                             {'format': '', 'min_length': -1, 'max_length': -1, 'pattern': '',
                              'minimum': '', 'maximum': '', 'exclusive_minimum': False,
@@ -164,7 +164,7 @@ _KIND_TO_STEM = {
     AIcgdElement_1: 'Element',
     AIcgdList_1: 'List',
     AIcgdMap_1: 'Map',
-    AIcgdScalar_1: 'Scalar',
+    AIcgdResolutionTerminalTypeNode_1: 'ResolutionTerminalTypeNode',
     AIcgdEnum_1: 'Enum',
 }
 
@@ -512,11 +512,11 @@ def _validate(cls, values):
         for value in entries:
             lexical = value.wire_value
             scalar = values['base_scalar_type']
-            if scalar == AIngScalarKind_1.INTEGER:
+            if scalar == AIngResolutionTerminalTypeNodeKind_1.INTEGER:
                 if not lexical or not lexical.lstrip('+-').isdigit():
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00149__INVALID_INTEGER_ENUM_WIRE_VALUE, f'{lexical!r}'))
                 semantic = int(lexical)
-            elif scalar == AIngScalarKind_1.NUMBER:
+            elif scalar == AIngResolutionTerminalTypeNodeKind_1.NUMBER:
                 try:
                     decimal = Decimal(lexical)
                 except InvalidOperation as error:
@@ -524,7 +524,7 @@ def _validate(cls, values):
                 if not decimal.is_finite():
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00153__NON_FINITE_NUMERIC_ENUM_WIRE_VALUE, f'{lexical!r}'))
                 semantic = decimal.normalize()
-            elif scalar == AIngScalarKind_1.BOOLEAN:
+            elif scalar == AIngResolutionTerminalTypeNodeKind_1.BOOLEAN:
                 if lexical not in ('true', 'false', '1', '0'):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00159__INVALID_BOOLEAN_ENUM_WIRE_VALUE, f'{lexical!r}'))
                 semantic = lexical in ('true', '1')
@@ -533,7 +533,7 @@ def _validate(cls, values):
             if semantic in observed:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00144__DUPLICATE_ENUM_WIRE_VALUE, f'{lexical!r}'))
             observed.add(semantic)
-    elif cls == AIcgdScalar_1:
+    elif cls == AIcgdResolutionTerminalTypeNode_1:
         for name in ('min_length', 'max_length'):
             if type(values[name]) is not int or values[name] < -1:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00150__INVALID_SCALAR_BOUND, f'{name}'))
@@ -547,10 +547,10 @@ def _validate(cls, values):
         if (values['minimum'] and values['maximum']
                 and Decimal(values['minimum']) > Decimal(values['maximum'])):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00146__INVALID_SCALAR_NUMERIC_RANGE))
-        if values['scalar_kind'] not in (AIngScalarKind_1.STRING, AIngScalarKind_1.ANY) and (
+        if values['resolution_terminal_type_node_kind'] not in (AIngResolutionTerminalTypeNodeKind_1.STRING, AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) and (
                 values['min_length'] != -1 or values['max_length'] != -1 or values['pattern']):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00147__STRING_FACETS_REQUIRE_STRING_SCALAR))
-        if values['scalar_kind'] not in (AIngScalarKind_1.INTEGER, AIngScalarKind_1.NUMBER) and any(
+        if values['resolution_terminal_type_node_kind'] not in (AIngResolutionTerminalTypeNodeKind_1.INTEGER, AIngResolutionTerminalTypeNodeKind_1.NUMBER) and any(
                 values[name] for name in ('minimum', 'maximum', 'multiple_of')):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00148__NUMERIC_FACETS_REQUIRE_NUMERIC_SCALAR))
     elif cls == AIcgdSourceBinding_1:
@@ -671,7 +671,7 @@ def _install(cls, fields, defaults):
         setattr(cls, field, property(getter))
     if cls in _KIND_TO_STEM:
         stem = _KIND_TO_STEM[cls]
-        cls.kind = property(lambda self, stem=stem: AIngStructureKind_1[stem.upper()])
+        cls.kind = property(lambda self, stem=stem: AIngStructureKind_1["SCALAR" if stem == "ResolutionTerminalTypeNode" else stem.upper()])
 
 
 for _type, (_fields, _defaults) in _FIELDS.items():
@@ -717,6 +717,6 @@ def normalize_structure(node: Any):
     if isinstance(node, AIcgdMap_1):
         return replace(node, key_type=normalize_structure(node.key_type),
                        value_type=normalize_structure(node.value_type))
-    if isinstance(node, (AIcgdScalar_1, AIcgdEnum_1)):
+    if isinstance(node, (AIcgdResolutionTerminalTypeNode_1, AIcgdEnum_1)):
         return node
     raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00112__UNKNOWN_CANONICAL_STRUCTURE, f'{type(node)!r}'))

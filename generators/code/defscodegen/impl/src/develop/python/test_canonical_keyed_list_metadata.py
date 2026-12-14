@@ -18,11 +18,11 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdKeyDefinition_1 as Key,
     AIcgdList_1 as Collection,
     AIcgdType_1 as Type,
-    AIcgdScalar_1 as Scalar,
+    AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
     AIcgdElementList_1 as Group,
     AIngTypeOrigin_1 as Origin,
     AIngComposition_1 as Composition,
-    AIngScalarKind_1 as ScalarKind,
+    AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
     normalize_structure,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload import (
@@ -52,7 +52,7 @@ def roots():
         Key('uniqueAlias', './employee', '/schema/Organization/unique[1]',
             ('@alias',), False),
     )
-    collection = Collection('employee', Scalar(ScalarKind.STRING), 0, -1, constraints)
+    collection = Collection('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING), 0, -1, constraints)
     return (Type('urn:Organization', 'Organization', Origin.DECLARED,
                  ('Organization',), structure=Group(Composition.SEQUENCE, (collection,))),)
 
@@ -102,9 +102,9 @@ def test_key_constraints_reject_duplicate_names_and_field_paths():
         Key('index', '.', '/key[1]', ('@id', '@id'))
     key = Key('index', '.', '/key[1]', ('@id',))
     with pytest.raises(ValueError, match='Repeated LIST key'):
-        Collection('employee', Scalar(ScalarKind.STRING), 0, -1, (key, key))
+        Collection('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING), 0, -1, (key, key))
     with pytest.raises(ValueError, match='Keyed LIST'):
-        Collection('', Scalar(ScalarKind.STRING), 0, -1, (key,))
+        Collection('', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING), 0, -1, (key,))
 
 
 @pytest.mark.parametrize('constraint', ('key', 'unique', 'keyref'))
@@ -121,5 +121,5 @@ def test_global_xsd_identity_constraints_are_not_silently_discarded(constraint):
         <xs:selector xpath="./entry"/><xs:field xpath="."/>
       </xs:{constraint}></xs:element>
     </xs:schema>'''
-    with pytest.raises(NotImplementedError, match='identity constraints|keyref/identityConstraint'):
+    with pytest.raises(NotImplementedError, match='identity constraints|keyref/identityConstraint|Unsupported XSD key field XPath'):
         AIcDefsCodegenCanonicalSchemaFrontend(_profile()).load_xsd(xml, 'keys.xsd')

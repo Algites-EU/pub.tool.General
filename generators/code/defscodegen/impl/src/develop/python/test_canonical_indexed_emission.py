@@ -103,7 +103,7 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
         ('employee', 'UniqueDepartment', ('department',), False))
     assert not hasattr(contract, '__key_definitions__')
     # Compile the source against the real Java annotation and key-list contracts.
-    lib_root = LIB / 'common/util/src/product/java'
+    lib_root = LIB / 'collection/intf/src/product/java'
     meta_root = LIB / 'data/dataobject/intf/src/product/java'
     dependencies = [
         lib_root / 'eu/algites/lib/common/list/AIiMultiMappedList.java',
@@ -113,7 +113,7 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
         meta_root / 'eu/algites/lib/data/dataobject/xmldefs/AIaDataObjectFieldXmlSchema.java',
         meta_root / 'eu/algites/lib/data/dataobject/xmldefs/AInXmlValueKind.java',
     ]
-    compiled = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java'))), '-d', str(tmp_path / 'classes'),
+    compiled = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java', LIB / 'common/base/src/product/java', LIB / 'collection/intf/src/product/java'))), '-d', str(tmp_path / 'classes'),
                                *java_sources, *map(str, dependencies)],
                               text=True, capture_output=True)
     assert compiled.returncode == 0, compiled.stderr
@@ -123,7 +123,7 @@ def test_unsupported_key_expressions_are_rejected_instead_of_miscompiled():
     """Do not turn namespace-qualified, descendant or predicate XPath into fake getters."""
     for path in ('a:b', './/code', 'employee[1]', 'a/*', '@department', 'a.b'):
         source = XSD.replace('xpath="department"', f'xpath="{path}"')
-        with pytest.raises((NotImplementedError, ValueError), match='XPath|selector|resolver|path|attribute'):
+        with pytest.raises((NotImplementedError, ValueError), match='XPath|selector|resolver|path|attribute|Unbound XSD key field prefix'):
             _emit(source)
 
 
@@ -137,7 +137,7 @@ def test_unresolved_or_global_xsd_keys_fail_closed():
     global_schema = XSD.replace('</xs:schema>', '<xs:element name="Root">'
         '<xs:key name="Global"><xs:selector xpath="child"/><xs:field xpath="code"/>'
         '</xs:key></xs:element></xs:schema>')
-    with pytest.raises(NotImplementedError, match='Global'):
+    with pytest.raises(NotImplementedError, match='Local XSD keys require a resolved object TYPE'):
         _emit(global_schema)
 
 
@@ -145,11 +145,11 @@ def test_indexed_list_requires_structured_named_items():
     """Keyed scalar collections cannot be indexed by SDO getter extraction."""
     from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
         AIcgdType_1 as Type, AIcgdElementList_1 as Group,
-        AIcgdScalar_1 as Scalar, AIngScalarKind_1 as ScalarKind,
+        AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode, AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
         AIngComposition_1 as Composition, AIngTypeOrigin_1 as Origin,
     )
     scalar = Type('urn:x', 'X', Origin.DECLARED, ('X',),
-                  structure=Group(Composition.SEQUENCE, (ListNode('employee', Scalar(ScalarKind.STRING),
+                  structure=Group(Composition.SEQUENCE, (ListNode('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING),
                       key_definitions=(Key('K', 'employee', '/schema/key', ('code',), True),)),)))
     with pytest.raises(NotImplementedError, match='named TYPE'):
         Emitter(_profile(), {'urn:x': Names('X', 'X', 'x')}, 'test.output').render((scalar,))
@@ -190,7 +190,7 @@ def test_xml_attribute_key_normalizes_to_typed_semantic_field(tmp_path):
     contract = next(value for name, value in namespace.items() if name.startswith('AIig'))
     assert ('employee', 'UniqueDepartment', ('staffName',), False) in contract.__scoped_key_definitions__['staff']
     bad = source.replace('xpath="@staffName"', 'xpath="@department"')
-    with pytest.raises(ValueError, match='XPath attribute'):
+    with pytest.raises(ValueError, match='Unresolved or ambiguous XSD key field XPath'):
         _emit(bad)
 
 

@@ -128,7 +128,165 @@
                 "$ref": "#/$defs/CommonCodegenSchemaMetadataNamingRule"
               }
             }
-          }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": [
+                  "Rule"
+                ],
+                "properties": {
+                  "Rule": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "Value"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "data_source_schema_url"
+                        },
+                        "Value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "Rule"
+                ],
+                "properties": {
+                  "Rule": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "Value"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "schema_source_schema_url"
+                        },
+                        "Value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "Rule"
+                ],
+                "properties": {
+                  "Rule": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "Value"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "data_source_schema_identifier"
+                        },
+                        "Value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "Rule"
+                ],
+                "properties": {
+                  "Rule": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "Value"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "schema_source_schema_identifier"
+                        },
+                        "Value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "Rule"
+                ],
+                "properties": {
+                  "Rule": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "Value"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "data_source_schema_version"
+                        },
+                        "Value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "Rule"
+                ],
+                "properties": {
+                  "Rule": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "Value"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "schema_source_schema_version"
+                        },
+                        "Value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         },
         "IndexesStartingFrom": {
           "type": "integer",

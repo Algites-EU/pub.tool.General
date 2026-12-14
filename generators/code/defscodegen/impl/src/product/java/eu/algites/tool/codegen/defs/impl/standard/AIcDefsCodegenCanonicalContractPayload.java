@@ -152,9 +152,9 @@ public final class AIcDefsCodegenCanonicalContractPayload {
                     "key_type", structure(map.keyType()), "value_type", structure(map.valueType()),
                     "source_bindings", bindings(map.sourceBindings())));
         }
-        if (node instanceof AIcDefsCanonicalScalar scalar) {
+        if (node instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar) {
             Map<String, Object> facets = new LinkedHashMap<>();
-            facets.put("scalar_kind", scalar.scalarKind().name());
+            facets.put("resolution_terminal_type_node_kind", scalar.resolutionTerminalTypeNodeKind().name());
             facets.put("format", scalar.format());
             facets.put("min_length", scalar.minLength());
             facets.put("max_length", scalar.maxLength());
@@ -164,7 +164,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
             facets.put("exclusive_minimum", scalar.exclusiveMinimum());
             facets.put("exclusive_maximum", scalar.exclusiveMaximum());
             facets.put("multiple_of", scalar.multipleOf());
-            return Map.of("Scalar", facets);
+            return Map.of("ResolutionTerminalTypeNode", facets);
         }
         if (node instanceof AIcDefsCanonicalEnum values) {
             return Map.of("Enum", Map.of("base_scalar_type", values.baseScalarType().name(),

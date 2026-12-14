@@ -81,9 +81,9 @@ def test_bootstrap_wheel_verifies_neutral_settings_names(tmp_path: Path, generat
             for technology in ('java', 'python'):
                 archive.writestr(
                     f'eu/algites/lib/naming/convention/sourcecode/{part}-{technology}-codegen-method-conventions.yml', '')
-                for domain in ('dataobject', 'smartdataobject'):
+                for domain in ('common', 'defs', 'sdo'):
                     archive.writestr(
-                        f'eu/algites/lib/naming/convention/sourcecode/{part}-{technology}-{domain}-conventions.yml', '')
+                        f'eu/algites/lib/naming/convention/sourcecode/{part}-{technology}-{domain}-codegen-conventions.yml', '')
                 for family, basename in (('defs', 'defscodegen'), ('sdo', 'sdocodegen')):
                     archive.writestr(
                         f'eu/algites/tool/codegen/{family}/{basename}-{technology}.settings', '')

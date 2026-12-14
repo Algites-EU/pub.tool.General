@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdType_1 as TypeNode, AIcgdElementList_1 as ElementList,
     AIcgdElement_1 as Element, AIcgdList_1 as ListNode,
-    AIcgdMap_1 as MapNode, AIcgdScalar_1 as Scalar,
+    AIcgdMap_1 as MapNode, AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
     AIcgdEnum_1 as EnumNode, AIngTypeOrigin_1 as Origin,
     merge_bindings,
 )
@@ -93,6 +93,7 @@ def _combine(left, right, path: str, *, same_declared_identity=False):
                                             for i, (a, b) in enumerate(zip(left.children, right.children))))
     if isinstance(left, Element):
         if (left.name != right.name or left.key_definitions != right.key_definitions
+                or (left.element_kind != right.element_kind and set(left.source_bindings) & set(right.source_bindings))
                 or left.min_item_count != right.min_item_count or left.max_item_count != right.max_item_count
                 or (left.xml_wire is not None and right.xml_wire is not None
                     and left.xml_wire != right.xml_wire)
@@ -102,6 +103,7 @@ def _combine(left, right, path: str, *, same_declared_identity=False):
                        source_bindings=merge_bindings(left.source_bindings, right.source_bindings),
                        description=left.description or right.description,
                        xml_wire=left.xml_wire or right.xml_wire,
+                       element_kind=left.element_kind if left.element_kind == right.element_kind else type(left.element_kind).REFERENCED,
                        is_null_allowed=left.is_null_allowed or right.is_null_allowed)
     if isinstance(left, ListNode):
         if (left.name != right.name or left.min_item_count != right.min_item_count
@@ -119,7 +121,7 @@ def _combine(left, right, path: str, *, same_declared_identity=False):
         return replace(left, key_type=_combine(left.key_type, right.key_type, path + '/keys'),
                        value_type=_combine(left.value_type, right.value_type, path + '/values'),
                        source_bindings=merge_bindings(left.source_bindings, right.source_bindings))
-    if isinstance(left, (Scalar, EnumNode)):
+    if isinstance(left, (ResolutionTerminalTypeNode, EnumNode)):
         if left != right:
             conflict('scalar kind, format or enumeration values differ')
         return left

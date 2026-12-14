@@ -75,9 +75,12 @@ def test_embedded_choice_emits_typed_sealed_contract(kind):
     java = '\n'.join(item.content for item in outputs if item.language == 'java')
     python = '\n'.join(item.content for item in outputs if item.language == 'python')
     assert 'sealed interface' in java
-    assert 'embedded = true' in java
+    fmt = kind.name[:-4].title()
+    assert f'AIaDataObjectField{fmt}Schema(embedded = true)' in java
+    assert '@eu.algites.lib.data.dataobject.AIaDataObjectField(embedded' not in java
     assert 'getTechnologyKindsSelection()' in java
-    assert 'embedded=True' in python
+    assert f'AIaDataObjectField{fmt}Schema(embedded=True)' in python
+    assert '@AIaDataObjectField(embedded' not in python
     for item in outputs:
         if item.language == 'python':
             compile(item.content, item.relative_path, 'exec')
@@ -115,6 +118,7 @@ def test_generated_choice_runtime_roundtrip(tmp_path, monkeypatch):
         AIcDefsCodegenCanonicalSourceEmitter as Emitter, AIcdDefsCodegenEmissionName as Name)
     from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_data_tree import AIsSmartDataObjectDataTree
     from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_factory import AIsSmartDataObjectFactory
@@ -150,7 +154,7 @@ def test_generated_choice_runtime_roundtrip(tmp_path, monkeypatch):
             getter.__name__ = name
             methods[name] = getter
         return AIaSmartDataObjectImplementationBinding(readContracts=(read,))(
-            type('Concrete' + read.__name__,(AIcSmartDataObject,read),methods))
+            type('Concrete' + read.__name__,(AIcTypedSmartDataObject,read),{**methods, "__init__": AIcSmartDataObject.__init__}))
     registry = (AIcSmartDataObjectBindingRegistry.builder().register(concrete(root_type))
                 .register(concrete(contract(long))).build())
     for data in ({'Version':'1','TechnologyKindIds':['java','python']},

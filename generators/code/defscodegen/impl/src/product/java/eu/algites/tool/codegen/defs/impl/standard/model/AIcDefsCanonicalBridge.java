@@ -28,8 +28,8 @@ public final class AIcDefsCanonicalBridge {
             return new AIigStructureVariantList4_1(x);
         } else if (node instanceof AIcDefsCanonicalMap x) {
             return new AIigStructureVariantMap5_1(x);
-        } else if (node instanceof AIcDefsCanonicalScalar x) {
-            return new AIigStructureVariantScalar6_1(x);
+        } else if (node instanceof AIcDefsCanonicalResolutionTerminalTypeNode x) {
+            return new AIigStructureVariantResolutionTerminalTypeNode6_1(x);
         } else if (node instanceof AIcDefsCanonicalEnum x) {
             return new AIigStructureVariantEnum7_1(x);
         }
@@ -44,7 +44,7 @@ public final class AIcDefsCanonicalBridge {
         else if (selected instanceof AIigStructureVariantElement3_1 x) node=x.getElement();
         else if (selected instanceof AIigStructureVariantList4_1 x) node=x.getList();
         else if (selected instanceof AIigStructureVariantMap5_1 x) node=x.getMap();
-        else if (selected instanceof AIigStructureVariantScalar6_1 x) node=x.getScalar();
+        else if (selected instanceof AIigStructureVariantResolutionTerminalTypeNode6_1 x) node=x.getResolutionTerminalTypeNode();
         else if (selected instanceof AIigStructureVariantEnum7_1 x) node=x.getEnum();
         else throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00058__UNSUPPORTED_SEALED_STRUCTURE_VARIANT, new String[]{String.valueOf(selected.getClass())});
         if (!(node instanceof AIiDefsCanonicalStructure view))

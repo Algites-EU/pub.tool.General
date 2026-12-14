@@ -11,8 +11,8 @@ import re
 import pytest
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdScalar_1 as Scalar,
-    AIngScalarKind_1 as ScalarKind,
+    AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
+    AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
     AIcDefsCodegenCanonicalSourceEmitter as Emitter,
@@ -20,10 +20,10 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import 
 
 
 @pytest.mark.parametrize('language', ('java', 'python'))
-def test_unresolved_any_never_emits_an_untyped_public_getter(language):
+def test_unknown_never_emits_an_untyped_public_getter(language):
     location = 'sample.jsondef.schema.json#/$defs/Thing/properties/value'
     with pytest.raises(ValueError, match=r'Object/Any is forbidden') as failure:
-        Emitter.__new__(Emitter)._typed(Scalar(ScalarKind.ANY), language, {}, location)
+        Emitter.__new__(Emitter)._typed(ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN), language, {}, location)
     assert location in str(failure.value)
     assert language in str(failure.value)
 
@@ -33,18 +33,18 @@ def test_unresolved_any_never_emits_an_untyped_public_getter(language):
 ))
 def test_known_scalars_remain_precisely_typed(language, expected):
     assert Emitter.__new__(Emitter)._typed(
-        Scalar(ScalarKind.STRING), language, {}, 'typed-property') == expected
+        ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING), language, {}, 'typed-property') == expected
 
 
-def test_native_java_emitter_rejects_any_instead_of_generating_object():
+def test_native_java_emitter_rejects_unknown_instead_of_generating_object():
     root = next(parent for parent in Path(__file__).resolve().parents
                 if parent.name == 'pub.tool.General')
     java = (root / 'generators/code/defscodegen/impl/src/product/java/eu/algites/'
             'tool/codegen/defs/impl/standard/AIcDefsCodegenCanonicalSourceEmitter.java')
     source = java.read_text(encoding='utf-8')
-    assert re.search(r'case ANY\s*->\s*throw new IllegalArgumentException\(', source)
-    assert not re.search(r'case ANY\s*->\s*(?:javaTarget\s*\?|["\']Object)', source)
-    assert 'Object/Any is forbidden' in source
+    assert re.search(r'case UNKNOWN\s*->\s*throw new IllegalArgumentException\(', source)
+    assert not re.search(r'case UNKNOWN\s*->\s*(?:javaTarget\s*\?|["\']Object)', source)
+    assert 'E00395__UNKNOWN_TYPE_CANNOT_BE_EMITTED_AS_A_PUBLIC' in source
 
 @pytest.mark.parametrize('kind', ('missing', 'incompatible'))
 def test_common_merger_does_not_silently_lose_business_getter(kind):
@@ -61,6 +61,8 @@ def test_common_merger_does_not_silently_lose_business_getter(kind):
     class StubEmitter:
         def __init__(self, field_type):
             self.field_type = field_type
+            self.business_parents = {}
+            self.schema_urls = {}
 
         def _fields(self, _node, _types, _language):
             return ([('IdentifierConventions', 'getIdentifierConventions',
@@ -75,7 +77,7 @@ def test_common_merger_does_not_silently_lose_business_getter(kind):
     ):
         node = Type('schema.identity', 'CommonNamingConventions', source,
                     structure=Group(Composition.SEQUENCE, (
-                        Element('IdentifierConventions', Scalar(ScalarKind.STRING)),)))
+                        Element('IdentifierConventions', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)),)))
         contexts.append((node, {'schema.identity': node}, StubEmitter(field_type),
                          (), 'java', source.name))
     with pytest.raises(ValueError, match='IdentifierConventions') as failure:

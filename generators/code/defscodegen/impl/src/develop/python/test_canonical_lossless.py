@@ -105,7 +105,7 @@ def test_canonical_type_content_exposes_exactly_one_named_alternative():
         assert choice['minProperties'] == choice['maxProperties'] == 1
         assert choice['additionalProperties'] is False
         validator = Draft202012Validator({'$defs': schema['$defs'], '$ref': '#/$defs/TypeContent'})
-        scalar = {'structure': {'Scalar': {'scalar_kind': 'STRING'}}}
+        scalar = {'structure': {'ResolutionTerminalTypeNode': {'resolution_terminal_type_node_kind': 'STRING'}}}
         assert validator.is_valid(scalar)
         assert validator.is_valid({'target_identity': 'urn:defined-type'})
         assert not validator.is_valid({})

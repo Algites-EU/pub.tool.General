@@ -1,7 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
@@ -43,7 +43,7 @@ public final class AItcDefsCodegenCanonicalConstParityTest {
      * @param wire expected exact lexical code
      */
     private static void assertConst(AIngSourceInputKind_1 kind, Object literal,
-            String type, AIngScalarKind_1 expected, String wire) {
+            String type, AIngResolutionTerminalTypeNodeKind_1 expected, String wire) {
         var constraint = new LinkedHashMap<String, Object>();
         constraint.put("const", literal);
         if (type != null) constraint.put("type", type);
@@ -65,10 +65,10 @@ public final class AItcDefsCodegenCanonicalConstParityTest {
     public void scalarConstantsAreTypedAndNotDiscarded() {
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS,
                 AIngSourceInputKind_1.YAMLDEFS)) {
-            assertConst(kind, "urn:fixed-schema", "string", AIngScalarKind_1.STRING,
+            assertConst(kind, "urn:fixed-schema", "string", AIngResolutionTerminalTypeNodeKind_1.STRING,
                     "urn:fixed-schema");
-            assertConst(kind, 7, "number", AIngScalarKind_1.INTEGER, "7");
-            assertConst(kind, true, "boolean", AIngScalarKind_1.BOOLEAN, "true");
+            assertConst(kind, 7, "number", AIngResolutionTerminalTypeNodeKind_1.INTEGER, "7");
+            assertConst(kind, true, "boolean", AIngResolutionTerminalTypeNodeKind_1.BOOLEAN, "true");
         }
     }
 

@@ -33,7 +33,7 @@ from eu.algites.tool.codegen.common.naming_profiles import (
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdEnum_1, AIngSourceInputKind_1,
     AIcgdElementList_1, AIcgdElement_1, AIcgdList_1, AIcgdMap_1,
-    AIcgdScalar_1, replace as model_replace)
+    AIcgdResolutionTerminalTypeNode_1, replace as model_replace)
 from eu.algites.tool.codegen.defs.impl.standard.schema_reference_resolver import (
     SchemaReferenceResolver)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import is_plain_scalar_schema, is_xml_collection_wrapper
@@ -210,43 +210,23 @@ def _existing_contracts(roots: tuple[Path, ...],
     java_package = re.compile(r'^package\s+([a-zA-Z0-9_.]+)\s*;', re.M)
     java_type = re.compile(r'\bpublic\s+interface\s+([A-Za-z0-9_]+)\b')
 
-    def schema_keys(content: str, language: str) -> set[str]:
-        """Index each format independently on the *same* read-only contract.
-
-        Never compare XML, JSON or YAML IDs, versions or URLs with each other.
-        Migrated and transitional annotations of one format are deduplicated;
-        the new JSON/XML annotations take precedence over deprecated peers.
-        """
+    def java_schema_keys(content: str) -> set[str]:
+        """Index independent format identities on the Java contract."""
         result: set[str] = set()
-        if language == 'java':
-            annotations = {
-                match.group(1): match.group(2)
-                for match in re.finditer(
-                    r'@(?:[\w.]+\.)?(AIaDataObjectJsonSchema|AIaDataObjectYamlSchema|'
-                    r'AIaDataObjectXmlSchema)\s*\(([^)]*)\)',
-                    content)}
-            xml = annotations.get('AIaDataObjectXmlSchema')
-            json_meta = annotations.get('AIaDataObjectJsonSchema')
-            yaml_meta = annotations.get('AIaDataObjectYamlSchema')
-            url_pattern = r'\bschemaUrl\s*=\s*"(https://[^"\s]+)"'
-            id_pattern = r'\bschemaId\s*=\s*"([^"\s]+)"'
-            xml_name = r'\bnamespaceLocalName\s*=\s*"([^"]+)"'
-            xml_namespace = r'\bnamespace\s*=\s*"([^"]*)"'
-            xml_kind = r'\bdefinitionKind\s*=\s*[\w.]+\.(TYPE|ELEMENT)\b'
-        else:
-            annotations = {
-                match.group(1): match.group(2)
-                for match in re.finditer(
-                    r'__(xml_schema|json_schema|yaml_schema)__\s*=\s*AIa\w+\s*\(([^)]*)\)',
-                    content)}
-            xml = annotations.get('xml_schema')
-            json_meta = annotations.get('json_schema')
-            yaml_meta = annotations.get('yaml_schema')
-            url_pattern = r"\bschema_url\s*=\s*['\"](https://[^'\"\s]+)['\"]"
-            id_pattern = r"\bschema_id\s*=\s*['\"]([^'\"\s]+)['\"]"
-            xml_name = r"\bnamespace_local_name\s*=\s*['\"]([^'\"]+)['\"]"
-            xml_namespace = r"\bnamespace\s*=\s*['\"]([^'\"]*)['\"]"
-            xml_kind = r'\bdefinition_kind\s*=\s*[\w.]+\.(TYPE|ELEMENT)\b'
+        annotations = {
+            match.group(1): match.group(2)
+            for match in re.finditer(
+                r'@(?:[\w.]+\.)?(AIaDataObjectJsonSchema|AIaDataObjectYamlSchema|'
+                r'AIaDataObjectXmlSchema)\s*\(([^)]*)\)',
+                content)}
+        xml = annotations.get('AIaDataObjectXmlSchema')
+        json_meta = annotations.get('AIaDataObjectJsonSchema')
+        yaml_meta = annotations.get('AIaDataObjectYamlSchema')
+        url_pattern = r'\bschemaUrl\s*=\s*"(https://[^"\s]+)"'
+        id_pattern = r'\bschemaId\s*=\s*"([^"\s]+)"'
+        xml_name = r'\bnamespaceLocalName\s*=\s*"([^"]+)"'
+        xml_namespace = r'\bnamespace\s*=\s*"([^"]*)"'
+        xml_kind = r'\bdefinitionKind\s*=\s*[\w.]+\.(TYPE|ELEMENT)\b'
         if xml and re.search(xml_kind, xml):
             name, namespace = re.search(xml_name, xml), re.search(xml_namespace, xml)
             if name and namespace:
@@ -261,7 +241,40 @@ def _existing_contracts(roots: tuple[Path, ...],
                 result.add(location.group(1))
         return result
 
-    def python_declaration(content: str, module: str) -> tuple[str, frozenset[str]] | None:
+    def python_schema_keys(aDeclaration: ast.ClassDef, aImports: dict[str, str]) -> set[str]:
+        """Read only schema decorators attached to this class, without importing it."""
+        locKeys: set[str] = set()
+        for locDecorator in aDeclaration.decorator_list:
+            if not isinstance(locDecorator, ast.Call):
+                continue
+            locFunction = locDecorator.func
+            if isinstance(locFunction, ast.Name):
+                locName = aImports.get(locFunction.id, locFunction.id).rsplit('.', 1)[-1]
+            elif isinstance(locFunction, ast.Attribute):
+                locName = locFunction.attr
+            else:
+                continue
+            locArguments = {locKeyword.arg: locKeyword.value for locKeyword in locDecorator.keywords}
+
+            def string_value(aName: str) -> str | None:
+                locValue = locArguments.get(aName)
+                return locValue.value if isinstance(locValue, ast.Constant) and isinstance(locValue.value, str) else None
+
+            if locName in ('AIaDataObjectJsonSchema', 'AIaDataObjectYamlSchema'):
+                locId, locUrl = string_value('schema_id'), string_value('schema_url')
+                if locId and '#' not in locId and locUrl and locUrl.startswith('https://'):
+                    locKeys.add(locUrl)
+            elif locName == 'AIaDataObjectXmlSchema':
+                locNameValue, locNamespace = string_value('namespace_local_name'), string_value('namespace')
+                locKind = locArguments.get('definition_kind')
+                if locNameValue and locNamespace is not None and isinstance(locKind, ast.Attribute):
+                    if locKind.attr == 'TYPE':
+                        locKeys.add('{' + locNamespace + '}' + locNameValue)
+                    elif locKind.attr == 'ELEMENT':
+                        locKeys.add('xml:element:' + ('{' + locNamespace + '}' if locNamespace else '') + locNameValue)
+        return locKeys
+
+    def python_declaration(content: str, module: str) -> tuple[str, frozenset[str], set[str]] | None:
         """Extract an annotated class and its imported parent symbols using AST."""
         tree = ast.parse(content)
         imports: dict[str, str] = {}
@@ -274,10 +287,8 @@ def _existing_contracts(roots: tuple[Path, ...],
                 continue
             # Format schema annotations belong to the same unified read-only
             # contract as AIaDataObject; all identities are indexed there.
-            metadata_slots = {'__xml_schema__', '__json_schema__', '__yaml_schema__'}
-            if not any(isinstance(item, ast.Assign) and any(
-                    isinstance(target, ast.Name) and target.id in metadata_slots
-                    for target in item.targets) for item in declaration.body):
+            locKeys = python_schema_keys(declaration, imports)
+            if not locKeys:
                 continue
             # The external parent is a Defs *read-only* contract. Writable SDO
             # contracts repeat the same __data_object__ metadata, but expose
@@ -304,7 +315,7 @@ def _existing_contracts(roots: tuple[Path, ...],
                         bases.add('.'.join((imports.get(node.id, node.id), *reversed(parts))))
             if any('.smartdataobject.' in parent for parent in bases):
                 continue
-            return declaration.name, frozenset(bases)
+            return declaration.name, frozenset(bases), locKeys
         return None
 
     def java_bases(content: str, match: re.Match[str], package: str) -> frozenset[str]:
@@ -421,11 +432,11 @@ def _existing_contracts(roots: tuple[Path, ...],
                     interface_header_end = content.find('{', typ.end())
                     if interface_header_end < 0:
                         continue
-                    if ('AIiSmartDataObject' in content[typ.end():interface_header_end] or
+                    if (any(marker in content[typ.end():interface_header_end] for marker in ('AIiSmartDataObject', 'AIiTypedSmartDataObject')) or
                             re.search(r'\b(?:set[A-Z]\w*|_unset\w*)\s*\(',
                                       content[interface_header_end + 1:])):
                         continue
-                    keys = schema_keys(content, 'java')
+                    keys = java_schema_keys(content)
                     if not keys:
                         continue
                     package = pack.group(1)
@@ -433,9 +444,6 @@ def _existing_contracts(roots: tuple[Path, ...],
                     parents = java_bases(content, typ, package)
                     language = 'java'
                 else:
-                    keys = schema_keys(content, 'python')
-                    if not keys:
-                        continue
                     source_path = next((parent for parent in file.parents
                                         if parent.name == 'python.gen'), None)
                     if source_path is None:
@@ -449,6 +457,7 @@ def _existing_contracts(roots: tuple[Path, ...],
                         continue
                     symbol = module + '.' + declaration[0]
                     parents = declaration[1]
+                    keys = declaration[2]
                     language = 'python'
                 for key_id in keys:
                     add_candidate(key_id, language, symbol, parents, file)
@@ -850,7 +859,7 @@ def _finalize_selected_contracts(compilations, plans, registry):
                 locAliases = {alias for alias in locRequested if registry.matches(alias, locNode)}
                 if not locAliases.intersection(locRequested):
                     continue
-                if isinstance(locNode.structure, (AIcgdScalar_1, AIcgdList_1)):
+                if isinstance(locNode.structure, (AIcgdResolutionTerminalTypeNode_1, AIcgdList_1)):
                     continue  # These aliases have no emitted nominal contract.
                 locAssignment = locPlan.get(locNode.identity, Assignment())
                 locPrimary = locAssignment.representative or locNode.identity
@@ -986,7 +995,7 @@ def _plan_compilations(compilations):
                 key = (typename.casefold(), module.casefold(), early.subpackage)
                 # Scalar/list aliases don't generate a public nominal symbol.
                 emits = (not isinstance(node.structure, AIcgdList_1)
-                         and (not isinstance(node.structure, AIcgdScalar_1) or node.identity in choices))
+                         and (not isinstance(node.structure, AIcgdResolutionTerminalTypeNode_1) or node.identity in choices))
                 # Reserve the actual naming-profile rendering, including existing
                 # natural names such as Configuration2, not a guessed filename.
                 def postfix_key(suffix, node=node, naming=naming, versions=versions,
@@ -1261,10 +1270,10 @@ def _combine_common_scalar(values):
     The representation-specific method retains its full original facets. A
     common getter may advertise only constraints all representations satisfy.
     """
-    if not all(isinstance(item, AIcgdScalar_1) for item in values):
+    if not all(isinstance(item, AIcgdResolutionTerminalTypeNode_1) for item in values):
         return values[0]
     first = values[0]
-    if any(item.scalar_kind != first.scalar_kind for item in values[1:]):
+    if any(item.resolution_terminal_type_node_kind != first.resolution_terminal_type_node_kind for item in values[1:]):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00065__CONFLICTING_SCALAR_TYPE_IN_COMMON_DATAOBJECT_PROJECTION))
     common_format = first.format if all(item.format == first.format for item in values) else ''
     def lower(name):

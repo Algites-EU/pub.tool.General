@@ -16,6 +16,8 @@ LIB = TOOL.parent / 'pub.lib.General'
 JAVA_SOURCEPATH = os.pathsep.join((
     str(LIB / 'data/dataobject/intf/src/product/java'),
     str(LIB / 'common/util/src/product/java'),
+    str(LIB / 'common/base/src/product/java'),
+    str(LIB / 'collection/intf/src/product/java'),
 ))
 for name in ('generators/code/common/src/product/python',
              'generators/code/defscodegen/intf/src/product/python',
@@ -459,19 +461,17 @@ def test_const_property_emits_named_singleton_enum_in_both_languages(tmp_path):
         compile(file.read_text(), str(file), 'exec')
 
 
-def test_open_json_object_ignores_untyped_wildcards_with_diagnostics(tmp_path):
-    """Open values without a schema must not leak Object/Any getter types.
-
-    Missing arbitrary JSON values may be lost on a DataObject roundtrip; an
-    explicit warning with a concrete typed-schema hint is required.
-    """
+def test_open_json_object_uses_variant_object(tmp_path):
+    """Open object fields retain a typed VariantDataObject contract."""
     schema = {'$id': 'urn:open-map', '$defs': {
         'Document': {'type': 'object', 'properties': {
             'extra': {'type': 'object', 'additionalProperties': True}},
             'additionalProperties': False}}}
-    with pytest.warns(UserWarning, match=r'open-map.json.*additionalProperties.*Hint:'):
-        result = _pipeline().process((AIcdDefsCodegenSourceDocument(
-            Kind.JSONDEFS, 'open-map.json', schema),))
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(
+        Kind.JSONDEFS, 'open-map.json', schema),))
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngResolutionTerminalTypeNodeKind_1
+    document = next(node for node in result.types if node.name == 'Document')
+    assert document.structure.children[0].structure.resolution_terminal_type_node_kind is AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT
     declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(result.types)
     names = {item.identity: AIcdDefsCodegenEmissionName(
         f'AIigOpen{index}', f'AIigOpen{index}', f'aiig_open_{index}')
@@ -519,7 +519,7 @@ def test_xsd_named_choice_branches_emit_typed_java_python_records(tmp_path):
             'permits AIigChoice1, AIigChoice2') in java
     assert 'getFirst()' in java and 'getSecond()' in java
     assert 'namespaceLocalName = "first"' in java and 'namespaceLocalName = "second"' in java
-    assert any('__xml_schema_fields__' in item.content for item in produced if item.language == 'python')
+    assert any('@AIaDataObjectFieldXmlSchema' in item.content for item in produced if item.language == 'python')
     for item in produced:
         destination = tmp_path / item.language / item.relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -671,8 +671,8 @@ def test_named_indexed_map_is_field_collection_not_data_object_supertype():
                 and out.type_identity == result.types[0].identity)
     python = next(out.content for out in outputs if out.language == 'python'
                   and out.type_identity == result.types[0].identity)
-    assert 'AIiMultiMappedList<? extends AIigT' in java and 'getEntries()' in java
-    assert 'AIiMultiMappedList[AIigT' in python and 'def getEntries(' in python
+    assert 'AIiMultiMappedList<? extends AIigT' in java and 'getEntriesList()' in java
+    assert 'AIiMultiMappedList[AIigT' in python and 'def getEntriesList(' in python
     assert 'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList' in python
     assert not any('extends eu.algites.lib.common.list.AIiMultiMappedList' in out.content
                    for out in outputs if out.language == 'java')
@@ -835,7 +835,40 @@ def test_qualified_enum_code_constants_and_defaults(kind):
             assert 'Status.CONST.ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION' in item.content
 
 
-def test_collection_defaults_emit_typed_enum_constants_and_empty_tuple():
+def _import_contracts(types, names, tmp_path, monkeypatch):
+    """Load actual generated modules under a unique package, with runtime metadata."""
+    import importlib
+    import uuid
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngStructureKind_1
+    package = 'generated_contract_' + uuid.uuid4().hex
+    emitter = AIcDefsCodegenCanonicalSourceEmitter(_profile(), names, package, common_projection=True)
+    nodes = {node.identity: node for node in AIcDefsCodegenCanonicalSourceEmitter.declarations(types)}
+    # Populate contextual indexes, then render each final unified representation.
+    emitter.render(types)
+    raw = AIcDefsCodegenCanonicalSourceEmitter(_profile(), names, package).render(types)
+    for item in raw:
+        if item.language != 'python':
+            continue
+        node = nodes[item.type_identity]
+        content = item.content
+        if node.structure.kind != AIngStructureKind_1.ENUM:
+            renderer = emitter.with_source_representations(
+                {kind: node for kind in node.source_bindings}, {})
+            content = renderer._python_source(node, nodes, renderer._choice_parents(nodes))
+        source = tmp_path / item.relative_path
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text(content, encoding='utf-8')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    return {node.name: getattr(importlib.import_module(package + '.' + names[node.identity].python_module),
+                               names[node.identity].python_type)
+            for node in nodes.values()
+            if (tmp_path / package / (names[node.identity].python_module + '.py')).exists()}
+
+
+def test_collection_defaults_emit_typed_enum_constants_and_empty_tuple(tmp_path, monkeypatch):
+    from typing import get_origin, get_args
+    from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
+    from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
     source = {'$id': 'urn:collection-default', '$defs': {
         'SourceKind': {'type': 'string', 'enum': ['yamldefs', 'jsondefs', 'xmldefs']},
         'Holder': {'type': 'object', 'properties': {
@@ -844,39 +877,39 @@ def test_collection_defaults_emit_typed_enum_constants_and_empty_tuple():
                             'default': ['yamldefs', 'jsondefs', 'xmldefs']},
             'Empty': {'type': 'array', 'items': {'type': 'string'}, 'default': []}}}}}
     for kind in (Kind.JSONDEFS, Kind.YAMLDEFS):
-        result = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'collection-default.json', source),))
+        graph = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'collection-default.json', source),))
         names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower())
-                 for node in result.types}
-        emitted = _emitter(result.types, names).render(result.types)
-        java = next(item.content for item in emitted if item.relative_path.endswith('/Holder.java'))
-        python = next(item.content for item in emitted if item.relative_path.endswith('/holder.py'))
-        assert 'AIiFieldDefaultCollectionValueFactory.class' in java
-        assert 'defaultArguments = {}' in java
-        assert 'AIiFieldDefaultCollectionValueFactory), default_arguments=()' in python
-        assert 'expected_type=AIiBoundedList[SourceKind]' in python
-        for code in ('YAMLDEFS', 'JSONDEFS', 'XMLDEFS'):
-            assert 'SourceKind.CONST.ENUM_ITEM_CODE___' + code in java
-            assert 'SourceKind.CONST.ENUM_ITEM_CODE___' + code in python
-        compile(python, '<holder>', 'exec')
+                 for node in AIcDefsCodegenCanonicalSourceEmitter.declarations(graph.types)}
+        contracts = _import_contracts(graph.types, names, tmp_path, monkeypatch)
+        holder = contracts['Holder']
+        enum = contracts['SourceKind']
+        field = holder.getSourceKindsSet.__sdo_new_field_definition__
+        assert get_origin(field.expected_type) is AIiBoundedSet
+        assert get_args(field.expected_type) == (enum,)
+        assert holder.getSourceKindsSet.__sdo_field_default_definition__.default_arguments == tuple(
+            item.code() for item in enum)
+        assert holder.getEmptyList.__sdo_field_default_definition__.default_arguments == ()
+        assert get_origin(holder.getEmptyList.__sdo_new_field_definition__.expected_type) is AIiBoundedList
 
 
-def test_inline_enum_collection_default_imports_runtime_item_type():
+def test_inline_enum_collection_default_imports_runtime_item_type(tmp_path, monkeypatch):
+    from typing import get_origin, get_args
+    from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
     source = {'type': 'object', 'properties': {
         'SourceKinds': {'type': 'array', 'uniqueItems': True,
                         'items': {'type': 'string', 'enum': ['yamldefs', 'jsondefs', 'xmldefs']},
                         'default': ['yamldefs', 'jsondefs', 'xmldefs']}}}
-    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'SourceConfiguration.json', source),))
-    declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(result.types)
+    graph = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'SourceConfiguration.json', source),))
     names = {node.identity: AIcdDefsCodegenEmissionName(node.name, node.name, node.name.lower())
-             for node in declarations}
-    emitted = _emitter(result.types, names).render(result.types)
-    holder = next(item.content for item in emitted if item.language == 'python' and 'default_arguments=(' in item.content)
-    enum_type = next(node.name for node in declarations if node.name != 'SourceConfiguration')
-    assert f'import {enum_type}' in holder
-    assert f'expected_type=AIiBoundedList[{enum_type}]' in holder
-    assert f'{enum_type}.CONST.ENUM_ITEM_CODE___YAMLDEFS' in holder
-    compile(holder, '<holder>', 'exec')
-
+             for node in AIcDefsCodegenCanonicalSourceEmitter.declarations(graph.types)}
+    contracts = _import_contracts(graph.types, names, tmp_path, monkeypatch)
+    holder = contracts['SourceConfiguration']
+    field = holder.getSourceKindsSet.__sdo_new_field_definition__
+    assert get_origin(field.expected_type) is AIiBoundedSet
+    enum, = get_args(field.expected_type)
+    assert tuple(item.code() for item in enum) == ('yamldefs', 'jsondefs', 'xmldefs')
+    assert holder.getSourceKindsSet.__sdo_field_default_definition__.default_arguments == (
+        'yamldefs', 'jsondefs', 'xmldefs')
 
 
 def test_default_factory_imports_follow_emitted_annotations():

@@ -12,15 +12,15 @@ from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
 from eu.algites.tool.codegen.defs.naming.impl.intf.aiigd_defs_codegen_name_conventions_type_1 import AIigdDefsCodegenNameConventionsType_1
-from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
 from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_conventions_type_1 import AIigDefsCodegenNameConventionsType_1
 from eu.algites.lib.naming.convention.impl.aicgd_common_naming_conventions_1 import AIcgdCommonNamingConventions_1
 
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigDefsCodegenNameConventionsType_1,))
-class AIcgdDefsCodegenNameConventionsType_1(AIcSmartDataObject, AIigdDefsCodegenNameConventionsType_1['AIigdIdentifierConventions_1', 'AIigdVersionConventions_1', 'AIigdNameFragments_1', 'AIigdNameCompositions_1', 'AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1']):
-    __data_object__ = AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+@AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+class AIcgdDefsCodegenNameConventionsType_1(AIcTypedSmartDataObject, AIigdDefsCodegenNameConventionsType_1['AIigdIdentifierConventions_1', 'AIigdVersionConventions_1', 'AIigdNameFragments_1', 'AIigdNameCompositions_1', 'AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
     def getStandardConventionsFile(self):

@@ -9,6 +9,7 @@ output after the prescribed generation/build stages have completed.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -61,8 +62,9 @@ def source_directories(artifact: Path, artifact_id: str, language: str, reposito
     return base, base + '.extgen', base + '.gen'
 
 
-def snapshots(repository: Path, root: Path):
-    raw = os.environ.get('MODUSTRO_BOOTSTRAP_SESSION_ARTIFACT_PATHS')
+def snapshots(repository: Path, root: Path, *, selection=None):
+    raw = (json.dumps(selection) if selection is not None else
+           os.environ.get('MODUSTRO_BOOTSTRAP_SESSION_ARTIFACT_PATHS'))
     chosen = None
     if raw is not None:
         names = json.loads(raw)
@@ -128,14 +130,33 @@ def refresh(pairs):
                 shutil.rmtree(backup)
 
 
+def tree_digest(root: Path) -> str:
+    digest = hashlib.sha256()
+    for name, data in sorted(tree_files(root).items()):
+        digest.update(json.dumps([name, hashlib.sha256(data).hexdigest()]).encode('utf-8'))
+    return digest.hexdigest()
+
+
+def promote_verified(candidates):
+    """Promote only unchanged outputs of successful final batches, as one transaction."""
+    pairs = []
+    targets = set()
+    for source, target, expected in candidates:
+        if target in targets or tree_digest(source) != expected:
+            raise ValueError(f'Duplicate or changed verified seed candidate: {source}')
+        targets.add(target)
+        pairs.append((source, target))
+    refresh(pairs)
+
+
 def run_phase(repository: Path, root: Path, phase: str) -> None:
     if not root.is_relative_to(repository):
         raise ValueError(f'Selected root is outside repository: {root}')
     if phase in ('check-seed', 'before-generation'):
         for _, target in snapshots(repository, root):
             tree_files(target)
-    elif phase == 'after-build' and os.environ.get('MODUSTRO_BOOTSTRAP_SDO_ABI_SEED') != '1':
-        refresh(list(snapshots(repository, root)))
+    # Batch and standalone builds are not authorized to replace persistent seeds.
+    # The workspace coordinator promotes all verified final batches together.
 
 
 def main() -> None:

@@ -2,18 +2,18 @@ package eu.algites.tool.codegen.defs.impl.standard;
 
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
 import eu.algites.tool.codegen.defs.model.AIigStructureVariantElementList2_1;
 import eu.algites.tool.codegen.defs.model.AIigTypeContentVariantStructure1_1;
 import eu.algites.tool.codegen.defs.model.impl.AIcgdElement_1;
-import eu.algites.tool.codegen.defs.model.impl.AIcgdScalar_1;
+import eu.algites.tool.codegen.defs.model.impl.AIcgdResolutionTerminalTypeNode_1;
 import eu.algites.tool.codegen.defs.model.impl.AIcgdSourceBindings_1;
 import eu.algites.tool.codegen.defs.model.impl.AIcgdType_1;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalSourceBinding;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import java.lang.reflect.Modifier;
@@ -35,7 +35,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
      */
     @Test
     public void AIcJavaCanonicalNodesAreGeneratedSdoObjectsWithoutShadowFields() {
-        var scalar = new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, "");
+        var scalar = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, "");
         var element = new AIcDefsCanonicalElement("name", scalar, List.of(), Map.of());
         var group = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(element));
         var original = new AIcDefsCanonicalType("urn:person", "Person",
@@ -44,7 +44,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
 
         Assert.assertTrue(original instanceof AIcgdType_1);
         Assert.assertTrue(element instanceof AIcgdElement_1);
-        Assert.assertTrue(scalar instanceof AIcgdScalar_1);
+        Assert.assertTrue(scalar instanceof AIcgdResolutionTerminalTypeNode_1);
         Assert.assertTrue(original.getContent() instanceof AIigTypeContentVariantStructure1_1);
         Assert.assertTrue(((AIigTypeContentVariantStructure1_1) original.getContent())
                 .getStructure() instanceof AIigStructureVariantElementList2_1);
@@ -52,7 +52,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         Assert.assertEquals(original.structure(), group);
         Assert.assertEquals(((AIcDefsCanonicalElementList) original.structure()).children(), List.of(element));
         for (Class<?> view : List.of(AIcDefsCanonicalType.class,
-                AIcDefsCanonicalElement.class, AIcDefsCanonicalScalar.class)) {
+                AIcDefsCanonicalElement.class, AIcDefsCanonicalResolutionTerminalTypeNode.class)) {
             for (var field : view.getDeclaredFields()) {
                 Assert.assertTrue(Modifier.isStatic(field.getModifiers()));
             }
@@ -68,7 +68,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         var input = new AIcDefsCanonicalSourceBinding("test.json", "#/properties/name", "properties");
         var type = new AIcDefsCanonicalType("urn:person", "Person", AIngTypeOrigin_1.DECLARED,
                 List.of("Person"), List.of(),
-                new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, ""),
+                new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
                 AIngResolutionState_1.RESOLVED,
                 Map.of(AIngSourceInputKind_1.JSONDEFS, List.of(input)));
         Assert.assertTrue(type.getSourceBindings() instanceof AIcgdSourceBindings_1);
@@ -86,7 +86,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
      */
     @Test
     public void AIcJavaCanonicalTypeContentAndCollectionContractsAreLive() {
-        var scalar = new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, "");
+        var scalar = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, "");
         var key = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalKeyDefinition(
                 "unique-name", ".", "#/properties/name", List.of("name"), true);
         var member = new AIcDefsCanonicalElement("name", scalar, List.of(key), Map.of());

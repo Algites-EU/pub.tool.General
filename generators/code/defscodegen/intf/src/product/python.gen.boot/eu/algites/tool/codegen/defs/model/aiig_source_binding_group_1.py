@@ -5,6 +5,9 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
@@ -24,23 +27,18 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_numeric_constraints im
 from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints import AIaDataObjectFieldStringConstraints
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+@AIcdDataObject(description='One source technology and all ordered bindings from that technology.')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1)
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1)
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBindingGroup')
 class AIigSourceBindingGroup_1(AIiDataObject):
     """One source technology and all ordered bindings from that technology."""
 
-    __data_object__ = AIcdDataObject(description='One source technology and all ordered bindings from that technology.')
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1)
-    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1)
 
     __data_object_type_imports__ = {'AIngSourceInputKind_1': 'eu.algites.tool.codegen.defs.model.aing_source_input_kind_1:AIngSourceInputKind_1', 'AIigSourceBinding_1': 'eu.algites.tool.codegen.defs.model.aiig_source_binding_1:AIigSourceBinding_1'}
 
-    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBindingGroup')
 
     __xml_scalar_type_imports__ = {'InputKind': 'eu.algites.tool.codegen.defs.model.aing_source_input_kind_1:AIngSourceInputKind_1'}
-
-    __xml_schema_fields__ = {
-        'InputKind': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='InputKind', value_kind=AInXmlValueKind.ELEMENT),
-        'BindingList': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Binding', value_kind=AInXmlValueKind.ELEMENT),
-    }
 
     __xml_repeated_fields__ = ('BindingList',)
 
@@ -49,6 +47,7 @@ class AIigSourceBindingGroup_1(AIiDataObject):
         FIELD_NAME___INPUT_KIND = 'InputKind'
         FIELD_NAME___BINDING = 'Binding'
 
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='InputKind', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='InputKind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getInputKind(self) -> AIngSourceInputKind_1:
@@ -56,6 +55,7 @@ class AIigSourceBindingGroup_1(AIiDataObject):
         raise NotImplementedError
 
     @AIaDataObjectFieldListConstraints(min_items=1)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Binding', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='Binding', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=AIiBoundedList, order=1, min_item_count=1, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getBindingList(self) -> AIiBoundedList[AIigSourceBinding_1]:

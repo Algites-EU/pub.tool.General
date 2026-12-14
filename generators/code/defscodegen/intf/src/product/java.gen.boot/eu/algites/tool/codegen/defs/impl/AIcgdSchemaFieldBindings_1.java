@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.defs.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.schema-field-bindings", schemaVersion = 1, schemaUrl = "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.yamldef.schema.json", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.ELEMENT, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "schema-field-bindings")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.AIigSchemaFieldBindings_1.class})
-public class AIcgdSchemaFieldBindings_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdSchemaFieldBindings_1, AIcgdSchemaFieldBindings_1.ROP> implements eu.algites.tool.codegen.defs.impl.intf.AIigdSchemaFieldBindings_1<eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1, eu.algites.tool.codegen.defs.AIngLanguageType_1> {
+public class AIcgdSchemaFieldBindings_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdSchemaFieldBindings_1, AIcgdSchemaFieldBindings_1.ROP> implements eu.algites.tool.codegen.defs.impl.intf.AIigdSchemaFieldBindings_1<eu.algites.tool.codegen.defs.impl.intf.AIigdFieldBindingType_1, eu.algites.tool.codegen.defs.AIngLanguageType_1> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.
@@ -35,10 +35,10 @@ public class AIcgdSchemaFieldBindings_1 extends eu.algites.lib.data.smartdataobj
     @Override public void _unset_ImplementationArtifact() { unset_Field("ImplementationArtifact"); }
     @Override public void _setEmpty_ImplementationArtifact() { set_EmptyField("ImplementationArtifact"); }
     @Override public boolean _isEmpty_ImplementationArtifact() { return isEmpty_Field("ImplementationArtifact"); }
-    @Override public eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_OrCreateCollectionField("LanguagesList", false); }
-    @Override public eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1> _getRaw_LanguagesList() { return (eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_RawField("LanguagesList"); }
-    @Override public boolean _isPresent_LanguagesList() { return isPresent_Field("LanguagesList"); }
-    @Override public void _unset_LanguagesList() { unset_Field("LanguagesList"); }
+    @Override public eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesSet() { return (eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_OrCreateCollectionField("LanguagesSet", false); }
+    @Override public eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1> _getRaw_LanguagesSet() { return (eu.algites.lib.common.set.AIiBoundedSet<eu.algites.tool.codegen.defs.AIngLanguageType_1>) get_RawField("LanguagesSet"); }
+    @Override public boolean _isPresent_LanguagesSet() { return isPresent_Field("LanguagesSet"); }
+    @Override public void _unset_LanguagesSet() { unset_Field("LanguagesSet"); }
     /** Live, non-writable projection of AIigSchemaFieldBindings_1. Nested SDO values are returned as their own stable read-only proxies. */
     public static final class ROP extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<AIcgdSchemaFieldBindings_1> implements eu.algites.tool.codegen.defs.AIigSchemaFieldBindings_1 {
         /** Hold only the owning SDO reference; never inspect incomplete constructor state.
@@ -57,9 +57,9 @@ public class AIcgdSchemaFieldBindings_1 extends eu.algites.lib.data.smartdataobj
          * @return read-only view of the schema field
          */
         @Override @SuppressWarnings("unchecked") public java.lang.String getImplementationArtifact() { return (java.lang.String) getReadOnlyEffectiveField("ImplementationArtifact"); }
-        /** Read LanguagesList without exposing mutable SDOs or materializing unset fields.
+        /** Read LanguagesSet without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.set.AIiBoundedSet<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesList() { return (eu.algites.lib.common.set.AIiBoundedSet<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1>) getReadOnlyCollectionField("LanguagesList", false); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.set.AIiBoundedSet<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1> getLanguagesSet() { return (eu.algites.lib.common.set.AIiBoundedSet<? extends eu.algites.tool.codegen.defs.AIngLanguageType_1>) getReadOnlyCollectionField("LanguagesSet", false); }
     }
 }

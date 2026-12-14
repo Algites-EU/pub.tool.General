@@ -29,7 +29,7 @@ public final class AIcCodegenNamingProfileResolver {
             "synthetic_map_value_type", "synthetic_positional_item_type", "synthetic_choice_variant_type",
             "synthetic_group_type", "string_enum_item", "non_string_enum_item");
     /** Only SDO runtime-accessor naming roles. */
-    public static final Set<String> SDO_ROLES = Set.of("raw_getter", "raw_presence_checker_method", "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method");
+    public static final Set<String> SDO_ROLES = Set.of("raw_getter", "raw_presence_checker_method", "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method", "read_only_proxy_class", "generic_field_type_parameter_name", "generic_list_item_type_parameter_name");
     /** Schema metadata names common to the Defs and SDO naming profiles. */
     public static final Set<String> METADATA_ROLES = Set.of("schema_source_schema_url", "schema_source_schema_identifier",
             "schema_source_schema_version", "data_source_schema_url", "data_source_schema_identifier",

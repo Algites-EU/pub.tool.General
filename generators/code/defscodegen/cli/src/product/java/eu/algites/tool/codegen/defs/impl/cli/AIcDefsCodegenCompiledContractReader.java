@@ -154,7 +154,7 @@ public final class AIcDefsCodegenCompiledContractReader {
         }
         if (in.available() != 0) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00718__TRAILING_JVM_CLASS_FILE_DATA, String.valueOf(path)));
         if ((access & INTERFACE) == 0 || mutation || parents.stream()
-                .anyMatch(name -> name.endsWith(".AIiSmartDataObject"))) {
+                .anyMatch(name -> (name.endsWith(".AIiSmartDataObject") || name.endsWith(".AIiTypedSmartDataObject")))) {
             return java.util.List.of();
         }
         Set<String> identities = new LinkedHashSet<>();

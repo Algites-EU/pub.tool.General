@@ -193,6 +193,14 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      * It is intentionally independent of deployed naming resources.
      */
     private static final class Names implements AIiNameConventionCatalog {
+        @Override public String convertIdentifierByDeclaredStyle(String aValue, String aSource, String aTarget) {
+            if (aSource.equals(aTarget)) return aValue;
+            if (!"upper_camel_case_1".equals(aSource) || !"lower_kebab_case_1".equals(aTarget))
+                throw new IllegalArgumentException("Unsupported test identifier conversion: " + aSource + " -> " + aTarget);
+            return aValue.replaceAll("([A-Z]+)([A-Z][a-z])", "$1-$2")
+                    .replaceAll("([a-z0-9])([A-Z])", "$1-$2").toLowerCase(java.util.Locale.ROOT);
+        }
+
         private final String prefix;
 
         /** @param aPrefix generated type prefix of this profile */
@@ -300,7 +308,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
                 AIigUnifiedDerived_1.class, "g", new Names("AIig"),
                 new Names("AIigd"), new Names("AIcgd"), "impl.intf", "impl");
         String concrete = result.implementation().source();
-        Assert.assertTrue(concrete.contains("impl.common.AIcSmartDataObject"), concrete);
+        Assert.assertTrue(concrete.contains("impl.common.AIcTypedSmartDataObject"), concrete);
         Assert.assertTrue(concrete.contains("AIaSmartDataObjectImplementationBinding"), concrete);
         Assert.assertTrue(!concrete.contains("xmlNestedTypes()"), concrete);
         Assert.assertTrue(!concrete.contains("AIcXmlSmartDataObject"), concrete);
@@ -331,7 +339,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
                 String locNewSdo = locResult.implementation().source();
                 String locNewMutable = locResult.mutableInterface().source();
                 Assert.assertTrue(locNewSdo.contains(
-                        "extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject"),
+                        "extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject"),
                         "Concrete SDO must extend the shared format-independent runtime: " + locNewSdo);
                 Assert.assertTrue(locNewSdo.contains(
                         "@eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding("),
@@ -339,7 +347,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
                 Assert.assertTrue(locNewSdo.contains("readContracts = {" + locRead.getCanonicalName() + ".class}"),
                         "The binding cannot depend on naming-convention inference: " + locNewSdo);
                 Assert.assertTrue(locNewMutable.contains(
-                        "eu.algites.lib.data.smartdataobject.AIiSmartDataObject"),
+                        "eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject"),
                         "Mutable SDO must use the common contract marker: " + locNewMutable);
                 Assert.assertTrue(!locNewSdo.contains("xmlNestedTypes()")
                         && !locNewSdo.contains("impl.jsondefs.AIcJsonSmartDataObject")

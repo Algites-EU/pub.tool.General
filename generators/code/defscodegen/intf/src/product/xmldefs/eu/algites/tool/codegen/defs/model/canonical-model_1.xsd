@@ -127,16 +127,27 @@
       </xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
-  <xs:simpleType name="ScalarKind">
+  <xs:simpleType name="ResolutionTerminalTypeNodeKind">
     <xs:annotation>
-      <xs:documentation>Canonical scalar type</xs:documentation>
+      <xs:documentation>Canonical terminal type resolution kind</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
-      <xs:enumeration value="ANY">
+      <xs:enumeration value="UNKNOWN">
         <xs:annotation>
-          <xs:documentation>ANY</xs:documentation>
+          <xs:documentation>UNKNOWN</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="VARIANT_OBJECT">
+        <xs:annotation>
+          <xs:documentation>VARIANT_OBJECT</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="VARIANT_SCALAR">
+        <xs:annotation>
+          <xs:documentation>VARIANT_SCALAR</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="VARIANT_VALUE"/>
       <xs:enumeration value="STRING">
         <xs:annotation>
           <xs:documentation>STRING</xs:documentation>
@@ -229,7 +240,7 @@
       <xs:element name="Element" type="tns:Element" minOccurs="1" />
       <xs:element name="List" type="tns:List" minOccurs="1" />
       <xs:element name="Map" type="tns:Map" minOccurs="1" />
-      <xs:element name="Scalar" type="tns:Scalar" minOccurs="1" />
+      <xs:element name="ResolutionTerminalTypeNode" type="tns:ResolutionTerminalTypeNode" minOccurs="1" />
       <xs:element name="Enum" type="tns:Enum" minOccurs="1" />
     </xs:choice>
   </xs:complexType>
@@ -334,12 +345,12 @@
       <xs:element name="source_bindings" type="tns:SourceBindings" minOccurs="0" />
     </xs:sequence>
   </xs:complexType>
-  <xs:complexType name="Scalar">
+  <xs:complexType name="ResolutionTerminalTypeNode">
     <xs:annotation>
-      <xs:documentation>Canonical scalar value</xs:documentation>
+      <xs:documentation>Canonical terminal type resolution node</xs:documentation>
     </xs:annotation>
     <xs:sequence>
-      <xs:element name="scalar_kind" type="tns:ScalarKind" minOccurs="1" />
+      <xs:element name="resolution_terminal_type_node_kind" type="tns:ResolutionTerminalTypeNodeKind" minOccurs="1" />
       <xs:element name="format" type="xs:string" minOccurs="0" />
       <xs:element name="min_length" type="xs:int" minOccurs="0" />
       <xs:element name="max_length" type="xs:int" minOccurs="0" />
@@ -356,7 +367,7 @@
       <xs:documentation>Canonical enumeration</xs:documentation>
     </xs:annotation>
     <xs:sequence>
-      <xs:element name="base_scalar_type" type="tns:ScalarKind" minOccurs="1" />
+      <xs:element name="base_scalar_type" type="tns:ResolutionTerminalTypeNodeKind" minOccurs="1" />
       <xs:element name="values" type="tns:EnumValue" minOccurs="1" maxOccurs="unbounded" />
     </xs:sequence>
   </xs:complexType>

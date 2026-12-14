@@ -415,7 +415,7 @@ Definitions:
   SymbolicName: CONFIGURED_SDO_BASE_MUST_EXTEND
   LifecycleStatus: ACTIVE
   Message: Configured SDO base {p1} must extend {p2}.{p3}
-  Hint: Select a subclass of the built-in SDO/ROP runtime base.
+  Hint: Select the typed SDO implementation base (or its subclass) for writable SDOs, or the built-in read-only proxy base (or its subclass) for proxies.
   Parameters:
   - Id: p1
     Type: STRING

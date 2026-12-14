@@ -71,7 +71,7 @@ XML_SCHEMA = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
 def members(root):
     """Extract the semantic order and scalar kinds without source provenance."""
     return tuple((member.name, member.structure.kind,
-                  getattr(member.structure, 'scalar_kind', None))
+                  getattr(member.structure, 'resolution_terminal_type_node_kind', None))
                  for member in root.structure.children)
 
 

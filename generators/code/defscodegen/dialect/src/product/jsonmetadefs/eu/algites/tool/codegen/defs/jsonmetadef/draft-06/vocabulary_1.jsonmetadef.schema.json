@@ -5,6 +5,16 @@
   "description": "Syntax constraints for proprietary source-code generation annotations. JSON Schema draft-03/04/06/07 do not support $vocabulary.",
   "type": "object",
   "properties": {
+    "x-algites-defscodegen-variant-schema-binding": {
+      "type": "object",
+      "description": "Sibling canonical data fields supplying an open variant object's schema identity.",
+      "properties": {
+        "schemaIdField": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+        "schemaVersionField": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"}
+      },
+      "required": ["schemaIdField", "schemaVersionField"],
+      "additionalProperties": false
+    },
     "x-algites-defscodegen-extends": {
       "type": "array",
       "minItems": 1,

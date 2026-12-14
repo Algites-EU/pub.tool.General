@@ -21,7 +21,8 @@ class TestGeneratorDocumentation:
     def test_only_current_prose_manuals_remain(self, name, manual):
         """Historical status/transition documents may not proliferate again."""
         base = CODE / name
-        documentation = {str(p.relative_to(base)) for p in base.rglob('*.md')}
+        documentation = {str(p.relative_to(base)) for p in base.rglob('*.md')
+                         if not any(part.startswith('.') for part in p.relative_to(base).parts)}
         expected = {'README.md', manual}
         if name == 'defscodegen':
             # This is a public JSON Schema dialect resource with a stable URI.
@@ -33,7 +34,8 @@ class TestGeneratorDocumentation:
         assert f']({manual})' in intro
         reference = (base / manual).read_text(encoding='utf-8')
         assert 'Java' in reference and 'Python' in reference
-        assert '.old' in reference and 'bootstrap' in reference
+        assert 'bootstrap' in reference
+        # References need not mention retired implementations after their removal.
 
     @pytest.mark.parametrize('file', (
         CODE / 'defscodegen/DEFS-CODEGEN-REFERENCE.md',

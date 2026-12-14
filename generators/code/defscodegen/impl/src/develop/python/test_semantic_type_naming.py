@@ -121,12 +121,12 @@ def test_local_xsd_duplicates_are_scoped_and_named_before_linking(strategy):
     assert {t.identity: t.name for t in result.types} == {t.identity: t.name for t in reversed_result.types}
 
 
-def test_equivalent_local_xsd_declarations_share_emitted_symbol():
+def test_equivalent_local_xsd_declarations_retain_nominal_identity():
     result = _pipeline().process([_local_xsd('one', 'string'), _local_xsd('two', 'string')])
     shared = [t for t in result.types if t.identity.endswith(':Shared')]
     assert len(shared) == 2
-    assert len({t.name for t in shared}) == 1
-    assert sum(bool(result.name_assignments[t.identity].representative) for t in shared) == 1
+    assert len({t.name for t in shared}) == 2
+    assert len({result.semantic_descriptions[t.identity].structural_hash for t in shared}) == 1
 
 
 def test_local_fragment_fingerprints_include_logical_owner():

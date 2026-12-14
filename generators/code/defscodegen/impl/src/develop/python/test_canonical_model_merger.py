@@ -34,8 +34,8 @@ def test_identical_json_and_yaml_definitions_merge_every_nested_binding():
                            'properties': {'text': {'type': 'string'}, 'number': {'type': 'integer'}},
                            'minProperties': 1, 'maxProperties': 1, 'additionalProperties': False}},
               'additionalProperties': {'type': 'integer'}}
-    a = frontend().load_json_or_yaml(schema, 'a.json', Kind.JSONDEFS)
-    b = frontend().load_json_or_yaml(schema, 'b.yaml', Kind.YAMLDEFS)
+    a = frontend().load_json_or_yaml(schema, 'a.json', Kind.JSONDEFS, root_name='Shared')
+    b = frontend().load_json_or_yaml(schema, 'b.yaml', Kind.YAMLDEFS, root_name='Shared')
     merged, = AIcDefsCodegenCanonicalModelMerger.merge((a, b))
     assert merged.identity == 'customer'
     assert list(merged.source_bindings) == [Kind.JSONDEFS, Kind.YAMLDEFS]
@@ -51,8 +51,8 @@ def test_identical_json_and_yaml_definitions_merge_every_nested_binding():
 def test_same_technology_multiple_bindings_are_appended_in_input_order():
     schema = {'x-algites-schema-id': 'customer', 'title': 'Customer', 'type': 'object',
               'properties': {'id': {'type': 'string'}}}
-    a = frontend().load_json_or_yaml(schema, 'a.json', Kind.JSONDEFS)
-    b = frontend().load_json_or_yaml(schema, 'b.json', Kind.JSONDEFS)
+    a = frontend().load_json_or_yaml(schema, 'a.json', Kind.JSONDEFS, root_name='Shared')
+    b = frontend().load_json_or_yaml(schema, 'b.json', Kind.JSONDEFS, root_name='Shared')
     merged, = AIcDefsCodegenCanonicalModelMerger.merge((a, b))
     assert [b.source_resource for b in merged.source_bindings[Kind.JSONDEFS]] == ['a.json', 'b.json']
     assert [b.source_resource for b in merged.structure.children[0].source_bindings[Kind.JSONDEFS]] == ['a.json', 'b.json']
@@ -60,18 +60,18 @@ def test_same_technology_multiple_bindings_are_appended_in_input_order():
 
 def test_conflicting_scalar_types_fail_with_property_path():
     a = frontend().load_json_or_yaml({'$id': 'urn:a', 'title': 'A', 'type': 'object',
-        'properties': {'v': {'type': 'string'}}}, 'a.json', Kind.JSONDEFS)
+        'properties': {'v': {'type': 'string'}}}, 'a.json', Kind.JSONDEFS, root_name='Shared')
     b = frontend().load_json_or_yaml({'$id': 'urn:a', 'title': 'A', 'type': 'object',
-        'properties': {'v': {'type': 'integer'}}}, 'b.yaml', Kind.YAMLDEFS)
+        'properties': {'v': {'type': 'integer'}}}, 'b.yaml', Kind.YAMLDEFS, root_name='Shared')
     with pytest.raises(ValueError, match=r'urn:a/structure/children/0/v.*scalar'):
         AIcDefsCodegenCanonicalModelMerger.merge((a, b))
 
 
 def test_conflicting_child_counts_fail_closed():
     a = frontend().load_json_or_yaml({'$id': 'urn:a', 'title': 'A', 'type': 'object',
-        'properties': {'v': {'type': 'string'}}}, 'a.json', Kind.JSONDEFS)
+        'properties': {'v': {'type': 'string'}}}, 'a.json', Kind.JSONDEFS, root_name='Shared')
     b = frontend().load_json_or_yaml({'$id': 'urn:a', 'title': 'A', 'type': 'object',
-        'properties': {'v': {'type': 'string'}, 'other': {'type': 'string'}}}, 'b.yaml', Kind.YAMLDEFS)
+        'properties': {'v': {'type': 'string'}, 'other': {'type': 'string'}}}, 'b.yaml', Kind.YAMLDEFS, root_name='Shared')
     with pytest.raises(ValueError, match='child count differs'):
         AIcDefsCodegenCanonicalModelMerger.merge((a, b))
 

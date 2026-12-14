@@ -24,7 +24,8 @@ ROLES = {
              'synthetic_choice_variant_type', 'synthetic_group_type',
              'string_enum_item', 'non_string_enum_item'},
     'sdo': {'raw_getter', 'raw_presence_checker_method', 'raw_unsetter',
-            'raw_empty_setter', 'raw_empty_checker_method'},
+            'raw_empty_setter', 'raw_empty_checker_method', 'read_only_proxy_class',
+            'generic_field_type_parameter_name', 'generic_list_item_type_parameter_name'},
 }
 SCHEMAS = {
     'common': ('common', 'src/product', 'common/naming',
@@ -52,13 +53,15 @@ def test_role_enum_and_structural_naming_key_reference(domain: str, source_kind:
     roles = json.loads((base / f'{prefix}-structure-kind_1.{suffix}').read_text('utf-8'))
     assert set(roles['enum']) == ROLES[domain]
     naming = json.loads((base / f'{prefix}-naming-conventions_1.{suffix}').read_text('utf-8'))
-    structure = (naming['properties'][container]['properties']['NameConventions']
-                 ['additionalProperties']['properties']['StructureNaming'])
-    assert structure['propertyNames']['$ref'].endswith(f'/{prefix}-structure-kind_1.{suffix}')
-    if domain == 'common':
-        assert set(structure['required']) == {'standard_getter', 'standard_setter', 'list_getter'}
-    else:
-        assert 'standard_getter' not in structure.get('properties', {})
+    collection = naming['properties'][container]['properties']['NameConventions']['properties']['NameConvention']
+    spec = naming['$defs'][collection['items']['$ref'].split('/')[-1]]
+    structure = spec['properties']['StructureNaming']['properties']['Rule']
+    item = naming['$defs'][structure['items']['$ref'].split('/')[-1]]
+    assert structure['x-algites-defscodegen-key']['field-name'] == 'kind'
+    assert {'kind', 'Value'} <= set(item['required'])
+    assert item['properties']['kind']['$ref'].endswith(f'/{prefix}-structure-kind_1.{suffix}')
+    required_roles = {c['contains']['properties']['kind']['const'] for c in structure.get('allOf', [])}
+    assert required_roles == ({'standard_getter', 'standard_setter', 'list_getter'} if domain == 'common' else set())
 
 
 @pytest.mark.parametrize('domain', ROLES)
@@ -82,17 +85,19 @@ def test_profiles_only_use_known_method_roles(profile: str, language: str):
         root = {'common': 'CommonCodegenNameConventions',
                 'defs': 'DefsCodegenNameConventions',
                 'sdo': 'SdoCodegenNameConventions'}[domain]
-        entries = document[root]['NameConventions']
+        entries = document[root]['NameConventions']['NameConvention']
         assert entries
-        for spec in entries.values():
-            actual = set(spec['StructureNaming'])
+        for spec in entries:
+            rules_list = spec['StructureNaming']['Rule']
+            actual = {rule['kind'] for rule in rules_list}
+            assert len(actual) == len(rules_list)
             assert actual <= roles, (profile, language, domain, actual - roles)
             if domain == 'common':
                 assert {'standard_getter', 'standard_setter'} <= actual
             else:
-                assert spec['CommonNamingConvention'] in yaml.safe_load(
+                assert spec['CommonNamingConvention'] in {entry['name'] for entry in yaml.safe_load(
                     (directory / f'{profile}-{language}-common-codegen-conventions.yml')
-                    .read_text('utf-8'))['CommonCodegenNameConventions']['NameConventions']
+                    .read_text('utf-8'))['CommonCodegenNameConventions']['NameConventions']['NameConvention']}
 
 
 class TestLanguageProfileEquivalence:
@@ -111,10 +116,10 @@ class TestLanguageProfileEquivalence:
         for language in ('java', 'python'):
             path = directory / f'{profile}-{language}-{domain}-codegen-conventions.yml'
             document = yaml.safe_load(path.read_text(encoding='utf-8'))
-            entries = document[root]['NameConventions']
+            entries = document[root]['NameConventions']['NameConvention']
             assert len(entries) == 1
-            specs[language] = next(iter(entries.values()))
-        assert set(specs['java']['StructureNaming']) == set(specs['python']['StructureNaming'])
+            specs[language] = entries[0]
+        assert {r['kind'] for r in specs['java']['StructureNaming']['Rule']} == {r['kind'] for r in specs['python']['StructureNaming']['Rule']}
         if domain == 'common':
             assert specs['java']['SchemaMetadataNaming'] == specs['python']['SchemaMetadataNaming']
             assert specs['java']['IndexesStartingFrom'] == specs['python']['IndexesStartingFrom']

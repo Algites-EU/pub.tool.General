@@ -14,8 +14,8 @@ for relative in ('generators/code/common/src/product/python',
 
 from eu.algites.tool.codegen.common.naming_profiles import resolve_codegen_naming_profiles
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdElement_1, AIcgdElementList_1, AIcgdScalar_1,
-    AIcgdType_1, AIngComposition_1, AIngScalarKind_1,
+    AIcgdElement_1, AIcgdElementList_1, AIcgdResolutionTerminalTypeNode_1,
+    AIcgdType_1, AIngComposition_1, AIngResolutionTerminalTypeNodeKind_1,
     AIngTypeOrigin_1, AIngSourceInputKind_1 as SourceKind,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import (
@@ -87,7 +87,7 @@ def test_validation_runs_before_normalization():
     original = AIcgdType_1('root', 'root', AIngTypeOrigin_1.DECLARED,
         structure=AIcgdElementList_1(AIngComposition_1.SEQUENCE, (
             AIcgdElementList_1(AIngComposition_1.SEQUENCE, (
-                AIcgdElement_1('value', AIcgdScalar_1(AIngScalarKind_1.STRING)),
+                AIcgdElement_1('value', AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.STRING)),
             )),
         )))
     class CapturingSchema(dict):
@@ -115,9 +115,9 @@ def test_inheritance_reference_resolution_and_cycle_rejection():
     linked = AIcDefsCodegenCanonicalModelLinker.link(types, schema=SCHEMA)
     assert linked[0].inherited_from_types == ('urn:child#/$defs/Parent',)
     a = AIcgdType_1('A', 'A', AIngTypeOrigin_1.DECLARED,
-            inherited_from_types=('B',), structure=AIcgdScalar_1(AIngScalarKind_1.ANY))
+            inherited_from_types=('B',), structure=AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN))
     b = AIcgdType_1('B', 'B', AIngTypeOrigin_1.DECLARED,
-            inherited_from_types=('A',), structure=AIcgdScalar_1(AIngScalarKind_1.ANY))
+            inherited_from_types=('A',), structure=AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN))
     with pytest.raises(ValueError, match='Cyclic TYPE inheritance'):
         AIcDefsCodegenCanonicalModelLinker.link((a, b))
 

@@ -360,7 +360,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 for (var type : target.declarations()) {
                     var description = target.descriptions().get(type.identity());
                     boolean emits = !(type.structure() instanceof AIcDefsCanonicalList)
-                            && (!(type.structure() instanceof AIcDefsCanonicalScalar) || description.choiceMember());
+                            && (!(type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) || description.choiceMember());
                     candidates.add(new Candidate(i,batch.dialect(),type.identity(),type.name(),
                             java.util.stream.Stream.concat(key(target,target.resolveName().apply(type,"")).stream(),
                                     java.util.stream.Stream.of(target.earlyAssignments().getOrDefault(type.identity(),Assignment.UNCHANGED).subpackage())).toList(), description, emits,
@@ -382,7 +382,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
             for (var target : batch.targets()) {
                 var names = allocatedNames(i, target, plan.get(batch.packageName()+":"+target.language()));
                 for (var type : target.declarations()) {
-                    if (type.structure() instanceof AIcDefsCanonicalScalar || type.structure() instanceof AIcDefsCanonicalList) continue;
+                    if (type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode || type.structure() instanceof AIcDefsCanonicalList) continue;
                     for (String alias : requested) {
                         if (!registryMatch.test(alias,type)) continue;
                         var name = names.get(type.identity());

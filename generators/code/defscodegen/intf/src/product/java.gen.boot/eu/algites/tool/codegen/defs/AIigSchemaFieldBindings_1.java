@@ -44,7 +44,7 @@ public interface AIigSchemaFieldBindings_1 extends eu.algites.lib.data.dataobjec
     /** Value of schema field languages. Field is required; cardinality 1..-1.
      * @return field value in its canonical representation
      */
-    eu.algites.lib.common.set.AIiBoundedSet<? extends AIngLanguageType_1> getLanguagesList();
+    eu.algites.lib.common.set.AIiBoundedSet<? extends AIngLanguageType_1> getLanguagesSet();
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "bindings", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1)

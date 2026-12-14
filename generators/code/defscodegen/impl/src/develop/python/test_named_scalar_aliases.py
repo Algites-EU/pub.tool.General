@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from test_canonical_source_emitter import _pipeline, _emitter, _profile, TOOL
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIngSourceInputKind_1 as Kind, AIcgdScalar_1 as Scalar)
+    AIngSourceInputKind_1 as Kind, AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcDefsCodegenCanonicalPipeline, AIcdDefsCodegenSourceDocument as Document)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (

@@ -6,6 +6,9 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValu
 from dataclasses import dataclass
 from typing import final
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
@@ -25,10 +28,6 @@ class AIigElementListChildVariantList3_1(AIigElementListChild_1):
     __xml_choice_component_names__ = ('List',)
     __data_object_type_imports__ = {'AIigList_1': 'eu.algites.tool.codegen.defs.model.aiig_list_1:AIigList_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}List',)
-    __xml_schema_fields__ = {
-        'List': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='List', value_kind=AInXmlValueKind.ELEMENT),
-    }
-
     field1: AIigList_1
 
     def __post_init__(self) -> None:
@@ -36,7 +35,8 @@ class AIigElementListChildVariantList3_1(AIigElementListChild_1):
         if self.field1 is None:
             raise ValueError('List' + " is required")
 
-    @AIaDataObjectField(dataFieldName='List', order=0, presence=AInFieldPresenceKind.REQUIRED)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='List', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectField(dataFieldName='List', order=0, presence=AInFieldPresenceKind.REQUIRED, allows_null=False)
     def getList(self) -> AIigList_1:
         """Return field List."""
         return self.field1

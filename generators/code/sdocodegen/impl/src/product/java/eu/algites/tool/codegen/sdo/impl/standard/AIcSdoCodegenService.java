@@ -58,21 +58,40 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
 
     /** Creates a generator using the built-in writable and read-only SDO bases. */
     public AIcSdoCodegenService() {
-        this("eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject",
+        this("eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject",
                 "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy");
     }
 
     /**
      * Creates a generator with alternative SDO base classes.
      * Custom bases must extend the corresponding built-in runtime and preserve
-     * its generic and constructor contracts. The generated Java compilation
-     * enforces those inheritance requirements.
+     * its generic and constructor contracts. Generation validates ancestry using
+     * the input contract class loader; compilation checks the generic and constructor contracts.
      * @param aImplementationBase fully qualified writable base type
      * @param aReadOnlyProxyBase fully qualified read-only proxy base type
      */
     public AIcSdoCodegenService(String aImplementationBase, String aReadOnlyProxyBase) {
         implementationBaseClass = requireJavaTypeName(aImplementationBase);
         readOnlyProxyBaseClass = requireJavaTypeName(aReadOnlyProxyBase);
+    }
+
+    private static void validateBase(String aName, Class<?> aExpected, ClassLoader aLoader) {
+        Class<?> locType = null;
+        String locBinaryName = aName;
+        while (locType == null) {
+            try {
+                locType = Class.forName(locBinaryName, false, aLoader);
+            } catch (ClassNotFoundException locMissing) {
+                int locDot = locBinaryName.lastIndexOf('.');
+                if (locDot < 0) break;
+                locBinaryName = locBinaryName.substring(0, locDot) + "$"
+                        + locBinaryName.substring(locDot + 1);
+            }
+        }
+        if (locType == null || !aExpected.isAssignableFrom(locType))
+            throw AIsCatalogDiagnostics.validation(
+                    AIsSdoCodegenDiagnosticIds.Error.E00055__CONFIGURED_SDO_BASE_MUST_EXTEND,
+                    new String[]{aName, aExpected.getPackageName(), aExpected.getSimpleName()});
     }
 
     private static String requireJavaTypeName(String name) {
@@ -205,6 +224,12 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (aInputNames == null || aMutableNames == null || aConcreteNames == null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00057__MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES, new String[]{});
         Objects.requireNonNull(aReadContract, "read contract");
+        validateBase(implementationBaseClass,
+                eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject.class,
+                aReadContract.getClassLoader());
+        validateBase(readOnlyProxyBaseClass,
+                eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy.class,
+                aReadContract.getClassLoader());
         String locMarker = Objects.requireNonNull(aImplementationMarker, "marker");
         if (!locMarker.matches("[a-z][a-z0-9]*")) {
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00129__INVALID_IMPLEMENTATION_MARKER, new String[]{String.valueOf(locMarker)});
@@ -549,8 +574,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             locInterface.append("    /** Typed writable access to field ")
                     .append(locName).append(" under the published setter policy. */\n");
             locInterface.append("    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = \"")
-                    .append(escape(locEffectiveDataNames.get(locName))).append("\", embedded = ")
-                    .append(locField.field().embedded())
+                    .append(escape(locEffectiveDataNames.get(locName))).append("\"")
                     .append(", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.")
                     .append(locField.field().presence().name()).append(", allowsNull = ")
                     .append(locField.field().allowsNull())
@@ -559,10 +583,18 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     .append(", maxItemCount = ").append(locField.field().maxItemCount())
                     .append(", isEmptyAllowed = ").append(locField.field().isEmptyAllowed())
                     .append(", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.")
-                    .append(locFieldPolicies.get(locName)).append(")\n");
+                    .append(locFieldPolicies.get(locName));
+            if (!locField.field().variantSchemaIdField().isEmpty())
+                locInterface.append(", variantSchemaIdField = \"").append(escape(locField.field().variantSchemaIdField()))
+                        .append("\", variantSchemaVersionField = \"").append(escape(locField.field().variantSchemaVersionField())).append("\"");
+            locInterface.append(")\n");
             locInterface.append("    ").append(fieldConstraintsAnnotations(locField.dataMethod()));
             locInterface.append("    ").append(fieldLabelAnnotation(locField.dataMethod(), locName));
             locInterface.append("    ").append(xmlFieldAnnotation(locGetter));
+            var locJson = locField.dataMethod().getDeclaredAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectFieldJsonSchema.class);
+            var locYaml = locField.dataMethod().getDeclaredAnnotation(eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectFieldYamlSchema.class);
+            if (locJson != null) locInterface.append("    @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectFieldJsonSchema(embedded = ").append(locJson.embedded()).append(")\n");
+            if (locYaml != null) locInterface.append("    @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectFieldYamlSchema(embedded = ").append(locYaml.embedded()).append(")\n");
             for (var locKey : locField.dataMethod().getAnnotationsByType(
                     eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition.class)) {
                 String locPaths = java.util.Arrays.stream(locKey.fields())
@@ -872,7 +904,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
 
     /** Return the single format-neutral marker for every mutable SDO contract. */
     private static String mutableBase(Class<?> aRead) {
-        return "eu.algites.lib.data.smartdataobject.AIiSmartDataObject";
+        return "eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject";
     }
 
     /**
@@ -971,7 +1003,9 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 + "namespace = \"" + escape(field.namespace())
                 + "\", namespaceLocalName = \"" + escape(field.namespaceLocalName())
                 + "\", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind."
-                + field.valueKind().name() + ")\n";
+                + field.valueKind().name() + ", embedded = " + field.embedded()
+                + ", collectionItemElementName = \"" + escape(field.collectionItemElementName())
+                + "\", collectionItemElementNamespace = \"" + escape(field.collectionItemElementNamespace()) + "\")\n";
     }
 
     /**
@@ -1334,19 +1368,13 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locSemantic = locEntry.getKey();
             String locExplicit = locEntry.getValue().field().dataFieldName();
             String locPrevious = locNames.get(locSemantic);
-            boolean locEmbedded = locEntry.getValue().field().embedded();
-            if (locEmbedded && !locExplicit.isBlank())
-                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00159__EMBEDDED_FIELD_CANNOT_HAVE_A_SERIALIZED_DATAFIELDNAME, new String[]{String.valueOf(locSemantic)});
-            if (locPrevious != null && locPrevious.isEmpty() != locEmbedded)
-                throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00160__INHERITED_GETTER_CHANGED_EMBEDDING, new String[]{String.valueOf(locSemantic)});
             if (locPrevious != null && !locExplicit.isBlank() && !locPrevious.equals(locExplicit))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00161__INHERITED_DATAFIELDNAME_CANNOT_BE_CHANGED_FOR_FROM_TO, new String[]{String.valueOf(locSemantic), String.valueOf(locPrevious), String.valueOf(locExplicit)});
-            locNames.put(locSemantic, locEmbedded ? "" : (locExplicit.isBlank()
-                    ? locPrevious == null ? locSemantic : locPrevious : locExplicit));
+            locNames.put(locSemantic, locExplicit.isBlank()
+                    ? locPrevious == null ? locSemantic : locPrevious : locExplicit);
         }
         Map<String, String> locOwners = new LinkedHashMap<>();
         locNames.forEach((aSemantic, aData) -> {
-            if (aData.isEmpty()) return; // Embedded fields have no serialized name.
             String locPrevious = locOwners.putIfAbsent(aData, aSemantic);
             if (locPrevious != null && !locPrevious.equals(aSemantic))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00162__DUPLICATE_DATAFIELDNAME_FOR_GETTERS_AND, new String[]{String.valueOf(aData), String.valueOf(locPrevious), String.valueOf(aSemantic)});
@@ -1453,6 +1481,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     if (locUpper.length == 1) locItem = locUpper[0];
                     else return "java.lang.Object";
                 }
+                if (locItem == eu.algites.lib.data.dataobject.AIiVariantDataObject.class)
+                    return "eu.algites.lib.data.smartdataobject.AIiVariantSmartDataObject";
                 return locItem.getTypeName().replace('$', '.');
             }
             return "java.lang.Object";
@@ -1549,6 +1579,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog aInput, AIiNameConventionCatalog aMutableNames,
             AIiNameConventionCatalog aConcreteNames, String aMutableSubpackage) {
         Class<?> locReturn = aGetter.getReturnType();
+        if (locReturn == eu.algites.lib.data.dataobject.AIiVariantDataObject.class)
+            return "eu.algites.lib.data.smartdataobject.AIiVariantSmartDataObject";
         if (isSdoInput(locReturn)) {
             return qualifiedMutableValueName(locReturn, aMarker,
                     aInput, aMutableNames, aConcreteNames, aMutableSubpackage);
@@ -1568,6 +1600,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     ? fixedListElementType(aGetter)
                     : qualifiedMutableValueName(locNested, aMarker,
                             aInput, aMutableNames, aConcreteNames, aMutableSubpackage);
+            if (locElementType.equals("eu.algites.lib.data.dataobject.AIiVariantDataObject"))
+                locElementType = "eu.algites.lib.data.smartdataobject.AIiVariantSmartDataObject";
             return locCollectionType + "<" + locElementType + ">";
         }
         return aGetter.getGenericReturnType().getTypeName().replace('$', '.');

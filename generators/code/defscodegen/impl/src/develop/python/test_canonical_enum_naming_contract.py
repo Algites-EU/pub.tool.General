@@ -45,16 +45,6 @@ class ArbitrarySelectedRecord:
     assert selections['CompletelyCustomVariant'].typename == 'ArbitrarySelectedRecord'
 
 
-def test_generated_model_loader_does_not_invent_prefixes():
-    """The loader must resolve symbols by schema ID, never by prefix templates."""
-    source = (Path(__file__).resolve().parents[2] /
-              'product/python/eu/algites/tool/codegen/defs/impl/standard/canonical_generated_model.py')
-    text = source.read_text(encoding='utf-8')
-    assert "_ROOT}.aing_" not in text
-    assert "_ROOT}.aiig_" not in text
-    assert "_IMPL}.aicgd_" not in text
-
-
 def test_external_contract_index_uses_annotations_not_generated_prefixes(tmp_path):
     """External inheritance recognizes generated contracts from any profile."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
@@ -69,9 +59,10 @@ def test_external_contract_index_uses_annotations_not_generated_prefixes(tmp_pat
     schemaId = "demo.naming", schemaUrl = "https://example.org/demo.schema.json")
 public interface SomeCustomContract {}
 ''', encoding='utf-8')
-    (python / 'unconventional_module.py').write_text('''class CustomNamedReadContract:
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='demo.naming',
+    (python / 'unconventional_module.py').write_text('''@AIaDataObjectJsonSchema(schema_id='demo.naming',
         schema_url='https://example.org/demo.schema.json')
+class CustomNamedReadContract:
+    pass
 ''', encoding='utf-8')
     assert _existing_contracts((tmp_path,)) == {
         'https://example.org/demo.schema.json': {

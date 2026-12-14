@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -32,7 +33,19 @@ def _run_mypy(tmp_path: Path, *sources: Path) -> subprocess.CompletedProcess[str
     env = os.environ.copy()
     # Local fixtures must be importable even when running against installed
     # product wheels rather than sibling source checkouts.
-    env['MYPYPATH'] = os.pathsep.join(filter(None, (str(tmp_path), env.get('MYPYPATH', ''))))
+    # The source-generation test must analyze the actual collection API even
+    # when the dependency is installed as a namespace wheel without PEP 561
+    # metadata. Stage its real Python sources, not substitute type stubs.
+    # Keep this outside the generated client package and out of product sources.
+    typed_dependencies = tmp_path / 'typed_dependencies'
+    for package_name in ('eu.algites.lib.common.list', 'eu.algites.lib.common.set'):
+        package = importlib.import_module(package_name)
+        target = typed_dependencies.joinpath(*package_name.split('.'))
+        for source in package.__path__:
+            shutil.copytree(source, target, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    env['MYPYPATH'] = os.pathsep.join(filter(None, (
+        str(tmp_path), str(typed_dependencies), env.get('MYPYPATH', ''))))
     env['PYTHONDONTWRITEBYTECODE'] = '1'
     return subprocess.run(
         [sys.executable, '-m', 'mypy', '--no-incremental', '--no-error-summary',
@@ -68,11 +81,11 @@ def generated_sdo(request, tmp_path: Path, monkeypatch):
             __data_object__ = AIcdDataObject(
                 setter_inheritance_policy=AInFieldSetterInheritancePolicy.{policy})
             @AIaDataObjectField(dataFieldName='ItemsList')
-            def getItemsList(self) -> AIiMultiMappedList[AIigItem_1]: ...
+            def getItemsList(self) -> AIiMultiMappedList[AIigItem_1]: raise NotImplementedError
             @AIaDataObjectField(dataFieldName='PlainItemsList')
-            def getPlainItemsList(self) -> list[AIigItem_1]: ...
+            def getPlainItemsList(self) -> list[AIigItem_1]: raise NotImplementedError
             @AIaDataObjectField(dataFieldName='Item')
-            def getItem(self) -> AIigItem_1: ...
+            def getItem(self) -> AIigItem_1: raise NotImplementedError
     ''')
     _module(package, 'aiig_child_1', '''
         from .aiig_holder_1 import AIigHolder_1

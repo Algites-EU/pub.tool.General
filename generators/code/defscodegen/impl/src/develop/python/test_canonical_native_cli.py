@@ -95,7 +95,6 @@ def test_real_naming_catalog_cli_runs_and_checks_all_outputs(tmp_path):
     py_files = sorted(python_dir.glob('*.py'))
     assert len(java_files) == len(py_files) == 2
     assert (java_dir / 'AIigNode_1.java').is_file()
-    assert not (java_dir / 'AIigNode_1.java').exists()
     node = (java_dir / 'AIigNode_1.java').read_text()
     assert '@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(' in node
     assert (python_dir / 'aiig_node_1.py').is_file()
@@ -103,7 +102,7 @@ def test_real_naming_catalog_cli_runs_and_checks_all_outputs(tmp_path):
     assert 'def setNext' not in (python_dir / 'aiig_node_1.py').read_text()
     for path in py_files:
         compile(path.read_text(), str(path), 'exec')
-    result = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'), '-d', str(tmp_path / 'classes'),
+    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                             *map(str, java_files)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     state = root / 'build/defscodegen/generated-files.json'
@@ -275,7 +274,7 @@ def test_native_cli_compiles_sealed_scalar_choice_with_real_catalogs(tmp_path):
     assert len(parents) == 1
     children = [path for path in files if 'record ' in path.read_text()]
     assert len(children) == 2
-    result = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'), '-d', str(tmp_path / 'classes'),
+    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                              *map(str, files)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -303,7 +302,7 @@ def test_native_cli_valid_xmldefs_and_yamldefs_round_trip(tmp_path):
     java_files = list((root / 'intf/src/product/java.gen/example/api').glob('*.java'))
     assert len(java_files) == 4
     xml_meta = LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs'
-    result = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'), '-d', str(tmp_path / 'classes'),
+    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                              *map(str, java_files),
                              str(xml_meta / 'AIaDataObjectFieldXmlSchema.java'),
                              str(xml_meta / 'AInXmlValueKind.java')], capture_output=True, text=True)
@@ -335,7 +334,7 @@ def test_native_cli_compiles_structured_choice_and_preserves_ownership(tmp_path)
     assert all('getAge()' in source for source in structured)
     assert all('requireNonNull' in source for source in structured)
     assert any('def getAge(self) -> int | None' in path.read_text() for path in py_files)
-    result = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'), '-d', str(tmp_path / 'classes'),
+    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                              *map(str, java_files)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -355,12 +354,16 @@ def test_native_cli_preserves_unbounded_integer_and_boolean_enum_codes(tmp_path)
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
     java_dir = root / 'intf/src/product/java.gen/example/api'
     py_dir = root / 'intf/src/product/python.gen/example/api'
-    assert 'java.math.BigInteger code()' in (java_dir / 'AIngBigCode_1.java').read_text()
-    assert 'Boolean code()' in (java_dir / 'AIngSwitch_1.java').read_text()
-    assert '= 123456789012345678901234567890' in (py_dir / 'aing_big_code_1.py').read_text()
-    assert '= True' in (py_dir / 'aing_switch_1.py').read_text()
+    for filename, name, expected in (
+            ('aing_big_code_1.py', 'AIngBigCode_1', [123456789012345678901234567890, -9]),
+            ('aing_switch_1.py', 'AIngSwitch_1', [True, False])):
+        namespace = {}
+        path = py_dir / filename
+        exec(compile(path.read_text(), str(path), 'exec'), namespace)
+        assert [member.code() for member in namespace[name]] == expected
+        assert all(type(member.code()) is type(expected[0]) for member in namespace[name])
     java_files = list(java_dir.glob('*.java'))
-    result = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'), '-d', str(tmp_path / 'classes'),
+    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                              *map(str, java_files)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -446,12 +449,18 @@ def test_native_cli_xsd_direct_repeated_particle_compiles_and_checks(tmp_path):
     python_dir = root / 'intf/src/product/python.gen/example/api'
     java = (java_dir / 'AIigXmlOrder_1.java').read_text()
     python = (python_dir / 'aiig_xml_order_1.py').read_text()
-    assert 'java.util.List<? extends String> getLineList()' in java
-    assert 'def getLineList(self) -> list[str]' in python
+    from typing import get_origin, get_args, get_type_hints
+    from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+    namespace = {}
+    exec(compile(python, '<generated XML order>', 'exec'), namespace)
+    getter = namespace['AIigXmlOrder_1'].getLineList
+    annotation = get_type_hints(getter, globalns=namespace)['return']
+    assert get_origin(annotation) is AIiBoundedList
+    assert get_args(annotation) == (str,)
     generated = list(java_dir.glob('*.java'))
     assert len(generated) == 3
     meta = LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs'
-    compiled = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'), '-d', str(tmp_path / 'classes'),
+    compiled = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                                *map(str, generated),
                                str(meta / 'AIaDataObjectFieldXmlSchema.java'),
                                str(meta / 'AInXmlValueKind.java')], capture_output=True, text=True)
@@ -501,14 +510,14 @@ def test_native_cli_emits_and_checks_local_composite_xsd_indexes(tmp_path):
     assert any('AIiMultiMappedList<' in path.read_text() for path in java_files)
     assert any('identity.code' in path.read_text() for path in py_files)
     dependencies = [
-        LIB / 'common/util/src/product/java/eu/algites/lib/common/list/AIiMultiMappedList.java',
-        LIB / 'common/util/src/product/java/eu/algites/lib/common/list/AIiKeyDefinition.java',
+        LIB / 'collection/intf/src/product/java/eu/algites/lib/common/list/AIiMultiMappedList.java',
+        LIB / 'collection/intf/src/product/java/eu/algites/lib/common/list/AIiKeyDefinition.java',
         LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinition.java',
         LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinitions.java',
         LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs/AIaDataObjectFieldXmlSchema.java',
         LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs/AInXmlValueKind.java',
     ]
-    outcome = subprocess.run(['javac', '-sourcepath', str(LIB / 'data/dataobject/intf/src/product/java'), '-d', str(tmp_path / 'classes'),
+    outcome = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                               *map(str, java_files + dependencies)], capture_output=True, text=True)
     assert outcome.returncode == 0, outcome.stderr
 
@@ -529,7 +538,7 @@ def test_native_defs_readonly_contract_is_accepted_by_independent_python_sdo(tmp
     assert 'def setValue' not in read_source.read_text()
 
     settings = TOOL / ('generators/code/profile/algites/src/product/config/eu/algites/'
-                       'tool/codegen/sdo/algites-sdocodegen-python.settings')
+                       'tool/codegen/sdo/sdocodegen-python.settings')
     arguments = [f'--repository-root={root}',
                  '--sdo-input-paths:python=intf/src/product/python.gen',
                  '--technology-sdointf-output-dir:python=impl/src/product/python.gen',
@@ -606,7 +615,7 @@ def test_native_xml_and_yaml_contracts_drive_independent_sdo(tmp_path, monkeypat
     invocation = [arg for batch in batch_files for arg in ('--manifest', str(batch))]
     assert _run_private_batches(invocation) == 0
     settings = TOOL / ('generators/code/profile/algites/src/product/config/eu/algites/'
-                       'tool/codegen/sdo/algites-sdocodegen-python.settings')
+                       'tool/codegen/sdo/sdocodegen-python.settings')
     arguments = [f'--repository-root={root}',
                  '--sdo-input-paths:python=intf/src/product/python.gen',
                  '--technology-sdointf-output-dir:python=impl/src/product/python.gen',
@@ -776,10 +785,8 @@ def test_enum_collision_rejects_different_values_and_versions():
               'eu/algites/tool/codegen/defs/model/AIngElementKind_1.java').read_text()
     json_identity = 'eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind'
     other_source = source.replace(json_identity, '{urn:algites:defs}ElementKind')
-    assert 'EMBEDDED("EMBEDDED")' in other_source
-    assert '; version: 1.' in other_source
     for conflicting in (
-            other_source.replace('EMBEDDED("EMBEDDED")', 'EMBEDDED("OTHER")'),
+            other_source.replace('ENUM_ITEM_CODE___EMBEDDED = "EMBEDDED"', 'ENUM_ITEM_CODE___EMBEDDED = "OTHER"'),
             other_source.replace('; version: 1.', '; version: 2.')):
         with pytest.raises(ValueError, match='Conflicting Defs enum declarations|Conflicting Defs enum schema versions') as error:
             _coalesce_equivalent_enum_sources(source, conflicting, 'example/AIngElementKind_1.java')
@@ -901,7 +908,7 @@ def test_real_canonical_elementkind_three_schema_enum_projection(tmp_path):
         if extension == '.java':
             compiled = tmp_path / 'AIngElementKind_1.java'
             compiled.write_text(result)
-            proc = subprocess.run(['javac', '-d', str(tmp_path / 'classes'), str(compiled)],
+            proc = subprocess.run(['javac', '-sourcepath', str(LIB / 'common/base/src/product/java'), '-d', str(tmp_path / 'classes'), str(compiled)],
                                   capture_output=True, text=True)
             assert proc.returncode == 0, proc.stderr
         else:
@@ -1061,9 +1068,19 @@ def test_business_parent_public_cli_and_python_import(tmp_path, monkeypatch):
                            '    @abstractmethod\n    def getValue(self) -> str: ...\n')
     monkeypatch.syspath_prepend(str(root / 'intf/src/product/python'))
     monkeypatch.syspath_prepend(str(root / 'intf/src/product/python.gen'))
-    from example.api.aiig_node_1 import AIigNode_1
-    from example.api.aii_node import AIiNode
-    assert issubclass(AIigNode_1, AIiNode)
+    # Isolate namespace packages and generated types from earlier CLI fixtures.
+    from importlib import import_module
+    for module in tuple(sys.modules):
+        if module == 'example' or module.startswith('example.'):
+            monkeypatch.delitem(sys.modules, module)
+    try:
+        generated = import_module('example.api.aiig_node_1').AIigNode_1
+        parent = import_module('example.api.aii_node').AIiNode
+        assert issubclass(generated, parent)
+    finally:
+        for module in tuple(sys.modules):
+            if module == 'example' or module.startswith('example.'):
+                sys.modules.pop(module)
 
 
 def test_business_parent_selected_technology_requires_its_own_convention(tmp_path):

@@ -13,17 +13,17 @@ from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.impl.intf.aiigd_schema_field_bindings_1 import AIigdSchemaFieldBindings_1
-from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
 from eu.algites.tool.codegen.defs.aiig_schema_field_bindings_1 import AIigSchemaFieldBindings_1
 
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigSchemaFieldBindings_1,))
-class AIcgdSchemaFieldBindings_1(AIcSmartDataObject, AIigdSchemaFieldBindings_1['AIigdFieldBindingType_1']):
-    __data_object__ = AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+@AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.jsondef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.yamldef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+class AIcgdSchemaFieldBindings_1(AIcTypedSmartDataObject, AIigdSchemaFieldBindings_1['AIigdFieldBindingType_1']):
     """Generated implementation; inherited fields use parent behavior."""
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.jsondef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.yamldef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 
     def getArtifact(self):
         return self.get_EffectiveField('Artifact')
@@ -67,17 +67,17 @@ class AIcgdSchemaFieldBindings_1(AIcSmartDataObject, AIigdSchemaFieldBindings_1[
     def _isEmpty_ImplementationArtifact(self):
         return self.isEmpty_Field('ImplementationArtifact')
 
-    def getLanguagesList(self) -> AIiBoundedSet[AIngLanguageType_1]:
-        return self.get_OrCreateCollectionField('LanguagesList', False)
+    def getLanguagesSet(self) -> AIiBoundedSet[AIngLanguageType_1]:
+        return self.get_OrCreateCollectionField('LanguagesSet', False)
 
-    def _getRaw_LanguagesList(self) -> AIiBoundedSet[AIngLanguageType_1]:
-        return self.get_RawField('LanguagesList')
+    def _getRaw_LanguagesSet(self) -> AIiBoundedSet[AIngLanguageType_1]:
+        return self.get_RawField('LanguagesSet')
 
-    def _isPresent_LanguagesList(self):
-        return self.isPresent_Field('LanguagesList')
+    def _isPresent_LanguagesSet(self):
+        return self.isPresent_Field('LanguagesSet')
 
-    def _unset_LanguagesList(self):
-        self.unset_Field('LanguagesList')
+    def _unset_LanguagesSet(self):
+        self.unset_Field('LanguagesSet')
 
     def getBindingsList(self) -> AIiBoundedList[AIigdFieldBindingType_1]:
         return self.get_OrCreateCollectionField('BindingsList', False)
@@ -114,9 +114,9 @@ class AIcgdSchemaFieldBindings_1(AIcSmartDataObject, AIigdSchemaFieldBindings_1[
             """Return a non-mutating read-only view of ImplementationArtifact."""
             return self._getReadOnlyEffectiveField('ImplementationArtifact')
 
-        def getLanguagesList(self):
-            """Return a non-mutating read-only view of LanguagesList."""
-            return self._getReadOnlyCollectionField('LanguagesList', False)
+        def getLanguagesSet(self):
+            """Return a non-mutating read-only view of LanguagesSet."""
+            return self._getReadOnlyCollectionField('LanguagesSet', False)
 
         def getBindingsList(self):
             """Return a non-mutating read-only view of BindingsList."""

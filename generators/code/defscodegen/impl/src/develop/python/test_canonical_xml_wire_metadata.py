@@ -89,8 +89,8 @@ def test_generated_java_and_python_xml_field_metadata_matches_real_runtime(tmp_p
     assert 'namespace = "urn:doc", namespaceLocalName = "Name"' in java
     assert 'namespaceLocalName = "code", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE' in java
     assert 'minItemCount = 0, maxItemCount = -1' in java
-    assert "'Unqualified': AIaDataObjectFieldXmlSchema(namespace=''" in python
-    assert "'Flag': AIaDataObjectFieldXmlSchema(namespace='urn:doc'" in python
+    assert "@AIaDataObjectFieldXmlSchema(namespace=''" in python
+    assert "@AIaDataObjectFieldXmlSchema(namespace='urn:doc'" in python
     assert "__xml_repeated_fields__ = ('LineList',)" in python
     modules = {}
     for item in output:
@@ -101,10 +101,10 @@ def test_generated_java_and_python_xml_field_metadata_matches_real_runtime(tmp_p
             compile(item.content, str(path), 'exec')
             exec(item.content, modules)
     cls = modules['AIigDoc']
-    assert cls.__xml_schema_fields__['Code'].value_kind.name == 'ATTRIBUTE'
-    assert cls.__xml_schema_fields__['Name'].namespace == 'urn:doc'
+    assert cls.getCode.__xml_field_schema__.value_kind.name == 'ATTRIBUTE'
+    assert cls.getName.__xml_field_schema__.namespace == 'urn:doc'
     meta = LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs'
-    build = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java'))), '-d', str(tmp_path / 'classes'),
+    build = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java', LIB / 'common/base/src/product/java', LIB / 'collection/intf/src/product/java'))), '-d', str(tmp_path / 'classes'),
                             str(tmp_path / 'java/test/output/AIigDoc.java'),
                             str(meta / 'AIaDataObjectFieldXmlSchema.java'),
                             str(meta / 'AInXmlValueKind.java')], capture_output=True, text=True)
@@ -196,6 +196,7 @@ def test_generated_python_xml_contract_drives_real_sdo_round_trip():
     from eu.algites.lib.data.dataobject.aicd_data_object_field import AIcdDataObjectField
     from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
     from eu.algites.lib.factory.cpdiscovery.ais_category_provider_discovery import AIsCategoryProviderDiscovery
@@ -224,7 +225,7 @@ def test_generated_python_xml_contract_drives_real_sdo_round_trip():
             members['get' + method] = lambda self, name=field: self.get_RawField(name)
             members['set' + method] = lambda self, value, name=field: self.set_RawField(name, value)
     concrete = AIaSmartDataObjectImplementationBinding(readContracts=(contract,))(
-        type('Doc', (AIcSmartDataObject, contract), members))
+        type('Doc', (AIcTypedSmartDataObject, contract), {**members, "__init__": AIcSmartDataObject.__init__}))
     previous_cp_registry = AIsCategoryProviderDiscovery._registry
     catalog = AIcCategoryProviderRegistry()
     catalog.register_factories('xml-binding-test', (AIcXmlFormatBindingProviderFactory(),))

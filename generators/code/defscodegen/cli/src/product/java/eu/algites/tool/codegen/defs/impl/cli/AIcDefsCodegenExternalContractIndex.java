@@ -188,7 +188,7 @@ public final class AIcDefsCodegenExternalContractIndex {
         if (brace < 0) return;
         String header = source.substring(typeMatch.end(), brace);
         // Never allow a writable API to supersede the read-only Defs interface.
-        if (header.contains("AIiSmartDataObject") || JAVA_MUTATION.matcher(source.substring(brace)).find()) return;
+        if ((header.contains("AIiSmartDataObject") || header.contains("AIiTypedSmartDataObject")) || JAVA_MUTATION.matcher(source.substring(brace)).find()) return;
         Set<String> identities = schemaIdentities(source, true);
         if (identities.isEmpty()) return;
         String pack = packageMatch.group(1);
@@ -262,7 +262,7 @@ public final class AIcDefsCodegenExternalContractIndex {
             if (!declaration.find() ||
                     !(block.contains("__json_schema__") || block.contains("__xml_schema__")
                       || block.contains("__yaml_schema__")) ||
-                    PY_MUTATION.matcher(block).find() || block.contains("AIiSmartDataObject")) continue;
+                    PY_MUTATION.matcher(block).find() || (block.contains("AIiSmartDataObject") || block.contains("AIiTypedSmartDataObject"))) continue;
             Set<String> identities = schemaIdentities(block, false);
             if (identities.isEmpty()) continue;
             Set<String> parents = new HashSet<>();
@@ -307,7 +307,7 @@ public final class AIcDefsCodegenExternalContractIndex {
             if (namespace.find() && name.find()) {
                 String locQName = (namespace.group(1).isEmpty() ? "" : "{" + namespace.group(1) + "}") + name.group(1);
                 result.add("ELEMENT".equals(locXmlKind.group(1)) ? "xml:element:" + locQName
-                        : "{" + namespace.group(1) + "}" + name.group(1));
+                        : locQName);
             }
         }
         for (String metadata : new String[] {json, yaml}) {

@@ -78,13 +78,13 @@ public final class AItcDefsCodegenCanonicalMetadataTest {
     public void AIcMissingSourceMetadataDoesNotOverrideAnotherSource() {
         var properties = Map.of("name", Map.of("type", "string"));
         var a = Map.<String, Object>of("$id", "urn:person", "title", "Person", "type", "object",
-                "properties", properties);
+                "x-algites-schema-version", "4", "properties", properties);
         var b = Map.<String, Object>of("$id", "urn:person", "title", "Person", "type", "object",
                 "description", "Person record", "x-algites-schema-version", "4",
                 "properties", properties);
         var result = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
-                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "a.json", a),
-                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.YAMLDEFS, "b.yaml", b)));
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "person.json", a),
+                new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.YAMLDEFS, "person.yaml", b)));
         Assert.assertEquals(result.types().get(0).schemaVersion(), "4");
         Assert.assertEquals(result.types().get(0).description(), "Person record");
         Assert.assertEquals(result.types().get(0).sourceBindings().size(), 2);

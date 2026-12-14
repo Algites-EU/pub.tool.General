@@ -3,13 +3,16 @@ package eu.algites.tool.codegen.sdo.impl.standard;
 import org.testng.annotations.Test;
 import eu.algites.lib.data.dataobject.*;
 import eu.algites.lib.data.dataobject.xmldefs.*;
-import eu.algites.lib.data.dataobject.xmlschema.*;
 import eu.algites.lib.naming.convention.*;
 import eu.algites.tool.codegen.sdo.impl.standard.*;
 import java.util.*;
 import java.util.regex.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.net.URLClassLoader;
+import javax.tools.ToolProvider;
+import org.testng.Assert;
 
-/** Offline SDO generation regression, not committed to the source tree. */
 /**
  * Regression for inherited schema-neutral getters and XML-specific covariant
  * projections. The generator now preserves XML binding annotations on the
@@ -37,7 +40,8 @@ public final class AItcSdoXmlFieldProjectionTest {
     @AIaDataObjectFieldXmlSchema(namespaceLocalName="Child")
     AIigChild_1 getChild();
   }
-  /** Neutral subclass inheriting the common annotation, narrowing an XML getter. */
+  /** Independent neutral subclass adding XML metadata to an inherited getter. */
+  @AIaDataObject
   @AIaDataObjectXmlSchema(namespace="urn:smoke",namespaceLocalName="Derived")
   public interface AIigDerived_1 extends AIigContainer_1 {
     /** {@inheritDoc} */
@@ -46,13 +50,28 @@ public final class AItcSdoXmlFieldProjectionTest {
   }
   /** Deterministic naming adapter isolating XML wire semantics from catalogs. */
   static final class Names implements AIiNameConventionCatalog {
+        @Override public String convertIdentifierByDeclaredStyle(String aValue, String aSource, String aTarget) {
+            if (aSource.equals(aTarget)) return aValue;
+            if (!"upper_camel_case_1".equals(aSource) || !"lower_kebab_case_1".equals(aTarget))
+                throw new IllegalArgumentException("Unsupported test identifier conversion: " + aSource + " -> " + aTarget);
+            return aValue.replaceAll("([A-Z]+)([A-Z][a-z])", "$1-$2")
+                    .replaceAll("([a-z0-9])([A-Z])", "$1-$2").toLowerCase(java.util.Locale.ROOT);
+        }
+
     private final String mode;
     /** @param mode generated name family */
     Names(String mode) { this.mode=mode; }
     public Set<String> names() {return Set.of("common","xmldefs");}
     public String selectedRole(String role) {return role.startsWith("xmldefs") ? "xmldefs" : role.startsWith("common") ? "common" : role;}
     public String generatedMethodProfile() {return "smoke";}
-    public String generatedMethodReference(String role) {return null;}
+    public String generatedMethodReference(String role) {
+      return switch (role) {
+        case "read_only_proxy_class", "generic_field_type_parameter_name",
+             "generic_list_item_type_parameter_name", "raw_getter", "raw_presence_checker_method",
+             "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method" -> role;
+        default -> null;
+      };
+    }
     public String generatedMethodLiteral(String role) {return switch(role) {
       case "multi_mapped_list_key_synthetic_getter" -> "_getKey";
       case "multi_mapped_list_value_synthetic_getter" -> "_getValue";
@@ -63,7 +82,12 @@ public final class AItcSdoXmlFieldProjectionTest {
       if (structure.equals("getter_method_name"))
         return Map.of("identifier",source.replaceFirst("^(get|is)",""),"version","1");
       if (!structure.equals("type_name")) throw new IllegalArgumentException("parse "+structure);
-      Matcher m=Pattern.compile("(?:AIig|AIigd|AIcgd)([A-Za-z0-9]+)_([0-9]+)").matcher(source);
+      String locPrefix = switch (mode) {
+        case "mutable" -> "AIigd";
+        case "concrete" -> "AIcgd";
+        default -> "AIig";
+      };
+      Matcher m=Pattern.compile(Pattern.quote(locPrefix)+"([A-Za-z0-9]+)_([0-9]+)").matcher(source);
       if (!m.matches()) throw new IllegalArgumentException("bad name: "+source+" / "+role);
       return Map.of("identifier",m.group(1),"version",m.group(2));
     }
@@ -77,34 +101,63 @@ public final class AItcSdoXmlFieldProjectionTest {
         case "getter_method_name" -> "get"+id;
         case "setter_method_name" -> "set"+id;
         case "method_parameter_name" -> "a"+id;
+        case "read_only_proxy_class" -> id + "ReadOnlyProxy";
+        case "generic_field_type_parameter_name" -> "T" + id;
+        case "generic_list_item_type_parameter_name" -> "T" + id + "Item";
         case "raw_getter" -> "_getRaw_"+id;
         case "raw_presence_checker_method" -> "_isPresent_"+id;
         case "raw_unsetter" -> "_unset_"+id;
+        case "raw_empty_setter" -> "_setEmpty_"+id;
+        case "raw_empty_checker_method" -> "_isEmpty_"+id;
         default -> throw new IllegalArgumentException("format "+structure);
       };
     }
   }
   /** Check independently annotated XML wire metadata on neutral Java contracts. */
   @Test
-  public void explicitXmlFieldsOnly() {
-    var generator=new AIcSdoCodegenService();
-    var result=generator.generate(AIigContainer_1.class,"gd",
-      new Names("input"),new Names("mutable"),new Names("concrete"),"intf","impl");
-    var source=result.implementation().source();
-    var mutable=result.mutableInterface().source();
-    if (source.contains("xmlNestedTypes()"))
-      throw new AssertionError("New SDO must not generate static nested concrete maps");
-    if (!mutable.contains("AIaDataObjectFieldXmlSchema(")
-        || !mutable.contains("namespaceLocalName = \"Child\""))
-      throw new AssertionError("Missing XML field annotation on mutable contract: " + mutable);
-    if (source.contains("Map.entry(\"SourceBindings\""))
-      throw new AssertionError("Common non-XML getter was treated as XML element");
-    var neutralNested = generator.generate(AIigDerived_1.class,"gd",new Names("input"),
-      new Names("mutable"),new Names("concrete"),"intf","impl");
-    if (!neutralNested.mutableInterface().source().contains("namespaceLocalName = \"SourceBindings\""))
-      throw new AssertionError("Schema-neutral child lost explicit XML wire metadata");
-    if (neutralNested.implementation().source().contains("xmlNestedTypes()"))
-      throw new AssertionError("XML wire metadata must not link to concrete nested implementations");
-    System.out.println("PASS: XML projections");
+  public void explicitXmlFieldsOnly() throws Exception {
+    var locGenerator = new AIcSdoCodegenService();
+    Path locTemp = Files.createTempDirectory("sdo-xml-projection-");
+    try {
+      Path locClasses = Files.createDirectory(locTemp.resolve("classes"));
+      var locArgs = new ArrayList<String>(List.of("-proc:none", "-encoding", "UTF-8",
+          "-classpath", System.getProperty("java.class.path"), "-d", locClasses.toString()));
+      var locMutableNames = new HashMap<Class<?>, String>();
+      for (Class<?> locRead : List.of(AIigSourceBindings_1.class, AIigChild_1.class,
+          AIigContainer_1.class, AIigDerived_1.class)) {
+        Assert.assertTrue(AIcSdoCodegenService.isSdoInput(locRead));
+        var locResult = locGenerator.generate(locRead, "gd", new Names("input"),
+            new Names("mutable"), new Names("concrete"), "intf", "impl");
+        locMutableNames.put(locRead, locRead.getPackageName() + ".intf."
+            + locResult.mutableInterface().typeName());
+        for (var locSource : List.of(locResult.mutableInterface(), locResult.implementation())) {
+          Path locFile = locTemp.resolve(locSource.relativePath());
+          Files.createDirectories(locFile.getParent());
+          Files.writeString(locFile, locSource.source());
+          locArgs.add(locFile.toString());
+        }
+      }
+      Assert.assertEquals(ToolProvider.getSystemJavaCompiler().run(null, null, null,
+          locArgs.toArray(String[]::new)), 0, "Generated SDO hierarchy must compile");
+      try (var locLoader = new URLClassLoader(new java.net.URL[]{locClasses.toUri().toURL()},
+          getClass().getClassLoader())) {
+        Class<?> locContainer = locLoader.loadClass(locMutableNames.get(AIigContainer_1.class));
+        Class<?> locDerived = locLoader.loadClass(locMutableNames.get(AIigDerived_1.class));
+        var locChild = locContainer.getMethod("getChild").getAnnotation(AIaDataObjectFieldXmlSchema.class);
+        Assert.assertNotNull(locChild);
+        Assert.assertEquals(locChild.namespaceLocalName(), "Child");
+        Assert.assertNull(locContainer.getMethod("getSourceBindings")
+            .getAnnotation(AIaDataObjectFieldXmlSchema.class));
+        var locBindings = locDerived.getMethod("getSourceBindings")
+            .getAnnotation(AIaDataObjectFieldXmlSchema.class);
+        Assert.assertNotNull(locBindings);
+        Assert.assertEquals(locBindings.namespaceLocalName(), "SourceBindings");
+      }
+    } finally {
+      try (var locPaths = Files.walk(locTemp)) {
+        for (Path locPath : locPaths.sorted(Comparator.reverseOrder()).toList())
+          Files.deleteIfExists(locPath);
+      }
+    }
   }
 }

@@ -5,6 +5,9 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
@@ -22,22 +25,16 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_numeric_constraints im
 from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints import AIaDataObjectFieldStringConstraints
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+@AIcdDataObject(description='DefsCodegenNameConvention')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1)
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1)
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd', namespace_local_name='DefsCodegenNameConvention')
 class AIigDefsCodegenNameConvention_1(AIiDataObject):
     """Contract for DefsCodegenNameConvention."""
 
-    __data_object__ = AIcdDataObject(description='DefsCodegenNameConvention')
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1)
-    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1)
 
     __data_object_type_imports__ = {'AIigDefsCodegenNameConventionPropertyStructureNaming_1': 'eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_convention_property_structure_naming_1:AIigDefsCodegenNameConventionPropertyStructureNaming_1'}
 
-    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd', namespace_local_name='DefsCodegenNameConvention')
-
-    __xml_schema_fields__ = {
-        'CommonNamingConvention': AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='CommonNamingConvention', value_kind=AInXmlValueKind.ELEMENT),
-        'StructureNaming': AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='StructureNaming', value_kind=AInXmlValueKind.ELEMENT),
-        'Name': AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='name', value_kind=AInXmlValueKind.ATTRIBUTE),
-    }
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
@@ -53,12 +50,14 @@ class AIigDefsCodegenNameConvention_1(AIiDataObject):
         ),
     }
 
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='CommonNamingConvention', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='CommonNamingConvention', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getCommonNamingConvention(self) -> str:
         """Return Canonical field CommonNamingConvention. (required, cardinality 1..1)."""
         raise NotImplementedError
 
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='StructureNaming', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='StructureNaming', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=1, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getStructureNaming(self) -> AIigDefsCodegenNameConventionPropertyStructureNaming_1:
@@ -66,6 +65,7 @@ class AIigDefsCodegenNameConvention_1(AIiDataObject):
         raise NotImplementedError
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='name', value_kind=AInXmlValueKind.ATTRIBUTE)
     @AIaDataObjectField(dataFieldName='name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=2, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getName(self) -> str:

@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.defs.model.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/List", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "List")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigList_1.class})
-public class AIcgdList_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject<AIcgdList_1, AIcgdList_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdList_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>, eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1> {
+public class AIcgdList_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdList_1, AIcgdList_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdList_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>, eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.

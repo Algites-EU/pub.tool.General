@@ -34,7 +34,7 @@ def test_new_sdo_generator_never_imports_old_runtime_and_keeps_data_names():
     assert fields['PostalCode'].field_name == 'postal_code'
     result = configured_service().generate(AIigPerson_1)
     source = result.implementation.source
-    assert 'impl.common.aic_smart_data_object import AIcSmartDataObject' in source
+    assert 'impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject' in source
     assert 'AIaSmartDataObjectImplementationBinding(readContracts=' in source
     assert 'impl.standard.aic_smart_data_object' not in source
     assert 'AIcXmlSmartDataObject' not in source
@@ -112,7 +112,7 @@ def test_unified_read_contract_inheritance_does_not_require_format_subclasses():
     result = configured_service().generate(AIigStandardSettings_1)
     implementation = result.implementation.source
     assert 'AIaSmartDataObjectImplementationBinding(readContracts=' in implementation
-    assert 'impl.common.aic_smart_data_object import AIcSmartDataObject' in implementation
+    assert 'impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject' in implementation
     assert 'AIiXmlSmartDataObject' not in implementation
     assert 'AIiJsonSmartDataObject' not in implementation
     assert 'AIiYamlSmartDataObject' not in implementation

@@ -43,7 +43,9 @@ def test_missing_hint_is_rejected():
         AIxCodegenValidationException('error', '')
 
 
-def test_artifact_resolver_propagates_explicit_hint(tmp_path):
+def test_artifact_resolver_propagates_explicit_hint(tmp_path, monkeypatch):
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_DEPENDENCY_MODE", raising=False)
+    monkeypatch.delenv("MODUSTRO_BOOTSTRAP_PREPARED_ARTIFACTS", raising=False)
     with pytest.raises(AIxCodegenValidationException) as failure:
         resolve_artifacts(parse_artifacts('example@1.1-SNAPSHOT', 'java'), 'java', tmp_path)
     assert 'Expected one local Java artifact' in failure.value.message

@@ -20,9 +20,9 @@ for root in ('generators/code/common/src/product/python',
 from eu.algites.tool.codegen.common.naming_profiles import resolve_codegen_naming_profiles
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdSourceBinding_1 as Binding, AIngSourceInputKind_1 as Kind,
-    AIcgdScalar_1, AIcgdType_1,
+    AIcgdResolutionTerminalTypeNode_1, AIcgdType_1,
     AIcgdElement_1, AIcgdElementList_1,
-    AIngScalarKind_1 as ScalarKind,
+    AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
     AIngComposition_1 as Composition, AIngResolutionState_1 as State,
     AIngTypeOrigin_1 as Origin, freeze_bindings)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import AIcDefsCodegenCanonicalSchemaFrontend
@@ -68,7 +68,7 @@ def test_multiple_bindings_with_same_input_kind_and_duplicate_resource_paths():
                                 Kind.YAMLDEFS: [Binding('y.yaml', '#/properties/A', 'member')]})
     node = AIcgdType_1('id', 'Root', Origin.DECLARED,
         structure=AIcgdElementList_1(Composition.SEQUENCE,
-            (AIcgdElement_1('a', AIcgdScalar_1(ScalarKind.STRING), source_bindings=bindings),)),
+            (AIcgdElement_1('a', AIcgdResolutionTerminalTypeNode_1(ResolutionTerminalTypeNodeKind.STRING), source_bindings=bindings),)),
         source_bindings=bindings)
     emitted = AIcDefsCodegenCanonicalContractPayload.emit((node,))
     Draft202012Validator(json.loads(SCHEMA_FILE.read_text())).validate(emitted)
@@ -87,7 +87,7 @@ def test_unresolved_refs_are_not_silently_serialized_as_any():
 
 
 def test_duplicate_type_identity_rejected():
-    scalar = AIcgdType_1('id', 'Root', Origin.DECLARED, structure=AIcgdScalar_1(ScalarKind.STRING))
+    scalar = AIcgdType_1('id', 'Root', Origin.DECLARED, structure=AIcgdResolutionTerminalTypeNode_1(ResolutionTerminalTypeNodeKind.STRING))
     with pytest.raises(ValueError, match='Duplicate canonical TYPE identity'):
         AIcDefsCodegenCanonicalContractPayload.emit([scalar, scalar])
 

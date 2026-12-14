@@ -1,8 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
-import eu.algites.tool.codegen.defs.model.AIngScalarKind_1;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalScalar;
+import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIiDefsCanonicalStructure;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Map;
@@ -30,7 +30,7 @@ public final class AItcDefsCodegenStrictTypedGetterTest {
         var method = AIcDefsCodegenCanonicalSourceEmitter.class.getDeclaredMethod(
                 "typed", AIiDefsCanonicalStructure.class, Map.class, boolean.class, String.class);
         method.setAccessible(true);
-        var unresolved = new AIcDefsCanonicalScalar(AIngScalarKind_1.ANY, "");
+        var unresolved = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "");
         String source = "sample.jsondef.schema.json#/$defs/Thing/properties/value";
         for (boolean javaTarget : new boolean[] {true, false}) {
             InvocationTargetException failure = Assert.expectThrows(InvocationTargetException.class,
@@ -39,8 +39,23 @@ public final class AItcDefsCodegenStrictTypedGetterTest {
             Assert.assertTrue(failure.getCause().getMessage().contains(source));
             Assert.assertTrue(failure.getCause().getMessage().contains("Object/Any is forbidden"));
         }
-        var string = new AIcDefsCanonicalScalar(AIngScalarKind_1.STRING, "");
+        var string = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, "");
         Assert.assertEquals(method.invoke(emitter, string, Map.of(), true, source), "String");
         Assert.assertEquals(method.invoke(emitter, string, Map.of(), false, source), "str");
+    }
+    @Test
+    public void testVariantTypesUseSharedContracts() throws Exception {
+        var profile = new AIcCodegenNamingProfileResolver.Profile(
+                "test", Map.of(), Map.of(), Map.of(), Map.of(), 1, Map.of());
+        var emitter = new AIcDefsCodegenCanonicalSourceEmitter(profile, Map.of(), "test.output");
+        var method = AIcDefsCodegenCanonicalSourceEmitter.class.getDeclaredMethod(
+                "typed", AIiDefsCanonicalStructure.class, Map.class, boolean.class, String.class);
+        method.setAccessible(true);
+        for (var locKind : new AIngResolutionTerminalTypeNodeKind_1[]{AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT, AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR, AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE}) {
+            var locScalar = new AIcDefsCanonicalResolutionTerminalTypeNode(locKind, "");
+            String locContract = locKind == AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT ? "AIiVariantDataObject" : locKind == AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE ? "AIiVariantValue" : "AIiVariantScalar";
+            Assert.assertTrue(((String) method.invoke(emitter, locScalar, Map.of(), true, "variant")).endsWith(locContract));
+            Assert.assertEquals(method.invoke(emitter, locScalar, Map.of(), false, "variant"), locContract);
+        }
     }
 }

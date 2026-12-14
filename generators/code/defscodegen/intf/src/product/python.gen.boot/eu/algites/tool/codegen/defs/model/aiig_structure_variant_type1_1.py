@@ -6,6 +6,9 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValu
 from dataclasses import dataclass
 from typing import final
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
@@ -25,10 +28,6 @@ class AIigStructureVariantType1_1(AIigStructure_1):
     __xml_choice_component_names__ = ('Type',)
     __data_object_type_imports__ = {'AIigType_1': 'eu.algites.tool.codegen.defs.model.aiig_type_1:AIigType_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}Type',)
-    __xml_schema_fields__ = {
-        'Type': AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Type', value_kind=AInXmlValueKind.ELEMENT),
-    }
-
     field1: AIigType_1
 
     def __post_init__(self) -> None:
@@ -36,7 +35,8 @@ class AIigStructureVariantType1_1(AIigStructure_1):
         if self.field1 is None:
             raise ValueError('Type' + " is required")
 
-    @AIaDataObjectField(dataFieldName='Type', order=0, presence=AInFieldPresenceKind.REQUIRED)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Type', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectField(dataFieldName='Type', order=0, presence=AInFieldPresenceKind.REQUIRED, allows_null=False)
     def getType(self) -> AIigType_1:
         """Return field Type."""
         return self.field1
