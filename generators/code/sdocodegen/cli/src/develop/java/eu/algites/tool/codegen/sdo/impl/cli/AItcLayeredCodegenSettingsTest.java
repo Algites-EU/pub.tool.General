@@ -18,7 +18,7 @@ public class AItcLayeredCodegenSettingsTest {
     private static final String RESOURCE = "eu/algites/tool/codegen/sdo/sdocodegen-java.settings";
     private static final String COMMON = "--common-codegen-naming-convention:java=algites-java-codegen-common_1";
     private static final String SDO = "--sdo-codegen-naming-convention:java=algites-java-sdocodegen-standard_1";
-    private static final String CURRENT = "--dointf-naming-convention:java=algites-java-gen-intf-versioned_1";
+    private static final String CURRENT = "--dointf-naming-convention:java=algites-java-gen-intf-versioned-file-name_1";
     private static final String OLD = "--dointf-naming-convention:java=algites-java-old-intf-versioned_1";
 
     @Test

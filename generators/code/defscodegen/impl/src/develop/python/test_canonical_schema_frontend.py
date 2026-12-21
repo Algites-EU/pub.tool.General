@@ -105,7 +105,6 @@ class TestSchemaFrontendSemantics:
     @staticmethod
     @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
     @pytest.mark.parametrize('fragment,diagnostic', (
-        ({'type': ['string', 'integer']}, 'type unions'),
         ({'type': 'unsupported'}, 'Unknown JSON Schema type'),
         ({'enum': [1, True]}, 'Mixed or incompatible enum scalar kinds'),
         ({'type': 'string', 'enum': ['a', 1]}, 'Mixed or incompatible enum scalar kinds'),
@@ -114,6 +113,15 @@ class TestSchemaFrontendSemantics:
     def test_unsupported_json_semantics_are_not_silently_discarded(kind, fragment, diagnostic):
         with pytest.raises((ValueError, NotImplementedError), match=diagnostic):
             frontend().load_json_or_yaml(fragment, 'invalid.schema.json', kind)
+
+    @staticmethod
+    @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+    def test_heterogeneous_scalar_union(kind):
+        from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
+            AIngResolutionTerminalTypeNodeKind_1 as TerminalKind)
+        locRoot = frontend().load_json_or_yaml(
+            {'type': ['string', 'integer']}, 'union.schema.json', kind)
+        assert locRoot.structure.resolution_terminal_type_node_kind is TerminalKind.VARIANT_SCALAR
 
     @staticmethod
     @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
@@ -250,7 +258,7 @@ def test_actual_naming_conventions_xsd_parses_with_keys():
     nodes = frontend().load_xsd(source.read_text(), str(source))
     common = next(node for node in nodes if node.name == 'CommonNamingConventions')
     keys = [member.key_definitions for member in common.structure.children
-            if member.name in ('IdentifierConventions', 'VersionConventions',
+            if member.name in ('VariableConventions',
                                'NameFragments', 'NameCompositions')]
     assert len(keys) == 4 and all(len(definitions) == 1 for definitions in keys)
 
@@ -506,11 +514,8 @@ def test_validation_allof_preserves_declared_structure(kind, keyword):
 
 
 @pytest.mark.parametrize('enum', (False, True))
-@pytest.mark.parametrize('collection', (False, True))
-@pytest.mark.parametrize('unique', (False, True))
+@pytest.mark.parametrize('collection,unique', ((False, False), (True, False), (True, True)))
 def test_anonymous_type_role_format_parity(enum, collection, unique):
-    if unique and not collection:
-        pytest.skip('Uniqueness applies only to collections')
     item = {'type': 'string', 'enum': ['A', 'B']} if enum else {
         'type': 'object', 'properties': {'Value': {'type': 'string'}}}
     xml_item = ('<xs:simpleType><xs:restriction base="xs:string">'
@@ -560,3 +565,24 @@ def test_enum_oneof_with_additional_validation_still_warns(aKind, aBranches):
     with pytest.warns(UserWarning, match='ALG-CDG-DEFS-WRN-00006'):
         locRoot = frontend().load_json_or_yaml(locSource, 'mode.schema.json', aKind)
     assert len(locRoot.structure.values) == 2
+
+
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+def test_indexed_map_inline_values_have_distinct_nominal_types(kind):
+    def mapping(name, value):
+        return {'type': 'object', 'x-algites-defscodegen-key':
+                {'id': name, 'field-name': 'Key'}, 'additionalProperties': value}
+    locObject = {'type': 'object', 'properties': {'Name': {'type': 'string'}}}
+    locRoot = frontend().load_json_or_yaml({'title': 'Root', 'type': 'object',
+        'properties': {'First': mapping('FirstKey', locObject),
+                       'Second': mapping('SecondKey', locObject),
+                       'States': mapping('StateKey', {'type': 'string', 'enum': ['on', 'off']})}},
+        'root.schema.json', kind, root_name='Root')
+    locFirst, locSecond, locStates = [item.item.structure.children[1].structure
+                                      for item in locRoot.structure.children]
+    assert locFirst.name != locSecond.name
+    assert locFirst.identity != locSecond.identity
+    assert locFirst.structure.children[0].name == locSecond.structure.children[0].name == 'Name'
+    assert locFirst.structure.children[0].structure == locSecond.structure.children[0].structure
+    assert locStates.structure.kind == Kind.ENUM
+    assert locStates.path_segments[1] == 'synthetic_inline_enum_type'

@@ -134,13 +134,16 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
     public void AIcFrontendRejectsLossyJsonAndYamlSchemas() {
         var frontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
         var bad = List.<Map<String, Object>>of(
-                Map.of("type", List.of("string", "integer")),
                 Map.of("type", "unknown"),
                 Map.of("enum", List.of(1, true)),
                 Map.of("type", "string", "enum", List.of("a", 1)),
                 Map.of("type", "array", "items", false));
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS,
                 AIngSourceInputKind_1.YAMLDEFS)) {
+            var locUnion = frontend.loadJsonOrYaml(Map.of("type", List.of("string", "integer")),
+                    "union.schema.json", kind);
+            Assert.assertEquals(((AIcDefsCanonicalResolutionTerminalTypeNode) locUnion.structure())
+                    .resolutionTerminalTypeNodeKind(), AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR);
             for (var schema : bad) {
                 boolean rejected = false;
                 try {

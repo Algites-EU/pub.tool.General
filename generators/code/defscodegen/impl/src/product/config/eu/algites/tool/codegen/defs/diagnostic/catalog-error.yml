@@ -2535,9 +2535,22 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00349
   SymbolicName: UNRESOLVED_OR_AMBIGUOUS_XSD_KEY_FIELD_XPATH
   LifecycleStatus: ACTIVE
-  Message: 'Unresolved or ambiguous XSD key field XPath: {p1}'
+  Message: 'Unresolved or ambiguous XSD key field XPath: {p1}; constraint: {p2}; schema: {p3}; location: {p4}; step: {p5}; namespace: {p6}; matching fields: {p7}'
+  Hint: Check the XPath prefix binding, element or attribute name, imported base types and inherited fields. Each step must identify exactly one field by its XML namespace and local name.
   Parameters:
   - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+  - Id: p6
+    Type: STRING
+  - Id: p7
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00350
   SymbolicName: STRUCTURED_JSON_YAML_DEFAULTS_REQUIRE_TYPED_CANONICAL_METADATA_AT
@@ -4172,13 +4185,6 @@ Definitions:
     Type: STRING
   - Id: p2
     Type: STRING
-- Id: ALG-CDG-DEFS-ERR-00576
-  SymbolicName: UNRESOLVED_OR_AMBIGUOUS_XSD_KEY_FIELD
-  LifecycleStatus: ACTIVE
-  Message: 'Unresolved or ambiguous XSD key field: {p1}'
-  Parameters:
-  - Id: p1
-    Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00577
   SymbolicName: CONTEXTUAL_XSD_KEYS_ON_A_REPEATED_OWNER_REQUIRE_SEPARATE
   LifecycleStatus: ACTIVE
@@ -5360,4 +5366,26 @@ Definitions:
   - Id: p2
     Type: STRING
   - Id: p3
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00745
+  SymbolicName: CONFLICTING_DEPENDENCY_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: 'Conflicting dependency source: {p1}'
+  Hint: Check the configured source dependencies and their published schema identities; the same resource must not supply distinct schema content.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-DEFS-ERR-00746
+  SymbolicName: INVALID_SCHEMA_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot extract schema identity for {p1} from {p2} using convention {p3}: {p4}'
+  Hint: Check the declared $id or targetNamespace and the selected schema identity convention. The convention must produce a scalar schemaName, optionally scalar schemaPathPrefix and schemaVersion, and an ordered multi-value schemaPath.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
     Type: STRING

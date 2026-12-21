@@ -42,7 +42,7 @@ def test_alias_emits_native_values_without_nominal_contract(kind, external):
     assert 'def getIdentifier(self) -> str' in python
     assert 'AIiBoundedList[str]' in python
     assert 'min_length=2' in python
-    assert all(f.type_identity == HOLDER['$id'] for f in files)
+    assert all(f.declaration.identity == HOLDER['$id'] for f in files)
 
 
 def test_lookup_only_dependency_does_not_fetch(tmp_path):

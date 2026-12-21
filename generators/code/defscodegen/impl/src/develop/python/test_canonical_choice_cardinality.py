@@ -1,11 +1,14 @@
 """Cross-dialect cardinality and generated runtime CHOICE regression tests."""
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from sdo_test_contract_helpers import raw_getter
 import importlib
 
 import pytest
 
 from test_canonical_source_emitter import _pipeline, _profile
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdList_1 as ListNode, AIngSourceInputKind_1 as Source,
+    AIcgdCollectionNode_1 as CollectionNode, AIngSourceInputKind_1 as Source,
     AIngComposition_1 as Composition)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
@@ -57,7 +60,7 @@ def test_choice_bounds_and_emission(kind, minimum, maximum):
     parent = next(node for node in declarations if node.name == 'Test')
     field, = parent.structure.children
     assert (field.min_item_count, field.max_item_count) == (minimum, maximum)
-    assert isinstance(field, ListNode) == (maximum != 1)
+    assert isinstance(field, CollectionNode) == (maximum != 1)
     group = next(node for node in declarations if node.name == 'Choice1')
     assert group.structure.composition is Composition.CHOICE
     assert (group.structure.min_item_count, group.structure.max_item_count) == (1, 1)
@@ -91,11 +94,8 @@ def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):
     read = getattr(importlib.import_module(package + '.' + symbol.python_module), symbol.python_type)
     methods = {}
     for name, getter in read.__dict__.items():
-        if getattr(getter, '__sdo_new_field_definition__', None) is not None:
-            def get(self, aSemantic=name[3:]):
-                return self.get_RawField(aSemantic)
-            get.__name__ = name
-            methods[name] = get
+        if AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectField) is not None:
+            methods[name] = raw_getter(getter, name[3:])
     implementation = AIaSmartDataObjectImplementationBinding(readContracts=(read,))(
         type('Concrete' + read.__name__, (AIcTypedSmartDataObject, read), {**methods, "__init__": AIcSmartDataObject.__init__}))
     registry = AIcSmartDataObjectBindingRegistry.builder().register(implementation).build()
@@ -114,9 +114,9 @@ def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):
     ]).with_codegen_naming_profiles('algites-python-codegen-common_1',
                                     'algites-python-sdocodegen-standard_1', 'sdo')
     generated = AIcSdoCodegenService().generate(read, naming=(
-        {'common': 'algites-python-gen-intf-versioned_1'},
-        {'common': 'algites-python-gen-data-intf-versioned_1'},
-        {'common': 'algites-python-gen-data-class-versioned_1'}, catalog))
+        {'common': 'algites-python-gen-intf-versioned-file-name_1'},
+        {'common': 'algites-python-gen-data-intf-versioned-file-name_1'},
+        {'common': 'algites-python-gen-data-class-versioned-file-name_1'}, catalog))
     choice = next(node for node in declarations if node.name == 'Choice1')
     choice_name = names[choice.identity].python_type
     for source in (generated.mutable_interface.source, generated.implementation.source):
@@ -168,11 +168,8 @@ def test_xml_choice_serializes_qnames(tmp_path, monkeypatch):
     methods = {}
     for owner in read.__mro__:
         for name, getter in owner.__dict__.items():
-            if getattr(getter, '__sdo_new_field_definition__', None) is not None:
-                def get(self, aSemantic=name[3:]):
-                    return self.get_RawField(aSemantic)
-                get.__name__ = name
-                methods[name] = get
+            if AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectField) is not None:
+                methods[name] = raw_getter(getter, name[3:])
     discovery = AIcCategoryProviderRegistry()
     discovery.register_factories('xml-choice', (AIcXmlFormatBindingProviderFactory(),))
     monkeypatch.setattr(AIsCategoryProviderDiscovery, '_registry', discovery)

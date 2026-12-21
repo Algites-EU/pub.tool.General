@@ -14,7 +14,7 @@ from eu.algites.tool.codegen.common.validation_batch import AIxCodegenBatchValid
 
 
 def test_unchanged_message_and_separate_hint():
-    message = "'credentialProfile' does not match algites-jsondef-schema-versioned_1/type_name"
+    message = "'credentialProfile' does not match algites-jsondef-schema-versioned-file-name_1/type_name"
     hint = 'Rename $defs/credentialProfile to $defs/CredentialProfile and update $ref.'
     err = AIxCodegenValidationException(message, hint,
                                        source='credential-document_1.jsondef.schema.json',

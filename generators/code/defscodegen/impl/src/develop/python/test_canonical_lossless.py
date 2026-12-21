@@ -74,7 +74,6 @@ def test_conditional_facets_are_not_mistaken_for_string_constraints(kind, keywor
 
 @pytest.mark.parametrize('node,diagnostic', [
     ('<xs:simpleType name="Tokens"><xs:list itemType="xs:string"/></xs:simpleType>', 'simpleType'),
-    ('<xs:simpleType name="Union"><xs:union memberTypes="xs:string xs:int"/></xs:simpleType>', 'simpleType'),
     ('<xs:complexType name="Group"><xs:sequence><xs:any/></xs:sequence></xs:complexType>', 'Required XML wildcard'),
     ('''<xs:complexType name="Doc"><xs:sequence><xs:element name="Code" type="xs:string">
         <xs:key name="k"><xs:selector xpath="."/><xs:field xpath="@id"/></xs:key>

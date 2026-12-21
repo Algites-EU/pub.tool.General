@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -25,7 +26,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints imp
 @AIcdDataObject(description='DefscodegenNamingConventionsPropertyNameConventions')
 @AIaDataObjectJsonSchema(schema_id='generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.jsondef.schema.json#/properties/DefsCodegenNameConventions/properties/NameConventions#synthetic:synthetic_property_type', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='generators/code/defscodegen/intf/src/product/yamldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.yamldef.schema.json#/properties/DefsCodegenNameConventions/properties/NameConventions#synthetic:synthetic_property_type', schema_version=1)
-class AIigDefscodegenNamingConventionsPropertyNameConventions_1(AIiDataObject):
+class AIigDefscodegenNamingConventionsPropertyNameConventions_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Contract for DefscodegenNamingConventionsPropertyNameConventions."""
 
 
@@ -33,12 +34,13 @@ class AIigDefscodegenNamingConventionsPropertyNameConventions_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___NAME_CONVENTION = 'NameConvention'
+        DATA_FIELD_NAME___NAME_CONVENTION = 'NameConvention'
+        SEMANTIC_FIELD_NAME___NAME_CONVENTION_LIST = 'NameConventionList'
         KEY_ID___UNIQUE_PROFILE_IDS = 'UniqueProfileIds'
-        FIELD_NAME___NAME = 'name'
+        DATA_FIELD_NAME___NAME = 'name'
 
     __key_definitions__ = {
-        'NameConvention': ((CONST.KEY_ID___UNIQUE_PROFILE_IDS, (CONST.FIELD_NAME___NAME,), True),),
+        'NameConvention': ((CONST.KEY_ID___UNIQUE_PROFILE_IDS, (CONST.DATA_FIELD_NAME___NAME,), True),),
     }
 
     @AIaDataObjectField(dataFieldName='NameConvention', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiMultiMappedList, order=0, min_item_count=0, max_item_count=-1, is_empty_allowed=False)

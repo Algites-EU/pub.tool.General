@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import Any
 
 from enum import Enum
+from eu.algites.lib.common.techbase.aic_abstract_enum_meta import AIcAbstractEnumMeta
+from eu.algites.lib.common.enums.aii_enum_item import AIiEnumItem
 
 
 class CONST:
@@ -12,7 +14,7 @@ class CONST:
     ENUM_ITEM_CODE___PYTHON = 'python'
 
 
-class AIngLanguageType_1(str, Enum):
+class AIngLanguageType_1(AIiEnumItem, str, Enum, metaclass=AIcAbstractEnumMeta):
     """One supported output programming language.
 
     Canonical identity: eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/LanguageType; version: 1.

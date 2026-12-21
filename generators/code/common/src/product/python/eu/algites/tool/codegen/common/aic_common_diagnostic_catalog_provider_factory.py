@@ -10,14 +10,14 @@ _CATEGORIES = ('ALG-CDG-CMN-ERR', 'ALG-CDG-CMN-WRN', 'ALG-CDG-CMN-INF', 'ALG-CDG
 
 @category_provider_factory(provider_id='algites-default', categories=_CATEGORIES)
 class AIcCommonDiagnosticCatalogProviderFactory(AIiDiagnosticCatalogProviderFactory):
-    def get_implementation_interface_type(self):
+    def get_implementation_interface_type(self) -> type[AIiDiagnosticCatalog]:
         return AIiDiagnosticCatalog
 
-    def get_context_interface_type(self):
+    def get_context_interface_type(self) -> type[AIiCategoryProviderResolutionContext]:
         return AIiCategoryProviderResolutionContext
 
-    def create_instance(self, aCategory, aContext):
-        if aCategory not in _CATEGORIES:
-            raise ValueError('Unsupported diagnostic catalog category: ' + str(aCategory))
+    def create_instance(self, category: str, context: AIiCategoryProviderResolutionContext) -> AIiDiagnosticCatalog:
+        if category not in _CATEGORIES:
+            raise ValueError('Unsupported diagnostic catalog category: ' + str(category))
         return AIsDiagnosticCatalogLoader.load_resource('eu-algites-pub-tool-general-generators-code-common', 'eu.algites.tool.codegen.common.diagnostic',
-            'catalog-' + catalog_level(aCategory) + '.yml', aCategory)
+            'catalog-' + catalog_level(category) + '.yml', category)

@@ -1,7 +1,7 @@
 # standardprefix build-time naming profile for sdocodegen / java
---dointf-naming-convention:java=standard-prefix-java-gen-intf-versioned_1
---sdointf-naming-convention:java=standard-prefix-java-gen-data-intf-versioned_1
---sdoimpl-naming-convention:java=standard-prefix-java-gen-data-class-versioned_1
+--dointf-naming-convention:java=standard-prefix-java-gen-intf-versioned-file-name_1
+--sdointf-naming-convention:java=standard-prefix-java-gen-data-intf-versioned-file-name_1
+--sdoimpl-naming-convention:java=standard-prefix-java-gen-data-class-versioned-file-name_1
 --naming-conventions-file:standard=classpath:standard-conventions.yml
 --naming-conventions-file:java=classpath:standard-prefix-java-name-conventions.yml
 --naming-conventions-file:xmldefs=classpath:standard-prefix-xmldef-name-conventions.yml

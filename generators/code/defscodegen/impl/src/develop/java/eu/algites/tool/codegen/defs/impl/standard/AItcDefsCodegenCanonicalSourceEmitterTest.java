@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.lib.naming.convention.AIiNameComponentValue;
+import eu.algites.lib.naming.convention.AIcdMultipleNameComponentValue;
+
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
@@ -26,10 +29,10 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
     private static AIcCodegenNamingProfileResolver.Profile profile() {
         var getter = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "get")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))));
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var setter = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "set")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))));
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var choice = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Variant")),
@@ -37,22 +40,23 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var property = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Property")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))));
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var item = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "item")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "position", "Regexp", "[0-9]+"))));
         var constants = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "CONST")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))));
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var collectionItem = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Item")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))));
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var setGetter = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "get")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Set"))));
-        var fieldConstant = constantComposition("FIELD_NAME___");
+        var fieldConstant = constantComposition("DATA_FIELD_NAME___");
+        var semanticFieldConstant = constantComposition("SEMANTIC_FIELD_NAME___");
         var keyConstant = constantComposition("KEY_ID___");
         var enumCodeConstant = constantComposition("ENUM_ITEM_CODE___");
         var enumItem = constantComposition("");
@@ -66,7 +70,8 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                        Map.entry("multi_mapped_list_key_synthetic_getter", "_getKey"),
                        Map.entry("multi_mapped_list_value_synthetic_getter", "_getValue"),
                        Map.entry("const_container_interface", "test-const"),
-                       Map.entry("field_name_constant", "test-field-constant"),
+                       Map.entry("data_field_name_constant", "test-field-constant"),
+                       Map.entry("semantic_field_name_constant", "test-semantic-field-constant"),
                        Map.entry("key_id_constant", "test-key-constant"),
                        Map.entry("enum_item_code_constant", "test-enum-code")),
                 Map.of("synthetic_choice_variant_type", "test-choice",
@@ -75,7 +80,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 Map.ofEntries(Map.entry("test-get", getter), Map.entry("test-set", setter),
                        Map.entry("test-choice", choice), Map.entry("test-collection-item", collectionItem), Map.entry("test-set-getter", setGetter), Map.entry("test-item", item),
                        Map.entry("test-property", property), Map.entry("test-const", constants),
-                       Map.entry("test-field-constant", fieldConstant), Map.entry("test-key-constant", keyConstant),
+                       Map.entry("test-field-constant", fieldConstant), Map.entry("test-semantic-field-constant", semanticFieldConstant), Map.entry("test-key-constant", keyConstant),
                        Map.entry("test-enum-code", enumCodeConstant), Map.entry("test-enum-item", enumItem),
                        Map.entry("test-non-string-item", nonStringItem)));
     }
@@ -97,13 +102,13 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         for (var locNode : AIcDefsCodegenCanonicalSourceEmitter.declarations(aTypes))
             locRegistry.put(locNode.identity(), locNode);
         return locRenderer.render(aTypes).stream().map(aOutput -> {
-            var locType = locRegistry.get(aOutput.typeIdentity());
+            var locType = aOutput.declaration();
             if (locType.structure() instanceof AIcDefsCanonicalEnum) return aOutput;
             var locContext = new AIcDefsCodegenCanonicalSourceEmitter.CommonProjection(
                     locType, locRegistry, locRenderer, aOutput.language(), aOutput);
             return new AIcDefsCodegenCanonicalSourceEmitter.Output(aOutput.language(), aOutput.relativePath(),
                     AIcDefsCodegenCanonicalSourceEmitter.mergeCommon(aOutput.relativePath(), List.of(locContext)),
-                    aOutput.typeIdentity());
+                    aOutput.typeIdentity(), aOutput.declaration());
         }).toList();
     }
 
@@ -157,7 +162,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
     private static Map<String, Object> constantComposition(String aPrefix) {
         return Map.of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", aPrefix)),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_snake_case_1"))));
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_snake_case_1"))));
     }
 
     /**
@@ -321,6 +326,53 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             Assert.assertNotNull(locNested);
             Assert.assertEquals(locNested.schemaUrl(), "");
         });
+    }
+
+    /** Check canonical logical IDs independently of legacy source aliases and publication URLs. */
+    @Test
+    public void canonicalAnnotationIdentityAndXmlLocation() throws Exception {
+        var locKey = new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(
+                "private", List.of("eu", "example"), "sample", "2");
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS,
+                AIngSourceInputKind_1.XMLDEFS)) {
+            boolean locXml = locKind == AIngSourceInputKind_1.XMLDEFS;
+            String locResource = locXml ? "local/sample.xsd" : "local/sample.json";
+            String locUrl = locXml ? "https://example.org/published/sample.xsd" : "https://example.org/sample.jsondef.schema.json";
+            Object locContent = locXml
+                    ? "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='urn:example'>"
+                    + "<xs:complexType name='Sample'><xs:sequence><xs:element name='Value' type='xs:string'/>"
+                    + "</xs:sequence></xs:complexType></xs:schema>"
+                    : Map.of("$id", locUrl, "x-algites-schema-id", "obsolete", "type", "object",
+                            "properties", Map.of("Value", Map.of("type", "string")));
+            var locResult = new AIcDefsCodegenCanonicalPipeline(profile(), aPayload -> { }).process(
+                    List.of(new AIcdDefsCodegenSourceDocument(locKind, locResource, locContent,
+                            "Sample", "2", "", locKey)));
+            var locType = locResult.types().getFirst();
+            var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                    "AIigSample", "AIigSample", "aiig_sample"));
+            for (var locUrls : List.of(Map.of(locResource, locUrl), Map.<String, String>of())) {
+                var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "test.output",
+                        Map.of(), locUrls).withResolver(locResult.resolver()).render(locResult.types());
+                withCompiled(locOutput, aLoader -> {
+                    var locClass = aLoader.loadClass("test.output.AIigSample");
+                    var locCommon = locClass.getAnnotation(eu.algites.lib.data.dataobject.AIaDataObject.class);
+                    Assert.assertEquals(locCommon.schemaPathPrefix(), "private");
+                    if (locXml) {
+                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema.class);
+                        Assert.assertEquals(locSchema.namespace(), "urn:example");
+                        Assert.assertEquals(locSchema.schemaLocation(), locUrls.getOrDefault(locResource, ""));
+                    } else if (locKind == AIngSourceInputKind_1.JSONDEFS) {
+                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
+                        Assert.assertEquals(locSchema.schemaId(), "eu.example.sample");
+                        Assert.assertEquals(locSchema.schemaVersion(), 2);
+                    } else {
+                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
+                        Assert.assertEquals(locSchema.schemaId(), "eu.example.sample");
+                        Assert.assertEquals(locSchema.schemaVersion(), 2);
+                    }
+                });
+            }
+        }
     }
 
     /**
@@ -599,12 +651,12 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var naming = new LinkedHashMap<String, Map<String, Object>>(original.nameCompositions());
         var className = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "AIig")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "_")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "version", "Regexp", "[0-9]+"))));
         var moduleName = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "aiig_")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "lower_snake_case_1")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "lower_snake_case_1")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "_")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "version", "Regexp", "[0-9]+"))));
         naming.put("test-class", className);
@@ -653,13 +705,15 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "AIig"))));
         var whole = Map.<String, Object>of("Segments", List.of(
                 Map.of("NameFragmentsSegmentReference", Map.of("Ref", "test-prefix")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "version", "Regexp", "[0-9]+"))));
         var catalog = Map.<String, Object>of("NameFragments", Map.of("test-prefix", prefix),
                 "NameCompositions", Map.of("test-full", whole));
         var merged = AIcCodegenNamingProfileResolver.withExternalSourcecodeConventions(profile(), catalog);
-        Assert.assertEquals(merged.composedName("test-full", "some_name", Map.of("version", "3")),
+        Assert.assertEquals(merged.composedName("test-full", "some_name", AIiNameComponentValue.singleValues(Map.of("version", "3"))),
                 "AIigSomeName3");
+        Assert.expectThrows(IllegalArgumentException.class, () -> merged.composedName(
+                "test-full", "some_name", Map.of("version", new AIcdMultipleNameComponentValue(List.of("3")))));
         boolean conflict = false;
         try {
             AIcCodegenNamingProfileResolver.withExternalSourcecodeConventions(profile(),
@@ -883,8 +937,8 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID___BY_DEPARTMENT_AND_CODE"));
         Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID___UNIQUE_DEPARTMENT"));
         Assert.assertTrue(allJava.contains("selector = \"employee\""));
-        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.FIELD_NAME___DEPARTMENT, CONSTOrganization.FIELD_NAME___IDENTITY_CODE}, required = true"));
-        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.FIELD_NAME___DEPARTMENT}, required = false"));
+        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.DATA_FIELD_NAME___DEPARTMENT, CONSTOrganization.DATA_FIELD_NAME___IDENTITY_CODE}, required = true"));
+        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.DATA_FIELD_NAME___DEPARTMENT}, required = false"));
         Assert.assertTrue(allPython.contains("__scoped_key_definitions__"));
         Assert.assertTrue(allPython.contains("KEY_ID___BY_DEPARTMENT_AND_CODE = \"ByDepartmentAndCode\""));
         Assert.assertTrue(allPython.contains("(\"employee\", \"ByDepartmentAndCode\", (\"department\", \"identity.code\""));
@@ -960,12 +1014,12 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 .render(types);
         var alias = declarations.stream().filter(type -> type.name().equals("Entries"))
                 .findFirst().orElseThrow();
-        Assert.assertTrue(output.stream().noneMatch(item -> item.typeIdentity().equals(alias.identity())));
+        Assert.assertTrue(output.stream().noneMatch(item -> item.declaration().identity().equals(alias.identity())));
         var java = output.stream().filter(item -> item.language().equals("java")
-                && item.typeIdentity().equals(types.get(0).identity()))
+                && item.declaration().identity().equals(types.get(0).identity()))
                 .findFirst().orElseThrow().sourceText();
         var python = output.stream().filter(item -> item.language().equals("python")
-                && item.typeIdentity().equals(types.get(0).identity()))
+                && item.declaration().identity().equals(types.get(0).identity()))
                 .findFirst().orElseThrow().sourceText();
         Assert.assertTrue(java.contains("AIiMultiMappedList<? extends AIigIndex"));
         Assert.assertTrue(java.contains("getEntries()"));
@@ -1240,7 +1294,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var locCompositions = new LinkedHashMap<>(locBase.nameCompositions());
         locCompositions.put("test-list-get", Map.of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "get")),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "List")))));
         var locProfile = new AIcCodegenNamingProfileResolver.Profile(locBase.commonProfileId(),
                 locRoles, locBase.defsRoles(), locBase.sdoRoles(), locBase.schemaMetadata(),
@@ -1261,6 +1315,11 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             withCompiled(locOutput, aLoader -> {
                 var locType = aLoader.loadClass("test.output.AIigContainer");
                 assertCollectionGetter(locType, "getItemsList", String.class);
+                var locConstants = java.util.Arrays.stream(locType.getDeclaredClasses())
+                        .filter(aClass -> aClass.getSimpleName().startsWith("CONST"))
+                        .findFirst().orElseThrow();
+                Assert.assertEquals(locConstants.getField("DATA_FIELD_NAME___ITEMS").get(null), "Items");
+                Assert.assertEquals(locConstants.getField("SEMANTIC_FIELD_NAME___ITEMS_LIST").get(null), "ItemsList");
                 Assert.assertEquals(field(locType, "getItemsList").minItemCount(), 2);
                 Assert.assertEquals(field(locType, "getItemsList").maxItemCount(), 4);
             });
@@ -1344,4 +1403,32 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Assert.expectThrows(IllegalArgumentException.class, () -> locEmitter.render(locTypes));
     }
 
+
+    /** A global element is a distinct interface which inherits its declared XML type. */
+    @Test
+    public void AIcNamedGlobalElementInheritsItsType() throws Exception {
+        var locTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
+            new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS, "document_1.xsd", """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                    xmlns:t="https://example.org/types" targetNamespace="https://example.org/types"
+                    elementFormDefault="qualified">
+                  <xs:complexType name="DocumentType"><xs:sequence>
+                    <xs:element name="Title" type="xs:string"/>
+                  </xs:sequence></xs:complexType>
+                  <xs:element name="Document" type="t:DocumentType"/>
+                </xs:schema>
+                """))).types();
+        var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+        for (var locType : AIcDefsCodegenCanonicalSourceEmitter.declarations(locTypes)) {
+            locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                "AIig" + locType.name() + "_1", "AIig" + locType.name() + "_1",
+                "aiig_" + locType.name().toLowerCase(java.util.Locale.ROOT) + "_1"));
+        }
+        withCompiled(unified(profile(), locNames, "test.namedelement", locTypes), aLoader -> {
+            var locType = aLoader.loadClass("test.namedelement.AIigDocumentType_1");
+            var locElement = aLoader.loadClass("test.namedelement.AIigDocument_1");
+            Assert.assertTrue(locType.isAssignableFrom(locElement));
+            Assert.assertEquals(locElement.getMethod("getTitle").getDeclaringClass(), locType);
+        });
+    }
 }

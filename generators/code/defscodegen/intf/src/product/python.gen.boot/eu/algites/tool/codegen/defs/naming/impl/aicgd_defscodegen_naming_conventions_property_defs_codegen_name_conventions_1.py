@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.naming.aiig_defscodegen_naming_conventions_property_name_conventions_1 import AIigDefscodegenNamingConventionsPropertyNameConventions_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -25,16 +26,16 @@ class AIcgdDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIcT
     def getNameConventions(self) -> AIigdDefscodegenNamingConventionsPropertyNameConventions_1:
         return self.get_EffectiveField('NameConventions')
 
-    def setNameConventions(self, a_value: AIigdDefscodegenNamingConventionsPropertyNameConventions_1):
+    def setNameConventions(self, a_value: AIigdDefscodegenNamingConventionsPropertyNameConventions_1) -> None:
         self.set_RawField('NameConventions', a_value)
 
     def _getRaw_NameConventions(self) -> AIigdDefscodegenNamingConventionsPropertyNameConventions_1:
         return self.get_RawField('NameConventions')
 
-    def _isPresent_NameConventions(self):
+    def _isPresent_NameConventions(self) -> bool:
         return self.isPresent_Field('NameConventions')
 
-    def _unset_NameConventions(self):
+    def _unset_NameConventions(self) -> None:
         self.unset_Field('NameConventions')
 
     def __init__(self, aMapping=None):
@@ -52,6 +53,6 @@ class AIcgdDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIcT
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getNameConventions(self):
+        def getNameConventions(self) -> AIigDefscodegenNamingConventionsPropertyNameConventions_1:
             """Return a non-mutating read-only view of NameConventions."""
             return self._getReadOnlyEffectiveField('NameConventions')

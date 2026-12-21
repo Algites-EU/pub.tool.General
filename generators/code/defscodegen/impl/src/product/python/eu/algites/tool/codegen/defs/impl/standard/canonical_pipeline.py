@@ -22,8 +22,10 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import (
     AIcDefsCodegenCanonicalSchemaFrontend,
 )
+from .canonical_dependency_registry import AIcDefsCodegenCanonicalDependencyRegistry
+from .canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
 from eu.algites.tool.codegen.defs.impl.standard.canonical_model_merger import (
-    AIcDefsCodegenCanonicalModelMerger,
+    merge_structured,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_model_linker import (
     AIcDefsCodegenCanonicalModelLinker,
@@ -46,6 +48,13 @@ class AIcdDefsCodegenSourceDocument:
     root_name: str = ""
     source_version: str = ""
     semantic_folder_path: str = ""
+    schema_identity_key: SchemaIdentityKey | None = None
+
+    def effective_schema_identity(self):
+        if self.schema_identity_key is not None:
+            return self.schema_identity_key
+        from .canonical_schema_identity import extract_schema_identity
+        return extract_schema_identity(self.kind, self.content, self.resource)
 
     def __post_init__(self) -> None:
         if not self.resource or not isinstance(self.kind, SourceKind):
@@ -63,6 +72,15 @@ class AIcdDefsCodegenCanonicalPipelineResult:
     payload: Mapping[str, Any]
     semantic_descriptions: Mapping[str, Any] = field(default_factory=dict)
     name_assignments: Mapping[str, Any] = field(default_factory=dict)
+    dependencies: AIcDefsCodegenCanonicalDependencyRegistry | None = None
+    identity_keys: Mapping[str, TypeIdentityKey] = field(default_factory=dict)
+
+    def resolver(self, a_external_contracts=None):
+        from .canonical_model_resolver import AIcDefsCodegenCanonicalModelResolver
+        external_keys = {alias: contract['identity'] for alias, contract in (a_external_contracts or {}).items()
+                         if contract.get('identity') is not None}
+        return AIcDefsCodegenCanonicalModelResolver(self.types, self.dependencies,
+                                                   {**external_keys, **self.identity_keys})
 
 
 class AIcDefsCodegenCanonicalPipeline:
@@ -71,7 +89,8 @@ class AIcDefsCodegenCanonicalPipeline:
     def __init__(self, naming: AIcdCodegenNamingProfile, schema: Mapping[str, Any],
                  *, external_xsd_types: frozenset[str] = frozenset(),
                  external_xsd_documents: Mapping[str, bytes] | None = None,
-                 external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None):
+                 external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None,
+                 dependency_documents=()):
         """Require an explicit resolved naming profile and a generated contract schema."""
         if not isinstance(schema, Mapping) or not schema:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00171__CANONICAL_CONTRACT_JSON_SCHEMA_IS_MANDATORY))
@@ -80,6 +99,11 @@ class AIcDefsCodegenCanonicalPipeline:
             external_xsd_documents=external_xsd_documents,
             external_scalar_schemas=external_scalar_schemas)
         self.schema = schema
+        self.naming = naming
+        self.dependency_documents = tuple(dependency_documents)
+        self.external_xsd_types = external_xsd_types
+        self.external_xsd_documents = external_xsd_documents or {}
+        self.external_scalar_schemas = external_scalar_schemas or {}
 
     def process(self, documents: Iterable[AIcdDefsCodegenSourceDocument],
                 *, external_parents: Iterable[str] = (),
@@ -97,6 +121,9 @@ class AIcDefsCodegenCanonicalPipeline:
         document_uris: dict[str, str] = {}
         document_aliases: dict[str, str] = {}
         documents = tuple(documents)
+        external_keys = {alias: value['identity'] for alias, value in external_parents.items()
+                         if isinstance(value, Mapping) and value.get('identity') is not None} if isinstance(external_parents, Mapping) else {}
+        external_parents = tuple(external_parents)
         for source in documents:
             if isinstance(source, AIcdDefsCodegenSourceDocument) and isinstance(source.content, Mapping):
                 self.frontend.register_json_schema(source.content, source.resource)
@@ -126,15 +153,27 @@ class AIcDefsCodegenCanonicalPipeline:
                 raise ValueError(f'{source.resource}: {exc}') from exc
         if not source_types:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00172__NO_CANONICAL_TYPE_DECLARATIONS_WERE_FOUND_IN_THE_SUPPLIED))
-        from .canonical_semantic_identity import prepare_declarations, plan_canonical_names
-        scoped, fingerprints = prepare_declarations(source_types, documents, identity_kind)
-        merged = AIcDefsCodegenCanonicalModelMerger.merge(scoped)
+        from .canonical_semantic_identity import prepare_declarations, plan_canonical_names, _schema_identity, SemanticStructureIdentityPathResolutionKind
+        scoped, _ = prepare_declarations(source_types, documents, identity_kind)
+        schemas = {doc.resource: doc.effective_schema_identity() for doc in documents}
+        merged, keys = merge_structured(scoped, {resource: key for resource, key in schemas.items() if key is not None},
+                                a_document_aliases=document_aliases,
+                                a_legacy_schema_names={doc.resource: _schema_identity(doc, SemanticStructureIdentityPathResolutionKind(identity_kind))
+                                                       for doc in documents if schemas[doc.resource] is None})
         descriptions, assignments = {}, {}
         if resolve_names:
             merged, descriptions, assignments = plan_canonical_names(
-                merged, documents, identity_kind, conflict_kind, disambiguation_kind)
+                merged, documents, identity_kind, conflict_kind, disambiguation_kind, a_identity_keys={alias: key for alias, key in keys.items() if key.schema_identity in schemas.values()})
+        keys = {**external_keys, **keys}
+        dependencies = AIcDefsCodegenCanonicalDependencyRegistry(
+            self.naming, self.dependency_documents, primary_documents=documents,
+            external_xsd_types=self.external_xsd_types,
+            external_xsd_documents=self.external_xsd_documents,
+            external_scalar_schemas=self.external_scalar_schemas, identity_kind=identity_kind)
         linked = AIcDefsCodegenCanonicalModelLinker.link(
             merged, schema=self.schema, external_parents=external_parents,
-            document_uris=document_uris, document_aliases=document_aliases)
+            document_uris=document_uris, document_aliases=document_aliases, a_identity_keys=keys,
+            a_external_identity_resolver=dependencies.identity_key)
         return AIcdDefsCodegenCanonicalPipelineResult(
-            linked, AIcDefsCodegenCanonicalContractPayload.emit(linked), descriptions, assignments)
+            linked, AIcDefsCodegenCanonicalContractPayload.emit(linked, keys, external_parents), descriptions, assignments,
+            dependencies, keys)

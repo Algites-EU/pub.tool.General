@@ -16,7 +16,7 @@ for suffix in ('generators/code/defscodegen/intf/src/product/python',
     sys.path.insert(0, str(ROOT / suffix))
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdKeyDefinition_1 as Key,
-    AIcgdList_1 as ListNode,
+    AIcgdCollectionNode_1 as CollectionNode,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcDefsCodegenCanonicalPipeline as Pipeline,
@@ -83,8 +83,8 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
     java_code = '\n'.join(file.content for file in emitted if file.language == 'java')
     python_code = '\n'.join(file.content for file in emitted if file.language == 'python')
     assert 'AIiMultiMappedList<? extends AIigT' in java_code
-    assert 'selector = "employee", fields = {CONST.FIELD_NAME___DEPARTMENT, CONST.FIELD_NAME___IDENTITY_CODE}, required = true' in java_code
-    assert 'selector = "employee", fields = {CONST.FIELD_NAME___DEPARTMENT}, required = false' in java_code
+    assert 'selector = "employee", fields = {CONST.DATA_FIELD_NAME___DEPARTMENT, CONST.DATA_FIELD_NAME___IDENTITY_CODE}, required = true' in java_code
+    assert 'selector = "employee", fields = {CONST.DATA_FIELD_NAME___DEPARTMENT}, required = false' in java_code
     assert "__scoped_key_definitions__ = {" in python_code
     assert 'KEY_ID___BY_DEPARTMENT_AND_CODE = "ByDepartmentAndCode"' in java_code
     assert 'KEY_ID___UNIQUE_DEPARTMENT = "UniqueDepartment"' in java_code
@@ -149,7 +149,7 @@ def test_indexed_list_requires_structured_named_items():
         AIngComposition_1 as Composition, AIngTypeOrigin_1 as Origin,
     )
     scalar = Type('urn:x', 'X', Origin.DECLARED, ('X',),
-                  structure=Group(Composition.SEQUENCE, (ListNode('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING),
+                  structure=Group(Composition.SEQUENCE, (CollectionNode('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING),
                       key_definitions=(Key('K', 'employee', '/schema/key', ('code',), True),)),)))
     with pytest.raises(NotImplementedError, match='named TYPE'):
         Emitter(_profile(), {'urn:x': Names('X', 'X', 'x')}, 'test.output').render((scalar,))
@@ -182,7 +182,7 @@ def test_xml_attribute_key_normalizes_to_typed_semantic_field(tmp_path):
     _, emitted, _ = _emit(source)
     java = '\n'.join(x.content for x in emitted if x.language == 'java')
     python = '\n'.join(x.content for x in emitted if x.language == 'python')
-    assert 'FIELD_NAME___STAFF_NAME' in java
+    assert 'DATA_FIELD_NAME___STAFF_NAME' in java
     indexed = next(item for item in emitted if item.language == 'python'
                    and 'KEY_ID___UNIQUE_DEPARTMENT' in item.content)
     namespace = {'__name__': 'test.output.generated'}

@@ -16,7 +16,7 @@ for folder in ('generators/code/defscodegen/intf/src/product/python',
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdKeyDefinition_1 as Key,
-    AIcgdList_1 as Collection,
+    AIcgdCollectionNode_1 as Collection,
     AIcgdType_1 as Type,
     AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
     AIcgdElementList_1 as Group,

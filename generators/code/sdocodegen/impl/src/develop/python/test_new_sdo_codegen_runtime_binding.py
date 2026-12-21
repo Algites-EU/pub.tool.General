@@ -21,8 +21,8 @@ from explicit_sdo_fixture import configured_service
 
 def test_new_sdo_generator_never_imports_old_runtime_and_keeps_data_names():
     """Emit one contract and check its structural metadata and runtime superclass."""
+    @AIcdDataObject()
     class AIigPerson_1(AIiDataObject):
-        __data_object__ = AIcdDataObject()
 
         @AIaDataObjectField(dataFieldName='postal_code')
         def getPostalCode(self) -> str:
@@ -50,8 +50,9 @@ def test_generated_new_sdo_is_importable_and_resolves_its_metadata(tmp_path, mon
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+@AIcdDataObject()
 class AIigPerson_1(AIiDataObject):
-    __data_object__ = AIcdDataObject()
+    pass
     @AIaDataObjectField(dataFieldName="postal_code")
     def getPostalCode(self) -> str:
         raise NotImplementedError
@@ -84,8 +85,8 @@ def test_unified_read_contract_inheritance_does_not_require_format_subclasses():
     """One derived getter can narrow presence without a JSON/XML/YAML interface."""
     from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 
+    @AIcdDataObject()
     class AIigBaseSettings_1(AIiDataObject):
-        __data_object__ = AIcdDataObject()
 
         @AIaDataObjectField(
             dataFieldName='IdentifierConventions',
@@ -94,8 +95,8 @@ def test_unified_read_contract_inheritance_does_not_require_format_subclasses():
         def getIdentifierConventions(self) -> str:
             raise NotImplementedError
 
+    @AIcdDataObject()
     class AIigStandardSettings_1(AIigBaseSettings_1):
-        __data_object__ = AIcdDataObject()
 
         @AIaDataObjectField(
             dataFieldName='IdentifierConventions',

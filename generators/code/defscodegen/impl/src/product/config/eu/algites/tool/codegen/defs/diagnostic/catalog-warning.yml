@@ -143,3 +143,13 @@ Definitions:
     Type: STRING
   - Id: p5
     Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00014
+  SymbolicName: VALIDATION_ONLY_XSD_UNION
+  LifecycleStatus: ACTIVE
+  Message: XSD union member selection and member-specific restrictions are not enforced by generated DataObjects at {p1}{p2}
+  Hint: validate against the original schema when exact union membership is required.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING

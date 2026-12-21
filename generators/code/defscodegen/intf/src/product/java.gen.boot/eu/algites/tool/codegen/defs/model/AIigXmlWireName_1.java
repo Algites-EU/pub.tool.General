@@ -13,11 +13,14 @@ public interface AIigXmlWireName_1 extends eu.algites.lib.data.dataobject.AIiDat
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier namespace_uri. */
-        String FIELD_NAME___NAMESPACE_URI = "namespace_uri";
+        String DATA_FIELD_NAME___NAMESPACE_URI = "namespace_uri";
+        String SEMANTIC_FIELD_NAME___NAMESPACE_URI = "NamespaceUri";
         /** Source identifier local_name. */
-        String FIELD_NAME___LOCAL_NAME = "local_name";
+        String DATA_FIELD_NAME___LOCAL_NAME = "local_name";
+        String SEMANTIC_FIELD_NAME___LOCAL_NAME = "LocalName";
         /** Source identifier value_kind. */
-        String FIELD_NAME___VALUE_KIND = "value_kind";
+        String DATA_FIELD_NAME___VALUE_KIND = "value_kind";
+        String SEMANTIC_FIELD_NAME___VALUE_KIND = "ValueKind";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "namespace_uri", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

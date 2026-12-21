@@ -20,7 +20,7 @@ TNameConventions = TypeVar('TNameConventions', bound='AIigdDefscodegenNamingConv
 @AIcdDataObject(title='', description='DefscodegenNamingConventionsPropertyDefsCodegenNameConventions', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.jsondef.schema.json#/properties/DefsCodegenNameConventions#synthetic:synthetic_property_type', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='generators/code/defscodegen/intf/src/product/yamldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.yamldef.schema.json#/properties/DefsCodegenNameConventions#synthetic:synthetic_property_type', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-class AIigdDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1, AIiTypedSmartDataObject, Generic[TNameConventions]):
+class AIigdDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1, AIiTypedSmartDataObject, Generic[TNameConventions], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1, '__field_labels__', {}),
         'NameConventions': AIaFieldLabel(label='Name conventions', roleCode='field.name', labels=()),

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -29,7 +30,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.input-profile', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/input-profile_1.jsondef.schema.json')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.input-profile', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/input-profile_1.yamldef.schema.json')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.ELEMENT, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd', namespace_local_name='InputProfile')
-class AIigInputProfile_1(AIiDataObject):
+class AIigInputProfile_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Root document configuring one input-definition family."""
 
 
@@ -40,10 +41,14 @@ class AIigInputProfile_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___SOURCE_KIND = 'SourceKind'
-        FIELD_NAME___NAMING_PROFILE = 'NamingProfile'
-        FIELD_NAME___REQUIRE_CANONICAL_IDENTITY = 'RequireCanonicalIdentity'
-        FIELD_NAME___REQUIRE_DEFINITION_VERSION = 'RequireDefinitionVersion'
+        DATA_FIELD_NAME___SOURCE_KIND = 'SourceKind'
+        SEMANTIC_FIELD_NAME___SOURCE_KIND = 'SourceKind'
+        DATA_FIELD_NAME___NAMING_PROFILE = 'NamingProfile'
+        SEMANTIC_FIELD_NAME___NAMING_PROFILE = 'NamingProfile'
+        DATA_FIELD_NAME___REQUIRE_CANONICAL_IDENTITY = 'RequireCanonicalIdentity'
+        SEMANTIC_FIELD_NAME___REQUIRE_CANONICAL_IDENTITY = 'RequireCanonicalIdentity'
+        DATA_FIELD_NAME___REQUIRE_DEFINITION_VERSION = 'RequireDefinitionVersion'
+        SEMANTIC_FIELD_NAME___REQUIRE_DEFINITION_VERSION = 'RequireDefinitionVersion'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd', namespace_local_name='SourceKind', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='SourceKind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)

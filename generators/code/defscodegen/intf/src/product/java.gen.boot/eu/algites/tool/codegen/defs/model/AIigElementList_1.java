@@ -13,17 +13,23 @@ public interface AIigElementList_1 extends eu.algites.lib.data.dataobject.AIiDat
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier composition. */
-        String FIELD_NAME___COMPOSITION = "composition";
+        String DATA_FIELD_NAME___COMPOSITION = "composition";
+        String SEMANTIC_FIELD_NAME___COMPOSITION = "Composition";
         /** Source identifier children. */
-        String FIELD_NAME___CHILDREN = "children";
+        String DATA_FIELD_NAME___CHILDREN = "children";
+        String SEMANTIC_FIELD_NAME___CHILDREN_LIST = "ChildrenList";
         /** Source identifier min_item_count. */
-        String FIELD_NAME___MIN_ITEM_COUNT = "min_item_count";
+        String DATA_FIELD_NAME___MIN_ITEM_COUNT = "min_item_count";
+        String SEMANTIC_FIELD_NAME___MIN_ITEM_COUNT = "MinItemCount";
         /** Source identifier max_item_count. */
-        String FIELD_NAME___MAX_ITEM_COUNT = "max_item_count";
+        String DATA_FIELD_NAME___MAX_ITEM_COUNT = "max_item_count";
+        String SEMANTIC_FIELD_NAME___MAX_ITEM_COUNT = "MaxItemCount";
         /** Source identifier min_properties. */
-        String FIELD_NAME___MIN_PROPERTIES = "min_properties";
+        String DATA_FIELD_NAME___MIN_PROPERTIES = "min_properties";
+        String SEMANTIC_FIELD_NAME___MIN_PROPERTIES = "MinProperties";
         /** Source identifier max_properties. */
-        String FIELD_NAME___MAX_PROPERTIES = "max_properties";
+        String DATA_FIELD_NAME___MAX_PROPERTIES = "max_properties";
+        String SEMANTIC_FIELD_NAME___MAX_PROPERTIES = "MaxProperties";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "composition", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

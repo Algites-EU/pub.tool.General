@@ -1,4 +1,6 @@
 """Generated Python SmartDataObject types are independent of schema formats."""
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from pathlib import Path
 
 from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
@@ -43,7 +45,7 @@ class AItcConfiguredSdoGenerator:
             input_profile = 'algites-python-intf' + suffix
         else:
             input_profile = 'algites-python-gen-intf' + suffix
-        source_annotation = getattr(read_contract, '__data_object__', None)
+        source_annotation = AIsAnnotationRegistry.getDeclaredAnnotation(read_contract, AIcdDataObject)
         specific = getattr(source_annotation, 'naming_convention', '')
         if specific:
             input_profile = specific
@@ -87,9 +89,9 @@ def configured_service():
 def explicit_generic_manifest(artifact='intf', languages=('python',)):
     """Test-only explicit schema and interface profiles for standalone Defs fixtures."""
     roles = {language: {
-        'jsondefs': f'algites-{language}-gen-intf-versioned_1',
-        'yamldefs': f'algites-{language}-gen-intf-versioned_1',
-        'xmldefs_type': f'algites-{language}-gen-intf-versioned_1',
+        'jsondefs': f'algites-{language}-gen-intf-versioned-file-name_1',
+        'yamldefs': f'algites-{language}-gen-intf-versioned-file-name_1',
+        'xmldefs_type': f'algites-{language}-gen-intf-versioned-file-name_1',
         'xmldefs_element': f'algites-{language}-gen-xml-element-intf-versioned_1',
         'xmldefs_namespace': f'algites-{language}-gen-xml-namespace-intf_1',
     } for language in languages}
@@ -97,9 +99,9 @@ def explicit_generic_manifest(artifact='intf', languages=('python',)):
         'artifact': artifact,
         'languages': list(languages),
         'schema_input_naming_conventions': {
-            'jsondefs': 'algites-jsondef-schema-versioned_1',
-            'yamldefs': 'algites-yamldef-schema-versioned_1',
-            'xmldefs': 'algites-xmldef-schema-versioned_1'},
+            'jsondefs': 'algites-jsondef-schema-versioned-file-name_1',
+            'yamldefs': 'algites-yamldef-schema-versioned-file-name_1',
+            'xmldefs': 'algites-xmldef-schema-versioned-file-name_1'},
         'technology_outputs': {language: ('' if artifact == '.' else 'intf/') +
             f'src/product/{language}.gen' for language in languages},
         'technology_output_naming_conventions': roles,

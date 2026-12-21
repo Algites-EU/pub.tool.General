@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdList_1 as ListNode,
+    AIcgdCollectionNode_1 as CollectionNode,
     AIngSourceInputKind_1 as Kind,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
@@ -25,6 +25,6 @@ def test_credentials_xsd_roots_and_keys():
         root = next(node for node in linked.types if node.name == root_name)
         assert next(iter(root.source_bindings[Kind.XMLDEFS])).representation_kind == 'xs:element'
         profiles = next(field for field in root.structure.children if field.name == 'Profile')
-        assert isinstance(profiles, ListNode)
+        assert isinstance(profiles, CollectionNode)
         assert [(key.identifier, key.fields) for key in profiles.key_definitions] == [
             ('UniqueProfileId', ('@Id',))]

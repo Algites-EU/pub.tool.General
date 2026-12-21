@@ -4,7 +4,7 @@ import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,10 +25,10 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
      */
     private static AIcCodegenNamingProfileResolver.Profile profile() {
         var fragment = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
-                "Kind", "identifier", "Convention", "upper_camel"));
+                "Kind", "variable", "Name", "identifier", "Convention", "upper_camel"));
         var composition = Map.<String, Object>of("Segments", List.of(fragment));
         return new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
-                Map.of("synthetic_collection_item_type", "compose", "synthetic_property_type", "compose", "synthetic_inline_enum_type", "compose"), Map.of(), Map.of(), 1,
+                Map.of("synthetic_collection_item_type", "compose", "synthetic_property_type", "compose", "synthetic_inline_enum_type", "compose", "synthetic_map_value_type", "compose"), Map.of(), Map.of(), 1,
                 Map.of("compose", composition));
     }
 
@@ -69,7 +69,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
             altered.put("properties", wrapper);
             Assert.assertEquals(frontend.loadJsonOrYaml(altered, "schema.json", kind), withProperties);
             var group = (AIcDefsCanonicalElementList) withProperties.structure();
-            var indexedList = (AIcDefsCanonicalList) group.children().get(0);
+            var indexedList = (AIcDefsCanonicalCollectionNode) group.children().get(0);
             Assert.assertEquals(indexedList.keyDefinitions().get(0).identifier(), "UniqueStructureRoles");
             Assert.assertEquals(indexedList.keyDefinitions().get(0).fields(), List.of("kind"));
         }
@@ -122,7 +122,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
                     var locMember = ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(0);
                     if (locMember instanceof AIcDefsCanonicalElement locElement) locMember = locElement.structure();
                     if (locRepeated) {
-                        var locList = (AIcDefsCanonicalList) locMember;
+                        var locList = (AIcDefsCanonicalCollectionNode) locMember;
                         Assert.assertEquals(locList.uniqueItems(), locUnique);
                         locMember = locList.item();
                     }
@@ -132,6 +132,31 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
                     else Assert.assertEquals(locType.name(), locName);
                 }
             }
+        }
+    }
+    /** Inline map values retain nominal enum types and distinct object names. */
+    @Test
+    public void inlineMapValuesHaveDistinctNominalTypes() {
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locProperties = new LinkedHashMap<String, Object>();
+            for (String locName : List.of("First", "Second", "States")) {
+                Map<String, Object> locValue = locName.equals("States")
+                        ? Map.of("type", "string", "enum", List.of("on", "off"))
+                        : Map.of("type", "object", "properties", Map.of("Name", Map.of("type", "string")));
+                locProperties.put(locName, Map.of("type", "object", "additionalProperties", locValue,
+                        "x-algites-defscodegen-key", Map.of("id", locName + "Key", "field-name", "Key")));
+            }
+            var locRoot = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(
+                    Map.of("title", "Root", "type", "object", "properties", locProperties), "root.json", locKind);
+            var locValues = ((AIcDefsCanonicalElementList) locRoot.structure()).children().stream()
+                    .map(aChild -> (AIcDefsCanonicalCollectionNode) aChild)
+                    .map(aList -> (AIcDefsCanonicalType) aList.item())
+                    .map(aItem -> (AIcDefsCanonicalElementList) aItem.structure())
+                    .map(aFields -> (AIcDefsCanonicalElement) aFields.children().get(1))
+                    .map(aField -> (AIcDefsCanonicalType) aField.structure()).toList();
+            Assert.assertNotEquals(locValues.get(0).name(), locValues.get(1).name());
+            Assert.assertNotEquals(locValues.get(0).identity(), locValues.get(1).identity());
+            Assert.assertTrue(locValues.get(2).structure() instanceof AIcDefsCanonicalEnum);
         }
     }
 }

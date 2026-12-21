@@ -16,9 +16,11 @@ NameCompositions:
             Content:
               Value: Property
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardprefix-java-synthetic_inline_enum_type_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -28,9 +30,11 @@ NameCompositions:
                 Name: owner_type
                 Regexp: .+
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardprefix-java-synthetic_collection_item_type_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -44,9 +48,11 @@ NameCompositions:
             Content:
               Value: Item
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardprefix-java-synthetic_map_value_type_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -60,9 +66,11 @@ NameCompositions:
             Content:
               Value: Value
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardprefix-java-synthetic_positional_item_type_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -76,9 +84,11 @@ NameCompositions:
             Content:
               Value: Position
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
         - NameFragmentsSegmentValue:
             Kind: variable
             Content:
@@ -98,9 +108,11 @@ NameCompositions:
             Content:
               Value: Variant
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
         - NameFragmentsSegmentValue:
             Kind: variable
             Content:
@@ -120,9 +132,11 @@ NameCompositions:
             Content:
               Value: Group
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardprefix-java-string_enum_item_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -130,9 +144,11 @@ NameCompositions:
             Content:
               Value: ''
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardprefix-java-non_string_enum_item_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -140,9 +156,11 @@ NameCompositions:
             Content:
               Value: Value
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
 DefsCodegenNameConventions:
   NameConventions:
     NameConvention:

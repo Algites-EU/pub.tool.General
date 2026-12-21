@@ -1,0 +1,21 @@
+{
+  "$id": "https://example.org/jsondefs/integer/indexed-map_1.jsondef.schema.json",
+  "x-algites-schema-id": "indexed-map",
+  "x-algites-schema-version": 1,
+  "type": "object",
+  "properties": {
+    "Entries": {
+      "type": "object",
+      "x-algites-defscodegen-key": {
+        "id": "ByKey",
+        "field-name": "Key"
+      },
+      "additionalProperties": {
+        "type": "integer"
+      }
+    }
+  },
+  "required": [
+    "Entries"
+  ]
+}

@@ -1,6 +1,9 @@
 """XML QName/attribute identity retained through the new seven-kind canonical model."""
 from __future__ import annotations
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 
+from sdo_test_contract_helpers import raw_getter, raw_setter
 import json
 import subprocess
 import sys
@@ -19,7 +22,7 @@ for rel in ('generators/code/common/src/product/python',
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdElement_1 as Element,
-    AIcgdList_1 as ListNode,
+    AIcgdCollectionNode_1 as CollectionNode,
     AIcgdXmlWireName_1 as Wire,
     AIngSourceInputKind_1 as Kind,
 )
@@ -67,7 +70,11 @@ def test_xml_qname_and_attribute_forms_survive_canonical_contract_and_normalizat
         Wire('urn:doc', 'Name'), Wire('urn:doc', 'Line'),
         Wire('', 'Unqualified'), Wire('', 'code', 'ATTRIBUTE'),
         Wire('urn:doc', 'flag', 'ATTRIBUTE')]
-    assert isinstance(fields[1], ListNode)
+    assert fields[0].xml_wire.getValueKind().name == "ELEMENT"
+    assert fields[3].xml_wire.getValueKind().name == "ATTRIBUTE"
+    assert type(fields[0].xml_wire.getValueKind()) is not str
+    assert type(fields[3].xml_wire.getValueKind()) is type(fields[0].xml_wire.getValueKind())
+    assert isinstance(fields[1], CollectionNode)
     assert all(isinstance(node, Element) for node in (fields[0], *fields[2:]))
     payload = Payload.emit(result.types)
     schema = (TOOL / 'generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool'
@@ -101,8 +108,8 @@ def test_generated_java_and_python_xml_field_metadata_matches_real_runtime(tmp_p
             compile(item.content, str(path), 'exec')
             exec(item.content, modules)
     cls = modules['AIigDoc']
-    assert cls.getCode.__xml_field_schema__.value_kind.name == 'ATTRIBUTE'
-    assert cls.getName.__xml_field_schema__.namespace == 'urn:doc'
+    assert AIsAnnotationRegistry.getDeclaredAnnotation(cls.getCode, AIaDataObjectFieldXmlSchema).value_kind.name == 'ATTRIBUTE'
+    assert AIsAnnotationRegistry.getDeclaredAnnotation(cls.getName, AIaDataObjectFieldXmlSchema).namespace == 'urn:doc'
     meta = LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs'
     build = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java', LIB / 'common/base/src/product/java', LIB / 'collection/intf/src/product/java'))), '-d', str(tmp_path / 'classes'),
                             str(tmp_path / 'java/test/output/AIigDoc.java'),
@@ -220,10 +227,10 @@ def test_generated_python_xml_contract_drives_real_sdo_round_trip():
     for field in field_types:
         method = field[0].upper() + field[1:]
         if field == 'Line':
-            members['getLineList'] = lambda self: self.get_OrCreateCollectionField('Line', False)
+            members['getLineList'] = raw_getter(contract.getLineList, 'Line', collection=True)
         else:
-            members['get' + method] = lambda self, name=field: self.get_RawField(name)
-            members['set' + method] = lambda self, value, name=field: self.set_RawField(name, value)
+            members['get' + method] = raw_getter(getattr(contract, 'get' + method), field)
+            members['set' + method] = raw_setter(field, field_types[field])
     concrete = AIaSmartDataObjectImplementationBinding(readContracts=(contract,))(
         type('Doc', (AIcTypedSmartDataObject, contract), {**members, "__init__": AIcSmartDataObject.__init__}))
     previous_cp_registry = AIsCategoryProviderDiscovery._registry

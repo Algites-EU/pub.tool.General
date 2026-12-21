@@ -1,0 +1,146 @@
+{
+  "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.yamldef.schema.json",
+  "title": "SdoCodegenConfiguration",
+  "x-algites-schema-id": "eu.algites.tool.codegen.sdo.sdo-codegen-configuration",
+  "x-algites-schema-version": 1,
+  "$defs": {
+    "TechnologyConfigurationType": {
+      "type": "object",
+      "properties": {
+        "InputDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+          }
+        },
+        "DependencyDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+          }
+        },
+        "InterfaceOutputDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ImplementationOutputDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "InterfaceSubpackage": {
+          "type": "string",
+          "default": "impl.intf"
+        },
+        "ImplementationSubpackage": {
+          "type": "string",
+          "default": "impl"
+        },
+        "InputClasses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "SdoInterfaceNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "SdoImplementationNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "SdoCodegenNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "GeneratedDataObjectMethodNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "DefaultSdoImplementationClass": {
+          "type": "string",
+          "minLength": 1
+        },
+        "DefaultSdoRopImplementationClass": {
+          "type": "string",
+          "minLength": 1
+        },
+        "BootstrapInputDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+          },
+          "description": "Bootstrap-specific InputDirectories; used when constructing the effective bootstrap configuration."
+        },
+        "BootstrapDependencyDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+          },
+          "description": "Bootstrap-specific DependencyDirectories; used when constructing the effective bootstrap configuration."
+        }
+      },
+      "x-algites-defscodegen-extends": [
+        "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/TechnologyConfigurationType"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/TechnologyConfigurationType"
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "InputDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+      }
+    },
+    "DependencyDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+      }
+    },
+    "TechnologyConfigurations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TechnologyConfigurationType"
+      },
+      "uniqueItems": true,
+      "x-algites-defscodegen-key": {
+        "id": "UniqueTechnologyConfigurations",
+        "field-name": "TechnologyKind"
+      }
+    },
+    "BootstrapInputDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+      },
+      "description": "Bootstrap-specific InputDirectories; used when constructing the effective bootstrap configuration."
+    },
+    "BootstrapDependencyDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+      },
+      "description": "Bootstrap-specific DependencyDirectories; used when constructing the effective bootstrap configuration."
+    }
+  },
+  "x-algites-defscodegen-extends": [
+    "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json"
+    }
+  ],
+  "unevaluatedProperties": false
+}

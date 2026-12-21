@@ -76,6 +76,7 @@ def _effective(arguments: list[str]) -> dict[str, str]:
                              'semantic-name-conflict-resolution-kind',
                              'synthetic-type-name-disambiguation-kind'}
     supported_qualified = {'naming-conventions-file', 'input-schema-naming-convention',
+                           'input-schema-identity-naming-convention',
                            'technology-dointf-output-dir',
                            'dointf-naming-convention', 'nongenerated-business-parent-intf-naming-convention',
                            'output-enum-technology-naming-convention',
@@ -243,8 +244,8 @@ def _catalogs(options: Mapping[str, str], stack: ExitStack) -> dict[str, Path]:
     return result
 
 
-def _filename_rule(path: Path, identity: str) -> str:
-    """Resolve one XSD-named profile and its file-stem Rule without ambiguous matches."""
+def _filename_profiles(path: Path):
+    """Index the named profiles once per catalog for this CLI invocation."""
     document = yaml.safe_load(path.read_text(encoding='utf-8'))
     where = f'{path}: SourceStructureNameConventions/NameConventions/NameConvention'
     try:
@@ -253,17 +254,20 @@ def _filename_rule(path: Path, identity: str) -> str:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00040__EXPECTED_NAMED_PROFILE_LIST, f'{where}')) from exc
     if not isinstance(entries, list):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00024__EXPECTED_ARRAY, f'{where}'))
-    found = None
-    seen = set()
+    seen = {}
     for number, entry in enumerate(entries):
         if not isinstance(entry, dict) or not isinstance(entry.get('name'), str) or not entry['name']:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00041__MISSING_NONEMPTY_NAME, f'{where}', f'{number}'))
         name = entry['name']
         if name in seen:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00042__DUPLICATE_NAME, f'{where}', f'{number}', f'{name!r}'))
-        seen.add(name)
-        if name == identity:
-            found = entry
+        seen[name] = entry
+    return seen
+
+
+def _filename_rule(path: Path, identity: str, profiles=None) -> str:
+    where = f'{path}: SourceStructureNameConventions/NameConventions/NameConvention'
+    found = (_filename_profiles(path) if profiles is None else profiles).get(identity)
     if found is None:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00025__MISSING_NAMING_PROFILE, f'{where}', f'{identity!r}'))
     where = f'{where}/{identity}/StructureNaming/Rule'
@@ -297,6 +301,7 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00027__MISSING_TECHNOLOGY_DOINTF_OUTPUT_DIR_JAVA_PYTHON))
     profiles = {}
     compositions = {}
+    indexes = {}
     for lang in sorted(languages):
         for key in (f'common-codegen-naming-convention:{lang}',
                     f'defs-codegen-naming-convention:{lang}',
@@ -313,24 +318,32 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
                           'defs_file': str(catalogs.get(f'codegen_defs_{lang}', catalogs.get('codegen_defs'))),
                           'defs_id': options[f'defs-codegen-naming-convention:{lang}'],
                           'sourcecode_catalog': str(catalogs[lang])}
+        path = catalogs[lang]
+        if path not in indexes:
+            indexes[path] = _filename_profiles(path)
         # Output composition is selected entirely from catalog data.
         common_id = options[f'dointf-naming-convention:{lang}']
         enum_id = options[f'output-enum-technology-naming-convention:{lang}']
         compositions[lang] = {
             'common_interface': common_id,
-            'common_interface_file': _filename_rule(catalogs[lang], common_id),
+            'common_interface_file': _filename_rule(path, common_id, indexes[path]),
             'enum': enum_id,
-            'enum_file': _filename_rule(catalogs[lang], enum_id)}
+            'enum_file': _filename_rule(path, enum_id, indexes[path])}
         parent = options.get(f'nongenerated-business-parent-intf-naming-convention:{lang}')
         if parent is not None:
             compositions[lang].update(business_parent=parent,
-                business_parent_file=_filename_rule(catalogs[lang], parent))
+                business_parent_file=_filename_rule(path, parent, indexes[path]))
     catalog_input = {}
-    for kind, _, _ in selected:
+    selected_kinds = {kind for kind, _, _ in selected}
+    for kind in sorted(selected_kinds | {kind for kind in ("jsondefs", "yamldefs", "xmldefs")
+                                        if f"input-schema-naming-convention:{kind}" in options}):
         key = f'input-schema-naming-convention:{kind}'
         if key not in options or kind not in catalogs:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00047__MISSING_SOURCE_NAMING_CATALOG_PROFILE_FOR, f'{kind}'))
         catalog_input[kind] = {'catalog': str(catalogs[kind]), 'profile': options[key]}
+        identity_key = f'input-schema-identity-naming-convention:{kind}'
+        if identity_key in options:
+            catalog_input[kind]['identity_profile'] = options[identity_key]
     grouped = defaultdict(list)
     for kind, file, package in selected:
         grouped[(kind, package)].append(
@@ -341,7 +354,7 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
         for lang in sorted(languages):
             intf = options[f'dointf-naming-convention:{lang}']
             group_compositions[lang] = {**compositions[lang], 'interface': intf,
-                                         'interface_file': _filename_rule(catalogs[lang], intf)}
+                                         'interface_file': compositions[lang]['common_interface_file']}
         configurations.append({
             **({'schema_locations_property_file': str((repository / options['schema-locations-property-file']).resolve())}
                if options.get('schema-locations-property-file') else {}),
@@ -350,7 +363,7 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
                if key in options},
             'repository_root': str(repository),
             'inputs': inputs,
-            'input_naming': {kind: catalog_input[kind]},
+            'input_naming': catalog_input,
             'canonical_schema': str(_canonical_schema(repository)),
             'profiles': profiles,
             'output_compositions': group_compositions,

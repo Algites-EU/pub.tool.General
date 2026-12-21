@@ -39,7 +39,8 @@ def test_root_version_and_field_documentation_survive(kind):
     assert (record.schema_version, record.description) == ('2.1', 'Order details.')
     assert record.structure.children[0].description == 'External identifier.'
     wire = value.payload['types'][0]
-    assert (wire['schema_version'], wire['description']) == ('2.1', 'Order details.')
+    assert 'schema_version' not in wire['identity']['schema_identity']
+    assert wire['description'] == 'Order details.'
     assert (wire['content']['structure']['ElementList']['children'][0]['Element']['description']
             == 'External identifier.')
 

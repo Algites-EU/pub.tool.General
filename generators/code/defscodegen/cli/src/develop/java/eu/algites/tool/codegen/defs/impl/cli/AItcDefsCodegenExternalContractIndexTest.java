@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.Map;
 import javax.tools.ToolProvider;
@@ -18,6 +19,49 @@ import org.testng.annotations.Test;
  * @author linhart1
  */
 public final class AItcDefsCodegenExternalContractIndexTest {
+    @Test
+    public void testStructuredContractPairsDistinctSourceAliases() throws Exception {
+        Path root = Files.createTempDirectory("defs-structured-contract-");
+        Path java = root.resolve("java.gen/demo");
+        Path python = root.resolve("python.gen/demo");
+        Files.createDirectories(java);
+        Files.createDirectories(python);
+        String json = "https://example.org/jsondef";
+        String yaml = "https://example.org/yamldef";
+        Files.writeString(java.resolve("Read.java"), """
+                package demo;
+                @AIaDataObject(description="Contract (read-only)", schemaPathPrefix="public", schemaPathComponents={"domain","sub"},
+                    schemaName="Schema", schemaIdentityVersion="2", typePathComponents={"Outer"}, typeName="Read")
+                @AIaDataObjectJsonSchema(schemaId="demo", schemaUrl="%s")
+                public interface Read {}
+                """.formatted(json));
+        String source = """
+                class Read:
+                    __data_object__ = AIcdDataObject(schema_path_prefix="public", schema_path_components=("domain","sub"),
+                        schema_name="Schema", schema_identity_version="2", type_path_components=("Outer",), type_name="Read")
+                    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id="demo", schema_url="%s")
+                """.formatted(yaml);
+        Files.writeString(python.resolve("read.py"), source);
+        var key = new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
+                new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(
+                        "public", List.of("domain", "sub"), "Schema", "2"), List.of("Outer"), "Read");
+        var expected = new AIcDefsCodegenExternalContractIndex.ContractSymbols("demo.Read", "demo.read", "Read", key);
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolve(List.of(root), Set.of(json, yaml)),
+                Map.of(json, expected, yaml, expected));
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(root), Set.of(key)),
+                Map.of(key, expected));
+        Files.writeString(python.resolve("other.py"), source.replace("schema_identity_version=\"2\"", "schema_identity_version=\"3\""));
+        Assert.expectThrows(IllegalArgumentException.class,
+                () -> AIcDefsCodegenExternalContractIndex.resolve(List.of(root), Set.of(yaml)));
+        Files.writeString(python.resolve("private.py"), source.replace("schema_path_prefix=\"public\"", "schema_path_prefix=\"private\""));
+        var matches = AIcDefsCodegenExternalContractIndex.resolveStructuredIgnoringSchemaPathPrefix(
+                List.of(root), Set.of(key));
+        Assert.assertEquals(matches.size(), 2);
+        Assert.assertEquals(matches.keySet().stream().map(k -> k.schemaIdentity().schemaPathPrefix())
+                .collect(Collectors.toSet()), Set.of("public", "private"));
+        Assert.assertTrue(matches.keySet().stream().allMatch(k -> k.schemaIdentity().schemaVersion().equals("2")));
+    }
+
     /**
      * Verify inheritance-aware selection of a representation-specific contract
      * in both languages, without relying on a naming profile's class prefix.
@@ -36,19 +80,21 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         javaSource(java, "GenericInterface", uri, "", false);
         javaSource(java, "XmlInterface", uri, "demo.GenericInterface", false);
         javaSource(java, "MutableInterface", uri,
-                "demo.XmlInterface, demo.AIiSmartDataObject", true);
+                "demo.XmlInterface, eu.algites.lib.data.smartdataobject.AIiSmartDataObject", true);
         javaSource(java, "TypedMutableInterface", uri,
-                "demo.XmlInterface, demo.AIiTypedSmartDataObject", false);
+                "demo.XmlInterface, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject", false);
         pythonSource(python, "generic_interface", "GenericInterface", uri, "object", false);
         Files.writeString(python.resolve("xml_interface.py"),
                 "from demo.generic_interface import GenericInterface\n"
                 + pythonDefinition("XmlInterface", uri, "GenericInterface", false));
         Files.writeString(python.resolve("mutable_interface.py"),
                 "from demo.xml_interface import XmlInterface\n"
-                + pythonDefinition("MutableInterface", uri, "XmlInterface", true));
+                + "from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject as Writable\n"
+                + pythonDefinition("MutableInterface", uri, "XmlInterface, Writable", true));
         Files.writeString(python.resolve("typed_mutable_interface.py"),
                 "from demo.xml_interface import XmlInterface\n"
-                + pythonDefinition("TypedMutableInterface", uri, "XmlInterface, AIiTypedSmartDataObject", false));
+                + "from eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject as Writable\n"
+                + pythonDefinition("TypedMutableInterface", uri, "XmlInterface, Writable", false));
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root));
         Assert.assertEquals(result.get(id).javaType(), "demo.XmlInterface");
         Assert.assertEquals(result.get(id).pythonModule(), "demo.xml_interface");
@@ -169,13 +215,12 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Files.createDirectories(python);
         String url = "https://example.org/schema/demo.json";
         Files.writeString(java.resolve("CustomInterface.java"),
-                "package demo;\n@AIaDataObject()\n"
+                "package demo;\n@AIaDataObject(schemaName=\"" + uri + "\", schemaIdentityVersion=\"1\", typeName=\"SharedType\")\n"
                 + "@AIaDataObjectJsonSchema(schemaId=\"demo\", schemaUrl=\"" + url + "\")\n"
                 + "public interface CustomInterface {}\n");
         Files.writeString(python.resolve("custom_module.py"),
-                "class CompletelyDifferentName:\n"
-                + "    __data_object__ = AIaDataObject()\n"
-                + "    __json_schema__ = AIaDataObjectJsonSchema(schema_id='demo', schema_url='" + url + "')\n");
+                "@AIaDataObjectJsonSchema(schema_id='demo', schema_url='" + url + "')\n"
+                + "class CompletelyDifferentName:\n    pass\n");
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root));
         Assert.assertEquals(result.get(url).javaType(), "demo.CustomInterface");
         Assert.assertEquals(result.get(url).pythonModule(), "demo.custom_module");
@@ -200,7 +245,10 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Map<String, String> units = Map.of(
             "annotations/AIaDataObject.java",
                 "package annotations; import java.lang.annotation.*; "
-                + "@Retention(RetentionPolicy.RUNTIME) public @interface AIaDataObject {}",
+                + "@Retention(RetentionPolicy.RUNTIME) public @interface AIaDataObject { "
+                + "String schemaPathPrefix() default \"\"; String[] schemaPathComponents() default {}; "
+                + "String schemaName() default \"\"; String schemaIdentityVersion() default \"\"; "
+                + "String[] typePathComponents() default {}; String typeName() default \"\"; }",
             "annotations/Kind.java",
                 "package annotations; public enum Kind { TYPE, ELEMENT }",
             "annotations/AIaDataObjectXmlSchema.java",
@@ -211,15 +259,19 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 "package example.contracts; @annotations.AIaDataObject() "
                 + "public interface ReadOnlyCommon {}",
             "example/contracts/XmlReadOnly.java",
-                "package example.contracts; @annotations.AIaDataObject() "
+                "package example.contracts; @annotations.AIaDataObject(schemaPathPrefix=\"public\", "
+                + "schemaPathComponents={\"domain\"}, schemaName=\"sample\", schemaIdentityVersion=\"2\", "
+                + "typePathComponents={\"Outer\"}, typeName=\"SharedType\") "
                 + "@annotations.AIaDataObjectXmlSchema(definitionKind=annotations.Kind.TYPE, "
                 + "namespace=\"urn:published\", namespaceLocalName=\"SharedType\") "
-                + "public interface XmlReadOnly extends ReadOnlyCommon {}",
+                + "public interface XmlReadOnly extends ReadOnlyCommon { void setBusinessOperation(); }",
+            "eu/algites/lib/data/smartdataobject/AIiTypedSmartDataObject.java",
+                "package eu.algites.lib.data.smartdataobject; public interface AIiTypedSmartDataObject {}",
             "example/contracts/MutableSdo.java",
                 "package example.contracts; @annotations.AIaDataObject() "
                 + "@annotations.AIaDataObjectXmlSchema(definitionKind=annotations.Kind.TYPE, "
                 + "namespace=\"urn:published\", namespaceLocalName=\"SharedType\") "
-                + "public interface MutableSdo extends XmlReadOnly { "
+                + "public interface MutableSdo extends XmlReadOnly, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject { "
                 + "void setName(String value); }"
         );
         List<String> arguments = new ArrayList<>(List.of("-d", binaries.toString()));
@@ -237,6 +289,13 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Assert.assertEquals(index.get("{urn:published}SharedType").javaType(),
                 "example.contracts.XmlReadOnly");
         Assert.assertNull(index.get("{urn:published}SharedType").pythonType());
+        var identity = index.get("{urn:published}SharedType").identity();
+        Assert.assertEquals(identity.schemaIdentity().schemaPathPrefix(), "public");
+        Assert.assertEquals(identity.schemaIdentity().schemaPathComponents(), List.of("domain"));
+        Assert.assertEquals(identity.schemaIdentity().schemaName(), "sample");
+        Assert.assertEquals(identity.schemaIdentity().schemaVersion(), "2");
+        Assert.assertEquals(identity.typePathComponents(), List.of("Outer"));
+        Assert.assertEquals(identity.typeName(), "SharedType");
     }
 
     /**
@@ -265,13 +324,11 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + "namespaceLocalName=\"Common\")\n"
                 + "public interface XmlSpecific {}\n");
         Files.writeString(python.resolve("json_specific.py"),
-                "class JsonSpecific:\n"
-                + "    __json_schema__ = AIaDataObjectJsonSchema("
-                + "schema_id='common', schema_url='" + url + "')\n");
+                "@AIaDataObjectJsonSchema(\n"
+                + "    schema_id='common', schema_url='" + url + "')\nclass JsonSpecific:\n    pass\n");
         Files.writeString(python.resolve("xml_specific.py"),
-                "class XmlSpecific:\n"
-                + "    __xml_schema__ = AIaDataObjectXmlSchema("
-                + "definition_kind=K.TYPE, namespace='urn:modern', namespace_local_name='Common')\n");
+                "@AIaDataObjectXmlSchema("
+                + "definition_kind=K.TYPE, namespace='urn:modern', namespace_local_name='Common')\nclass XmlSpecific:\n    pass\n");
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root));
         Assert.assertEquals(result.get(url).javaType(), "demo.JsonSpecific");
         Assert.assertEquals(result.get(url).pythonType(), "JsonSpecific");
@@ -336,10 +393,9 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + "@AIaDataObjectXmlSchema(definitionKind=Kind.TYPE, namespace=\"urn:xml:other\", namespaceLocalName=\"Sample\")\n";
         Path locSource = locJava.resolve("Sample.java");
         Files.writeString(locSource, "package demo;\n" + locMetadata + "public interface Sample {}\n");
-        Files.writeString(locPython.resolve("sample.py"), "class Sample:\n"
-                + "    __json_schema__ = AIaDataObjectJsonSchema(schema_id='urn:json:id', schema_url='" + locJson + "')\n"
-                + "    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id='urn:yaml:id', schema_url='" + locYaml + "')\n"
-                + "    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace='urn:xml:other', namespace_local_name='Sample')\n");
+        Files.writeString(locPython.resolve("sample.py"), "@AIaDataObjectJsonSchema(schema_id='urn:json:id', schema_url='" + locJson + "')\n"
+                + "@AIaDataObjectYamlSchema(schema_id='urn:yaml:id', schema_url='" + locYaml + "')\n"
+                + "@AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace='urn:xml:other', namespace_local_name='Sample')\nclass Sample:\n    pass\n");
         var locSourceIndex = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot), locIdentities);
         Assert.assertEquals(locSourceIndex.keySet(), locIdentities);
         for (var locSymbol : locSourceIndex.values()) {
@@ -365,6 +421,61 @@ public final class AItcDefsCodegenExternalContractIndexTest {
             Assert.assertEquals(locSymbol.javaType(), "demo.Sample");
     }
 
+    @Test
+    public void testEnumWithConstantsAndMetaclassInCustomPackage() throws Exception {
+        Path root = Files.createTempDirectory("defs-custom-enum-");
+        Path java = root.resolve("java.gen/custom/vendor/Choice.java");
+        Path python = root.resolve("site-packages/custom/vendor/choice_module.py");
+        Files.createDirectories(java.getParent());
+        Files.createDirectories(python.getParent());
+        var identity = new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
+                new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(
+                        null, List.of(), "choice", "1"), List.of(), "Choice");
+        Files.writeString(java, "package custom.vendor;\n"
+                + "@AIaDataObject(schemaName=\"choice\", schemaIdentityVersion=\"1\", typeName=\"Choice\")\n"
+                + "public enum Choice { ONE }");
+        Files.writeString(python, "from enum import Enum as Base\nclass Constants:\n    pass\n"
+                + "class DifferentName(str, Base, metaclass=CustomMeta):\n"
+                + "    __data_object__ = AIcdDataObject(schema_name='choice', schema_identity_version='1', type_name='Choice')\n"
+                + "    ONE = 'one'\n");
+        var selected = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(root), Set.of(identity));
+        Assert.assertEquals(selected.get(identity).javaType(), "custom.vendor.Choice");
+        Assert.assertEquals(selected.get(identity).pythonModule(), "custom.vendor.choice_module");
+        Assert.assertEquals(selected.get(identity).pythonType(), "DifferentName");
+    }
+
+    @Test
+    public void testActualFrameworkRoleAndModernPythonDecorators() throws Exception {
+        Path root = Files.createTempDirectory("defs-custom-role-");
+        Path java = root.resolve("java.gen/demo");
+        Path python = root.resolve("python.gen/vendor/smartdataobject");
+        Files.createDirectories(java);
+        Files.createDirectories(python);
+        String identity = "https://example.org/role.json";
+        String annotation = "@AIaDataObject(schemaName=\"role\", schemaIdentityVersion=\"1\", typeName=\"Read\")\n"
+                + "@AIaDataObjectJsonSchema(schemaUrl=\"" + identity + "\")\n";
+        Files.writeString(java.resolve("Read.java"), "package demo;\n" + annotation
+                + "public interface Read<T extends Object> { void setBusinessOperation(); }");
+        Files.writeString(java.resolve("Writer.java"), "package demo;\n" + annotation
+                + "public interface Writer<T extends Object> extends Read<T>, "
+                + "eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {}");
+        String metadata = "@AIcdDataObject(schema_name='role', schema_identity_version='1', type_name='Read')\n"
+                + "@AIaDataObjectJsonSchema(schema_url='" + identity + "')\n";
+        Files.writeString(python.resolve("read.py"), "from vendor.smartdataobject.business import Parent\n"
+                + metadata + "class CustomName(Parent):\n    def setBusinessOperation(self): ...\n");
+        Files.writeString(python.resolve("write.py"), "from .read import CustomName\n"
+                + "from eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject as Writable\n"
+                + metadata + "class Writer(CustomName, Writable):\n    pass\n");
+        Files.writeString(python.resolve("implementation.py"), "from .write import Writer\n"
+                + "from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding as Binding\n"
+                + "@Binding(readContracts=(CustomName,))\n" + metadata
+                + "class Implementation(Writer):\n    pass\n");
+        var selected = AIcDefsCodegenExternalContractIndex.resolve(List.of(root), Set.of(identity)).get(identity);
+        Assert.assertEquals(selected.javaType(), "demo.Read");
+        Assert.assertEquals(selected.pythonModule(), "vendor.smartdataobject.read");
+        Assert.assertEquals(selected.pythonType(), "CustomName");
+    }
+
     /**
      * Create a generated-looking annotated Java interface.
      * @param directory Java generated-source package directory
@@ -377,7 +488,7 @@ public final class AItcDefsCodegenExternalContractIndexTest {
     private static void javaSource(Path directory, String name, String uri,
             String parent, boolean writable) throws IOException {
         Files.writeString(directory.resolve(name + ".java"),
-                "package demo;\n@AIaDataObject()\n"
+                "package demo;\n@AIaDataObject(schemaName=\"" + uri + "\", schemaIdentityVersion=\"1\", typeName=\"SharedType\")\n"
                 + "@AIaDataObjectXmlSchema(definitionKind=K.TYPE, namespace=\"" + uri
                 + "\", namespaceLocalName=\"SharedType\")\n"
                 + "public interface " + name + (parent.isEmpty() ? "" : " extends " + parent)
@@ -409,11 +520,11 @@ public final class AItcDefsCodegenExternalContractIndexTest {
      * @return valid generated-style Python class source
      */
     private static String pythonDefinition(String name, String uri, String parent, boolean writable) {
-        return "class " + name + "(" + parent + "):\n"
-                + "    __data_object__ = AIaDataObject()\n"
-                + "    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace='"
+        return "@AIcdDataObject(schema_name='" + uri + "', schema_identity_version='1', type_name='SharedType')\n"
+                + "@AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace='"
                 + uri + "', namespace_local_name='SharedType')\n"
-                + (writable ? "    def setName(self, value): ...\n" : "");
+                + "class " + name + "(" + parent + "):\n"
+                + (writable ? "    def setName(self, value): ...\n" : "    pass\n");
     }
     @Test
     public void testElementAndTypeOccupyDistinctSymbolSpaces() throws Exception {
@@ -425,12 +536,14 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         for (String locKind : List.of("TYPE", "ELEMENT")) {
             String locName = "Sample" + locKind;
             Files.writeString(locJava.resolve(locName + ".java"),
-                    "package demo;\n@AIaDataObjectXmlSchema(definitionKind=Kind." + locKind
+                    "package demo;\n@AIaDataObject(schemaName=\"sample\", schemaIdentityVersion=\"1\", typeName=\"" + locName + "\")\n"
+                    + "@AIaDataObjectXmlSchema(definitionKind=Kind." + locKind
                     + ", namespace=\"urn:example\", namespaceLocalName=\"Sample\")\npublic interface "
                     + locName + " {}\n");
             Files.writeString(locPython.resolve(locName.toLowerCase(java.util.Locale.ROOT) + ".py"),
-                    "class " + locName + ":\n    __xml_schema__ = AIaDataObjectXmlSchema(definition_kind=Kind."
-                    + locKind + ", namespace='urn:example', namespace_local_name='Sample')\n");
+                    "@AIcdDataObject(schema_name='sample', schema_identity_version='1', type_name='" + locName + "')\n"
+                    + "@AIaDataObjectXmlSchema(definition_kind=Kind."
+                    + locKind + ", namespace='urn:example', namespace_local_name='Sample')\nclass " + locName + ":\n    pass\n");
         }
         var locResult = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot));
         Assert.assertEquals(locResult.get("{urn:example}Sample").javaType(), "demo.SampleTYPE");

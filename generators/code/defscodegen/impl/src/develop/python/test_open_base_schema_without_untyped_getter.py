@@ -50,7 +50,7 @@ def test_open_base_naming_schema_does_not_invent_an_untyped_map(kind, suffix):
     node = frontend().load_json_or_yaml(schema, str(path), kind_value)
     assert node.structure.kind == Kind.ELEMENTLIST
     assert 'additionalProperties' not in {field.name for field in node.structure.children}
-    assert 'IdentifierConventions' in {field.name for field in node.structure.children}
+    assert 'VariableConventions' in {field.name for field in node.structure.children}
 
 
 def test_explicit_untyped_additional_properties_warn_and_omit_getter():

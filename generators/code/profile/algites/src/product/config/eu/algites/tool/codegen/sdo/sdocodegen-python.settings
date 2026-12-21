@@ -1,7 +1,7 @@
 # algites build-time naming profile for sdocodegen / python
---dointf-naming-convention:python=algites-python-gen-intf-versioned_1
---sdointf-naming-convention:python=algites-python-gen-data-intf-versioned_1
---sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned_1
+--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1
+--sdointf-naming-convention:python=algites-python-gen-data-intf-versioned-file-name_1
+--sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned-file-name_1
 --naming-conventions-file:standard=classpath:standard-conventions.yml
 --naming-conventions-file:python=classpath:algites-python-name-conventions.yml
 --naming-conventions-file:xmldefs=classpath:algites-xmldef-name-conventions.yml

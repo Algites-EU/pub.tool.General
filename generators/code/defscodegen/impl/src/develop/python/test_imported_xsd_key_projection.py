@@ -65,7 +65,7 @@ def test_same_nominal_type_two_occurrences_have_independent_constraints():
 
 
 def test_real_naming_conventions_import_retains_scoped_keys_and_original_type():
-    """Parse/link both published naming XSDs without cloning common:IdentifierConventions."""
+    """Parse/link both published naming XSDs without cloning common:VariableConventions."""
     import json
     from pathlib import Path
     from xml.etree import ElementTree as ET
@@ -102,20 +102,20 @@ def test_real_naming_conventions_import_retains_scoped_keys_and_original_type():
         SourceDocument(SourceKind.XMLDEFS, str(standard_source), standard_xml),
     ))
     lookup = {node.identity: node for node in result.types}
-    identity = '{' + common_namespace + '}IdentifierConventions'
+    identity = '{' + common_namespace + '}VariableConventions'
     shared = lookup[identity]
     standard = next(node for node in result.types if node.name == 'StandardConventions')
     common_owner = next(node for node in result.types if node.name == 'CommonNamingConventions')
     reference_in_standard = next(child for child in standard.structure.children
-                                 if child.name == 'IdentifierConventions')
+                                 if child.name == 'VariableConventions')
     reference_in_common = next(child for child in common_owner.structure.children
-                               if child.name == 'IdentifierConventions')
+                               if child.name == 'VariableConventions')
     assert reference_in_standard.structure.identity == identity
     assert reference_in_common.structure.identity == identity
     assert len(reference_in_standard.key_definitions) == 1
     assert len(reference_in_common.key_definitions) == 1
-    assert reference_in_standard.key_definitions[0].selector == 'IdentifierConvention'
-    assert reference_in_common.key_definitions[0].selector == 'IdentifierConvention'
+    assert reference_in_standard.key_definitions[0].selector == 'VariableConvention'
+    assert reference_in_common.key_definitions[0].selector == 'VariableConvention'
     assert shared.structure.children[0].key_definitions == ()
-    assert not any('#synthetic:' in node.identity and 'IdentifierConventions' in node.name
+    assert not any('#synthetic:' in node.identity and 'VariableConventions' in node.name
                    for node in result.types)

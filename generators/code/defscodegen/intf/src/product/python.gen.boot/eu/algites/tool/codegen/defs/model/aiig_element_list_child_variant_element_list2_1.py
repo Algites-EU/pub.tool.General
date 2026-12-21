@@ -23,7 +23,7 @@ from .aiig_element_list_child_1 import AIigElementListChild_1
 
 @final
 @dataclass(frozen=True)
-class AIigElementListChildVariantElementList2_1(AIigElementListChild_1):
+class AIigElementListChildVariantElementList2_1(AIigElementListChild_1, abstract=False):
     """Exclusive canonical object variant"""
     __xml_choice_component_names__ = ('ElementList',)
     __data_object_type_imports__ = {'AIigElementList_1': 'eu.algites.tool.codegen.defs.model.aiig_element_list_1:AIigElementList_1'}

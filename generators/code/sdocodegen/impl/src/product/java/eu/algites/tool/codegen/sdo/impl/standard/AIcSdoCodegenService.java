@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.sdo.impl.standard;
 
+import eu.algites.lib.naming.convention.AIiNameComponentValue;
+
 import eu.algites.tool.codegen.sdo.impl.standard.AIsSdoCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -19,6 +21,7 @@ import eu.algites.lib.data.dataobject.AIiDataObject;
 import eu.algites.lib.data.smartdataobject.AIiSmartDataObject;
 import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
 import java.lang.reflect.Method;
+import static eu.algites.tool.codegen.sdo.impl.standard.AIsContractReflection.*;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
@@ -47,9 +50,13 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      * @param field schema-neutral field definition
      * @param dataMethod original method declaring the schema-neutral field
      */
-    private record AIcdGetter(Method method, AIaDataObjectField field, Method dataMethod) {
+    private record AIcdGetter(Method method, AIaDataObjectField field, Method dataMethod,
+                               AInFieldSetterInheritancePolicy effectivePolicy) {
         private AIcdGetter(Method method, AIaDataObjectField field) {
-            this(method, field, method);
+            this(method, field, method, null);
+        }
+        private AIcdGetter withPolicy(AInFieldSetterInheritancePolicy policy) {
+            return new AIcdGetter(method, field, dataMethod, policy);
         }
     }
 
@@ -77,21 +84,45 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
 
     private static void validateBase(String aName, Class<?> aExpected, ClassLoader aLoader) {
         Class<?> locType = null;
+        ClassNotFoundException locOriginalMissing = null;
         String locBinaryName = aName;
         while (locType == null) {
             try {
                 locType = Class.forName(locBinaryName, false, aLoader);
             } catch (ClassNotFoundException locMissing) {
+                if (locOriginalMissing == null) locOriginalMissing = locMissing;
                 int locDot = locBinaryName.lastIndexOf('.');
                 if (locDot < 0) break;
                 locBinaryName = locBinaryName.substring(0, locDot) + "$"
                         + locBinaryName.substring(locDot + 1);
+            } catch (LinkageError locFailure) {
+                throw baseLoadingFailure(aName, locFailure);
             }
         }
-        if (locType == null || !aExpected.isAssignableFrom(locType))
+        if (locType == null)
+            throw AIsCatalogDiagnostics.validation(
+                    AIsSdoCodegenDiagnosticIds.Error.E00183__CONFIGURED_SDO_BASE_CLASS_NOT_FOUND,
+                    new String[]{aName}, null, null, locOriginalMissing);
+        Class<?> locExpected;
+        try {
+            locExpected = Class.forName(aExpected.getName(), false, locType.getClassLoader());
+        } catch (ClassNotFoundException locMissing) {
+            throw AIsCatalogDiagnostics.validation(
+                    AIsSdoCodegenDiagnosticIds.Error.E00184__REQUIRED_SDO_BASE_CLASS_NOT_FOUND,
+                    new String[]{aExpected.getName()}, null, null, locMissing);
+        } catch (LinkageError locFailure) {
+            throw baseLoadingFailure(aExpected.getName(), locFailure);
+        }
+        if (!locExpected.isAssignableFrom(locType))
             throw AIsCatalogDiagnostics.validation(
                     AIsSdoCodegenDiagnosticIds.Error.E00055__CONFIGURED_SDO_BASE_MUST_EXTEND,
                     new String[]{aName, aExpected.getPackageName(), aExpected.getSimpleName()});
+    }
+
+    private static RuntimeException baseLoadingFailure(String aName, LinkageError aCause) {
+        return AIsCatalogDiagnostics.validation(
+                AIsSdoCodegenDiagnosticIds.Error.E00185__CONFIGURED_SDO_BASE_CLASS_LOADING_FAILED,
+                new String[]{aName, aCause.toString()}, null, null, aCause);
     }
 
     private static String requireJavaTypeName(String name) {
@@ -234,9 +265,9 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (!locMarker.matches("[a-z][a-z0-9]*")) {
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00129__INVALID_IMPLEMENTATION_MARKER, new String[]{String.valueOf(locMarker)});
         }
-        if ((eu.algites.lib.common.list.AIiBoundedList.class.isAssignableFrom(aReadContract) || eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(aReadContract)))
+        if ((isContractAssignable(eu.algites.lib.common.list.AIiBoundedList.class, aReadContract) || isContractAssignable(eu.algites.lib.common.set.AIiBoundedSet.class, aReadContract)))
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00058__A_COLLECTION_IS_NOT_A_DATAOBJECT, new String[]{String.valueOf(aReadContract)});
-        if (!aReadContract.isInterface() || !AIiDataObject.class.isAssignableFrom(aReadContract)
+        if (!aReadContract.isInterface() || !isContractAssignable(AIiDataObject.class, aReadContract)
                 || !isReadContract(aReadContract)) {
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00130__EXPECTED_AN_INTERFACE_EXTENDING_AIIDATAOBJECT, new String[]{String.valueOf(aReadContract)});
         }
@@ -244,7 +275,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         // read-only DataObject ancestors. A separate XML/JSON/YAML projection
         // is never an independent SDO input merely because it inherits one.
         if (!isSdoInput(aReadContract)) {
-            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00175__SDO_INPUT_MUST_DECLARE_OR_INHERIT_SCHEMA_NEUTRAL_AIADATAOBJECT, new String[]{String.valueOf(aReadContract.getName())});
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00175__SDO_INPUT_MUST_DECLARE_SCHEMA_NEUTRAL_AIADATAOBJECT, new String[]{String.valueOf(aReadContract.getName())});
         }
         var locParents = Arrays.stream(aReadContract.getInterfaces())
                 .filter(AIcSdoCodegenService::isSdoInput).toList();
@@ -269,10 +300,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         String locMutableConvention = aMutableNames == null ? "" : aMutableNames.selectedRole(locContractRole);
         String locConcreteConvention = aConcreteNames == null ? "" : aConcreteNames.selectedRole(locContractRole);
         AIaDataObject locSourceAnnotation = commonDataObjectMetadata(aReadContract);
-        var locJsonAnnotation = aReadContract.getDeclaredAnnotation(
-                eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
-        var locYamlAnnotation = aReadContract.getDeclaredAnnotation(
-                eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
+        var locJsonAnnotation = getDeclaredAnnotation(aReadContract, eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
+        var locYamlAnnotation = getDeclaredAnnotation(aReadContract, eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
         String locSchemaId = locJsonAnnotation != null ? locJsonAnnotation.schemaId()
                 : locYamlAnnotation != null ? locYamlAnnotation.schemaId() : "";
         int locSchemaVersion = locJsonAnnotation != null ? locJsonAnnotation.schemaVersion()
@@ -280,18 +309,18 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         String locSourceConvention = aInputNames.selectedRole(locContractRole);
         if (locSourceConvention == null || locSourceConvention.isBlank())
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00131__MISSING_EXPLICIT_INPUT_NAMING_CONVENTION_FOR, new String[]{String.valueOf(locContractRole)});
-        Map<String, String> locParsedNames = aInputNames.parse(locSourceConvention,
+        Map<String, AIiNameComponentValue> locParsedNames = aInputNames.parse(locSourceConvention,
                 "type_name", aReadContract.getSimpleName());
         if (locSchemaId.isBlank()) {
-            String locIdentifier = locParsedNames.get("identifier");
+            String locIdentifier = AIiNameComponentValue.singleValueOrNull(locParsedNames, "identifier");
             if (locIdentifier == null || locIdentifier.isBlank())
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00132__INPUT_NAMING_PROFILE_HAS_NO_IDENTIFIER, new String[]{String.valueOf(locSourceConvention)});
-            locSchemaId = locPackage + "." + aInputNames.convertIdentifierByDeclaredStyle(
-                    locIdentifier, aInputNames.identifierConvention(locSourceConvention, "type_name"),
+            locSchemaId = locPackage + "." + aInputNames.convertVariableByDeclaredStyle(
+                    locIdentifier, aInputNames.variableConvention(locSourceConvention, "type_name", "identifier"),
                     "lower_kebab_case_1");
         }
         if (locSchemaVersion < 0) {
-            String locVersion = locParsedNames.get("version");
+            String locVersion = AIiNameComponentValue.singleValueOrNull(locParsedNames, "version");
             if (locVersion == null || !locVersion.matches("[1-9][0-9]*"))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00133__HANDWRITTEN_DATAOBJECT_REQUIRES_A_SCHEMAVERSION_OR_SELECTED_VERSIONED_NAMING, new String[]{String.valueOf(aReadContract)});
             locSchemaVersion = Integer.parseInt(locVersion);
@@ -303,13 +332,14 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 + (locSourceAnnotation == null || locSourceAnnotation.setterInheritancePolicy()
                     == AInFieldSetterInheritancePolicy.DEFAULT
                         ? defaultSetterPolicy().name()
-                        : locSourceAnnotation.setterInheritancePolicy().name()) + ")\n";
+                        : locSourceAnnotation.setterInheritancePolicy().name())
+                + schemaPathPrefixAnnotation(locSourceAnnotation) + ")\n";
         String locConcreteAnnotationLiteral = locAnnotationLiteral;
         // The source-technology annotation, not AIaDataObject, owns schema identifiers.
         String locFormatAnnotationLiteral = formatTypeAnnotation(locJsonAnnotation, locYamlAnnotation);
         String locXmlAnnotationLiteral = xmlTypeAnnotation(aReadContract);
         String locSmartAnnotationLiteral = smartTypeAnnotation(
-                aReadContract.getDeclaredAnnotation(eu.algites.lib.data.smartdataobject.AIaSmartDataObject.class));
+                getDeclaredAnnotation(aReadContract, eu.algites.lib.data.smartdataobject.AIaSmartDataObject.class));
         String locMutable = typeName(aReadContract, locMarker, true, aInputNames, aMutableNames, aConcreteNames);
         String locConcrete = typeName(aReadContract, locMarker, false, aInputNames, aMutableNames, aConcreteNames);
         LinkedHashMap<String, AIcdGetter> locInherited = new LinkedHashMap<>();
@@ -325,11 +355,6 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIcdGetter locInheritedField = locInherited.get(locFieldName);
             if (locInheritedField != null) {
                 AInFieldSetterInheritancePolicy locParentPolicy = setterPolicy(locInheritedField);
-                if (locParentPolicy != locPolicy) {
-                    if (locDefinition.field().setterInheritancePolicy() != AInFieldSetterInheritancePolicy.DEFAULT)
-                        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00134__SETTER_INHERITANCE_POLICY_OF_CONFLICTS_WITH_PUBLISHED_PARENT_CONTRACT, new String[]{String.valueOf(locFieldName), String.valueOf(locInheritedField.method().getDeclaringClass())});
-                    locPolicy = locParentPolicy;
-                }
                 if (locParentPolicy == AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER
                         && !locInheritedField.method().getGenericReturnType().getTypeName().equals(
                                 locDefinition.method().getGenericReturnType().getTypeName()))
@@ -360,7 +385,13 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 if (setterPolicy(locAncestorField.getValue()) != AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER
                         || !supportsGenericSetterValue(locAncestorField.getValue().method())) continue;
                 String locVariable = locTypeVariables.get(locAncestorField.getKey());
-                if (locVariable == null) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00136__MISSING_INHERITED_SETTER_TYPE_ARGUMENT_FOR_IN, new String[]{String.valueOf(locAncestorField.getKey()), String.valueOf(aReadContract)});
+                if (locVariable == null) {
+                    AIcdGetter locFixed = locAll.get(locAncestorField.getKey());
+                    if (locFixed == null || setterPolicy(locFixed) != AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER)
+                        throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00136__MISSING_INHERITED_SETTER_TYPE_ARGUMENT_FOR_IN, new String[]{String.valueOf(locAncestorField.getKey()), String.valueOf(aReadContract)});
+                    locVariable = genericSetterElementBound(locFixed.method(), locMarker,
+                            aInputNames, aMutableNames, aConcreteNames, aMutableSubpackage);
+                }
                 locParentArguments.add(locVariable);
             }
             String locParentType = qualifiedName(locAncestor, typeName(locAncestor, locMarker, true,
@@ -374,7 +405,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (locProxyProfile == null || aConcreteNames.generatedMethodReference("read_only_proxy_class") == null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00137__MISSING_READ_ONLY_PROXY_CLASS_SDO_NAMING_ROLE, new String[]{});
         String locProxyName = aConcreteNames.format(locProxyProfile, "read_only_proxy_class",
-                Map.of("identifier", locConcrete), "upper_camel_case_1");
+                AIiNameComponentValue.singleValues(Map.of("identifier", locConcrete)), "upper_camel_case_1");
         if (!javax.lang.model.SourceVersion.isIdentifier(locProxyName)
                 || javax.lang.model.SourceVersion.isKeyword(locProxyName))
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00138__INVALID_READ_ONLY_PROXY_IDENTIFIER, new String[]{String.valueOf(locProxyName)});
@@ -419,16 +450,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         String locSyntheticKeyName = aInputNames.generatedMethodLiteral(
                 "multi_mapped_list_key_synthetic_getter");
         Method locSyntheticKeyGetter = syntheticGetter(aReadContract, locSyntheticKeyName);
+        String locKeyType = locSyntheticKeyGetter == null ? null : locSyntheticKeyGetter.getGenericReturnType().getTypeName().replace('$', '.');
         if (locSyntheticKeyGetter != null) {
             if (hasXmlSchema(aReadContract))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00139__VIRTUAL_JSON_YAML_MAP_ENTRY_KEYS_CANNOT_BE_XML, new String[]{String.valueOf(aReadContract.getName())});
             locImplementation.append("    /** Actual parent JSON/YAML object property name; never an embedded field. */\n")
-                    .append("    private String parentPropertyKey;\n")
+                    .append("    private ").append(locKeyType).append(" parentPropertyKey;\n")
                     .append("    /** Construct an entry with its parent object's property name.\n")
                     .append("     * @param aPropertyKey nonempty name of the parent object property\n")
                     .append("     * @throws IllegalArgumentException if the key is absent\n")
                     .append("     */\n")
-                    .append("    public ").append(locConcrete).append("(String aPropertyKey) {\n")
+                    .append("    public ").append(locConcrete).append("(").append(locKeyType).append(" aPropertyKey) {\n")
                     .append("        super();\n")
                     .append("        this.parentPropertyKey = requireParentPropertyKey(aPropertyKey);\n")
                     .append("    }\n")
@@ -437,7 +469,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     .append("     * @param aPropertyKey actual parent property key\n")
                     .append("     */\n")
                     .append("    public ").append(locConcrete)
-                    .append("(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping, String aPropertyKey) {\n")
+                    .append("(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping, ").append(locKeyType).append(" aPropertyKey) {\n")
                     .append("        super(aMapping);\n")
                     .append("        this.parentPropertyKey = requireParentPropertyKey(aPropertyKey);\n")
                     .append("    }\n")
@@ -445,8 +477,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     .append("     * @param aKey candidate property name\n")
                     .append("     * @return the validated key\n")
                     .append("     */\n")
-                    .append("    private static String requireParentPropertyKey(String aKey) {\n")
-                    .append("        if (aKey == null || aKey.isEmpty())\n")
+                    .append("    private static ").append(locKeyType).append(" requireParentPropertyKey(").append(locKeyType).append(" aKey) {\n")
+                    .append("        if (aKey == null" + (locKeyType.equals("java.lang.String") ? " || aKey.isEmpty()" : "") + ")\n")
                     .append("            throw new IllegalArgumentException(\"Missing JSON/YAML parent property key\");\n")
                     .append("        return aKey;\n")
                     .append("    }\n")
@@ -454,7 +486,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     .append("     * @return the containing property name\n")
                     .append("     * @throws IllegalStateException if the entry has no containing map key\n")
                     .append("     */\n")
-                    .append("    @Override public String ").append(locSyntheticKeyName).append("() {\n")
+                    .append("    @eu.algites.lib.data.smartdataobject.impl.common.AIaSdoSyntheticMapAccessor(eu.algites.lib.data.smartdataobject.impl.common.AIaSdoSyntheticMapAccessor.Role.KEY)\n")
+                    .append("    @Override public ").append(locKeyType).append(" ").append(locSyntheticKeyName).append("() {\n")
                     .append("        if (parentPropertyKey == null)\n")
                     .append("            throw new IllegalStateException(\"Map entry has no parent property key\");\n")
                     .append("        return parentPropertyKey;\n")
@@ -474,7 +507,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     .append("     * @param aPropertyValue non-null typed property value\n")
                     .append("     * @throws NullPointerException if the value is absent\n")
                     .append("     */\n")
-                    .append("    public ").append(locConcrete).append("(String aPropertyKey, ")
+                    .append("    public ").append(locConcrete).append("(").append(locKeyType).append(" aPropertyKey, ")
                     .append(locValueType).append(" aPropertyValue) {\n")
                     .append("        this(aPropertyKey);\n")
                     .append("        this.parentPropertyValue = java.util.Objects.requireNonNull(aPropertyValue, \"property value\");\n")
@@ -485,7 +518,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     .append("     * @param aPropertyValue non-null typed property value\n")
                     .append("     */\n")
                     .append("    public ").append(locConcrete)
-                    .append("(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping, String aPropertyKey, ")
+                    .append("(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping, ").append(locKeyType).append(" aPropertyKey, ")
                     .append(locValueType).append(" aPropertyValue) {\n")
                     .append("        this(aMapping, aPropertyKey);\n")
                     .append("        this.parentPropertyValue = java.util.Objects.requireNonNull(aPropertyValue, \"property value\");\n")
@@ -494,6 +527,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     .append("     * @return the exact typed value associated with the containing key\n")
                     .append("     * @throws IllegalStateException if the value has not been supplied\n")
                     .append("     */\n")
+                    .append("    @eu.algites.lib.data.smartdataobject.impl.common.AIaSdoSyntheticMapAccessor(eu.algites.lib.data.smartdataobject.impl.common.AIaSdoSyntheticMapAccessor.Role.VALUE)\n")
                     .append("    @Override public ").append(locValueType).append(" ")
                     .append(locSyntheticValueName).append("() {\n")
                     .append("        if (parentPropertyValue == null)\n")
@@ -521,31 +555,30 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locSetterProfile = locMutableConvention;
             String locIdentifierConvention = "upper_camel_case_1";
             String locSetterName = locAccessorCatalog.format(locSetterProfile, "setter_method_name",
-                    Map.of("identifier", locName), locIdentifierConvention);
+                    AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             String locMethodProfile = locAccessorCatalog.generatedMethodProfile();
             String locRawGetter = locMethodProfile == null ? "get_" + locSuffix
                     : locAccessorCatalog.generatedMethodReference("raw_getter") == null ? null
                     : locAccessorCatalog.format(locMethodProfile, "raw_getter",
-                            Map.of("identifier", locName), locIdentifierConvention);
+                            AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             String locPresenceChecker = locMethodProfile == null ? "isPresent_" + locSuffix
                     : locAccessorCatalog.generatedMethodReference("raw_presence_checker_method") == null ? null
                     : locAccessorCatalog.format(locMethodProfile, "raw_presence_checker_method",
-                            Map.of("identifier", locName), locIdentifierConvention);
+                            AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             String locUnsetter = locMethodProfile == null ? "unset_" + locSuffix
                     : locAccessorCatalog.generatedMethodReference("raw_unsetter") == null ? null
                     : locAccessorCatalog.format(locMethodProfile, "raw_unsetter",
-                            Map.of("identifier", locName), locIdentifierConvention);
+                            AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             boolean locCollection = java.util.Collection.class.isAssignableFrom(locGetter.getReturnType());
-            boolean locMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
-                    .isAssignableFrom(locGetter.getReturnType()) || eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(locGetter.getReturnType());
+            boolean locMapped = isContractAssignable(eu.algites.lib.common.list.AIiMultiMappedList.class, locGetter.getReturnType()) || isContractAssignable(eu.algites.lib.common.set.AIiMultiMappedSet.class, locGetter.getReturnType());
             String locEmptySetter = !locField.field().isEmptyAllowed() ? null
                     : locMethodProfile == null || locAccessorCatalog.generatedMethodReference("raw_empty_setter") == null
                     ? null : locAccessorCatalog.format(locMethodProfile, "raw_empty_setter",
-                            Map.of("identifier", locName), locIdentifierConvention);
+                            AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             String locEmptyChecker = !locField.field().isEmptyAllowed() ? null
                     : locMethodProfile == null || locAccessorCatalog.generatedMethodReference("raw_empty_checker_method") == null
                     ? null : locAccessorCatalog.format(locMethodProfile, "raw_empty_checker_method",
-                            Map.of("identifier", locName), locIdentifierConvention);
+                            AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             if (locField.field().isEmptyAllowed() && (locEmptySetter == null || locEmptyChecker == null))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00141__MISSING_EMPTY_STATE_SDO_NAMING_ROLES_FOR, new String[]{String.valueOf(locName)});
             var locGeneratedNames = new java.util.ArrayList<String>();
@@ -565,7 +598,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     locConcreteConvention, "setter_method_name", locSetterName))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00082__SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, new String[]{String.valueOf(locSetterName)});
             String locParameter = locAccessorCatalog.format(locSetterProfile, "method_parameter_name",
-                    Map.of("identifier", locName), locIdentifierConvention);
+                    AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             if (aConcreteNames != null && !aConcreteNames.matches(
                     locConcreteConvention, "method_parameter_name", locParameter))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00144__SDO_PARAMETER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, new String[]{String.valueOf(locParameter)});
@@ -591,12 +624,11 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             locInterface.append("    ").append(fieldConstraintsAnnotations(locField.dataMethod()));
             locInterface.append("    ").append(fieldLabelAnnotation(locField.dataMethod(), locName));
             locInterface.append("    ").append(xmlFieldAnnotation(locGetter));
-            var locJson = locField.dataMethod().getDeclaredAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectFieldJsonSchema.class);
-            var locYaml = locField.dataMethod().getDeclaredAnnotation(eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectFieldYamlSchema.class);
+            var locJson = getDeclaredAnnotation(locField.dataMethod(), eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectFieldJsonSchema.class);
+            var locYaml = getDeclaredAnnotation(locField.dataMethod(), eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectFieldYamlSchema.class);
             if (locJson != null) locInterface.append("    @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectFieldJsonSchema(embedded = ").append(locJson.embedded()).append(")\n");
             if (locYaml != null) locInterface.append("    @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectFieldYamlSchema(embedded = ").append(locYaml.embedded()).append(")\n");
-            for (var locKey : locField.dataMethod().getAnnotationsByType(
-                    eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition.class)) {
+            for (var locKey : getAnnotationsByType(locField.dataMethod(), eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition.class)) {
                 String locPaths = java.util.Arrays.stream(locKey.fields())
                         .map(aPath -> "\"" + escape(aPath) + "\"")
                         .collect(java.util.stream.Collectors.joining(", "));
@@ -652,7 +684,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 String locInheritedRole = dataObjectRole(locAncestorGetter.getDeclaringClass());
                 String locInheritedConvention = aMutableNames.selectedRole(locInheritedRole);
                 String locInheritedSetter = locAccessorCatalog.format(locInheritedConvention,
-                        "setter_method_name", Map.of("identifier", locName), locIdentifierConvention);
+                        "setter_method_name", AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
                 String locSignature = locInheritedSetter + "(" + locInheritedType + ")";
                 if (!locEmittedSignatures.add(locSignature)) continue;
                 locImplementation.append("    /** Implement the non-generic setter inherited from ")
@@ -705,8 +737,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             String locReadName = semanticFieldId(locReadMethod, aInputNames);
             String locReadType = locReadMethod.getGenericReturnType().getTypeName().replace('$', '.');
             boolean locReadList = java.util.Collection.class.isAssignableFrom(locReadMethod.getReturnType());
-            boolean locReadMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
-                    .isAssignableFrom(locReadMethod.getReturnType()) || eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(locReadMethod.getReturnType());
+            boolean locReadMapped = isContractAssignable(eu.algites.lib.common.list.AIiMultiMappedList.class, locReadMethod.getReturnType()) || isContractAssignable(eu.algites.lib.common.set.AIiMultiMappedSet.class, locReadMethod.getReturnType());
             locImplementation.append("        /** Read ").append(locReadName)
                     .append(" without exposing mutable SDOs or materializing unset fields.\n")
                     .append("         * @return read-only view of the schema field\n")
@@ -779,7 +810,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
 
     /** Preserve explicit read-contract field labels, including custom resolvers and rendering axes. */
     private static String fieldLabelAnnotation(Method aGetter, String aName) {
-        AIaFieldLabel locLabel = aGetter.getAnnotation(AIaFieldLabel.class);
+        AIaFieldLabel locLabel = getAnnotation(aGetter, AIaFieldLabel.class);
         if (locLabel == null) {
             String locTitle = defaultFieldTitle(aName);
             return "@eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = \""
@@ -869,8 +900,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         } catch (NoSuchMethodException locMissing) {
             return null;
         }
-        if (locMethod.getParameterCount() != 0 || locMethod.getReturnType() != String.class
-                || locMethod.getAnnotation(AIaDataObjectField.class) != null)
+        if (locMethod.getParameterCount() != 0 || (locMethod.getReturnType() != String.class && !locMethod.getReturnType().isEnum())
+                || getAnnotation(locMethod, AIaDataObjectField.class) != null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00145__INVALID_SYNTHETIC_MAP_KEY_ACCESSOR, new String[]{String.valueOf(locMethod)});
         return locMethod;
     }
@@ -895,7 +926,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         }
         if (locMethod.getParameterCount() != 0 || locMethod.getReturnType() == void.class
                 || locMethod.getReturnType().isPrimitive()
-                || locMethod.getAnnotation(AIaDataObjectField.class) != null)
+                || getAnnotation(locMethod, AIaDataObjectField.class) != null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00146__INVALID_SYNTHETIC_MAP_VALUE_ACCESSOR, new String[]{String.valueOf(locMethod)});
         if (hasXmlSchema(aReadContract))
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00147__VIRTUAL_MAP_VALUE_GETTERS_CANNOT_BE_XML_DATAOBJECT_FIELDS, new String[]{String.valueOf(aReadContract.getName())});
@@ -930,8 +961,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      * @return the Java annotation source, or an empty string when unspecified
      */
     private static String smartFieldAnnotation(Method aGetter) {
-        var locMetadata = aGetter.getDeclaredAnnotation(
-                eu.algites.lib.data.smartdataobject.AIaSmartDataObjectField.class);
+        var locMetadata = getDeclaredAnnotation(aGetter, eu.algites.lib.data.smartdataobject.AIaSmartDataObjectField.class);
         if (locMetadata == null) return "";
         return "@eu.algites.lib.data.smartdataobject.AIaSmartDataObjectField(allowNonPresentRead = "
                 + locMetadata.allowNonPresentRead() + ")\n";
@@ -971,33 +1001,36 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 + "\", dataSourceSchemaVersionField = \"" + escape(versionField) + "\")\n";
     }
 
+    /** Preserve the schema path prefix without copying DefsCodegen type identity metadata. */
+    private static String schemaPathPrefixAnnotation(AIaDataObject aMetadata) {
+        if (aMetadata == null || aMetadata.schemaPathPrefix().isEmpty()) return "";
+        return ", schemaPathPrefix = \"" + escape(aMetadata.schemaPathPrefix()) + "\"";
+    }
+
     /** Preserve one XML schema annotation without legacy duplicates. */
     private static String xmlTypeAnnotation(Class<?> readContract) {
-        var schema = readContract.getDeclaredAnnotation(
-                eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema.class);
+        var schema = getDeclaredAnnotation(readContract, eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema.class);
         if (schema == null) return "";
         return "@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema("
                 + "definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind."
                 + schema.definitionKind().name() + ", namespace = \"" + escape(schema.namespace())
-                + "\", namespaceLocalName = \"" + escape(schema.namespaceLocalName()) + "\")\n";
+                + "\", namespaceLocalName = \"" + escape(schema.namespaceLocalName())
+                + "\", schemaLocation = \"" + escape(schema.schemaLocation()) + "\")\n";
     }
 
     /** Does the contract declare XML Schema metadata? This is not DataObject inheritance. */
     private static boolean hasXmlSchema(Class<?> type) {
-        return type.getDeclaredAnnotation(
-                eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema.class) != null;
+        return getDeclaredAnnotation(type, eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema.class) != null;
     }
 
     /** True only when a getter explicitly declares an XML Schema field projection. */
     private static boolean isXmlWireField(Method getter) {
-        return getter.isAnnotationPresent(
-                eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema.class);
+        return isAnnotationPresent(getter, eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema.class);
     }
 
     /** Copy XML wire metadata without a duplicate legacy annotation. */
     private static String xmlFieldAnnotation(Method getter) {
-        var field = getter.getDeclaredAnnotation(
-                eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema.class);
+        var field = getDeclaredAnnotation(getter, eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema.class);
         if (field == null) return "";
         return "@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema("
                 + "namespace = \"" + escape(field.namespace())
@@ -1015,21 +1048,21 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      */
     private static String fieldConstraintsAnnotations(Method getter) {
         var text = new StringBuilder();
-        var str = getter.getDeclaredAnnotation(eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints.class);
+        var str = getDeclaredAnnotation(getter, eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints.class);
         if (str != null) text.append("@eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = ")
                 .append(str.minLength()).append(", maxLength = ").append(str.maxLength())
                 .append(", pattern = \"").append(escape(str.pattern())).append("\")\n    ");
-        var num = getter.getDeclaredAnnotation(eu.algites.lib.data.dataobject.AIaDataObjectFieldNumericConstraints.class);
+        var num = getDeclaredAnnotation(getter, eu.algites.lib.data.dataobject.AIaDataObjectFieldNumericConstraints.class);
         if (num != null) text.append("@eu.algites.lib.data.dataobject.AIaDataObjectFieldNumericConstraints(minimum = \"")
                 .append(escape(num.minimum())).append("\", maximum = \"").append(escape(num.maximum()))
                 .append("\", exclusiveMinimum = ").append(num.exclusiveMinimum())
                 .append(", exclusiveMaximum = ").append(num.exclusiveMaximum())
                 .append(", multipleOf = \"").append(escape(num.multipleOf())).append("\")\n    ");
-        var list = getter.getDeclaredAnnotation(eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints.class);
+        var list = getDeclaredAnnotation(getter, eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints.class);
         if (list != null) text.append("@eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = ")
                 .append(list.minItems()).append(", maxItems = ").append(list.maxItems())
                 .append(", uniqueItems = ").append(list.uniqueItems()).append(")\n    ");
-        var obj = getter.getDeclaredAnnotation(eu.algites.lib.data.dataobject.AIaDataObjectFieldObjectConstraints.class);
+        var obj = getDeclaredAnnotation(getter, eu.algites.lib.data.dataobject.AIaDataObjectFieldObjectConstraints.class);
         if (obj != null) text.append("@eu.algites.lib.data.dataobject.AIaDataObjectFieldObjectConstraints(minProperties = ")
                 .append(obj.minProperties()).append(", maxProperties = ").append(obj.maxProperties())
                 .append(")\n    ");
@@ -1038,7 +1071,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
 
     /** Retain a field default factory selection on the mutable getter. */
     private static String defaultValueAnnotation(Method aGetter) {
-        AIaDataObjectFieldDefault declared = aGetter.getDeclaredAnnotation(AIaDataObjectFieldDefault.class);
+        AIaDataObjectFieldDefault declared = getDeclaredAnnotation(aGetter, AIaDataObjectFieldDefault.class);
         if (declared == null) return "";
         AIaCategoryProviderFactoryDefinition selection = declared.defaultValueFactory();
         String arguments = java.util.Arrays.stream(declared.defaultArguments())
@@ -1073,7 +1106,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     private static void applyXmlFieldProjections(Class<?> contract,
             LinkedHashMap<String, AIcdGetter> fields, AIiNameConventionCatalog names) {
         for (Class<?> parent : contract.getInterfaces()) {
-            if (AIiDataObject.class.isAssignableFrom(parent))
+            if (isContractAssignable(AIiDataObject.class, parent))
                 applyXmlFieldProjections(parent, fields, names);
         }
         for (Method xmlGetter : Arrays.stream(contract.getDeclaredMethods())
@@ -1092,7 +1125,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             // Reject contradictory modern and legacy XML annotations even if
             // this field does not refer to a nested DataObject.
             xmlFieldAnnotation(xmlGetter);
-            fields.put(fieldName, new AIcdGetter(xmlGetter, inherited.field(), original));
+            fields.put(fieldName, new AIcdGetter(xmlGetter, inherited.field(), original, setterPolicy(inherited)));
         }
     }
 
@@ -1115,42 +1148,35 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      * @return {@code true} only for an eligible non-framework read-only contract
      */
     public static boolean isReadContract(Class<?> aClass) {
-        return aClass.isInterface() && !eu.algites.lib.common.list.AIiBoundedList.class.isAssignableFrom(aClass) && !eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(aClass)
+        return aClass.isInterface() && !isContractAssignable(eu.algites.lib.common.list.AIiBoundedList.class, aClass) && !isContractAssignable(eu.algites.lib.common.set.AIiBoundedSet.class, aClass)
                 && !aClass.getPackageName().startsWith("eu.algites.lib.data.dataobject")
-                && AIiDataObject.class.isAssignableFrom(aClass)
-                && !AIiSmartDataObject.class.isAssignableFrom(aClass)
-                && !(AIiXmlDataObjectNamespace.class.isAssignableFrom(aClass)
-                    && aClass.getDeclaredAnnotation(AIaDataObject.class) == null);
+                && isContractAssignable(AIiDataObject.class, aClass)
+                && !isContractAssignable(AIiSmartDataObject.class, aClass)
+                && !(isContractAssignable(AIiXmlDataObjectNamespace.class, aClass)
+                    && getDeclaredAnnotation(aClass, AIaDataObject.class) == null);
     }
 
     /**
      * Determine whether a source type is a schema-neutral SDO generation input.
      *
-     * <p>Names and naming profiles must never establish eligibility. A neutral
-     * child inherits its parent's annotation even when it has no annotation
-     * of its own. Legacy XML/JSON/YAML projection marker interfaces, however,
-     * are never independently generated, even if they repeat the neutral
-     * annotation: the single shared interface is the only source of SDOs.
+     * <p>Eligibility requires a directly declared schema-neutral annotation.
+     * An inherited annotation alone does not select a descendant for generation.
+     * Names and naming profiles never establish eligibility.
      *
      * @param aClass candidate class to inspect
      * @return whether this class can be generated as an independent SDO
      */
     public static boolean isSdoInput(Class<?> aClass) {
-        if (!isReadContract(aClass) || commonDataObjectMetadata(aClass) == null)
-            return false;
-        if (aClass.getDeclaredAnnotation(AIaDataObject.class) != null)
-            return true;
-        return !hasXmlSchema(aClass)
-                && aClass.getDeclaredAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class) == null
-                && aClass.getDeclaredAnnotation(eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class) == null;
+        return isReadContract(aClass)
+                && getDeclaredAnnotation(aClass, AIaDataObject.class) != null;
     }
 
     /** Read the schema-neutral annotation from the common read-only ancestor. */
     private static AIaDataObject commonDataObjectMetadata(Class<?> aType) {
-        AIaDataObject direct = aType.getDeclaredAnnotation(AIaDataObject.class);
+        AIaDataObject direct = getDeclaredAnnotation(aType, AIaDataObject.class);
         if (direct != null) return direct;
         for (Class<?> parent : aType.getInterfaces()) {
-            if (!AIiDataObject.class.isAssignableFrom(parent)) continue;
+            if (!isContractAssignable(AIiDataObject.class, parent)) continue;
             AIaDataObject inherited = commonDataObjectMetadata(parent);
             if (inherited != null) return inherited;
         }
@@ -1190,7 +1216,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         for (Method locMethod : Arrays.stream(aType.getDeclaredMethods())
                 .filter(aMethod -> !aMethod.isBridge() && !aMethod.isSynthetic()
                         && aMethod.getParameterCount() == 0
-                        && aMethod.getDeclaredAnnotation(AIaDataObjectField.class) == null)
+                        && getDeclaredAnnotation(aMethod, AIaDataObjectField.class) == null)
                 .sorted(Comparator.comparing(Method::getName)).toList()) {
             for (var locEntry : aFields.entrySet()) {
                 AIcdGetter locInherited = locEntry.getValue();
@@ -1200,7 +1226,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 // The format field is a refinement of the neutral source field;
                 // its original annotation continues to govern cardinality etc.
                 locEntry.setValue(new AIcdGetter(
-                        locMethod, locInherited.field(), locInherited.dataMethod()));
+                        locMethod, locInherited.field(), locInherited.dataMethod(), setterPolicy(locInherited)));
                 break;
             }
         }
@@ -1211,7 +1237,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog aInputNames) {
         var locResult = new LinkedHashMap<String, AIcdGetter>();
         for (Class<?> locParent : aType.getInterfaces()) {
-            if (!AIiDataObject.class.isAssignableFrom(locParent)) continue;
+            if (!isContractAssignable(AIiDataObject.class, locParent)) continue;
             merge(locResult, inheritedFields(locParent, aInputNames));
         }
         mergeOverrides(locResult, fields(aType.getDeclaredMethods(), aInputNames));
@@ -1223,10 +1249,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     /** Check only explicitly selected instance-schema metadata names on this format. */
     private static boolean reservedSchemaField(Class<?> aContract, String aFieldName) {
         if (aFieldName == null || aFieldName.isBlank()) return false;
-        var json = aContract.getDeclaredAnnotation(
-                eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
-        var yaml = aContract.getDeclaredAnnotation(
-                eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
+        var json = getDeclaredAnnotation(aContract, eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
+        var yaml = getDeclaredAnnotation(aContract, eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
         return isReservedSchemaMetadata(json == null ? "" : json.dataSourceSchemaUrlField(),
                 json == null ? "" : json.dataSourceSchemaIdentifierField(),
                 json == null ? "" : json.dataSourceSchemaVersionField(), aFieldName)
@@ -1255,7 +1279,12 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         List<AIcdGetter> locFields = new ArrayList<>();
         for (Class<?> locParent : aType.getInterfaces()) {
             if (!isReadContract(locParent)) continue;
-            locFields.addAll(fields(locParent.getDeclaredMethods(), aInputNames).values());
+            var locEffective = inheritedFields(locParent, aInputNames);
+            for (var locDeclared : fields(locParent.getDeclaredMethods(), aInputNames).entrySet()) {
+                AIcdGetter locField = locDeclared.getValue();
+                AIcdGetter locResolved = locEffective.get(locDeclared.getKey());
+                locFields.add(locResolved == null ? locField : locField.withPolicy(setterPolicy(locResolved)));
+            }
             locFields.addAll(inheritedDeclarations(locParent, aInputNames));
         }
         return locFields;
@@ -1267,10 +1296,26 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIcdGetter locPrevious = aResult.putIfAbsent(aName, aField);
             if (locPrevious != null &&
                     (!locPrevious.method().getGenericReturnType().equals(aField.method().getGenericReturnType())
-                    || !locPrevious.field().equals(aField.field()))) {
+                    || !sameFieldExceptSetterPolicy(locPrevious.field(), aField.field()))) {
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00150__CONFLICTING_INHERITED_FIELD, new String[]{String.valueOf(aName)});
             }
+            if (locPrevious != null && setterPolicy(aField) == AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER)
+                aResult.put(aName, locPrevious.withPolicy(AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER));
         });
+    }
+
+    /** Keep every field-annotation compatibility check except the separately merged policy. */
+    private static boolean sameFieldExceptSetterPolicy(AIaDataObjectField aLeft, AIaDataObjectField aRight) {
+        if (aLeft.equals(aRight)) return true;
+        for (Method member : AIaDataObjectField.class.getDeclaredMethods()) {
+            if (member.getName().equals("setterInheritancePolicy")) continue;
+            try {
+                if (!java.util.Objects.deepEquals(member.invoke(aLeft), member.invoke(aRight))) return false;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot compare DataObject field annotations", e);
+            }
+        }
+        return true;
     }
 
     /** Child declarations may narrow presence/nullability without erasing parent conflicts. */
@@ -1290,7 +1335,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                         || !locBefore.allowsNull() && locAfter.allowsNull())
                     throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00152__INVALID_RELAXATION_OF_FIELD_RESTRICTION, new String[]{String.valueOf(aName)});
             }
-            aResult.put(aName, aField);
+            AInFieldSetterInheritancePolicy locPolicy = setterPolicy(aField);
+            if (locParent != null) {
+                locPolicy = setterPolicy(locParent);
+                AInFieldSetterInheritancePolicy locExplicit = aField.field().setterInheritancePolicy();
+                if (locExplicit != AInFieldSetterInheritancePolicy.DEFAULT && locExplicit != locPolicy)
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00134__SETTER_INHERITANCE_POLICY_OF_CONFLICTS_WITH_PUBLISHED_PARENT_CONTRACT, new String[]{String.valueOf(aName), String.valueOf(locParent.method().getDeclaringClass())});
+                if (locPolicy == AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER
+                        && !locParent.method().getGenericReturnType().equals(aField.method().getGenericReturnType()))
+                    throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00135__CANNOT_NARROW_A_FIXED_INHERITED_SETTER_PARAMETER, new String[]{String.valueOf(aName)});
+            }
+            aResult.put(aName, aField.withPolicy(locPolicy));
         });
     }
 
@@ -1299,7 +1354,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         var locResult = new LinkedHashMap<String, AIcdGetter>();
         Arrays.stream(aMethods).sorted(Comparator.comparing(Method::getName)).forEach(aMethod -> {
             if (aMethod.isBridge() || aMethod.isSynthetic()) return;
-            AIaDataObjectField locAnnotation = aMethod.getDeclaredAnnotation(AIaDataObjectField.class);
+            AIaDataObjectField locAnnotation = getDeclaredAnnotation(aMethod, AIaDataObjectField.class);
             if (locAnnotation == null) return;
             // Format schema metadata belongs to the selected format contract, not to
             // AIaDataObject on the declaring common interface. The caller filters
@@ -1327,18 +1382,18 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     private static String semanticFieldId(Method aGetter, AIiNameConventionCatalog aInputNames) {
         Class<?> locOwner = aGetter.getDeclaringClass();
         String locRole = dataObjectRole(locOwner);
-        AIaDataObject locMetadata = locOwner.getDeclaredAnnotation(AIaDataObject.class);
+        AIaDataObject locMetadata = getDeclaredAnnotation(locOwner, AIaDataObject.class);
         AIiNameConventionCatalog locCatalog = Objects.requireNonNull(aInputNames, "input naming profile");
         String locProfile = locCatalog.selectedRole(locRole);
         if (locProfile == null || locProfile.isBlank())
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00155__MISSING_INPUT_GETTER_NAMING_PROFILE_FOR, new String[]{String.valueOf(locOwner.getName())});
-        String locIdentifier = locCatalog.parse(locProfile, "getter_method_name", aGetter.getName())
-                .get("identifier");
+        String locIdentifier = AIiNameComponentValue.singleValueOrNull(
+                locCatalog.parse(locProfile, "getter_method_name", aGetter.getName()), "identifier");
         if (locIdentifier == null || locIdentifier.isBlank())
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00156__GETTER_NAMING_CONVENTION_HAS_NO_SEMANTIC_IDENTIFIER, new String[]{String.valueOf(aGetter)});
-        String locSourceConvention = locCatalog.identifierConvention(locProfile, "getter_method_name");
+        String locSourceConvention = locCatalog.variableConvention(locProfile, "getter_method_name", "identifier");
         String locCanonical = "upper_camel_case_1".equals(locSourceConvention)
-                ? locIdentifier : locCatalog.convertIdentifierByDeclaredStyle(
+                ? locIdentifier : locCatalog.convertVariableByDeclaredStyle(
                         locIdentifier, locSourceConvention, "upper_camel_case_1");
         if (!locCanonical.matches("[A-Z][A-Za-z0-9]*"))
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00157__INVALID_CANONICAL_FIELD_IDENTIFIER_FOR, new String[]{String.valueOf(aGetter), String.valueOf(locCanonical)});
@@ -1357,7 +1412,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     private static Map<String, String> effectiveDataNames(Class<?> aType, AIiNameConventionCatalog aInputNames) {
         LinkedHashMap<String, String> locNames = new LinkedHashMap<>();
         for (Class<?> locParent : aType.getInterfaces()) {
-            if (!AIiDataObject.class.isAssignableFrom(locParent)) continue;
+            if (!isContractAssignable(AIiDataObject.class, locParent)) continue;
             effectiveDataNames(locParent, aInputNames).forEach((aSemantic, aData) -> {
                 String locExisting = locNames.putIfAbsent(aSemantic, aData);
                 if (locExisting != null && !locExisting.equals(aData))
@@ -1388,13 +1443,13 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (aInput == null || aMutableCatalog == null || aConcreteCatalog == null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00163__MISSING_REQUIRED_INPUT_MUTABLE_CONCRETE_SDO_NAMING_PROFILES, new String[]{});
         String locSemanticRole = dataObjectRole(aContract);
-        AIaDataObject locMetadata = aContract.getDeclaredAnnotation(AIaDataObject.class);
+        AIaDataObject locMetadata = getDeclaredAnnotation(aContract, AIaDataObject.class);
         String locSourceRole = aInput.selectedRole(locSemanticRole);
         var locVars = aInput.parse(locSourceRole, "type_name", aContract.getSimpleName());
         AIiNameConventionCatalog locTarget = aMutable ? aMutableCatalog : aConcreteCatalog;
         String locTargetRole = locTarget.selectedRole(locSemanticRole);
         return locTarget.format(locTargetRole, "type_name", locVars,
-                aInput.identifierConvention(locSourceRole, "type_name"));
+                aInput.variableConvention(locSourceRole, "type_name", "identifier"));
     }
 
     private static String fileName(String aType, boolean aMutable,
@@ -1404,16 +1459,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (locTarget == null) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00164__MISSING_SDO_OUTPUT_NAMING_PROFILE, new String[]{});
         String locRole = locTarget.selectedRole(aContractRole);
         var locVars = locTarget.parse(locRole, "type_name", aType);
-        String locConvention = locTarget.identifierConvention(locRole, "type_name");
+        String locConvention = locTarget.variableConvention(locRole, "type_name", "identifier");
         return locTarget.format(locRole, "file_name_stem", locVars, locConvention)
                 + locTarget.format(locRole, "file_name_suffix", locVars, locConvention);
     }
 
     /** Determine the effective published setter inheritance policy of a reflected field. */
     private static AInFieldSetterInheritancePolicy setterPolicy(AIcdGetter aField) {
+        if (aField.effectivePolicy() != null) return aField.effectivePolicy();
         AInFieldSetterInheritancePolicy locPolicy = aField.field().setterInheritancePolicy();
         if (locPolicy != AInFieldSetterInheritancePolicy.DEFAULT) return locPolicy;
-        AIaDataObject locOwner = aField.method().getDeclaringClass().getDeclaredAnnotation(AIaDataObject.class);
+        AIaDataObject locOwner = getDeclaredAnnotation(aField.dataMethod().getDeclaringClass(), AIaDataObject.class);
         if (locOwner != null && locOwner.setterInheritancePolicy() != AInFieldSetterInheritancePolicy.DEFAULT)
             return locOwner.setterInheritancePolicy();
         return defaultSetterPolicy();
@@ -1481,7 +1537,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     if (locUpper.length == 1) locItem = locUpper[0];
                     else return "java.lang.Object";
                 }
-                if (locItem == eu.algites.lib.data.dataobject.AIiVariantDataObject.class)
+                if (locItem instanceof Class<?> locItemClass && isContractType(eu.algites.lib.data.dataobject.AIiVariantDataObject.class, locItemClass))
                     return "eu.algites.lib.data.smartdataobject.AIiVariantSmartDataObject";
                 return locItem.getTypeName().replace('$', '.');
             }
@@ -1505,7 +1561,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         final String locName;
         try {
             locName = aMutableNames.format(aMutableNames.generatedMethodProfile(), locRole,
-                    Map.of("identifier", aFieldName), "upper_camel_case_1");
+                    AIiNameComponentValue.singleValues(Map.of("identifier", aFieldName)), "upper_camel_case_1");
         } catch (IllegalArgumentException locError) {
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00167__MISSING_SDO_NAMING_COMPOSITION_FOR, new String[]{String.valueOf(locRole), String.valueOf(aFieldName), String.valueOf(locError.getMessage())});
         }
@@ -1529,12 +1585,11 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      */
     private static String genericMutableValueType(Method aGetter, String aVariable) {
         if (isSdoInput(aGetter.getReturnType())) return aVariable;
-        if (eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(aGetter.getReturnType()))
+        if (isContractAssignable(eu.algites.lib.common.set.AIiMultiMappedSet.class, aGetter.getReturnType()))
             return "eu.algites.lib.common.set.AIiMultiMappedSet<" + aVariable + ">";
-        if (eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(aGetter.getReturnType()))
+        if (isContractAssignable(eu.algites.lib.common.set.AIiBoundedSet.class, aGetter.getReturnType()))
             return "eu.algites.lib.common.set.AIiBoundedSet<" + aVariable + ">";
-        if (eu.algites.lib.common.list.AIiMultiMappedList.class
-                .isAssignableFrom(aGetter.getReturnType()))
+        if (isContractAssignable(eu.algites.lib.common.list.AIiMultiMappedList.class, aGetter.getReturnType()))
             return "eu.algites.lib.common.list.AIiMultiMappedList<" + aVariable + ">";
         if (java.util.Collection.class.isAssignableFrom(aGetter.getReturnType()))
             return "eu.algites.lib.common.list.AIiBoundedList<" + aVariable + ">";
@@ -1579,18 +1634,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog aInput, AIiNameConventionCatalog aMutableNames,
             AIiNameConventionCatalog aConcreteNames, String aMutableSubpackage) {
         Class<?> locReturn = aGetter.getReturnType();
-        if (locReturn == eu.algites.lib.data.dataobject.AIiVariantDataObject.class)
+        if (isContractType(eu.algites.lib.data.dataobject.AIiVariantDataObject.class, locReturn))
             return "eu.algites.lib.data.smartdataobject.AIiVariantSmartDataObject";
         if (isSdoInput(locReturn)) {
             return qualifiedMutableValueName(locReturn, aMarker,
                     aInput, aMutableNames, aConcreteNames, aMutableSubpackage);
         }
         if (java.util.Collection.class.isAssignableFrom(locReturn)) {
-            boolean locMapped = eu.algites.lib.common.list.AIiMultiMappedList.class
-                    .isAssignableFrom(locReturn);
-            String locCollectionType = eu.algites.lib.common.set.AIiMultiMappedSet.class.isAssignableFrom(locReturn)
+            boolean locMapped = isContractAssignable(eu.algites.lib.common.list.AIiMultiMappedList.class, locReturn);
+            String locCollectionType = isContractAssignable(eu.algites.lib.common.set.AIiMultiMappedSet.class, locReturn)
                     ? "eu.algites.lib.common.set.AIiMultiMappedSet"
-                    : eu.algites.lib.common.set.AIiBoundedSet.class.isAssignableFrom(locReturn)
+                    : isContractAssignable(eu.algites.lib.common.set.AIiBoundedSet.class, locReturn)
                     ? "eu.algites.lib.common.set.AIiBoundedSet"
                     : locMapped
                     ? "eu.algites.lib.common.list.AIiMultiMappedList"

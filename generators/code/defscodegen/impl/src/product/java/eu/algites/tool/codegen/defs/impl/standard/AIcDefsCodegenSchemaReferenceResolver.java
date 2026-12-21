@@ -99,6 +99,19 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                 .followRedirects(HttpClient.Redirect.NEVER).build();
     }
 
+    /** Return the explicitly mapped publication URL for an XML source, if known. */
+    public String publishedXmlLocation(Path aSource) throws IOException {
+        if (locations == null) return "";
+        Path locSource = aSource.toRealPath();
+        var locUrls = locations.entrySet().stream()
+                .filter(aEntry -> aEntry.getKey().endsWith(".xsd") && aEntry.getValue().equals(locSource))
+                .map(Map.Entry::getKey).toList();
+        if (locUrls.size() > 1)
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                    AIsDefsCodegenDiagnosticIds.Error.E00503__CONFLICTING_PUBLISHED_URL_FOR, String.valueOf(aSource)));
+        return locUrls.isEmpty() ? "" : locUrls.getFirst();
+    }
+
     /**
      * Read the documented UTF-8 properties subset with the first equals sign
      * as separator. Literal HTTPS colons remain part of the property key.

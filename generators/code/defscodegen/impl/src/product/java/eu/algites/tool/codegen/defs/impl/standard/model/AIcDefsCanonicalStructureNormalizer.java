@@ -52,8 +52,8 @@ public final class AIcDefsCanonicalStructureNormalizer {
                     element.defaultKind(), element.defaultValue(), element.isEmptyAllowed(),
                     element.elementKind(), element.isNullAllowed());
         }
-        if (node instanceof AIcDefsCanonicalList list) {
-            return new AIcDefsCanonicalList(list.name(), normalize(list.item()),
+        if (node instanceof AIcDefsCanonicalCollectionNode list) {
+            return new AIcDefsCanonicalCollectionNode(list.name(), normalize(list.item()),
                     list.minItemCount(), list.maxItemCount(), list.keyDefinitions(), list.xmlWire(), list.uniqueItems());
         }
         if (node instanceof AIcDefsCanonicalMap map) {

@@ -26,7 +26,7 @@ public final class AItcDefsCodegenCanonicalConstParityTest {
      */
     private static AIcCodegenNamingProfileResolver.Profile profile() {
         var segment = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
-                "Kind", "identifier", "Convention", "upper_camel"));
+                "Kind", "variable", "Name", "identifier", "Convention", "upper_camel"));
         var composition = Map.<String, Object>of("Segments", List.of(segment));
         return new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
                 Map.of("synthetic_property_type", "compose", "synthetic_inline_enum_type", "compose"), Map.of(),
@@ -135,6 +135,48 @@ public final class AItcDefsCodegenCanonicalConstParityTest {
                     Assert.assertTrue(locExpected.getMessage().contains("Hint:"), locExpected.getMessage());
                 }
             }
+        }
+    }
+    /** Documentation-only alternatives must not emit a validation warning. */
+    @Test
+    public void enumDocumentationOneOfDiagnosticParity() {
+        var locLogger = java.util.logging.Logger.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName());
+        var locRecords = new java.util.ArrayList<java.util.logging.LogRecord>();
+        var locHandler = new java.util.logging.Handler() {
+            public void publish(java.util.logging.LogRecord aRecord) { locRecords.add(aRecord); }
+            public void flush() { }
+            public void close() { }
+        };
+        var locLevel = locLogger.getLevel();
+        locLogger.setLevel(java.util.logging.Level.ALL);
+        locLogger.addHandler(locHandler);
+        try {
+            for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+                var locValid = List.of(Map.of("const", "a", "description", "First"),
+                        Map.of("const", "b", "description", "Second"));
+                var locCases = List.<List<?>>of(locValid, List.of(Map.of("const", "a")),
+                        List.of(Map.of("const", "a"), Map.of("const", "a")),
+                        List.of(Map.of("const", "a"), Map.of("const", "c")),
+                        List.of(Map.of("const", "a"), Map.of("const", "b", "minLength", 2)),
+                        List.of(Map.of("const", "a"), true));
+                for (var locBranches : locCases) {
+                    locRecords.clear();
+                    var locSchema = Map.<String, Object>of("title", "Mode", "type", "string",
+                            "enum", List.of("a", "b"), "oneOf", locBranches);
+                    var locRoot = new AIcDefsCodegenCanonicalSchemaFrontend(profile())
+                            .loadJsonOrYaml(locSchema, "mode.schema.json", locKind);
+                    var locEnum = (AIcDefsCanonicalEnum) locRoot.structure();
+                    Assert.assertEquals(locEnum.values().stream().map(v -> v.wireValue()).toList(), List.of("a", "b"));
+                    Assert.assertEquals(locRecords.stream().anyMatch(r -> r.getMessage().contains("ALG-CDG-DEFS-WRN-00006")),
+                            !locBranches.equals(locValid));
+                    if (locBranches.equals(locValid)) {
+                        Assert.assertEquals(locEnum.values().stream().map(v -> v.description()).toList(), List.of("First", "Second"));
+                    }
+                }
+            }
+        } finally {
+            locLogger.removeHandler(locHandler);
+            locLogger.setLevel(locLevel);
         }
     }
 }

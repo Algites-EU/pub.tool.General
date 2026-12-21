@@ -1,0 +1,12 @@
+{
+  "Entries": [
+    {
+      "Key": "alpha",
+      "Value": "one"
+    },
+    {
+      "Key": "beta",
+      "Value": "two"
+    }
+  ]
+}

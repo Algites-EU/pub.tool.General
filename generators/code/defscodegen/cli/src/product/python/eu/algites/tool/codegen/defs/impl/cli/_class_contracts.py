@@ -12,6 +12,17 @@ from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _
 
 from pathlib import Path
 import struct
+from typing import NamedTuple
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import TypeIdentityKey
+
+
+class Contract(NamedTuple):
+    """Existing compiled contract with a separate source alias and canonical key."""
+
+    source_alias: str | None
+    identity: TypeIdentityKey | None
+    symbol: str
+    parents: frozenset[str]
 
 
 class _Reader:
@@ -37,8 +48,8 @@ class _Reader:
         return struct.unpack('>I', self.take(4))[0]
 
 
-def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], ...]:
-    """Return (public schema identity, fully-qualified interface, direct parents).
+def read_class_contracts(path: Path) -> tuple[Contract, ...]:
+    """Return compiled contracts with source aliases and optional canonical keys.
 
     Ignore compiled SDO contracts and unrelated classes. Reject malformed
     class files rather than silently accepting a possibly misleading identity.
@@ -118,13 +129,8 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
     for _ in range(reader.u2()):
         reader.take(6)
         skip_attributes()
-    mutations = False
     for _ in range(reader.u2()):
-        reader.u2()
-        name = utf8(reader.u2())
-        reader.u2()
-        if (name.startswith('set') and len(name) > 3 and name[3].isupper()) or name.startswith('_unset'):
-            mutations = True
+        reader.take(6)  # method flags, name and descriptor
         skip_attributes()
     attributes: dict[str, dict] = {}
     for _ in range(reader.u2()):
@@ -141,10 +147,14 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
             reader.take(length)
     if reader.pos != len(reader.data):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00004__UNEXPECTED_TRAILING_CLASS_FILE_DATA, f'{path}'))
-    if not access & 0x0200 or mutations or any(name.endswith(('.AIiSmartDataObject', '.AIiTypedSmartDataObject')) for name in parents):
+    if not access & (0x0200 | 0x4000) or parents.intersection({
+            'eu.algites.lib.data.smartdataobject.AIiSmartDataObject',
+            'eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject'}):
         return ()
     # One unified read-only interface can provide independent identities for
     # all three formats. Never select only XML because its annotation appears.
+    if access & 0x4000:
+        parents = frozenset()
     identities: set[str] = set()
     xml = attributes.get('AIaDataObjectXmlSchema')
     if xml and xml.get('definitionKind', 'TYPE') in ('TYPE', 'ELEMENT'):
@@ -156,12 +166,9 @@ def read_class_contracts(path: Path) -> tuple[tuple[str, str, frozenset[str]], .
                            else '{' + namespace + '}' + str(local))
     for name in ('AIaDataObjectJsonSchema', 'AIaDataObjectYamlSchema'):
         form = attributes.get(name)
-        if form and form.get('schemaId') and str(form.get('schemaUrl', '')).startswith('https://'):
+        if form and str(form.get('schemaUrl', '')).startswith('https://'):
             identities.add(str(form['schemaUrl']))
-    return tuple((identity, this_class, parents) for identity in sorted(identities))
-
-
-def read_class_contract(path: Path) -> tuple[str, str, frozenset[str]] | None:
-    """Legacy single-identity adapter; new indexers use read_class_contracts."""
-    contracts = read_class_contracts(path)
-    return contracts[0] if contracts else None
+    metadata = [attributes.get('AIaDataObject', {}), *attributes.get('AIaDataObjects', {}).get('value', ())]
+    keys = [key for values in metadata if (key := TypeIdentityKey.from_metadata(values)) is not None]
+    return tuple(Contract(alias, key, this_class, parents)
+                 for key in keys for alias in (sorted(identities) if identities else [None]))

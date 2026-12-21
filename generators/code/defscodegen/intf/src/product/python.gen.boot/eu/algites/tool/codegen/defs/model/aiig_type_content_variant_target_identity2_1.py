@@ -23,7 +23,7 @@ from .aiig_type_content_1 import AIigTypeContent_1
 
 @final
 @dataclass(frozen=True)
-class AIigTypeContentVariantTargetIdentity2_1(AIigTypeContent_1):
+class AIigTypeContentVariantTargetIdentity2_1(AIigTypeContent_1, abstract=False):
     """Exclusive canonical object variant"""
     __xml_choice_component_names__ = ('target_identity',)
     __data_object_type_imports__ = {}

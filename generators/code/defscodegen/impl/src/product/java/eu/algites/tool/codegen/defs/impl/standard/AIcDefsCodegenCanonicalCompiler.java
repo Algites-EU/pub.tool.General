@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.lib.naming.convention.AIiNameComponentValue;
+
 import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -170,11 +172,19 @@ public final class AIcDefsCodegenCanonicalCompiler {
     private record Target(String language, AIcCodegenNamingProfileResolver.Profile naming,
             List<AIcDefsCanonicalType> roots, List<AIcDefsCanonicalType> declarations,
             Map<String, Description> descriptions, Map<String,Assignment> earlyAssignments,
+            AIcDefsCodegenCanonicalDependencyRegistry dependencies,
+            Map<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey> identityKeys,
             BiFunction<AIcDefsCanonicalType,String,AIcDefsCodegenCanonicalSourceEmitter.Names> resolveName,
             BiFunction<AIcDefsCanonicalType,String,AIcDefsCodegenCanonicalSourceEmitter.Names> resolveBusinessParent) {}
     public record Prepared(String packageName, ConflictKind conflictKind, DisambiguationKind mode,
             String dialect, Map<String,AIcDefsCodegenCanonicalSourceEmitter.Names> external,
-            Map<String,String> schemaUrls, List<Target> targets) {}
+            Map<String,String> schemaUrls, List<Target> targets) {
+        /** Lookup-only canonical dependencies for a selected target naming profile. */
+        public AIcDefsCodegenCanonicalDependencyRegistry dependencies(String language) {
+            return targets.stream().filter(target -> target.language().equals(language))
+                    .findFirst().orElseThrow().dependencies();
+        }
+    }
 
     public Prepared prepare(List<AIcdDefsCodegenSourceDocument> documents,
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> externalParents,
@@ -186,14 +196,30 @@ public final class AIcDefsCodegenCanonicalCompiler {
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> externalParents,
             Set<String> importedXsdTypes, Map<String, Map<String, Object>> aExternalScalarSchemas,
             Map<String, String> aImportedXsdDocuments) {
-        Objects.requireNonNull(documents, "documents");
-        Objects.requireNonNull(externalParents, "externalParents");
-        Objects.requireNonNull(importedXsdTypes, "importedXsdTypes");
-        // The logical x-algites-schema-id is never a substitute for the
-        // representation's published $id URL. Keep the latter with the source
-        // document and provide it only for root annotations.
-        Map<String, String> publishedSchemaUrls = new LinkedHashMap<>();
-        for (var source : documents) {
+        return prepare(documents, externalParents, importedXsdTypes, aExternalScalarSchemas,
+                aImportedXsdDocuments, List.of());
+    }
+
+    public Prepared prepare(List<AIcdDefsCodegenSourceDocument> documents,
+            Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> externalParents,
+            Set<String> importedXsdTypes, Map<String, Map<String, Object>> aExternalScalarSchemas,
+            Map<String, String> aImportedXsdDocuments, List<AIcdDefsCodegenSourceDocument> dependencyDocuments) {
+        return prepare(documents, externalParents, importedXsdTypes, aExternalScalarSchemas,
+                aImportedXsdDocuments, dependencyDocuments, Map.of());
+    }
+
+    public Prepared prepare(List<AIcdDefsCodegenSourceDocument> aDocuments,
+            Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> aExternalParents,
+            Set<String> aImportedXsdTypes, Map<String, Map<String, Object>> aExternalScalarSchemas,
+            Map<String, String> aImportedXsdDocuments, List<AIcdDefsCodegenSourceDocument> aDependencyDocuments,
+            Map<String, String> aXmlLocations) {
+        Objects.requireNonNull(aDocuments, "documents");
+        Objects.requireNonNull(aExternalParents, "externalParents");
+        Objects.requireNonNull(aImportedXsdTypes, "importedXsdTypes");
+        /* Explicit XML publication locations and JSON/YAML document URLs
+         * are independent of the logical canonical schema identity. */
+        Map<String, String> publishedSchemaUrls = new LinkedHashMap<>(aXmlLocations);
+        for (var source : aDocuments) {
             if (source.kind() == eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1.XMLDEFS
                     || !(source.content() instanceof Map<?, ?> parsed)) continue;
             Object declared = parsed.get("$id");
@@ -204,7 +230,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00503__CONFLICTING_PUBLISHED_URL_FOR, String.valueOf(source.resource())));
         }
         Map<String, String> sourceVersions = new LinkedHashMap<>();
-        for (var source : documents) {
+        for (var source : aDocuments) {
             if (!source.sourceVersion().isBlank()) {
                 String previous = sourceVersions.putIfAbsent(source.resource(), source.sourceVersion());
                 if (previous != null && !previous.equals(source.sourceVersion())) {
@@ -217,13 +243,21 @@ public final class AIcDefsCodegenCanonicalCompiler {
             if (!targetLanguages.contains(target)) continue;
             var naming = target.equals("java") ? javaNaming : pythonNaming;
             var composition = target.equals("java") ? javaCompositions : pythonCompositions;
+            var externalKeys = new LinkedHashMap<String, AIcDefsCodegenCanonicalIdentityIndex.TypeKey>();
+            aExternalParents.forEach((alias, names) -> { if (names.identity() != null) externalKeys.put(alias, names.identity()); });
             var model = new AIcDefsCodegenCanonicalPipeline(naming, contractValidator,
-                    importedXsdTypes, aImportedXsdDocuments, aExternalScalarSchemas).process(documents, externalParents.keySet(),identityKind,conflictKind,disambiguationKind);
+                    aImportedXsdTypes, aImportedXsdDocuments, aExternalScalarSchemas, aDependencyDocuments).process(aDocuments, aExternalParents.keySet(),identityKind,conflictKind,disambiguationKind, externalKeys);
             var declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(model.types());
             Map<String, String> typeVersions = new LinkedHashMap<>();
             if (!composition.containsKey("common_interface") || !composition.containsKey("common_interface_file"))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00505__MISSING_REQUIRED_COMMON_OUTPUT_NAMING_CONVENTIONS_FOR, String.valueOf(target)));
             for (AIcDefsCanonicalType type : declarations) {
+                var identity = model.identityKeys().get(type.identity());
+                if (identity != null && identity.schemaIdentity().schemaVersion() != null
+                        && type.sourceBindings().values().stream().flatMap(List::stream).anyMatch(b -> b.schemaId() != null)) {
+                    typeVersions.put(type.identity(),identity.schemaIdentity().schemaVersion());
+                    continue;
+                }
                 java.util.Set<String> sourcePaths = new java.util.LinkedHashSet<>();
                 for (var bindings : type.sourceBindings().values()) {
                     for (var binding : bindings) sourcePaths.add(binding.sourceResource());
@@ -251,15 +285,15 @@ public final class AIcDefsCodegenCanonicalCompiler {
             var descriptions = model.semanticDescriptions();
             Map<String,Integer> ordinals = new LinkedHashMap<>();
             for (var declaration : declarations) ordinals.put(declaration.identity(), ordinals.size());
-            targets.add(new Target(target, naming, model.types(), declarations, descriptions,model.nameAssignments(),
+            targets.add(new Target(target, naming, model.types(), declarations, descriptions,model.nameAssignments(),model.dependencies(),model.identityKeys(),
                     (type, suffix) -> {
                 String semanticName = type.name() + suffix;
                 String version = typeVersions.get(type.identity());
                 String kind = type.structure() instanceof AIcDefsCanonicalEnum ? "enum" : "common_interface";
                 String typeName = naming.composedName(composition.get(kind), semanticName,
-                        Map.of("version", version));
+                        AIiNameComponentValue.singleValues(Map.of("version", version)));
                 String moduleName = naming.composedName(composition.get(kind + "_file"), semanticName,
-                        Map.of("version", version));
+                        AIiNameComponentValue.singleValues(Map.of("version", version)));
                 int ordinal = ordinals.get(type.identity());
                 return new AIcDefsCodegenCanonicalSourceEmitter.Names(
                     target.equals("java") ? typeName : "AIxUnused" + ordinal,
@@ -270,39 +304,24 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 if (!composition.containsKey("business_parent") || !composition.containsKey("business_parent_file"))
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00094__MISSING_NONGENERATED_BUSINESS_PARENT_INTF_NAMING_CONVENTION, String.valueOf(target)));
                 String locSemantic = type.name() + suffix;
-                var locVariables = Map.of("version", typeVersions.get(type.identity()));
+                var locVariables = AIiNameComponentValue.singleValues(Map.of("version", typeVersions.get(type.identity())));
                 String locName = naming.composedName(composition.get("business_parent"), locSemantic, locVariables);
                 String locModule = naming.composedName(composition.get("business_parent_file"), locSemantic, locVariables);
                 return new AIcDefsCodegenCanonicalSourceEmitter.Names(locName, locName, locModule);
             }));
         }
         return new Prepared(packageName, conflictKind, disambiguationKind,
-                String.join("+", documents.stream().map(d -> d.kind().name()).distinct().sorted().toList()),
-                externalUsed(externalParents, targets), Map.copyOf(publishedSchemaUrls), List.copyOf(targets));
+                String.join("+", aDocuments.stream().map(d -> d.kind().name()).distinct().sorted().toList()),
+                externalUsed(aExternalParents, targets), Map.copyOf(publishedSchemaUrls), List.copyOf(targets));
     }
 
     private static Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> externalUsed(
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> external, List<Target> targets) {
         var used = new java.util.LinkedHashSet<String>();
-        for (var target : targets) for (var root : target.roots()) collectReferences(root, used);
+        for (var target : targets) for (var root : target.roots()) AIcDefsCodegenCanonicalModelLinker.collectReferences(root, used);
         var result = new LinkedHashMap<>(external);
         result.entrySet().removeIf(entry -> PENDING_CONTRACT.equals(entry.getValue()) && !used.contains(entry.getKey()));
         return Map.copyOf(result);
-    }
-
-    private static void collectReferences(AIiDefsCanonicalStructure node, Set<String> used) {
-        if (node instanceof AIcDefsCanonicalType type) {
-            if (!type.targetIdentity().isEmpty()) used.add(type.targetIdentity());
-            else { used.addAll(type.inheritedFromTypes()); collectReferences(type.structure(), used); }
-        } else if (node instanceof AIcDefsCanonicalElementList group) {
-            group.children().forEach(child -> collectReferences(child, used));
-        } else if (node instanceof AIcDefsCanonicalElement element) {
-            collectReferences(element.structure(), used);
-        } else if (node instanceof AIcDefsCanonicalList list) {
-            collectReferences(list.item(), used);
-        } else if (node instanceof AIcDefsCanonicalMap map) {
-            collectReferences(map.keyType(), used); collectReferences(map.valueType(), used);
-        }
     }
 
     private static List<String> key(Target aTarget, AIcDefsCodegenCanonicalSourceEmitter.Names aNames) {
@@ -325,7 +344,9 @@ public final class AIcDefsCodegenCanonicalCompiler {
             names.put(type.identity(),new AIcDefsCodegenCanonicalSourceEmitter.Names(
                     symbol.javaType(),symbol.pythonType(),symbol.pythonModule(),
                     early.subpackage().isEmpty()?assignment.subpackage():early.subpackage(),
-                    early.representative().isEmpty()?assignment.representative():early.representative()));
+                    early.representative().isEmpty()?assignment.representative():early.representative(),
+                    type.sourceBindings().values().stream().flatMap(List::stream).anyMatch(b -> b.schemaId() != null)
+                            ? target.identityKeys().get(type.identity()) : null));
         }
         for (var entry : new ArrayList<>(names.entrySet())) {
             var symbol=entry.getValue();
@@ -333,10 +354,27 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 var primary=names.get(symbol.representative());
                 names.put(entry.getKey(),new AIcDefsCodegenCanonicalSourceEmitter.Names(
                         primary.javaType(),primary.pythonType(),primary.pythonModule(),
-                        primary.subpackage(),symbol.representative()));
+                        primary.subpackage(),symbol.representative(),symbol.identity()));
             }
         }
         return names;
+    }
+
+    /** Combine the two language projections without losing the producer's identity. */
+    static AIcDefsCodegenCanonicalSourceEmitter.Names mergeSelectedContract(String aAlias,
+            AIcDefsCodegenCanonicalSourceEmitter.Names aPrevious, AIcDefsCodegenCanonicalSourceEmitter.Names aCurrent) {
+        return new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                mergeProjectionValue(aAlias, aPrevious.javaType(), aCurrent.javaType()),
+                mergeProjectionValue(aAlias, aPrevious.pythonType(), aCurrent.pythonType()),
+                mergeProjectionValue(aAlias, aPrevious.pythonModule(), aCurrent.pythonModule()),
+                "", "", mergeProjectionValue(aAlias, aPrevious.identity(), aCurrent.identity()));
+    }
+
+    private static <T> T mergeProjectionValue(String aAlias, T aPrevious, T aCurrent) {
+        if (aPrevious != null && aCurrent != null && !aPrevious.equals(aCurrent))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                    AIsDefsCodegenDiagnosticIds.Error.E00103__AMBIGUOUS_SELECTED_SCHEMA_CONTRACT, aAlias));
+        return aPrevious == null ? aCurrent : aPrevious;
     }
 
     /** Plan across the entire invocation before rendering any source unit. */
@@ -359,7 +397,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 var candidates = domains.computeIfAbsent(domain, ignored -> new ArrayList<>());
                 for (var type : target.declarations()) {
                     var description = target.descriptions().get(type.identity());
-                    boolean emits = !(type.structure() instanceof AIcDefsCanonicalList)
+                    boolean emits = !(type.structure() instanceof AIcDefsCanonicalCollectionNode)
                             && (!(type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) || description.choiceMember());
                     candidates.add(new Candidate(i,batch.dialect(),type.identity(),type.name(),
                             java.util.stream.Stream.concat(key(target,target.resolveName().apply(type,"")).stream(),
@@ -376,26 +414,24 @@ public final class AIcDefsCodegenCanonicalCompiler {
         for (var batch : aBatches) batch.external().forEach((alias, name) -> {
             if (PENDING_CONTRACT.equals(name)) requested.add(alias);
         });
-        var symbols = new LinkedHashMap<String, Map<String,String>>();
+        var symbols = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
         for (int i=0; i<aBatches.size(); i++) {
             var batch = aBatches.get(i);
             for (var target : batch.targets()) {
                 var names = allocatedNames(i, target, plan.get(batch.packageName()+":"+target.language()));
                 for (var type : target.declarations()) {
-                    if (type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode || type.structure() instanceof AIcDefsCanonicalList) continue;
+                    if (type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode || type.structure() instanceof AIcDefsCanonicalCollectionNode) continue;
                     for (String alias : requested) {
                         if (!registryMatch.test(alias,type)) continue;
                         var name = names.get(type.identity());
                         String pack = batch.packageName() + (name.subpackage().isEmpty() ? "" : "." + name.subpackage());
-                        var resolved = symbols.computeIfAbsent(alias, k -> new LinkedHashMap<>());
-                        var values = target.language().equals("java")
-                            ? Map.of("java", pack+"."+name.javaType())
-                            : Map.of("python_type", name.pythonType(), "python_module", pack+"."+name.pythonModule());
-                        values.forEach((key,value) -> {
-                            String prior = resolved.putIfAbsent(key,value);
-                            if (prior != null && !prior.equals(value))
-                                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00103__AMBIGUOUS_SELECTED_SCHEMA_CONTRACT, String.valueOf(alias)));
-                        });
+                        var projection = target.language().equals("java")
+                            ? new AIcDefsCodegenCanonicalSourceEmitter.Names(pack+"."+name.javaType(),
+                                    null, null, "", "", name.identity())
+                            : new AIcDefsCodegenCanonicalSourceEmitter.Names(null, name.pythonType(),
+                                    pack+"."+name.pythonModule(), "", "", name.identity());
+                        symbols.merge(alias, projection, (previous, current) ->
+                                mergeSelectedContract(alias, previous, current));
                     }
                 }
             }
@@ -405,8 +441,10 @@ public final class AIcDefsCodegenCanonicalCompiler {
             var values = symbols.get(alias);
             if (values == null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00081__SELECTED_SCHEMA_DECLARATION_HAS_NO_EMITTED_NOMINAL_CONTRACT, String.valueOf(alias)));
             resolvedContracts.put(alias,new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    values.getOrDefault("java","AIxUnusedExternal"), values.getOrDefault("python_type","AIxUnusedExternal"),
-                    values.getOrDefault("python_module","aix_unused_external")));
+                    Objects.requireNonNullElse(values.javaType(), "AIxUnusedExternal"),
+                    Objects.requireNonNullElse(values.pythonType(), "AIxUnusedExternal"),
+                    Objects.requireNonNullElse(values.pythonModule(), "aix_unused_external"),
+                    "", "", values.identity()));
         }
         List<Compilation> result = new ArrayList<>();
         for (int i=0; i<aBatches.size(); i++) {
@@ -426,14 +464,19 @@ public final class AIcDefsCodegenCanonicalCompiler {
                     var locParent = target.resolveBusinessParent().apply(locType, locAssignment.postfix());
                     if (locParent != null) locBusinessParents.put(locType.identity(), locParent);
                 }
+                var renderKeys = new LinkedHashMap<>(target.identityKeys());
+                external.forEach((alias, contract) -> {
+                    if (contract.identity() != null) renderKeys.putIfAbsent(alias, contract.identity());
+                });
                 var renderer=AIcDefsCodegenCanonicalSourceEmitter.commonOnly(
                         target.naming(),names,batch.packageName(),external,batch.schemaUrls())
                         .withQualifiedReferences(batch.conflictKind().name().endsWith("SUBPACKAGE"))
-                        .withBusinessParents(locBusinessParents, target.language());
+                        .withBusinessParents(locBusinessParents, target.language())
+                        .withResolver(new AIcDefsCodegenCanonicalModelResolver(target.declarations(), target.dependencies(), renderKeys));
                 for(var rendered:renderer.render(target.roots())){
                     if(!rendered.language().equals(target.language()))continue;
-                    var owner=registry.get(rendered.typeIdentity());
-                    if(owner==null || owner.structure() instanceof AIcDefsCanonicalList)continue;
+                    var owner=rendered.declaration();
+                    if(owner==null || owner.structure() instanceof AIcDefsCanonicalCollectionNode)continue;
                     output.add(rendered);
                     if(owner.structure() instanceof AIcDefsCanonicalEnum)continue;
                     var previous=shared.putIfAbsent(rendered.relativePath(),

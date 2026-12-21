@@ -13,9 +13,11 @@ public interface AIigSourceBindingGroup_1 extends eu.algites.lib.data.dataobject
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier InputKind. */
-        String FIELD_NAME___INPUT_KIND = "InputKind";
+        String DATA_FIELD_NAME___INPUT_KIND = "InputKind";
+        String SEMANTIC_FIELD_NAME___INPUT_KIND = "InputKind";
         /** Source identifier Binding. */
-        String FIELD_NAME___BINDING = "Binding";
+        String DATA_FIELD_NAME___BINDING = "Binding";
+        String SEMANTIC_FIELD_NAME___BINDING_LIST = "BindingList";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "InputKind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

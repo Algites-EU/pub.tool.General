@@ -20,12 +20,34 @@ from urllib.parse import urljoin
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdType_1 as TypeNode,
     AIcgdElement_1 as Element, AIcgdElementList_1 as ElementList,
-    AIcgdList_1 as ListNode, AIcgdMap_1 as MapNode,
+    AIcgdCollectionNode_1 as CollectionNode, AIcgdMap_1 as MapNode,
     AIngResolutionState_1 as State, AIngSourceInputKind_1 as SourceKind, normalize_structure,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload import (
     AIcDefsCodegenCanonicalContractPayload,
 )
+
+
+def _linked_external_ids(node):
+    """Only linked TYPE edges and inheritance require emitted nominal contracts."""
+    from .canonical_generated_model import (AIcgdType_1, AIcgdElementList_1, AIcgdElement_1,
+        AIcgdCollectionNode_1, AIcgdMap_1)
+    if isinstance(node, AIcgdType_1):
+        if node.target_identity:
+            yield node.target_identity
+        else:
+            yield from node.inherited_from_types
+            yield from _linked_external_ids(node.structure)
+    elif isinstance(node, AIcgdElementList_1):
+        for child in node.children:
+            yield from _linked_external_ids(child)
+    elif isinstance(node, AIcgdElement_1):
+        yield from _linked_external_ids(node.structure)
+    elif isinstance(node, AIcgdCollectionNode_1):
+        yield from _linked_external_ids(node.item)
+    elif isinstance(node, AIcgdMap_1):
+        yield from _linked_external_ids(node.key_type)
+        yield from _linked_external_ids(node.value_type)
 
 
 class AIcDefsCodegenCanonicalModelLinker:
@@ -35,7 +57,8 @@ class AIcDefsCodegenCanonicalModelLinker:
     def link(types: Iterable[TypeNode], *, schema: Mapping[str, Any] | None = None,
              external_parents: Iterable[str] = (),
              document_uris: Mapping[str, str] | None = None,
-             document_aliases: Mapping[str, str] | None = None
+             document_aliases: Mapping[str, str] | None = None,
+             a_identity_keys: Mapping | None = None, a_external_identity_resolver=None
              ) -> tuple[TypeNode, ...]:
         """Resolve references, validate all outputs, then normalize, in that order.
 
@@ -93,7 +116,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                         if b.source_pointer == '#':
                             aliases.setdefault(b.source_resource, set()).add(root.identity)
         for locAlias, locTargets in explicit_aliases.items():
-            if len(locTargets) > 1 and not (locAlias.startswith(('xml:type:', 'xml:group:', 'xml:element:')) and '{' not in locAlias and all(t.startswith('local:') for t in locTargets)) and not (locAlias.startswith('xml:') and len({declarations[t].schema_version for t in locTargets}) == len(locTargets)):
+            if len(locTargets) > 1 and not (a_identity_keys and all(t in a_identity_keys for t in locTargets) and len({a_identity_keys[t].schema_identity for t in locTargets}) > 1) and not (locAlias.startswith(('xml:type:', 'xml:group:', 'xml:element:')) and '{' not in locAlias and all(t.startswith('local:') for t in locTargets)) and not (locAlias.startswith('xml:') and len({declarations[t].schema_version for t in locTargets}) == len(locTargets)):
                 problems.append(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00705__DUPLICATE_SOURCE_REFERENCE_IDENTITY, f'{locAlias!r}', str(', '.join(sorted(locTargets)))))
             aliases.setdefault(locAlias, set()).update(locTargets)
         for resource, pointer in (document_aliases or {}).items():
@@ -173,7 +196,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                 return replace(node, children=tuple(visit(child) for child in node.children))
             if isinstance(node, Element):
                 return replace(node, structure=visit(node.structure))
-            if isinstance(node, ListNode):
+            if isinstance(node, CollectionNode):
                 return replace(node, item=visit(node.item))
             if isinstance(node, MapNode):
                 return replace(node, key_type=visit(node.key_type),
@@ -201,6 +224,13 @@ class AIcDefsCodegenCanonicalModelLinker:
             check_inheritance(root.identity, [], completed)
         if problems:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00163__CANONICAL_MODEL_REFERENCE_RESOLUTION_FAILED, str('\n'.join(problems))))
+        if a_external_identity_resolver is not None:
+            used = {alias for root in linked for alias in _linked_external_ids(root)} & external
+            for alias in used:
+                if alias not in a_identity_keys:
+                    identity = a_external_identity_resolver(alias)
+                    if identity is not None:
+                        a_identity_keys[alias] = identity
         # A generated interface contract describes the graph *before* normalization.
         if schema is not None:
             try:
@@ -208,7 +238,7 @@ class AIcDefsCodegenCanonicalModelLinker:
             except ImportError as error:
                 raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00038__DEFS_CODEGEN_REQUIRES_THE_PYTHON_RUNTIME_DEPENDENCY_JSONSCHEMA_FOR, ()) from error
             errors = sorted(Draft202012Validator(schema).iter_errors(
-                AIcDefsCodegenCanonicalContractPayload.emit(linked)), key=lambda e: str(e.path))
+                AIcDefsCodegenCanonicalContractPayload.emit(linked, a_identity_keys, external)), key=lambda e: str(e.path))
             if errors:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00164__CANONICAL_MODEL_VALIDATION_FAILED, str('\n'.join((f'{error.json_path}: {error.message}' for error in errors)))))
         return tuple(normalize_structure(node) for node in linked)

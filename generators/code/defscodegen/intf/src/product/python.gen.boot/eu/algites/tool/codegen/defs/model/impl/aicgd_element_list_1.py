@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigElementList_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.model.aing_composition_1 import AIngComposition_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -23,19 +24,19 @@ from eu.algites.tool.codegen.defs.model.aiig_element_list_1 import AIigElementLi
 class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getComposition(self):
+    def getComposition(self) -> AIngComposition_1:
         return self.get_EffectiveField('Composition')
 
-    def setComposition(self, a_value):
+    def setComposition(self, a_value: object) -> None:
         self.set_RawField('Composition', a_value)
 
-    def _getRaw_Composition(self):
+    def _getRaw_Composition(self) -> object:
         return self.get_RawField('Composition')
 
-    def _isPresent_Composition(self):
+    def _isPresent_Composition(self) -> bool:
         return self.isPresent_Field('Composition')
 
-    def _unset_Composition(self):
+    def _unset_Composition(self) -> None:
         self.unset_Field('Composition')
 
     def getChildrenList(self) -> AIiBoundedList[AIigElementListChild_1]:
@@ -44,70 +45,70 @@ class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
     def _getRaw_ChildrenList(self) -> AIiBoundedList[AIigElementListChild_1]:
         return self.get_RawField('ChildrenList')
 
-    def _isPresent_ChildrenList(self):
+    def _isPresent_ChildrenList(self) -> bool:
         return self.isPresent_Field('ChildrenList')
 
-    def _unset_ChildrenList(self):
+    def _unset_ChildrenList(self) -> None:
         self.unset_Field('ChildrenList')
 
-    def getMinItemCount(self):
+    def getMinItemCount(self) -> int:
         return self.get_EffectiveField('MinItemCount')
 
-    def setMinItemCount(self, a_value):
+    def setMinItemCount(self, a_value: object) -> None:
         self.set_RawField('MinItemCount', a_value)
 
-    def _getRaw_MinItemCount(self):
+    def _getRaw_MinItemCount(self) -> object:
         return self.get_RawField('MinItemCount')
 
-    def _isPresent_MinItemCount(self):
+    def _isPresent_MinItemCount(self) -> bool:
         return self.isPresent_Field('MinItemCount')
 
-    def _unset_MinItemCount(self):
+    def _unset_MinItemCount(self) -> None:
         self.unset_Field('MinItemCount')
 
-    def getMaxItemCount(self):
+    def getMaxItemCount(self) -> int:
         return self.get_EffectiveField('MaxItemCount')
 
-    def setMaxItemCount(self, a_value):
+    def setMaxItemCount(self, a_value: object) -> None:
         self.set_RawField('MaxItemCount', a_value)
 
-    def _getRaw_MaxItemCount(self):
+    def _getRaw_MaxItemCount(self) -> object:
         return self.get_RawField('MaxItemCount')
 
-    def _isPresent_MaxItemCount(self):
+    def _isPresent_MaxItemCount(self) -> bool:
         return self.isPresent_Field('MaxItemCount')
 
-    def _unset_MaxItemCount(self):
+    def _unset_MaxItemCount(self) -> None:
         self.unset_Field('MaxItemCount')
 
-    def getMinProperties(self):
+    def getMinProperties(self) -> int:
         return self.get_EffectiveField('MinProperties')
 
-    def setMinProperties(self, a_value):
+    def setMinProperties(self, a_value: object) -> None:
         self.set_RawField('MinProperties', a_value)
 
-    def _getRaw_MinProperties(self):
+    def _getRaw_MinProperties(self) -> object:
         return self.get_RawField('MinProperties')
 
-    def _isPresent_MinProperties(self):
+    def _isPresent_MinProperties(self) -> bool:
         return self.isPresent_Field('MinProperties')
 
-    def _unset_MinProperties(self):
+    def _unset_MinProperties(self) -> None:
         self.unset_Field('MinProperties')
 
-    def getMaxProperties(self):
+    def getMaxProperties(self) -> int:
         return self.get_EffectiveField('MaxProperties')
 
-    def setMaxProperties(self, a_value):
+    def setMaxProperties(self, a_value: object) -> None:
         self.set_RawField('MaxProperties', a_value)
 
-    def _getRaw_MaxProperties(self):
+    def _getRaw_MaxProperties(self) -> object:
         return self.get_RawField('MaxProperties')
 
-    def _isPresent_MaxProperties(self):
+    def _isPresent_MaxProperties(self) -> bool:
         return self.isPresent_Field('MaxProperties')
 
-    def _unset_MaxProperties(self):
+    def _unset_MaxProperties(self) -> None:
         self.unset_Field('MaxProperties')
 
     def __init__(self, aMapping=None):
@@ -125,26 +126,26 @@ class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getComposition(self):
+        def getComposition(self) -> AIngComposition_1:
             """Return a non-mutating read-only view of Composition."""
             return self._getReadOnlyEffectiveField('Composition')
 
-        def getChildrenList(self):
+        def getChildrenList(self) -> AIiBoundedList[AIigElementListChild_1]:
             """Return a non-mutating read-only view of ChildrenList."""
             return self._getReadOnlyCollectionField('ChildrenList', False)
 
-        def getMinItemCount(self):
+        def getMinItemCount(self) -> int:
             """Return a non-mutating read-only view of MinItemCount."""
             return self._getReadOnlyEffectiveField('MinItemCount')
 
-        def getMaxItemCount(self):
+        def getMaxItemCount(self) -> int:
             """Return a non-mutating read-only view of MaxItemCount."""
             return self._getReadOnlyEffectiveField('MaxItemCount')
 
-        def getMinProperties(self):
+        def getMinProperties(self) -> int:
             """Return a non-mutating read-only view of MinProperties."""
             return self._getReadOnlyEffectiveField('MinProperties')
 
-        def getMaxProperties(self):
+        def getMaxProperties(self) -> int:
             """Return a non-mutating read-only view of MaxProperties."""
             return self._getReadOnlyEffectiveField('MaxProperties')

@@ -43,7 +43,7 @@ def _common_manifests(tmp_path):
             conventions = data['output_compositions'][language]
             # One common output naming role for all three schema dialects.
             # Per-format schema identities remain in annotations, not filenames.
-            conventions['interface'] = f'algites-{language}-gen-intf-versioned_1'
+            conventions['interface'] = f'algites-{language}-gen-intf-versioned-file-name_1'
             conventions['interface_file'] = f'algites-{language}-gen-intf-versioned-file_1'
         manifest.write_text(json.dumps(data))
         paths.append(manifest)
@@ -65,6 +65,7 @@ def test_three_representations_share_one_common_contract_and_compile(tmp_path):
                 outputs[path] = _coalesce_equivalent_enum_sources(outputs[path], source, path)
             else:
                 outputs[path] = source
+    outputs = {path: item.content for path, item in outputs.items()}
     for path, definitions in contexts.items():
         assert path not in outputs
         outputs[path] = _merge_common_contract(path, definitions)
@@ -155,6 +156,7 @@ def test_emission_does_not_duplicate_unified_contracts(tmp_path):
                                  _coalesce_equivalent_enum_sources(previous, source, path))
         for path, definition in common.items():
             contexts[path].append(definition)
+    outputs = {path: item.content for path, item in outputs.items()}
     for path, definitions in contexts.items():
         assert path not in outputs
         outputs[path] = _merge_common_contract(path, definitions)

@@ -41,4 +41,28 @@ public class AItcStrictSchemaLocationsTest {
             Files.deleteIfExists(locRoot);
         }
     }
+    @Test
+    public void publishedXmlLocationIsIndependentOfNamespace() throws Exception {
+        Path locRoot = Files.createTempDirectory("xml-publication-");
+        Path locSchema = locRoot.resolve("local.xsd");
+        Path locLocations = locRoot.resolve("locations.properties");
+        String locUri = "https://example.invalid/published/sample.xsd";
+        try {
+            Files.writeString(locSchema, "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='urn:sample'/>");
+            Files.writeString(locLocations, locUri + "=" + locSchema + "\n");
+            var locResolver = new AIcDefsCodegenSchemaReferenceResolver(List.of(), locRoot.resolve("cache"),
+                    Duration.ofSeconds(1), locLocations);
+            Assert.assertEquals(locResolver.publishedXmlLocation(locSchema), locUri);
+            Files.writeString(locLocations, locUri + "=" + locSchema + "\n"
+                    + "https://example.invalid/another.xsd=" + locSchema + "\n");
+            var locAmbiguous = new AIcDefsCodegenSchemaReferenceResolver(List.of(), locRoot.resolve("cache"),
+                    Duration.ofSeconds(1), locLocations);
+            Assert.expectThrows(IllegalArgumentException.class, () -> locAmbiguous.publishedXmlLocation(locSchema));
+        } finally {
+            Files.deleteIfExists(locLocations);
+            Files.deleteIfExists(locSchema);
+            Files.deleteIfExists(locRoot);
+        }
+    }
+
 }

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -27,7 +28,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/KeyDefinition', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/KeyDefinition', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='KeyDefinition')
-class AIigKeyDefinition_1(AIiDataObject):
+class AIigKeyDefinition_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Deferred XML key constraint"""
 
 
@@ -36,11 +37,16 @@ class AIigKeyDefinition_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___IDENTIFIER = 'identifier'
-        FIELD_NAME___SELECTOR = 'selector'
-        FIELD_NAME___SOURCE_POINTER = 'source_pointer'
-        FIELD_NAME___FIELDS = 'fields'
-        FIELD_NAME___REQUIRED = 'required'
+        DATA_FIELD_NAME___IDENTIFIER = 'identifier'
+        SEMANTIC_FIELD_NAME___IDENTIFIER = 'Identifier'
+        DATA_FIELD_NAME___SELECTOR = 'selector'
+        SEMANTIC_FIELD_NAME___SELECTOR = 'Selector'
+        DATA_FIELD_NAME___SOURCE_POINTER = 'source_pointer'
+        SEMANTIC_FIELD_NAME___SOURCE_POINTER = 'SourcePointer'
+        DATA_FIELD_NAME___FIELDS = 'fields'
+        SEMANTIC_FIELD_NAME___FIELDS_LIST = 'FieldsList'
+        DATA_FIELD_NAME___REQUIRED = 'required'
+        SEMANTIC_FIELD_NAME___REQUIRED = 'Required'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='identifier', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='identifier', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)

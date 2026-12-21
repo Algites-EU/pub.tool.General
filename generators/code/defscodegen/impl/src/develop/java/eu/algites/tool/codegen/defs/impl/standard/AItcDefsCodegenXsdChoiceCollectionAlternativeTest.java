@@ -3,7 +3,7 @@ package eu.algites.tool.codegen.defs.impl.standard;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import java.util.List;
@@ -22,7 +22,7 @@ public final class AItcDefsCodegenXsdChoiceCollectionAlternativeTest {
     @Test(dataProvider = "bounds")
     public void repeatedAlternativePreservesCollectionBounds(String aMaximum, int aBound) {
         var locSegment = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
-                "Kind", "identifier", "Convention", "upper_camel"));
+                "Kind", "variable", "Name", "identifier", "Convention", "upper_camel"));
         var locComposition = Map.<String, Object>of("Segments", List.of(locSegment));
         var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(
                 new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
@@ -46,7 +46,7 @@ public final class AItcDefsCodegenXsdChoiceCollectionAlternativeTest {
         Assert.assertEquals(locSelected.maxItemCount(), 1);
         var locPayload = (AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locSelected.structure()).structure();
         Assert.assertEquals(locPayload.children().size(), 1);
-        var locList = (AIcDefsCanonicalList) locPayload.children().get(0);
+        var locList = (AIcDefsCanonicalCollectionNode) locPayload.children().get(0);
         Assert.assertEquals(locList.name(), "TechnologyKindId");
         Assert.assertEquals(locList.minItemCount(), 1);
         Assert.assertEquals(locList.maxItemCount(), aBound);

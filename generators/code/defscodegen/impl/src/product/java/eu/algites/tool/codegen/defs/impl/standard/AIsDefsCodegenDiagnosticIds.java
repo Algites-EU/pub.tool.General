@@ -648,7 +648,6 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00573__MISSING_XSD_KEY_FIELD_XPATH_AT = "ALG-CDG-DEFS-ERR-00573";
         public static final String E00574__UNKNOWN_XSD_IDENTITY_CONSTRAINT_CHILD_AT = "ALG-CDG-DEFS-ERR-00574";
         public static final String E00575__XSD_KEY_UNIQUE_REQUIRES_UNIQUE_NAME_SELECTOR_FIELDS_AT = "ALG-CDG-DEFS-ERR-00575";
-        public static final String E00576__UNRESOLVED_OR_AMBIGUOUS_XSD_KEY_FIELD = "ALG-CDG-DEFS-ERR-00576";
         public static final String E00577__CONTEXTUAL_XSD_KEYS_ON_A_REPEATED_OWNER_REQUIRE_SEPARATE = "ALG-CDG-DEFS-ERR-00577";
         public static final String E00578__REPEATED_XML_ELEMENT_DEFAULTS_FIXED_REQUIRE_PER_ITEM_METADATA = "ALG-CDG-DEFS-ERR-00578";
         public static final String E00579__UNSUPPORTED_XML_SCHEMA_CONSTRUCT = "ALG-CDG-DEFS-ERR-00579";
@@ -817,6 +816,8 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00742__DUPLICATE_REPRESENTATION = "ALG-CDG-DEFS-ERR-00742";
         public static final String E00743__INVALID_SCHEMA_URL = "ALG-CDG-DEFS-ERR-00743";
         public static final String E00744__MISSING_OR_UNSAFE_MAPPED_SCHEMA = "ALG-CDG-DEFS-ERR-00744";
+        public static final String E00745__CONFLICTING_DEPENDENCY_SOURCE = "ALG-CDG-DEFS-ERR-00745";
+        public static final String E00746__INVALID_SCHEMA_IDENTITY = "ALG-CDG-DEFS-ERR-00746";
     }
 
     public static final class Warning {
@@ -834,6 +835,7 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String W00011__WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_ADDITIONALPROPERTIES_UNCONSTRAINED_ADDITIONALPROPERTIES = "ALG-CDG-DEFS-WRN-00011";
         public static final String W00012__WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_NO_CONCRETE_VALUE = "ALG-CDG-DEFS-WRN-00012";
         public static final String W00013__OPTIONAL_XML_WILDCARD_IGNORED = "ALG-CDG-DEFS-WRN-00013";
+        public static final String W00014__VALIDATION_ONLY_XSD_UNION = "ALG-CDG-DEFS-WRN-00014";
     }
 
     public static final class Info {

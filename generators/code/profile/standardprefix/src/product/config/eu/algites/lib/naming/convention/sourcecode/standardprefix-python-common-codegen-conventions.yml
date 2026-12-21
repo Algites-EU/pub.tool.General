@@ -10,9 +10,11 @@ NameCompositions:
             Content:
               Value: get
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
@@ -24,9 +26,11 @@ NameCompositions:
             Content:
               Value: get
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
@@ -49,16 +53,30 @@ NameCompositions:
             Kind: constant_string
             Content:
               Value: CONST
-    - name: standardprefix-python-field_name_constant_1
+    - name: standardprefix-python-data_field_name_constant_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
-              Value: FIELD_NAME___
+              Value: DATA_FIELD_NAME___
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_snake_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_snake_case_1
+    - name: standardprefix-python-semantic_field_name_constant_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: SEMANTIC_FIELD_NAME___
+        - NameFragmentsSegmentValue:
+            Kind: variable
+            Content:
+              NameConvention:
+                Name: identifier
+                Convention: upper_snake_case_1
     - name: standardprefix-python-key_id_constant_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -66,9 +84,11 @@ NameCompositions:
             Content:
               Value: KEY_ID___
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_snake_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_snake_case_1
     - name: standardprefix-python-enum_item_code_constant_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -76,9 +96,11 @@ NameCompositions:
             Content:
               Value: ENUM_ITEM_CODE___
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_snake_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_snake_case_1
 CommonCodegenNameConventions:
   NameConventions:
     NameConvention:
@@ -101,8 +123,10 @@ CommonCodegenNameConventions:
               Value: standardprefix-python-positional-getter_1
             - kind: const_container_interface
               Value: standardprefix-python-const_container_interface_1
-            - kind: field_name_constant
-              Value: standardprefix-python-field_name_constant_1
+            - kind: data_field_name_constant
+              Value: standardprefix-python-data_field_name_constant_1
+            - kind: semantic_field_name_constant
+              Value: standardprefix-python-semantic_field_name_constant_1
             - kind: key_id_constant
               Value: standardprefix-python-key_id_constant_1
             - kind: enum_item_code_constant

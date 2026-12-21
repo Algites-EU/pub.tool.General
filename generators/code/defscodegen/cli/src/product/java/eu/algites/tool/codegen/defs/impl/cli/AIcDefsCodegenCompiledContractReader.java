@@ -3,6 +3,8 @@ package eu.algites.tool.codegen.defs.impl.cli;
 import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
+
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -37,23 +39,12 @@ public final class AIcDefsCodegenCompiledContractReader {
     /**
      * An indexed read-only interface and the associated public schema identity.
      *
-     * @param identity full JSON/YAML public URL or XML QName
+     * @param sourceAlias full JSON/YAML public URL or XML QName
+     * @param identity structured canonical identity, null for legacy metadata
      * @param symbol fully qualified Java interface name
      * @param parents directly implemented/extended Java interface names
      */
-    public record Contract(String identity, String symbol, Set<String> parents) { }
-
-    /**
-     * Read a compiled interface without executing any dependency bytecode.
-     *
-     * @param path the local class-file path from a declared dependency
-     * @return contract metadata, or {@code null} for an unrelated or mutable type
-     * @throws IOException if the class file is unreadable or structurally invalid
-     */
-    public static Contract read(Path path) throws IOException {
-        var all = readAll(path);
-        return all.isEmpty() ? null : all.get(0);
-    }
+    public record Contract(String sourceAlias, TypeKey identity, String symbol, Set<String> parents) { }
 
     /**
      * Index every independently declared schema identity of a compiled
@@ -114,15 +105,8 @@ public final class AIcDefsCodegenCompiledContractReader {
             in.skipNBytes(6); // field flags, name and descriptor
             skipAttributes(in);
         }
-        boolean mutation = false;
         for (int i = in.readUnsignedShort(); i > 0; i--) {
-            in.readUnsignedShort();
-            String method = utf8(in.readUnsignedShort(), pool);
-            in.readUnsignedShort();
-            if ((method.startsWith("set") && method.length() > 3
-                    && Character.isUpperCase(method.charAt(3))) || method.startsWith("_unset")) {
-                mutation = true;
-            }
+            in.skipNBytes(6); // method flags, name and descriptor
             skipAttributes(in);
         }
         Map<String, Map<String, Object>> annotations = new LinkedHashMap<>();
@@ -153,10 +137,11 @@ public final class AIcDefsCodegenCompiledContractReader {
             }
         }
         if (in.available() != 0) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00718__TRAILING_JVM_CLASS_FILE_DATA, String.valueOf(path)));
-        if ((access & INTERFACE) == 0 || mutation || parents.stream()
-                .anyMatch(name -> (name.endsWith(".AIiSmartDataObject") || name.endsWith(".AIiTypedSmartDataObject")))) {
+        if ((access & (INTERFACE | 0x4000)) == 0
+                || !java.util.Collections.disjoint(parents, AIcDefsCodegenExternalContractIndex.JAVA_SDO_BASES)) {
             return java.util.List.of();
         }
+        if ((access & 0x4000) != 0) parents = Set.of();
         Set<String> identities = new LinkedHashSet<>();
         Map<String, Object> xml = annotations.get("AIaDataObjectXmlSchema");
         if (xml != null && Set.of("TYPE", "ELEMENT").contains(xml.getOrDefault("definitionKind", "TYPE"))) {
@@ -170,14 +155,29 @@ public final class AIcDefsCodegenCompiledContractReader {
         }
         for (String name : new String[] {"AIaDataObjectJsonSchema", "AIaDataObjectYamlSchema"}) {
             Map<String, Object> format = annotations.get(name);
-            if (format == null || String.valueOf(format.getOrDefault("schemaId", "")).isBlank()) {
+            if (format == null) {
                 continue;
             }
             String uri = String.valueOf(format.getOrDefault("schemaUrl", ""));
             if (uri.startsWith("https://")) identities.add(uri);
         }
         java.util.List<Contract> result = new java.util.ArrayList<>();
-        for (String identity : identities) result.add(new Contract(identity, symbol, Set.copyOf(parents)));
+        var locMetadata = new java.util.ArrayList<Map<String, Object>>();
+        locMetadata.add(annotations.getOrDefault("AIaDataObject", Map.of()));
+        var locRepeated = annotations.getOrDefault("AIaDataObjects", Map.of()).get("value");
+        if (locRepeated instanceof java.util.List<?> locValues)
+            for (Object locValue : locValues)
+                if (locValue instanceof Map<?, ?> locMap) {
+                    Map<String, Object> locFields = new java.util.LinkedHashMap<>();
+                    locMap.forEach((aKey, aValue) -> locFields.put(String.valueOf(aKey), aValue));
+                    locMetadata.add(locFields);
+                }
+        for (var locFields : locMetadata) {
+            TypeKey locIdentity = TypeKey.fromMetadata(locFields);
+            if (locIdentity == null) continue;
+            if (identities.isEmpty()) result.add(new Contract(null, locIdentity, symbol, Set.copyOf(parents)));
+            for (String locAlias : identities) result.add(new Contract(locAlias, locIdentity, symbol, Set.copyOf(parents)));
+        }
         return java.util.List.copyOf(result);
     }
 

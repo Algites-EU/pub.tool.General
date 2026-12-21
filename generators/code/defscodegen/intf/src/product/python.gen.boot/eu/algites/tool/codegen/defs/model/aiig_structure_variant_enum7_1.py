@@ -23,7 +23,7 @@ from .aiig_structure_1 import AIigStructure_1
 
 @final
 @dataclass(frozen=True)
-class AIigStructureVariantEnum7_1(AIigStructure_1):
+class AIigStructureVariantEnum7_1(AIigStructure_1, abstract=False):
     """Exclusive canonical object variant"""
     __xml_choice_component_names__ = ('Enum',)
     __data_object_type_imports__ = {'AIigEnum_1': 'eu.algites.tool.codegen.defs.model.aiig_enum_1:AIigEnum_1'}

@@ -13,13 +13,17 @@ public interface AIigFieldBindingType_1 extends eu.algites.lib.data.dataobject.A
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier schema. */
-        String FIELD_NAME___SCHEMA = "schema";
+        String DATA_FIELD_NAME___SCHEMA = "schema";
+        String SEMANTIC_FIELD_NAME___SCHEMA = "Schema";
         /** Source identifier pointer. */
-        String FIELD_NAME___POINTER = "pointer";
+        String DATA_FIELD_NAME___POINTER = "pointer";
+        String SEMANTIC_FIELD_NAME___POINTER = "Pointer";
         /** Source identifier name. */
-        String FIELD_NAME___NAME = "name";
+        String DATA_FIELD_NAME___NAME = "name";
+        String SEMANTIC_FIELD_NAME___NAME = "Name";
         /** Source identifier common_one_of_fields. */
-        String FIELD_NAME___COMMON_ONE_OF_FIELDS = "common_one_of_fields";
+        String DATA_FIELD_NAME___COMMON_ONE_OF_FIELDS = "common_one_of_fields";
+        String SEMANTIC_FIELD_NAME___COMMON_ONE_OF_FIELDS = "CommonOneOfFields";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "schema", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

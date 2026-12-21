@@ -45,7 +45,7 @@ Both standalone CLIs and the Python bootstrap invocation render, for example:
 ```text
   VALIDATION ERROR - Defs Codegen
 
-  Message: 'credentialProfile' does not match algites-jsondef-schema-versioned_1/type_name
+  Message: 'credentialProfile' does not match algites-jsondef-schema-versioned-file-name_1/type_name
   Source: credential-profiles_1.jsondef.schema.json
   Location: #/$defs/credentialProfile
 

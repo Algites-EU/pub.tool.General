@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import Any
 
 from enum import Enum
+from eu.algites.lib.common.techbase.aic_abstract_enum_meta import AIcAbstractEnumMeta
+from eu.algites.lib.common.enums.aii_enum_item import AIiEnumItem
 
 
 class CONST:
@@ -10,7 +12,7 @@ class CONST:
     ENUM_ITEM_CODE___EMBEDDED = 'EMBEDDED'
 
 
-class AIngElementKind_1(str, Enum):
+class AIngElementKind_1(AIiEnumItem, str, Enum, metaclass=AIcAbstractEnumMeta):
     """Serialized field with a wire name (REFERENCED) or inline, unnamed structural group (EMBEDDED); independent of TypeOrigin.
 
     Canonical identity: eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind; version: 1.

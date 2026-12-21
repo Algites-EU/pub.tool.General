@@ -9,8 +9,8 @@ from eu.algites.tool.codegen.sdo.impl.cli import aic_sdo_codegen_cli as cli
 def test_python_cli_single_file_is_not_parent_directory(monkeypatch, tmp_path, single_file):
     source = tmp_path / 'module/src/product/python/demo'
     source.mkdir(parents=True)
-    (source / 'selected.py').write_text('class Selected:\n    __data_object__ = object()\n')
-    (source / 'sibling.py').write_text('class Sibling:\n    __data_object__ = object()\n')
+    (source / 'selected.py').write_text('@AIcdDataObject()\nclass Selected:\n    pass\n')
+    (source / 'sibling.py').write_text('@AIcdDataObject()\nclass Sibling:\n    pass\n')
     (tmp_path / 'module/modustro-artifact.yml').write_text('Artifact: {}\n')
     seen = []
     class FakeCatalog:
@@ -65,3 +65,17 @@ def test_python_cli_rejects_malformed_other_language_qualifier(monkeypatch):
     with pytest.raises(Exception, match='Unknown or unqualified Python SDO option'):
         cli._main(['--sdo-input-paths:java:unexpected=somewhere'])
 
+
+
+def test_decorator_discovery():
+    import ast
+    tree = ast.parse("""from example import AIcdDataObject as Contract
+@Contract()
+class First: pass
+@annotations.AIcdDataObject()
+class Second: pass
+class Unannotated(First): pass
+class Legacy:
+    __data_object__ = object()
+""")
+    assert list(cli._declared_dataobject_candidates(tree)) == ['First', 'Second']

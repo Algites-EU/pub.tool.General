@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import Any
 
 from enum import Enum
+from eu.algites.lib.common.techbase.aic_abstract_enum_meta import AIcAbstractEnumMeta
+from eu.algites.lib.common.enums.aii_enum_item import AIiEnumItem
 
 
 class CONST:
@@ -11,7 +13,7 @@ class CONST:
     ENUM_ITEM_CODE___UNDEFINED = 'UNDEFINED'
 
 
-class AIngResolutionState_1(str, Enum):
+class AIngResolutionState_1(AIiEnumItem, str, Enum, metaclass=AIcAbstractEnumMeta):
     """Temporary resolution state on TYPE; only RESOLVED survives finalization
 
     Canonical identity: eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ResolutionState; version: 1.

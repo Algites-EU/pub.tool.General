@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -27,7 +28,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBinding', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBinding', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBinding')
-class AIigSourceBinding_1(AIiDataObject):
+class AIigSourceBinding_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Exact source binding"""
 
 
@@ -36,10 +37,14 @@ class AIigSourceBinding_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___SOURCE_RESOURCE = 'source_resource'
-        FIELD_NAME___SOURCE_POINTER = 'source_pointer'
-        FIELD_NAME___REPRESENTATION_KIND = 'representation_kind'
-        FIELD_NAME___REFERENCE_IDENTITIES = 'reference_identities'
+        DATA_FIELD_NAME___SOURCE_RESOURCE = 'source_resource'
+        SEMANTIC_FIELD_NAME___SOURCE_RESOURCE = 'SourceResource'
+        DATA_FIELD_NAME___SOURCE_POINTER = 'source_pointer'
+        SEMANTIC_FIELD_NAME___SOURCE_POINTER = 'SourcePointer'
+        DATA_FIELD_NAME___REPRESENTATION_KIND = 'representation_kind'
+        SEMANTIC_FIELD_NAME___REPRESENTATION_KIND = 'RepresentationKind'
+        DATA_FIELD_NAME___REFERENCE_IDENTITIES = 'reference_identities'
+        SEMANTIC_FIELD_NAME___REFERENCE_IDENTITIES_LIST = 'ReferenceIdentitiesList'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='source_resource', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='source_resource', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)

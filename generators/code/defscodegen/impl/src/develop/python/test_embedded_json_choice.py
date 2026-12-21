@@ -1,4 +1,7 @@
 """An explicit sibling CHOICE is one embedded field, not two optional fields."""
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from sdo_test_contract_helpers import raw_getter
 from copy import deepcopy
 import pytest
 from test_canonical_schema_frontend import frontend
@@ -148,11 +151,8 @@ def test_generated_choice_runtime_roundtrip(tmp_path, monkeypatch):
     root_type = contract(root)
     def concrete(read):
         methods = {}
-        for name in (name for name, getter in read.__dict__.items() if getattr(getter, '__sdo_new_field_definition__', None) is not None):
-            def getter(self, aSemantic=name[3:]):
-                return self.get_RawField(aSemantic)
-            getter.__name__ = name
-            methods[name] = getter
+        for name in (name for name, getter in read.__dict__.items() if AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectField) is not None):
+            methods[name] = raw_getter(getattr(read, name), name[3:])
         return AIaSmartDataObjectImplementationBinding(readContracts=(read,))(
             type('Concrete' + read.__name__,(AIcTypedSmartDataObject,read),{**methods, "__init__": AIcSmartDataObject.__init__}))
     registry = (AIcSmartDataObjectBindingRegistry.builder().register(concrete(root_type))

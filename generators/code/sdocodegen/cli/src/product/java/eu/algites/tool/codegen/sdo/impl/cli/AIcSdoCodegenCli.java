@@ -324,7 +324,7 @@ public final class AIcSdoCodegenCli {
         List<URL> locUrls = new ArrayList<>();
         for (Path locDependency : locDependencies) locUrls.add(locDependency.toUri().toURL());
         for (Path locInput : locBinaryInputs) locUrls.add(locInput.toUri().toURL());
-        try (var locLoader = new URLClassLoader(locUrls.toArray(URL[]::new), AIcSdoCodegenCli.class.getClassLoader())) {
+        try (var locLoader = new URLClassLoader(locUrls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
             Set<String> locCandidates = new LinkedHashSet<>(locClasses);
             for (Path locBinary : locBinaryInputs) locCandidates.addAll(scanClassNames(locBinary));
             for (String locClassName : locCandidates) {

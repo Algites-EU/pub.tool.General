@@ -13,25 +13,35 @@ public interface AIigResolutionTerminalTypeNode_1 extends eu.algites.lib.data.da
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier resolution_terminal_type_node_kind. */
-        String FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE_KIND = "resolution_terminal_type_node_kind";
+        String DATA_FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE_KIND = "resolution_terminal_type_node_kind";
+        String SEMANTIC_FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE_KIND = "ResolutionTerminalTypeNodeKind";
         /** Source identifier format. */
-        String FIELD_NAME___FORMAT = "format";
+        String DATA_FIELD_NAME___FORMAT = "format";
+        String SEMANTIC_FIELD_NAME___FORMAT = "Format";
         /** Source identifier min_length. */
-        String FIELD_NAME___MIN_LENGTH = "min_length";
+        String DATA_FIELD_NAME___MIN_LENGTH = "min_length";
+        String SEMANTIC_FIELD_NAME___MIN_LENGTH = "MinLength";
         /** Source identifier max_length. */
-        String FIELD_NAME___MAX_LENGTH = "max_length";
+        String DATA_FIELD_NAME___MAX_LENGTH = "max_length";
+        String SEMANTIC_FIELD_NAME___MAX_LENGTH = "MaxLength";
         /** Source identifier pattern. */
-        String FIELD_NAME___PATTERN = "pattern";
+        String DATA_FIELD_NAME___PATTERN = "pattern";
+        String SEMANTIC_FIELD_NAME___PATTERN = "Pattern";
         /** Source identifier minimum. */
-        String FIELD_NAME___MINIMUM = "minimum";
+        String DATA_FIELD_NAME___MINIMUM = "minimum";
+        String SEMANTIC_FIELD_NAME___MINIMUM = "Minimum";
         /** Source identifier maximum. */
-        String FIELD_NAME___MAXIMUM = "maximum";
+        String DATA_FIELD_NAME___MAXIMUM = "maximum";
+        String SEMANTIC_FIELD_NAME___MAXIMUM = "Maximum";
         /** Source identifier exclusive_minimum. */
-        String FIELD_NAME___EXCLUSIVE_MINIMUM = "exclusive_minimum";
+        String DATA_FIELD_NAME___EXCLUSIVE_MINIMUM = "exclusive_minimum";
+        String SEMANTIC_FIELD_NAME___EXCLUSIVE_MINIMUM = "ExclusiveMinimum";
         /** Source identifier exclusive_maximum. */
-        String FIELD_NAME___EXCLUSIVE_MAXIMUM = "exclusive_maximum";
+        String DATA_FIELD_NAME___EXCLUSIVE_MAXIMUM = "exclusive_maximum";
+        String SEMANTIC_FIELD_NAME___EXCLUSIVE_MAXIMUM = "ExclusiveMaximum";
         /** Source identifier multiple_of. */
-        String FIELD_NAME___MULTIPLE_OF = "multiple_of";
+        String DATA_FIELD_NAME___MULTIPLE_OF = "multiple_of";
+        String SEMANTIC_FIELD_NAME___MULTIPLE_OF = "MultipleOf";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "resolution_terminal_type_node_kind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

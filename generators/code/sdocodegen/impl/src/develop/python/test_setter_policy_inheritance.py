@@ -28,16 +28,18 @@ def test_nested_generic_setter_refinement_and_mutable_inheritance(tmp_path, monk
     _write(root, 'aiig_a', '''from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+@AIcdDataObject()
+@AIaDataObjectJsonSchema(schema_id='sample.a', schema_version=1)
 class AIigA(AIiDataObject):
-    __data_object__ = AIcdDataObject()
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='sample.a', schema_version=1)
+    pass
 ''')
     _write(root, 'aiig_b', '''from .aiig_a import AIigA
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+@AIcdDataObject()
+@AIaDataObjectJsonSchema(schema_id='sample.b', schema_version=1)
 class AIigB(AIigA):
-    __data_object__ = AIcdDataObject()
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='sample.b', schema_version=1)
+    pass
 ''')
     _write(root, 'aiig_c', '''from __future__ import annotations
 from .aiig_a import AIigA
@@ -45,9 +47,10 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+@AIcdDataObject()
+@AIaDataObjectJsonSchema(schema_id='sample.c', schema_version=1)
 class AIigC(AIiDataObject):
-    __data_object__ = AIcdDataObject()
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='sample.c', schema_version=1)
+    pass
     @AIaDataObjectField(dataFieldName='A')
     def getA(self) -> list[AIigA]: ...
 ''')
@@ -57,9 +60,10 @@ from .aiig_b import AIigB
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+@AIcdDataObject()
+@AIaDataObjectJsonSchema(schema_id='sample.d', schema_version=1)
 class AIigD(AIigC):
-    __data_object__ = AIcdDataObject()
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='sample.d', schema_version=1)
+    pass
     @AIaDataObjectField(dataFieldName='A')
     def getA(self) -> list[AIigB]: ...
 ''')
@@ -89,21 +93,22 @@ def test_fixed_setter_rejects_refined_getter(tmp_path, monkeypatch):
     from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
     from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
     from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy as Policy
+    @AIcdDataObject()
     class AIigA(AIiDataObject):
         # Only annotated DataObjects (or their neutral descendants) may have
         # writable SDO counterparts. This regression is about fixed setters,
         # not about unannotated auxiliary types.
-        __data_object__ = AIcdDataObject()
+        pass
     class AIigB(AIigA):
         pass
+    @AIcdDataObject()
+    @AIaDataObjectJsonSchema(schema_id='fixed.c', schema_version=1)
     class AIigC(AIiDataObject):
-        __data_object__ = AIcdDataObject()
-        __json_schema__ = AIaDataObjectJsonSchema(schema_id='fixed.c', schema_version=1)
         @AIaDataObjectField(dataFieldName='A', setter_inheritance_policy=Policy.INHERIT_AS_FIXED_PARAMETER)
         def getA(self) -> AIigA: ...
+    @AIcdDataObject()
+    @AIaDataObjectJsonSchema(schema_id='fixed.d', schema_version=1)
     class AIigD(AIigC):
-        __data_object__ = AIcdDataObject()
-        __json_schema__ = AIaDataObjectJsonSchema(schema_id='fixed.d', schema_version=1)
         @AIaDataObjectField(dataFieldName='A')
         def getA(self) -> AIigB: ...
     for cls in (AIigA, AIigB, AIigC, AIigD):
@@ -123,8 +128,9 @@ def test_fixed_lists_are_mutable_and_inherited_in_python(tmp_path, monkeypatch):
     _write(root, 'aiig_fixed_item_1', '''from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+@AIcdDataObject()
 class AIigFixedItem_1(AIiDataObject):
-    __data_object__ = AIcdDataObject()
+    pass
     @AIaDataObjectField(dataFieldName='Name')
     def getName(self) -> str: ...
 ''')
@@ -135,8 +141,9 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy as Policy
+@AIcdDataObject(setter_inheritance_policy=Policy.INHERIT_AS_FIXED_PARAMETER)
 class AIigFixedParent_1(AIiDataObject):
-    __data_object__ = AIcdDataObject(setter_inheritance_policy=Policy.INHERIT_AS_FIXED_PARAMETER)
+    pass
     @AIaDataObjectField(dataFieldName='Items')
     def getItemsList(self) -> AIiMultiMappedList[AIigFixedItem_1]: ...
     @AIaDataObjectField(dataFieldName='Labels')
@@ -147,8 +154,9 @@ class AIigFixedParent_1(AIiDataObject):
     _write(root, 'aiig_fixed_child_1', '''from .aiig_fixed_parent_1 import AIigFixedParent_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+@AIcdDataObject()
 class AIigFixedChild_1(AIigFixedParent_1):
-    __data_object__ = AIcdDataObject()
+    pass
     @AIaDataObjectField(dataFieldName='Description')
     def getDescription(self) -> str: ...
 ''')
@@ -177,6 +185,20 @@ class AIigFixedChild_1(AIigFixedParent_1):
     implementation_module = importlib.import_module(package + '.aicgd_fixed_parent_1')
     item_module = importlib.import_module(package + '.aicgd_fixed_item_1')
     child_module = importlib.import_module(package + '.aicgd_fixed_child_1')
+    from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
+    mutable_parent_type = importlib.import_module(package + '.aiigd_fixed_parent_1').AIigdFixedParent_1
+    mutable_child_type = importlib.import_module(package + '.aiigd_fixed_child_1').AIigdFixedChild_1
+    parent_type = implementation_module.AIcgdFixedParent_1
+    child_type = child_module.AIcgdFixedChild_1
+    assert issubclass(child_type, mutable_child_type)
+    assert issubclass(child_type, mutable_parent_type)
+    assert child_type.__bases__[0] is AIcTypedSmartDataObject
+    assert parent_type.__bases__[0] is AIcTypedSmartDataObject
+    assert not issubclass(child_type, parent_type)
+    child = child_type()
+    child.setDescription('child')
+    assert child.getReadOnlyProxy().getDescription() == 'child'
+    assert isinstance(child.getReadOnlyProxy(), contracts[2])
     item = item_module.AIcgdFixedItem_1()
     item.setName('a')
     for container in (implementation_module.AIcgdFixedParent_1(),

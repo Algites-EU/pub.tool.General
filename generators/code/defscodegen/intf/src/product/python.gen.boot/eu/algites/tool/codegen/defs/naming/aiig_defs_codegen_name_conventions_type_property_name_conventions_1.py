@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -26,7 +27,7 @@ from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AI
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
 @AIcdDataObject(description='DefsCodegenNameConventionsTypePropertyNameConventions')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='', namespace_local_name='generators/code/defscodegen/intf/src/product/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd/schema/DefsCodegenNameConventionsType/complexContent/extension/sequence/sequence/0/sequence/sequence/0#synthetic:synthetic_property_type')
-class AIigDefsCodegenNameConventionsTypePropertyNameConventions_1(AIiDataObject):
+class AIigDefsCodegenNameConventionsTypePropertyNameConventions_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Contract for DefsCodegenNameConventionsTypePropertyNameConventions."""
 
 
@@ -37,7 +38,8 @@ class AIigDefsCodegenNameConventionsTypePropertyNameConventions_1(AIiDataObject)
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___NAME_CONVENTION = 'NameConvention'
+        DATA_FIELD_NAME___NAME_CONVENTION = 'NameConvention'
+        SEMANTIC_FIELD_NAME___NAME_CONVENTION_LIST = 'NameConventionList'
 
     @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='NameConvention', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='NameConvention', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiMultiMappedList, order=0, min_item_count=0, max_item_count=-1, is_empty_allowed=False)

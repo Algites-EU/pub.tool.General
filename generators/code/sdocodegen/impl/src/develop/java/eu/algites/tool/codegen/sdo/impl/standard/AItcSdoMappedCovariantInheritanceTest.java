@@ -1,5 +1,6 @@
 package eu.algites.tool.codegen.sdo.impl.standard;
 
+import eu.algites.lib.naming.convention.AIiNameComponentValue;
 import eu.algites.lib.common.list.AIiMultiMappedList;
 import eu.algites.lib.data.dataobject.AIaDataObjectField;
 import eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition;
@@ -37,6 +38,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     public interface AIigMappedBaseRule_1 extends AIiDataObject { }
 
     /** Neutral value-contract descendant refining the common rule. */
+    @AIaDataObject
     public interface AIigMappedRule_1 extends AIigMappedBaseRule_1 { }
 
     /** Schema-neutral list; its mutable counterpart requires a type parameter. */
@@ -48,6 +50,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     }
 
     /** Neutral indexed collection refining the inherited list getter. */
+    @AIaDataObject
     public interface AIigMappedChild_1 extends AIigMappedParent_1 {
         /** @return the same rules, with typed named indexes */
         @AIaDataObjectListKeyDefinition(name = "ByRuleName", fields = {"name"}, required = true)
@@ -232,9 +235,9 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         @Override public boolean matches(String aProfile, String aRole, String aName) { return true; }
 
         /** {@inheritDoc} */
-        @Override public Map<String, String> parse(String aProfile, String aRole, String aName) {
+        @Override public Map<String, AIiNameComponentValue> parse(String aProfile, String aRole, String aName) {
             if ("getter_method_name".equals(aRole))
-                return Map.of("identifier", aName.substring(3));
+                return AIiNameComponentValue.singleValues(Map.of("identifier", aName.substring(3)));
             if ("type_name".equals(aRole)) {
                 String locBase = aName;
                 for (String locPrefix : List.of("AIigd", "AIcgd", "AIig")) {
@@ -244,15 +247,16 @@ public final class AItcSdoMappedCovariantInheritanceTest {
                     }
                 }
                 if (locBase.endsWith("_1")) locBase = locBase.substring(0, locBase.length() - 2);
-                return Map.of("identifier", locBase, "version", "1");
+                return AIiNameComponentValue.singleValues(Map.of("identifier", locBase, "version", "1"));
             }
-            return Map.of("identifier", aName);
+            return AIiNameComponentValue.singleValues(Map.of("identifier", aName));
         }
 
         /** {@inheritDoc} */
         @Override public String format(String aProfile, String aRole,
-                Map<String, String> aValues, String aSourceConvention) {
-            String locName = aValues.getOrDefault("identifier", "");
+                Map<String, AIiNameComponentValue> aValues, String aSourceConvention) {
+            String locName = java.util.Objects.requireNonNullElse(
+                    AIiNameComponentValue.singleValueOrNull(aValues, "identifier"), "");
             return switch (aRole) {
                 case "type_name", "file_name_stem" -> prefix + locName + "_1";
                 case "file_name_suffix" -> ".java";
@@ -448,6 +452,35 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         String getDescription();
     }
 
+    @AIaDataObject
+    public interface AIigFixedIntermediate_1 extends AIigFixedChild_1 {
+        @Override
+        @AIaDataObjectField(dataFieldName = "Entry")
+        AIigFixedEntry_1 getEntry();
+    }
+
+    @AIaDataObject(setterInheritancePolicy = AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+    public interface AIigGenericBranch_1 extends AIiDataObject {
+        @AIaDataObjectField(dataFieldName = "Entry", setterInheritancePolicy = AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+        AIigFixedEntry_1 getEntry();
+
+        @AIaDataObjectField(dataFieldName = "Other")
+        AIigFixedEntry_1 getOther();
+    }
+
+    @AIaDataObject
+    public interface AIigJoinedPolicy_1 extends AIigFixedIntermediate_1, AIigGenericBranch_1 { }
+
+    @AIaDataObject
+    public interface AIigJoinedReversePolicy_1 extends AIigGenericBranch_1, AIigFixedIntermediate_1 { }
+
+    @AIaDataObject
+    public interface AIigPolicyGrandchild_1 extends AIigJoinedPolicy_1 {
+        @Override
+        @AIaDataObjectField(dataFieldName = "Entry")
+        AIigFixedEntry_1 getEntry();
+    }
+
     /** Eligible nested DataObject with a more specific type. */
     @AIaDataObject
     public interface AIigFixedSpecialEntry_1 extends AIigFixedEntry_1 { }
@@ -488,7 +521,10 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         try {
             List<Path> locFiles = new ArrayList<>();
             for (Class<?> locRead : List.of(AIigFixedEntry_1.class,
-                    AIigFixedHolder_1.class, AIigFixedChild_1.class)) {
+                    AIigFixedHolder_1.class, AIigFixedChild_1.class,
+                    AIigFixedIntermediate_1.class, AIigGenericBranch_1.class,
+                    AIigJoinedPolicy_1.class, AIigJoinedReversePolicy_1.class,
+                    AIigPolicyGrandchild_1.class)) {
                 AIcdSdoGenerationResult locResult = locService.generate(
                         locRead, "g", locInput, locMutable, locConcrete, "impl.intf", "impl");
                 String locWritable = locResult.mutableInterface().source();
@@ -554,6 +590,15 @@ public final class AItcSdoMappedCovariantInheritanceTest {
                             child.getEntryList().add(entry);
                             child.getEntryList().set(0, entry);
                             child.getLabelsList().add("inherited");
+                            var joined = new eu.algites.tool.codegen.sdo.impl.standard.impl.AIcgdJoinedPolicy_1();
+                            joined.setEntry(entry);
+                            joined.setOther(entry);
+                            var reversed = new eu.algites.tool.codegen.sdo.impl.standard.impl.AIcgdJoinedReversePolicy_1();
+                            reversed.setEntry(entry);
+                            reversed.setOther(entry);
+                            var grandchild = new eu.algites.tool.codegen.sdo.impl.standard.impl.AIcgdPolicyGrandchild_1();
+                            grandchild.setEntry(entry);
+                            grandchild.setOther(entry);
                         }
                     }
                     """);

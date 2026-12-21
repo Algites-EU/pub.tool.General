@@ -203,6 +203,7 @@
     </xs:annotation>
     <xs:sequence>
       <xs:element name="source_resource" type="xs:string" minOccurs="1" />
+      <xs:element name="schema_id" type="xs:string" minOccurs="0" />
       <xs:element name="source_pointer" type="xs:string" minOccurs="1" />
       <xs:element name="representation_kind" type="xs:string" minOccurs="1" />
       <xs:element name="reference_identities" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
@@ -238,10 +239,46 @@
       <xs:element name="Type" type="tns:Type" minOccurs="1" />
       <xs:element name="ElementList" type="tns:ElementList" minOccurs="1" />
       <xs:element name="Element" type="tns:Element" minOccurs="1" />
-      <xs:element name="List" type="tns:List" minOccurs="1" />
+      <xs:element name="List" type="tns:CollectionNode" minOccurs="1" />
       <xs:element name="Map" type="tns:Map" minOccurs="1" />
       <xs:element name="ResolutionTerminalTypeNode" type="tns:ResolutionTerminalTypeNode" minOccurs="1" />
       <xs:element name="Enum" type="tns:Enum" minOccurs="1" />
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="SchemaIdentity">
+    <xs:annotation><xs:documentation>Format-independent schema identity.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="schema_path_prefix" minOccurs="0"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+      <xs:element name="schema_path_components" minOccurs="0" maxOccurs="unbounded"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+      <xs:element name="schema_name"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+      <xs:element name="schema_version" minOccurs="0"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="TypeIdentity">
+    <xs:annotation><xs:documentation>Format-independent type identity.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="schema_identity" type="tns:SchemaIdentity" />
+      <xs:element name="type_path_components" minOccurs="0" maxOccurs="unbounded"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+      <xs:element name="type_name"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="SourceTypeReference">
+    <xs:annotation><xs:documentation>Unresolved source-format reference scoped to the document and location where it occurs.</xs:documentation></xs:annotation>
+    <xs:sequence>
+      <xs:element name="source_kind" type="tns:SourceInputKind" />
+      <xs:element name="source_resource"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+      <xs:element name="source_pointer"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType></xs:element>
+      <xs:element name="reference_identity">
+        <xs:annotation><xs:documentation>Reference token in the frontend reference namespace; may be a relative fragment or an expanded XML name.</xs:documentation></xs:annotation>
+        <xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction></xs:simpleType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="TypeReference">
+    <xs:annotation><xs:documentation>Exactly one source-format reference before resolution or a canonical type identity after resolution.</xs:documentation></xs:annotation>
+    <xs:choice>
+      <xs:element name="source_reference" type="tns:SourceTypeReference" />
+      <xs:element name="type_identity" type="tns:TypeIdentity" />
     </xs:choice>
   </xs:complexType>
   <xs:complexType name="Type">
@@ -249,13 +286,10 @@
       <xs:documentation>Declared or synthetic named type</xs:documentation>
     </xs:annotation>
     <xs:sequence>
-      <xs:element name="identity" type="xs:string" minOccurs="1" />
-      <xs:element name="name" type="xs:string" minOccurs="1" />
+      <xs:element name="identity" type="tns:TypeIdentity" minOccurs="0" />
       <xs:element name="origin" type="tns:TypeOrigin" minOccurs="1" />
-      <xs:element name="schema_version" type="xs:string" minOccurs="0" />
       <xs:element name="description" type="xs:string" minOccurs="0" />
-      <xs:element name="path_segments" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-      <xs:element name="inherited_from_types" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+      <xs:element name="inherited_from_types" type="tns:TypeReference" minOccurs="0" maxOccurs="unbounded" />
       <xs:element name="content" type="tns:TypeContent" minOccurs="1" />
       <xs:element name="resolution_state" type="tns:ResolutionState" minOccurs="1" />
       <xs:element name="source_bindings" type="tns:SourceBindings" minOccurs="0" />
@@ -266,11 +300,7 @@
     <xs:annotation><xs:documentation>Exactly one nested structure or symbolic target reference.</xs:documentation></xs:annotation>
     <xs:choice>
       <xs:element name="structure" type="tns:Structure" minOccurs="1" />
-      <xs:element name="target_identity" minOccurs="1">
-        <xs:simpleType>
-          <xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction>
-        </xs:simpleType>
-      </xs:element>
+      <xs:element name="reference" type="tns:TypeReference" />
     </xs:choice>
   </xs:complexType>
   <xs:complexType name="ElementList">
@@ -319,7 +349,7 @@
       <xs:element name="is_null_allowed" type="xs:boolean" minOccurs="0" />
     </xs:sequence>
   </xs:complexType>
-  <xs:complexType name="List">
+  <xs:complexType name="CollectionNode">
     <xs:annotation>
       <xs:documentation>Homogeneous collection</xs:documentation>
     </xs:annotation>
@@ -378,7 +408,7 @@
     <xs:choice>
       <xs:element name="Element" type="tns:Element" minOccurs="1" />
       <xs:element name="ElementList" type="tns:ElementList" minOccurs="1" />
-      <xs:element name="List" type="tns:List" minOccurs="1" />
+      <xs:element name="List" type="tns:CollectionNode" minOccurs="1" />
       <xs:element name="Map" type="tns:Map" minOccurs="1" />
     </xs:choice>
   </xs:complexType>

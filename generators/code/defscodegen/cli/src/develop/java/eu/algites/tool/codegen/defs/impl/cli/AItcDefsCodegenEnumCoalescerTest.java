@@ -1,92 +1,42 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSourceEmitter;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSourceEmitter.Output;
+import java.nio.file.Files;
+import java.util.List;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
-/**
- * Regression coverage for merging shared enums defined in several schema dialects.
- * No generated enum may silently lose a wire value or a source version.
- *
- * @author linhart1
- */
 public final class AItcDefsCodegenEnumCoalescerTest {
-    /** Ensure Java and Python merge stable equivalent enums with distinct provenance. */
-    @Test
-    public void equivalentFormatDefinitionsHaveOneStableEnum() {
-        String java = "/**\n * A field.\n * <p>Generated from canonical definition sample#/$defs/Status/1."
-                + " Source: schemas/jsondefs/example_1.jsondef.schema.json#/$defs/Status."
-                + " Do not edit manually.</p>\n * @author linhart1\n */\n"
-                + "public enum Status {\n    A, B;\n"
-                + "    public static final String CANONICAL_SOURCE_ID = \"sample#/$defs/Status\";\n"
-                + "    public static final Integer CANONICAL_SOURCE_VERSION = 1;\n"
-                + "    public static final String CANONICAL_SOURCE_RESOURCE = "
-                + "\"schemas/jsondefs/example_1.jsondef.schema.json#/$defs/Status\";\n}\n";
-        String xml = java.replace("A field.", "Same enum, different XML description.")
-                .replace("schemas/jsondefs/example_1.jsondef.schema.json#/$defs/Status",
-                         "schemas/xmldefs/example_1.xsd#/Status")
-                .replace("sample#/$defs/Status", "sample#/Status");
-        String first = AIcDefsCodegenEnumCoalescer.merge("Status.java", java, xml);
-        String second = AIcDefsCodegenEnumCoalescer.merge("Status.java", xml, java);
-        Assert.assertEquals(first, second);
-        Assert.assertTrue(first.contains("Equivalent enum schema:"));
-        Assert.assertTrue(first.contains("schemas/xmldefs/example_1.xsd"));
-        Assert.assertEquals(AIcDefsCodegenEnumCoalescer.merge("Status.java", first, xml), first);
-        try {
-            AIcDefsCodegenEnumCoalescer.merge("Status.java", java, xml.replace("A, B;", "A, C;"));
-            Assert.fail("Different enum members were accepted");
-        } catch (IllegalArgumentException expected) {
-            Assert.assertTrue(expected.getMessage().contains("schemas/xmldefs/"));
-        }
-        try {
-            AIcDefsCodegenEnumCoalescer.merge("Status.java", java,
-                    xml.replace("CANONICAL_SOURCE_VERSION = 1", "CANONICAL_SOURCE_VERSION = 2"));
-            Assert.fail("Different enum versions were accepted");
-        } catch (IllegalArgumentException expected) {
-            Assert.assertTrue(expected.getMessage().contains("Status.java"));
-        }
+    private static Output output(String aName, String aVersion, String aSource) {
+        var locKey = new TypeKey(new SchemaKey(null, List.of(), aName, aVersion), List.of(), "Status");
+        String locSource = aSource.replace("public enum ", "@eu.algites.lib.data.dataobject.AIaDataObject(description = \"Status\""
+                + AIcDefsCodegenCanonicalSourceEmitter.identityMetadata(locKey, true) + ")\npublic enum ");
+        return new Output("java", "Status.java", locSource, locKey, null);
     }
 
-    /** Python representation docs are not executable enum values. */
     @Test
-    public void pythonFormatProvenanceDoesNotDuplicateCommonEnums() {
-        String python = "from enum import Enum\nclass Status(str, Enum):\n"
-                + "    \"\"\"JSON value.\n\n"
-                + "    Generated from canonical definition sample#/$defs/Status/1."
-                + " Source: schemas/jsondefs/example_1.jsondef.schema.json#/$defs/Status."
-                + " Do not edit manually.\n    \"\"\"\n"
-                + "    A = 'a'\n    B = 'b'\n";
-        String xml = python.replace("JSON value.", "Equivalent XML value.")
-                .replace("schemas/jsondefs/example_1.jsondef.schema.json#/$defs/Status",
-                         "schemas/xmldefs/example_1.xsd#/Status")
-                .replace("sample#/$defs/Status", "sample#/Status");
-        String merged = AIcDefsCodegenEnumCoalescer.merge("status.py", python, xml);
-        Assert.assertEquals(merged, AIcDefsCodegenEnumCoalescer.merge("status.py", xml, python));
-        Assert.assertTrue(merged.contains("Equivalent enum schema:"));
-        try {
-            AIcDefsCodegenEnumCoalescer.merge("status.py", python, xml.replace("B = 'b'", "B = 'c'"));
-            Assert.fail("Different Python enum wire codes were accepted");
-        } catch (IllegalArgumentException expected) {
-            Assert.assertTrue(expected.getMessage().contains("status.py"));
-        }
-    }
-    /** Real canonical emitter uses canonical identity tags rather than source-resource constants. */
-    @Test
-    public void canonicalEmittedEnumsMergeByPublicValues() {
-        String json = "/**\n * <p>Canonical identity: urn:records#/$defs/Status; version: 1.</p>\n"
-                + " */\npublic enum Status {\n    READY, HOLD;\n}\n";
-        String xml = json.replace("urn:records#/$defs/Status", "{urn:records}Status")
-                .replace("READY, HOLD", "READY, HOLD");
-        String first = AIcDefsCodegenEnumCoalescer.merge("Status.java", json, xml);
-        String second = AIcDefsCodegenEnumCoalescer.merge("Status.java", xml, json);
-        Assert.assertEquals(first, second);
-        Assert.assertTrue(first.contains("Equivalent schema identity:"));
-        Assert.assertEquals(AIcDefsCodegenEnumCoalescer.merge("Status.java", first, xml), first);
-        try {
-            AIcDefsCodegenEnumCoalescer.merge("Status.java", json,
-                    xml.replace("READY, HOLD", "READY, ERROR"));
-            Assert.fail("Different canonical enum values were accepted");
-        } catch (IllegalArgumentException expected) {
-            Assert.assertTrue(expected.getMessage().contains("Status.java"));
-        }
+    public void preservesStructuredIdentitiesAcrossMerges() throws Exception {
+        String locSource = "package demo;\n/**\n * Documentation only.\n */\npublic enum Status { READY, HOLD; }\n";
+        Output locA = output("json", "1", locSource);
+        Output locB = output("xml", "1", locSource);
+        Output locC = output("yaml", "1", locSource);
+        Output locMerged = AIcDefsCodegenEnumCoalescer.merge("Status.java",
+                AIcDefsCodegenEnumCoalescer.merge("Status.java", locA, locB), locC);
+        Assert.assertEquals(locMerged.identities(), List.of(locA.typeIdentity(), locB.typeIdentity(), locC.typeIdentity()));
+        var locRoot = Files.createTempDirectory("defs-enum-identities-");
+        var locSourceRoot = Files.createDirectories(locRoot.resolve("java.gen/demo"));
+        Files.writeString(locSourceRoot.resolve("Status.java"), locMerged.sourceText());
+        var locResolved = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locRoot),
+                new java.util.LinkedHashSet<>(locMerged.identities()));
+        Assert.assertEquals(locResolved.keySet(), new java.util.LinkedHashSet<>(locMerged.identities()));
+        Assert.assertTrue(locResolved.values().stream().allMatch(aValue -> "demo.Status".equals(aValue.javaType())));
+        Assert.assertEquals(AIcDefsCodegenEnumCoalescer.merge("Status.java", locMerged, locB), locMerged);
+        Assert.assertEquals(AIcDefsCodegenEnumCoalescer.merge("Status.java",
+                AIcDefsCodegenEnumCoalescer.merge("Status.java", locC, locB), locA), locMerged);
+        Assert.expectThrows(IllegalArgumentException.class, () -> AIcDefsCodegenEnumCoalescer.merge("Status.java", locA, output("xml", "2", locSource)));
+        Assert.expectThrows(IllegalArgumentException.class, () -> AIcDefsCodegenEnumCoalescer.merge("Status.java", locA, output("xml", "1", locSource.replace("HOLD", "ERROR"))));
     }
 }

@@ -5,7 +5,7 @@ import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +47,7 @@ public final class AItcDefsCodegenOccurrencesTest {
                 var field = (AIcDefsCanonicalElement) child;
                 if (field.name().equals("items")) {
                     Assert.assertEquals(field.minItemCount(), 1);
-                    var items = (AIcDefsCanonicalList) field.structure();
+                    var items = (AIcDefsCanonicalCollectionNode) field.structure();
                     Assert.assertEquals(items.minItemCount(), 2);
                     Assert.assertEquals(items.maxItemCount(), 5);
                 } else if (field.name().equals("nickname")) {
@@ -77,8 +77,8 @@ public final class AItcDefsCodegenOccurrencesTest {
                         "person.xsd", xml)));
         var group = (AIcDefsCanonicalElementList) result.types().get(0).structure();
         var name = (AIcDefsCanonicalElement) group.children().get(0);
-        var tags = (AIcDefsCanonicalList) group.children().get(1);
-        var choice = (AIcDefsCanonicalList) group.children().get(2);
+        var tags = (AIcDefsCanonicalCollectionNode) group.children().get(1);
+        var choice = (AIcDefsCanonicalCollectionNode) group.children().get(2);
         Assert.assertEquals(name.minItemCount(), 0);
         Assert.assertEquals(tags.minItemCount(), 2);
         Assert.assertEquals(tags.maxItemCount(), -1);

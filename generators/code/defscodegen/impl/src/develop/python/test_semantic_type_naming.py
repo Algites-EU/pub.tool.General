@@ -152,3 +152,53 @@ def test_object_inheritance_only_anchor_is_a_nominal_contract():
     assert embedded in E.declarations(graph.types)
     assert embedded.inherited_from_types == ('demo.doc#/$defs/DocumentContent',)
     assert holder.structure.children[0].structure.target_identity == embedded.identity
+
+
+@pytest.mark.parametrize('same_owner', [False, True])
+@pytest.mark.parametrize('same_hierarchy', [False, True])
+def test_cross_format_allocation_uses_selected_identity(same_owner, same_hierarchy):
+    from dataclasses import replace
+    base = fixture(entries=(('A', 'string'),))[-1][0]
+    a = replace(base, identity='a', name='Config', output_key=('Config',),
+                structure=replace(base.structure, semantic_path=('owner-a', 'Config'),
+                                  folder_path=('shared', 'Config'), synthetic=False))
+    b = replace(a, batch=1, kind='XMLDEFS', identity='b',
+                structure=replace(a.structure, semantic_path=('owner-a' if same_owner else 'owner-b',
+                                                              'Config' if same_hierarchy else 'Nested', 'Config')
+                                  if not same_hierarchy else ('owner-a' if same_owner else 'owner-b', 'Config')))
+    if same_owner:
+        plan = allocate([a, b], 'FAIL', 'ON_CONFLICT')
+        assert all(not x.postfix and not x.subpackage for x in plan.values())
+    else:
+        with pytest.raises(ValueError, match='Output path collision'):
+            allocate([a, b], 'FAIL', 'ON_CONFLICT')
+        plan = allocate([a, b], 'SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX', 'ON_CONFLICT')
+        assert len({(x.postfix, x.subpackage) for x in plan.values()}) == 2
+
+def test_repeated_synthetic_roles_at_same_member_path_are_numbered():
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
+        AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
+        AIcgdResolutionTerminalTypeNode_1 as Terminal, AIcgdSourceBinding_1 as Binding,
+        AIngTypeOrigin_1 as Origin, AIngComposition_1 as Composition,
+        AIngResolutionTerminalTypeNodeKind_1 as ScalarKind, freeze_bindings)
+
+    def build(a_resource, a_kind):
+        bindings = freeze_bindings({a_kind: [Binding(a_resource, "#", "root")]})
+        def synthetic(a_id, a_name):
+            return Type(a_resource + a_id + "#synthetic:synthetic_choice_variant_type",
+                        a_name, Origin.SYNTHETIC, ("Root", "Choice"),
+                        structure=Terminal(ScalarKind.STRING), source_bindings=bindings)
+        first = synthetic("#/first", "GeneratedFirst")
+        second = synthetic("#/second", "GeneratedSecond")
+        root = Type(a_resource, "Root", Origin.DECLARED,
+                    structure=Group(Composition.SEQUENCE, (
+                        Element("Choice", first), Element("Choice", second))),
+                    source_bindings=bindings)
+        doc = Doc(a_kind, a_resource, {"x-algites-schema-id": "example.root"})
+        result = describe((root,), (doc,), DEFAULT)
+        return tuple(result[node.identity].semantic_path for node in (first, second))
+
+    paths = build("model.json", Kind.JSONDEFS)
+    assert paths[0][-1] == "@synthetic_choice_variant_type:1"
+    assert paths[1][-1] == "@synthetic_choice_variant_type:2"
+    assert paths == build("model.yaml", Kind.YAMLDEFS)

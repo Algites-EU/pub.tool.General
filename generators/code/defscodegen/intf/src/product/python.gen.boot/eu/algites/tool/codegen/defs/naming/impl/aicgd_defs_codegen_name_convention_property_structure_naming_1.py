@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigDefsCodegenNameConventionPropertyStructureNaming_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_structure_naming_rule_1 import AIigDefsCodegenStructureNamingRule_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -29,10 +30,10 @@ class AIcgdDefsCodegenNameConventionPropertyStructureNaming_1(AIcTypedSmartDataO
     def _getRaw_RuleList(self) -> AIiMultiMappedList[AIigdDefsCodegenStructureNamingRule_1]:
         return self.get_RawField('RuleList')
 
-    def _isPresent_RuleList(self):
+    def _isPresent_RuleList(self) -> bool:
         return self.isPresent_Field('RuleList')
 
-    def _unset_RuleList(self):
+    def _unset_RuleList(self) -> None:
         self.unset_Field('RuleList')
 
     def __init__(self, aMapping=None):
@@ -50,6 +51,6 @@ class AIcgdDefsCodegenNameConventionPropertyStructureNaming_1(AIcTypedSmartDataO
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getRuleList(self):
+        def getRuleList(self) -> AIiMultiMappedList[AIigDefsCodegenStructureNamingRule_1]:
             """Return a non-mutating read-only view of RuleList."""
             return self._getReadOnlyCollectionField('RuleList', True)

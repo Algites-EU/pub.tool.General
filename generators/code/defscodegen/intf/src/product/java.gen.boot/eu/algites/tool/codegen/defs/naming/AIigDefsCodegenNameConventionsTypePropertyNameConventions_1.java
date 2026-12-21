@@ -11,7 +11,8 @@ public interface AIigDefsCodegenNameConventionsTypePropertyNameConventions_1 ext
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier NameConvention. */
-        String FIELD_NAME___NAME_CONVENTION = "NameConvention";
+        String DATA_FIELD_NAME___NAME_CONVENTION = "NameConvention";
+        String SEMANTIC_FIELD_NAME___NAME_CONVENTION_LIST = "NameConventionList";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameConvention", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

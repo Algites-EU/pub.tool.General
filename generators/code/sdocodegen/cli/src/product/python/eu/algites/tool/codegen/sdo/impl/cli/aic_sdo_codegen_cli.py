@@ -54,6 +54,24 @@ def _clean_sdo_outputs(catalog, mutable_root: Path, concrete_root: Path,
         catalog.clean(concrete_root, set(profiles[2].values()))
 
 
+def _declared_dataobject_candidates(tree):
+    """Static prefilter; runtime annotation identity is authoritative."""
+    names = {'AIcdDataObject'}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom):
+            names.update(alias.asname or alias.name for alias in node.names
+                         if alias.name == 'AIcdDataObject')
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        for decorator in node.decorator_list:
+            target = decorator.func if isinstance(decorator, ast.Call) else decorator
+            if ((isinstance(target, ast.Name) and target.id in names)
+                    or (isinstance(target, ast.Attribute) and target.attr == 'AIcdDataObject')):
+                yield node.name
+                break
+
+
 def _main(arguments: list[str]):
     """Generate SDO sources from already expanded native CLI arguments.
 
@@ -285,33 +303,9 @@ def _main(arguments: list[str]):
                             and source.resolve() not in direct_source_files[source_root]):
                         continue
                     try:
-                        # Discover candidates from Python declarations, never
-                        # from their module filenames or naming composition.
-                        # The service checks their actual DataObject ancestry
-                        # after import. A single-class module may be an
-                        # unannotated child of a neutral annotated interface.
                         module = ast.parse(source.read_text(encoding='utf-8'), filename=str(source))
-                        declarations = [item for item in module.body
-                                        if isinstance(item, ast.ClassDef)]
-                        if not declarations:
-                            continue
-                        def declares_metadata(declaration):
-                            return any(isinstance(node, (ast.Assign, ast.AnnAssign)) and (
-                                any(isinstance(target, ast.Name) and target.id == '__data_object__'
-                                    for target in node.targets) if isinstance(node, ast.Assign)
-                                else isinstance(node.target, ast.Name)
-                                and node.target.id == '__data_object__')
-                                for node in declaration.body)
-                        annotated = [item.name for item in declarations
-                                     if declares_metadata(item)]
-                        if len(annotated) > 1:
-                            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00038__MULTIPLE_DATAOBJECT_DECLARATIONS_IN, (f'{source}', f'{annotated}'))
-                        if annotated:
-                            selected[source.relative_to(source_root)] = annotated[0]
-                        elif len(declarations) == 1:
-                            selected[source.relative_to(source_root)] = declarations[0].name
-                        # Ambiguous multi-class modules without a declaration
-                        # require --dointf-input-classes:python. No guess from names.
+                        for declaration in _declared_dataobject_candidates(module):
+                            selected[(source.relative_to(source_root), declaration)] = declaration
                     except AIxCodegenValidationException as exc:
                         validation.add(exc, source=str(source))
                     except (SyntaxError, UnicodeError, ValueError) as exc:
@@ -332,17 +326,17 @@ def _main(arguments: list[str]):
                             continue
                         if any(isinstance(item, ast.ClassDef) and item.name == selected_class
                                for item in declarations.body):
-                            selected[candidate] = selected_class
+                            selected[(candidate, selected_class)] = selected_class
                 if selected_qualified:
-                    selected = {rel: name for rel, name in selected.items()
+                    selected = {(rel, name): name for (rel, _), name in selected.items()
                         if ('.'.join(rel.with_suffix('').parts), name) in selected_qualified}
-                for rel, name in selected.items():
+                for (rel, _), name in selected.items():
                     found.add(('.'.join(rel.with_suffix('').parts), name))
                 if selected:
                     # Each DataObject source is an independent validation unit
                     # in both modes. Never let one failed contract conceal the
                     # remaining contracts in exhaustive mode.
-                    groups = [{relative: type_name} for relative, type_name in selected.items()]
+                    groups = [{relative: type_name} for (relative, _), type_name in selected.items()]
                     for group in groups:
                         try:
                             generated = AIcSdoCodegenService(default_sdo_impl, default_sdo_rop).generate_from_sources(
@@ -350,7 +344,7 @@ def _main(arguments: list[str]):
                                 mutable_subpackage=mutable_package,
                                 concrete_subpackage=concrete_package,
                                 enabled_roles=set(input_roles) & set(mutable_roles) & set(concrete_roles))
-                            results.update({(source_root, key): item for key, item in generated.items()})
+                            results.update({(source_root, key, next(iter(group.values()))): item for key, item in generated.items()})
                         except AIxCodegenValidationException as exc:
                             validation.add(exc, source=str(source_root / next(iter(group))))
                         except (ValueError, SyntaxError) as exc:

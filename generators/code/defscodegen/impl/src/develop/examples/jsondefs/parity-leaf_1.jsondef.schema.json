@@ -1,6 +1,6 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
-  "$id": "urn:parity:jsondefs:parity-leaf:1",
+  "$id": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/testdata/parity-leaf_1.jsondef.schema.json",
   "title": "parity-leaf",
   "description": "Deeply nested details shared by all representations.",
   "x-algites-schema-version": 1,

@@ -1,5 +1,7 @@
 """Generated SmartDataObject implementation for AIigEnum_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.model.aiig_enum_value_1 import AIigEnumValue_1
+from eu.algites.tool.codegen.defs.model.aing_resolution_terminal_type_node_kind_1 import AIngResolutionTerminalTypeNodeKind_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -23,19 +25,19 @@ from eu.algites.tool.codegen.defs.model.aiig_enum_1 import AIigEnum_1
 class AIcgdEnum_1(AIcTypedSmartDataObject, AIigdEnum_1['AIigdEnumValue_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getBaseScalarType(self):
+    def getBaseScalarType(self) -> AIngResolutionTerminalTypeNodeKind_1:
         return self.get_EffectiveField('BaseScalarType')
 
-    def setBaseScalarType(self, a_value):
+    def setBaseScalarType(self, a_value: object) -> None:
         self.set_RawField('BaseScalarType', a_value)
 
-    def _getRaw_BaseScalarType(self):
+    def _getRaw_BaseScalarType(self) -> object:
         return self.get_RawField('BaseScalarType')
 
-    def _isPresent_BaseScalarType(self):
+    def _isPresent_BaseScalarType(self) -> bool:
         return self.isPresent_Field('BaseScalarType')
 
-    def _unset_BaseScalarType(self):
+    def _unset_BaseScalarType(self) -> None:
         self.unset_Field('BaseScalarType')
 
     def getValuesList(self) -> AIiBoundedList[AIigdEnumValue_1]:
@@ -44,10 +46,10 @@ class AIcgdEnum_1(AIcTypedSmartDataObject, AIigdEnum_1['AIigdEnumValue_1']):
     def _getRaw_ValuesList(self) -> AIiBoundedList[AIigdEnumValue_1]:
         return self.get_RawField('ValuesList')
 
-    def _isPresent_ValuesList(self):
+    def _isPresent_ValuesList(self) -> bool:
         return self.isPresent_Field('ValuesList')
 
-    def _unset_ValuesList(self):
+    def _unset_ValuesList(self) -> None:
         self.unset_Field('ValuesList')
 
     def __init__(self, aMapping=None):
@@ -65,10 +67,10 @@ class AIcgdEnum_1(AIcTypedSmartDataObject, AIigdEnum_1['AIigdEnumValue_1']):
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getBaseScalarType(self):
+        def getBaseScalarType(self) -> AIngResolutionTerminalTypeNodeKind_1:
             """Return a non-mutating read-only view of BaseScalarType."""
             return self._getReadOnlyEffectiveField('BaseScalarType')
 
-        def getValuesList(self):
+        def getValuesList(self) -> AIiBoundedList[AIigEnumValue_1]:
             """Return a non-mutating read-only view of ValuesList."""
             return self._getReadOnlyCollectionField('ValuesList', False)

@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigResolutionTerminalTypeNode_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.model.aing_resolution_terminal_type_node_kind_1 import AIngResolutionTerminalTypeNodeKind_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
@@ -18,184 +19,184 @@ from eu.algites.tool.codegen.defs.model.aiig_resolution_terminal_type_node_1 imp
 class AIcgdResolutionTerminalTypeNode_1(AIcTypedSmartDataObject, AIigdResolutionTerminalTypeNode_1):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getResolutionTerminalTypeNodeKind(self):
+    def getResolutionTerminalTypeNodeKind(self) -> AIngResolutionTerminalTypeNodeKind_1:
         return self.get_EffectiveField('ResolutionTerminalTypeNodeKind')
 
-    def setResolutionTerminalTypeNodeKind(self, a_value):
+    def setResolutionTerminalTypeNodeKind(self, a_value: object) -> None:
         self.set_RawField('ResolutionTerminalTypeNodeKind', a_value)
 
-    def _getRaw_ResolutionTerminalTypeNodeKind(self):
+    def _getRaw_ResolutionTerminalTypeNodeKind(self) -> object:
         return self.get_RawField('ResolutionTerminalTypeNodeKind')
 
-    def _isPresent_ResolutionTerminalTypeNodeKind(self):
+    def _isPresent_ResolutionTerminalTypeNodeKind(self) -> bool:
         return self.isPresent_Field('ResolutionTerminalTypeNodeKind')
 
-    def _unset_ResolutionTerminalTypeNodeKind(self):
+    def _unset_ResolutionTerminalTypeNodeKind(self) -> None:
         self.unset_Field('ResolutionTerminalTypeNodeKind')
 
-    def getFormat(self):
+    def getFormat(self) -> str:
         return self.get_EffectiveField('Format')
 
-    def setFormat(self, a_value):
+    def setFormat(self, a_value: object) -> None:
         self.set_RawField('Format', a_value)
 
-    def _getRaw_Format(self):
+    def _getRaw_Format(self) -> object:
         return self.get_RawField('Format')
 
-    def _isPresent_Format(self):
+    def _isPresent_Format(self) -> bool:
         return self.isPresent_Field('Format')
 
-    def _unset_Format(self):
+    def _unset_Format(self) -> None:
         self.unset_Field('Format')
 
-    def _setEmpty_Format(self):
+    def _setEmpty_Format(self) -> None:
         self.set_EmptyField('Format')
 
-    def _isEmpty_Format(self):
+    def _isEmpty_Format(self) -> bool:
         return self.isEmpty_Field('Format')
 
-    def getMinLength(self):
+    def getMinLength(self) -> int:
         return self.get_EffectiveField('MinLength')
 
-    def setMinLength(self, a_value):
+    def setMinLength(self, a_value: object) -> None:
         self.set_RawField('MinLength', a_value)
 
-    def _getRaw_MinLength(self):
+    def _getRaw_MinLength(self) -> object:
         return self.get_RawField('MinLength')
 
-    def _isPresent_MinLength(self):
+    def _isPresent_MinLength(self) -> bool:
         return self.isPresent_Field('MinLength')
 
-    def _unset_MinLength(self):
+    def _unset_MinLength(self) -> None:
         self.unset_Field('MinLength')
 
-    def getMaxLength(self):
+    def getMaxLength(self) -> int:
         return self.get_EffectiveField('MaxLength')
 
-    def setMaxLength(self, a_value):
+    def setMaxLength(self, a_value: object) -> None:
         self.set_RawField('MaxLength', a_value)
 
-    def _getRaw_MaxLength(self):
+    def _getRaw_MaxLength(self) -> object:
         return self.get_RawField('MaxLength')
 
-    def _isPresent_MaxLength(self):
+    def _isPresent_MaxLength(self) -> bool:
         return self.isPresent_Field('MaxLength')
 
-    def _unset_MaxLength(self):
+    def _unset_MaxLength(self) -> None:
         self.unset_Field('MaxLength')
 
-    def getPattern(self):
+    def getPattern(self) -> str:
         return self.get_EffectiveField('Pattern')
 
-    def setPattern(self, a_value):
+    def setPattern(self, a_value: object) -> None:
         self.set_RawField('Pattern', a_value)
 
-    def _getRaw_Pattern(self):
+    def _getRaw_Pattern(self) -> object:
         return self.get_RawField('Pattern')
 
-    def _isPresent_Pattern(self):
+    def _isPresent_Pattern(self) -> bool:
         return self.isPresent_Field('Pattern')
 
-    def _unset_Pattern(self):
+    def _unset_Pattern(self) -> None:
         self.unset_Field('Pattern')
 
-    def _setEmpty_Pattern(self):
+    def _setEmpty_Pattern(self) -> None:
         self.set_EmptyField('Pattern')
 
-    def _isEmpty_Pattern(self):
+    def _isEmpty_Pattern(self) -> bool:
         return self.isEmpty_Field('Pattern')
 
-    def getMinimum(self):
+    def getMinimum(self) -> str:
         return self.get_EffectiveField('Minimum')
 
-    def setMinimum(self, a_value):
+    def setMinimum(self, a_value: object) -> None:
         self.set_RawField('Minimum', a_value)
 
-    def _getRaw_Minimum(self):
+    def _getRaw_Minimum(self) -> object:
         return self.get_RawField('Minimum')
 
-    def _isPresent_Minimum(self):
+    def _isPresent_Minimum(self) -> bool:
         return self.isPresent_Field('Minimum')
 
-    def _unset_Minimum(self):
+    def _unset_Minimum(self) -> None:
         self.unset_Field('Minimum')
 
-    def _setEmpty_Minimum(self):
+    def _setEmpty_Minimum(self) -> None:
         self.set_EmptyField('Minimum')
 
-    def _isEmpty_Minimum(self):
+    def _isEmpty_Minimum(self) -> bool:
         return self.isEmpty_Field('Minimum')
 
-    def getMaximum(self):
+    def getMaximum(self) -> str:
         return self.get_EffectiveField('Maximum')
 
-    def setMaximum(self, a_value):
+    def setMaximum(self, a_value: object) -> None:
         self.set_RawField('Maximum', a_value)
 
-    def _getRaw_Maximum(self):
+    def _getRaw_Maximum(self) -> object:
         return self.get_RawField('Maximum')
 
-    def _isPresent_Maximum(self):
+    def _isPresent_Maximum(self) -> bool:
         return self.isPresent_Field('Maximum')
 
-    def _unset_Maximum(self):
+    def _unset_Maximum(self) -> None:
         self.unset_Field('Maximum')
 
-    def _setEmpty_Maximum(self):
+    def _setEmpty_Maximum(self) -> None:
         self.set_EmptyField('Maximum')
 
-    def _isEmpty_Maximum(self):
+    def _isEmpty_Maximum(self) -> bool:
         return self.isEmpty_Field('Maximum')
 
-    def getExclusiveMinimum(self):
+    def getExclusiveMinimum(self) -> bool:
         return self.get_EffectiveField('ExclusiveMinimum')
 
-    def setExclusiveMinimum(self, a_value):
+    def setExclusiveMinimum(self, a_value: object) -> None:
         self.set_RawField('ExclusiveMinimum', a_value)
 
-    def _getRaw_ExclusiveMinimum(self):
+    def _getRaw_ExclusiveMinimum(self) -> object:
         return self.get_RawField('ExclusiveMinimum')
 
-    def _isPresent_ExclusiveMinimum(self):
+    def _isPresent_ExclusiveMinimum(self) -> bool:
         return self.isPresent_Field('ExclusiveMinimum')
 
-    def _unset_ExclusiveMinimum(self):
+    def _unset_ExclusiveMinimum(self) -> None:
         self.unset_Field('ExclusiveMinimum')
 
-    def getExclusiveMaximum(self):
+    def getExclusiveMaximum(self) -> bool:
         return self.get_EffectiveField('ExclusiveMaximum')
 
-    def setExclusiveMaximum(self, a_value):
+    def setExclusiveMaximum(self, a_value: object) -> None:
         self.set_RawField('ExclusiveMaximum', a_value)
 
-    def _getRaw_ExclusiveMaximum(self):
+    def _getRaw_ExclusiveMaximum(self) -> object:
         return self.get_RawField('ExclusiveMaximum')
 
-    def _isPresent_ExclusiveMaximum(self):
+    def _isPresent_ExclusiveMaximum(self) -> bool:
         return self.isPresent_Field('ExclusiveMaximum')
 
-    def _unset_ExclusiveMaximum(self):
+    def _unset_ExclusiveMaximum(self) -> None:
         self.unset_Field('ExclusiveMaximum')
 
-    def getMultipleOf(self):
+    def getMultipleOf(self) -> str:
         return self.get_EffectiveField('MultipleOf')
 
-    def setMultipleOf(self, a_value):
+    def setMultipleOf(self, a_value: object) -> None:
         self.set_RawField('MultipleOf', a_value)
 
-    def _getRaw_MultipleOf(self):
+    def _getRaw_MultipleOf(self) -> object:
         return self.get_RawField('MultipleOf')
 
-    def _isPresent_MultipleOf(self):
+    def _isPresent_MultipleOf(self) -> bool:
         return self.isPresent_Field('MultipleOf')
 
-    def _unset_MultipleOf(self):
+    def _unset_MultipleOf(self) -> None:
         self.unset_Field('MultipleOf')
 
-    def _setEmpty_MultipleOf(self):
+    def _setEmpty_MultipleOf(self) -> None:
         self.set_EmptyField('MultipleOf')
 
-    def _isEmpty_MultipleOf(self):
+    def _isEmpty_MultipleOf(self) -> bool:
         return self.isEmpty_Field('MultipleOf')
 
     def __init__(self, aMapping=None):
@@ -213,42 +214,42 @@ class AIcgdResolutionTerminalTypeNode_1(AIcTypedSmartDataObject, AIigdResolution
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getResolutionTerminalTypeNodeKind(self):
+        def getResolutionTerminalTypeNodeKind(self) -> AIngResolutionTerminalTypeNodeKind_1:
             """Return a non-mutating read-only view of ResolutionTerminalTypeNodeKind."""
             return self._getReadOnlyEffectiveField('ResolutionTerminalTypeNodeKind')
 
-        def getFormat(self):
+        def getFormat(self) -> str:
             """Return a non-mutating read-only view of Format."""
             return self._getReadOnlyEffectiveField('Format')
 
-        def getMinLength(self):
+        def getMinLength(self) -> int:
             """Return a non-mutating read-only view of MinLength."""
             return self._getReadOnlyEffectiveField('MinLength')
 
-        def getMaxLength(self):
+        def getMaxLength(self) -> int:
             """Return a non-mutating read-only view of MaxLength."""
             return self._getReadOnlyEffectiveField('MaxLength')
 
-        def getPattern(self):
+        def getPattern(self) -> str:
             """Return a non-mutating read-only view of Pattern."""
             return self._getReadOnlyEffectiveField('Pattern')
 
-        def getMinimum(self):
+        def getMinimum(self) -> str:
             """Return a non-mutating read-only view of Minimum."""
             return self._getReadOnlyEffectiveField('Minimum')
 
-        def getMaximum(self):
+        def getMaximum(self) -> str:
             """Return a non-mutating read-only view of Maximum."""
             return self._getReadOnlyEffectiveField('Maximum')
 
-        def getExclusiveMinimum(self):
+        def getExclusiveMinimum(self) -> bool:
             """Return a non-mutating read-only view of ExclusiveMinimum."""
             return self._getReadOnlyEffectiveField('ExclusiveMinimum')
 
-        def getExclusiveMaximum(self):
+        def getExclusiveMaximum(self) -> bool:
             """Return a non-mutating read-only view of ExclusiveMaximum."""
             return self._getReadOnlyEffectiveField('ExclusiveMaximum')
 
-        def getMultipleOf(self):
+        def getMultipleOf(self) -> str:
             """Return a non-mutating read-only view of MultipleOf."""
             return self._getReadOnlyEffectiveField('MultipleOf')

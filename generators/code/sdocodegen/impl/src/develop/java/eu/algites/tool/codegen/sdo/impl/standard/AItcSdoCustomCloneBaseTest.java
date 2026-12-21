@@ -63,4 +63,15 @@ public final class AItcSdoCustomCloneBaseTest {
         Assert.assertTrue(failure.getMessage().contains("AIcTypedSmartDataObject"));
         Assert.assertEquals(failure.getDefinitionId(), AIsSdoCodegenDiagnosticIds.Error.E00055__CONFIGURED_SDO_BASE_MUST_EXTEND);
     }
+    @Test public void testMissingConfiguredBase() {
+        var locNames = new AItcSdoXmlFieldProjectionTest.Names("input");
+        var locService = new AIcSdoCodegenService("example.missing.Base",
+                "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy");
+        var locFailure = Assert.expectThrows(
+                eu.algites.tool.codegen.common.AIxCodegenValidationException.class,
+                () -> locService.generate(AItcSdoXmlFieldProjectionTest.AIigChild_1.class,
+                        "gd", locNames, locNames, locNames, "intf", "impl"));
+        Assert.assertEquals(locFailure.getDefinitionId(), AIsSdoCodegenDiagnosticIds.Error.E00183__CONFIGURED_SDO_BASE_CLASS_NOT_FOUND);
+        Assert.assertTrue(locFailure.getCause() instanceof ClassNotFoundException);
+    }
 }

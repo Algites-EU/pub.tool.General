@@ -29,8 +29,9 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 
+@AIcdDataObject()
 class AIigInvoice_1(AIiDataObject):
-    __data_object__ = AIcdDataObject()
+    pass
     @AIaDataObjectField(dataFieldName='invoice_code')
     def getCode(self) -> str:
         raise NotImplementedError
@@ -40,8 +41,9 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 
+@AIcdDataObject()
 class AIigOther_1(AIiDataObject):
-    __data_object__ = AIcdDataObject()
+    pass
     @AIaDataObjectField(dataFieldName='other_value')
     def getValue(self) -> str:
         raise NotImplementedError
@@ -55,9 +57,9 @@ class AIigOther_1(AIiDataObject):
         '--sdo-input-paths:python=intf/src/product/python',
         '--technology-sdointf-output-dir:python=intf/src/product/python.gen',
         '--technology-sdoimpl-output-dir:python=intf/src/product/python.gen',
-        '--dointf-naming-convention:python=algites-python-gen-intf-versioned_1',
-        '--sdointf-naming-convention:python=algites-python-gen-data-intf-versioned_1',
-        '--sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned_1',
+        '--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1',
+        '--sdointf-naming-convention:python=algites-python-gen-data-intf-versioned-file-name_1',
+        '--sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned-file-name_1',
         f'--naming-conventions-file:python={naming / "algites-python-name-conventions.yml"}',
         f'--naming-conventions-file:codegen_common={codegen / "algites-python-common-codegen-conventions.yml"}',
         f'--naming-conventions-file:codegen_sdo={codegen / "algites-python-sdo-codegen-conventions.yml"}',

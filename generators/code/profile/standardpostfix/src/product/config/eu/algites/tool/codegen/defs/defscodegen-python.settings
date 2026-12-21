@@ -1,10 +1,10 @@
 # standardpostfix build-time naming profile for defscodegen / python
---input-schema-naming-convention:xmldefs=standard-postfix-xmldef-schema-versioned_1
---input-schema-naming-convention:yamldefs=standard-postfix-yamldef-schema-versioned_1
---input-schema-naming-convention:jsondefs=standard-postfix-jsondef-schema-versioned_1
---dointf-naming-convention:python=standard-postfix-python-gen-intf-versioned_1
---nongenerated-business-parent-intf-naming-convention:python=standard-postfix-python-intf_1
---output-enum-technology-naming-convention:python=standard-postfix-python-gen-enum-versioned_1
+--input-schema-naming-convention:xmldefs=standard-postfix-xmldef-schema-versioned-file-name_1
+--input-schema-naming-convention:yamldefs=standard-postfix-yamldef-schema-versioned-file-name_1
+--input-schema-naming-convention:jsondefs=standard-postfix-jsondef-schema-versioned-file-name_1
+--dointf-naming-convention:python=standard-postfix-python-gen-intf-versioned-file-name_1
+--nongenerated-business-parent-intf-naming-convention:python=standard-postfix-python-intf-file-name_1
+--output-enum-technology-naming-convention:python=standard-postfix-python-gen-enum-versioned-file-name_1
 --naming-conventions-file:standard=classpath:standard-conventions.yml
 --naming-conventions-file:python=classpath:standard-postfix-python-name-conventions.yml
 --naming-conventions-file:xmldefs=classpath:standard-postfix-xmldef-name-conventions.yml

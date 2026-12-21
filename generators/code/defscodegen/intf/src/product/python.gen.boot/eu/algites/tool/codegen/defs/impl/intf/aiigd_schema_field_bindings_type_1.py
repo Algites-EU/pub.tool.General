@@ -26,7 +26,7 @@ TBindingsListItem = TypeVar('TBindingsListItem', bound='AIigdFieldBindingType_1'
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/SchemaFieldBindingsType', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/SchemaFieldBindingsType', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='SchemaFieldBindingsType')
-class AIigdSchemaFieldBindingsType_1(AIigSchemaFieldBindingsType_1, AIiTypedSmartDataObject, Generic[TBindingsListItem]):
+class AIigdSchemaFieldBindingsType_1(AIigSchemaFieldBindingsType_1, AIiTypedSmartDataObject, Generic[TBindingsListItem], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigSchemaFieldBindingsType_1, '__field_labels__', {}),
         'Artifact': AIaFieldLabel(label='Artifact', roleCode='field.name', labels=()),

@@ -23,8 +23,9 @@ def test_direct_annotated_dataobject_remains_an_input(tmp_path: Path, monkeypatc
     file.write_text(
         'from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject\n'
         'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'
+        '@AIcdDataObject()\n'
         'class AIigAnnotatedProbe_1(AIiDataObject):\n'
-        '    __data_object__ = AIcdDataObject()\n', encoding='utf-8')
+        '    pass\n', encoding='utf-8')
     value = object()
     service = AIcSdoCodegenService()
     monkeypatch.setattr(service, 'generate', lambda *_args, **_kwargs: value)
@@ -67,8 +68,8 @@ def test_auxiliary_choice_fields_keep_read_only_type_annotations():
     from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
     from explicit_sdo_fixture import configured_service
 
+    @AIcdDataObject()
     class AIigChoiceContainer_1(AIiDataObject):
-        __data_object__ = AIcdDataObject()
 
         @AIaDataObjectField(dataFieldName='Segments')
         def getSegmentsList(self) -> list[AIigAuxiliaryChoice_1]: ...
@@ -126,8 +127,8 @@ def test_business_parent_does_not_require_a_generated_mutable_parent():
     class AIiBusiness(AIiDataObject):
         def getText(self) -> str: ...
 
+    @AIcdDataObject()
     class AIigBusiness_1(AIiBusiness):
-        __data_object__ = AIcdDataObject()
 
         @AIaDataObjectField(dataFieldName='Text')
         def getText(self) -> str: ...

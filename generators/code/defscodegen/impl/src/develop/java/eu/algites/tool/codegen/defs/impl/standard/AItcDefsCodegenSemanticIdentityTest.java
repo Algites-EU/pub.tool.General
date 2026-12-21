@@ -1,6 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
 import java.util.*;
+import eu.algites.tool.codegen.defs.model.*;
+import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -62,5 +64,60 @@ public final class AItcDefsCodegenSemanticIdentityTest {
     public void failStrategyRejectsDifferentStructures() {
         allocate(List.of(candidate("A","1",true),candidate("B","2",true)),
                 ConflictKind.FAIL,DisambiguationKind.ON_CONFLICT);
+    }
+    @Test
+    public void crossFormatAllocationUsesSelectedIdentity() {
+        for (boolean sameOwner : List.of(false, true)) {
+            for (boolean sameHierarchy : List.of(false, true)) {
+                var a = new Candidate(0, "JSONDEFS", "a", "Config", List.of("config"),
+                        new Description(List.of("owner-a", "Config"), List.of("shared", "Config"),
+                                "a".repeat(64), "1".repeat(64), "1", false, false),
+                        true, suffix -> List.of("config" + suffix));
+                String owner = sameOwner ? "owner-a" : "owner-b";
+                var b = new Candidate(1, "XMLDEFS", "b", "Config", List.of("config"),
+                        new Description(sameHierarchy ? List.of(owner, "Config") : List.of(owner, "Nested", "Config"),
+                                List.of("shared", "Config"), "b".repeat(64), "1".repeat(64), "1", false, false),
+                        true, suffix -> List.of("config" + suffix));
+                if (sameOwner) {
+                    var plan = allocate(List.of(a,b), ConflictKind.FAIL, DisambiguationKind.ON_CONFLICT);
+                    Assert.assertTrue(plan.values().stream().allMatch(x -> x.postfix().isEmpty() && x.subpackage().isEmpty()));
+                } else {
+                    Assert.expectThrows(IllegalArgumentException.class,
+                            () -> allocate(List.of(a,b), ConflictKind.FAIL, DisambiguationKind.ON_CONFLICT));
+                    var plan = allocate(List.of(a,b), ConflictKind.SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX, DisambiguationKind.ON_CONFLICT);
+                    Assert.assertEquals(plan.values().stream().map(Assignment::postfix).distinct().count(), 2L);
+                }
+            }
+        }
+    }
+
+    private static List<List<String>> repeatedSyntheticPaths(String aResource, AIngSourceInputKind_1 aKind) {
+        var locBindings = Map.of(aKind, List.of(new AIcDefsCanonicalSourceBinding(aResource, "#", "root")));
+        var locChildren = new ArrayList<AIiDefsCanonicalStructure>();
+        var locIds = new ArrayList<String>();
+        for (String locName : List.of("First", "Second")) {
+            String locId = aResource + "#/" + locName + "#synthetic:synthetic_choice_variant_type";
+            locIds.add(locId);
+            var locSynthetic = new AIcDefsCanonicalType(locId, "Generated" + locName,
+                    AIngTypeOrigin_1.SYNTHETIC, List.of("Root", "Choice"), List.of(),
+                    new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
+                    AIngResolutionState_1.RESOLVED, locBindings);
+            locChildren.add(new AIcDefsCanonicalElement("Choice", locSynthetic, List.of(), locBindings));
+        }
+        var locRoot = new AIcDefsCanonicalType(aResource, "Root", AIngTypeOrigin_1.DECLARED,
+                List.of(), List.of(), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, locChildren),
+                AIngResolutionState_1.RESOLVED, locBindings);
+        var locDoc = new AIcdDefsCodegenSourceDocument(aKind, aResource,
+                Map.of("x-algites-schema-id", "example.root"));
+        var locResult = describe(List.of(locRoot), List.of(locDoc), IdentityKind.SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH);
+        return locIds.stream().map(aId -> locResult.get(aId).semanticPath()).toList();
+    }
+
+    @Test
+    public void repeatedSyntheticRolesAtSameMemberPathAreNumbered() {
+        var locPaths = repeatedSyntheticPaths("model.json", AIngSourceInputKind_1.JSONDEFS);
+        Assert.assertEquals(locPaths.get(0).getLast(), "@synthetic_choice_variant_type:1");
+        Assert.assertEquals(locPaths.get(1).getLast(), "@synthetic_choice_variant_type:2");
+        Assert.assertEquals(locPaths, repeatedSyntheticPaths("model.yaml", AIngSourceInputKind_1.YAMLDEFS));
     }
 }

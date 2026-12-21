@@ -355,7 +355,8 @@ NameFragments:
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
-            Value: AI
+            Content:
+              Value: AI
 NameCompositions:
   NameComposition:
     - name: generated-interface-stem
@@ -364,10 +365,14 @@ NameCompositions:
             Ref: prefix
         - NameFragmentsSegmentValue:
             Kind: constant_string
-            Value: ig
+            Content:
+              Value: ig
         - NameFragmentsSegmentValue:
-            Kind: identifier
-            Convention: upper_camel_case_1
+            Kind: variable
+            Content:
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
 SourceStructureNameConventions:
   NameConventions:
     NameConvention:
@@ -390,13 +395,17 @@ sequence with cycle checking. `NameCompositions` preserve ordered
 Metadata fields of DataObject source/instance schemas live in the separate
 DataObject naming profiles, not in the source-structure profile.
 
-Built-in standard regexes use Java-style named groups such as
-`(?<identifier>...)` and `(?<version>...)`; the Python catalog interpreter
-translates those to Python-compatible named groups. A segment may specify
-`Convention: <standard-id>` or `CustomConventionRegexp: <regex>`.
-`variable` segments use `Name` and `Regexp` and support custom captures such
-as `major`/`minor`. A catalog provides the operations `matches`, `parse`,
+Standard regexes define the lexical value without an outer named capture.
+The engine creates the capture from the explicit variable `Name`. Nested Java-style
+named capture groups such as `major`/`minor` are still supported. A variable uses
+`NameConvention` to refer to a reusable convention or `NameRegexp` for an inline regex. A catalog provides the operations `matches`, `parse`,
 `format`, `convert`, `recognizeFilename`/`recognize_filename`, and `clean`.
+
+The naming catalog exchanges typed `AIiNameComponentValue` captures in both
+Java and Python. Defs and SDO Codegen explicitly extract scalar identifiers
+and versions, and forward typed capture maps unchanged when converting
+structural names. Multiple values are not implicitly flattened for scalar
+segments. See the naming convention artifact documentation for the API.
 
 **Conversion caveat:** custom regexes provide recognition and extraction; they
 do **not** automatically define arbitrary spelling transformations. Automatic

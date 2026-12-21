@@ -57,7 +57,7 @@ report the conflicting getter identity and types; it must not silently drop
 a getter. Dynamic internal parser or cache state is outside this restriction.
 
 **Consistent naming-schema structure.** XSD
-`IdentifierConventions/IdentifierConvention` and the corresponding
+`VariableConventions/VariableConvention` and the corresponding
 JSONDEFS/YAMLDEFS definitions are lists of objects with a required `name`.
 The same structure applies to `VersionConvention`, `NameFragment`,
 `NameComposition`, `NameConvention` and `Rule` (key `kind`). YAML catalogs
@@ -245,6 +245,14 @@ Set `--semantic-structure-identity-path-resolution-kind` to one of:
 | `SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH` (default) | Use the schema ID if declared; otherwise the source-relative path. |
 | `FOLDER_PATH` | Always use the source-relative path, ignoring the logical schema ID for naming identity. |
 
+The selected semantic identity is authoritative during cross-format name allocation.
+A matching source-relative path cannot override distinct selected schema identities.
+With `FOLDER_PATH`, or when the fallback policy selects a path for a missing ID,
+that path is already part of the selected semantic identity. Existing compatibility
+grouping for different wire hierarchies is limited to the same selected schema
+identity (including its version). Distinct groups follow the configured name
+conflict policy.
+
 JSONDEFS and YAMLDEFS use `x-algites-schema-id`; XMLDEFS uses its declared
 SchemaIdentifier or target namespace. A published JSON Schema retrieval URL is
 not a substitute for a missing logical ID.
@@ -410,7 +418,8 @@ both Java and Python canonical emitters:
 | Role | Built-in Algites composition |
 | --- | --- |
 | `const_container_interface` | `CONST` (configurable by the naming profile) |
-| `field_name_constant` | `FIELD_NAME___` + upper snake case field name or path |
+| `data_field_name_constant` | `DATA_FIELD_NAME___` + upper snake case schema field name or index path |
+| `semantic_field_name_constant` | `SEMANTIC_FIELD_NAME___` + upper snake case SDO semantic field name |
 | `key_id_constant` | `KEY_ID___` + upper snake case collection index identifier |
 | `enum_item_code_constant` | `ENUM_ITEM_CODE___` + upper snake case generated enum item name |
 
@@ -677,6 +686,111 @@ validation. This applies especially to provenance `BindingList` and its
 `SourceBindingGroupList`. These rules have a Java regression test covering
 both `TypeContent` variants, pending references, typed keys, list bounds,
 choices and source bindings.
+
+
+### Structured type references and identity migration
+
+The target reference vocabulary separates a source reference, meaningful only
+within its schema language and source scope, from the identity of an actual
+canonical declaration. The three canonical-model schemas define
+`TypeReference` as an exclusive choice:
+
+```yaml
+source_reference:
+  source_kind: JSONDEFS
+  source_resource: schemas/order.json
+  source_pointer: "#/$defs/Order/properties/customer"
+  reference_identity: "customer-v2.json#/$defs/Customer"
+```
+
+Once resolved, a reference uses the canonical declaration identity instead:
+
+```yaml
+type_identity:
+  schema_identity:
+    schema_path_components: [eu, example, sales]
+    schema_name: customer
+    schema_version: "2"
+  type_name: Customer
+```
+
+A nested type additionally has `type_path_components` relative to the owning
+schema. A missing version denotes an unversioned schema, not version 1. A
+missing schema path prefix is not an implicit exact match for arbitrary
+prefixes; prefix-independent lookup must explicitly enumerate candidates
+and reject ambiguity. Neither an output package nor a generated symbol is
+a reference identity. The source reference records the lookup token and source
+location; the canonical target does not contain a duplicated source reference.
+Source-format provenance remains on the source bindings.
+
+The reference vocabulary is currently additive; the runtime model still
+uses its existing fields while the generated contracts and the pipeline are
+migrated together. The following inventory records the migration boundary:
+
+| Existing location | Current meaning | Target treatment |
+| --- | --- | --- |
+| `Type.identity` on declared/synthetic types | Nominal declaration key, sometimes source-qualified | One `TypeIdentity`; immutable structural key for indexes |
+| `Type.identity` on pending `REFERENCE` nodes | Source lookup token, not a declaration | Source alternative of `TypeReference`; no invented declaration identity |
+| `TypeContent.target_identity` | Resolved symbolic edge; recursion is represented without a cyclic value tree | Canonical alternative of `TypeReference` |
+| `Type.inherited_from_types` | Ordered symbolic parent edges, initially possibly unresolved | Ordered `TypeReference` values |
+| `SourceBinding.reference_identities` | Native declaration lookup aliases (JSON/YAML fragments, expanded XML names, etc.) | Retain source-scoped aliases, not canonical type references |
+| `SourceBinding.source_resource`, `source_pointer`, `schema_id` | Source document, location and format-specific schema identifier | Retain original provenance; do not infer canonical identity from file names |
+| `Type.name`, `path_segments`, `schema_version` | Mixed semantic and naming/emission data | Derive semantic name, path and version from structured identity; keep technology-specific naming decisions in emission context |
+
+The migration affects both native frontends, the generated model bridge
+(`AIcDefsCanonicalType` / `canonical_generated_model.py`), the structure
+normalizer, contract payload encoder and compiler, semantic identity planner,
+model merger/linker/resolver, external dependency registry, source emitter,
+CLI and tests that construct canonical types or look them up by identity.
+In particular, local reference alias resolution has to precede canonical
+identity lookup; a raw reference token must not be retroactively interpreted
+as a structured declaration identity. Schema-model changes and consumers of
+the generated ABI must move together. Do not remove the legacy properties
+until the corresponding constructors, payloads and references are migrated.
+
+Within the existing semantic-path planner, synthetic roles at the same
+containment location are numbered from 1, in canonical child traversal
+order. Numbering is reset for each root, and keyed by containment path and
+role rather than the generated type name or source file order. For example,
+two synthetic choice variants at the same member path receive
+`@synthetic_choice_variant_type:1` and
+`@synthetic_choice_variant_type:2` as distinct internal path components.
+These are internal identity-planning components, not generated class names.
+The final transfer of these components to structured type identities is
+part of the runtime migration described above.
+
+#### Structured lookup index (runtime migration)
+
+A source document can receive an explicit `schema_identity_key`
+(Java: `schemaIdentityKey`) consisting of the already parsed prefix, ordered
+schema path, schema name and optional exact version. This is an immutable
+lookup-key snapshot; it is not an alternative serialized SDO metamodel.
+The current CLI still supplies its legacy source filename metadata; automatic
+population of the new key from the configured schema-identity naming rule is
+not enabled by this change.
+
+The primary pipeline computes type keys before output collision handling.
+The dependency registry computes them on materialization. A root type has
+an empty relative type path. An inner synthetic type uses the containing
+type names as its path and a role-derived name numbered in child traversal
+order, for example `Root/ChoiceVariant1` and `Root/ChoiceVariant2`.
+References are not registered as new declarations. The index rejects
+duplicate structured keys assigned to distinct declarations, rather than
+overwriting a declaration or choosing an arbitrary match. This does not yet
+replace the source-alias-based merger.
+
+`resolveType(TypeKey)` / `resolve_type(TypeIdentityKey)` performs exact
+lookup across primary and dependency declarations. An absent prefix and an
+absent version are actual values in the key; neither is an implicit wildcard.
+`resolveTypesIgnoringSchemaPathPrefix(TypeKey)` /
+`resolve_types_ignoring_schema_path_prefix(TypeIdentityKey)` removes only
+the prefix for lookup and returns all matching declarations. The caller must
+check that there is exactly one compatible candidate before using it.
+The original symbolic lookup remains available during the ABI migration.
+This index does not yet replace the generated `Type.identity` field or
+convert the generated `TypeContent` and inheritance fields to
+`TypeReference`.
+
 
 JSONDEFS/YAMLDEFS indexed maps now share the same homogeneous-map rule in
 both native frontends: explicit `properties` are allowed when every property's
@@ -1520,7 +1634,7 @@ A nested XSD `xs:choice` models structural alternatives, corresponding to explic
 
 #### Regression coverage
 
-- Generated contracts for the naming schema family, including `IdentifierConventions`, are covered by the batch Defs Codegen regression suite.
+- Generated contracts for the naming schema family, including `VariableConventions`, are covered by the batch Defs Codegen regression suite.
 - Fifteen targeted tests in `test_multi_mapped_field_contracts.py` covering JSON typed maps, positional slots, XML compound keys, XML QName checks, `patternProperties` diagnostics, and generated interface types.
 - Forty-one targeted Python regressions passed in the working environment (collection library and XML frontend regression files).
 - Java canonical model source types compiled with JDK 21 `javac --release 17`.
@@ -1740,19 +1854,19 @@ implicit precedence or disjointness assumption.
 #### 3. XML keyed collections
 
 ```xml
-<IdentifierConventions>
-  <IdentifierConvention name="all_lower_1"><Regexp>[a-z]+</Regexp></IdentifierConvention>
-  <IdentifierConvention name="upper_camel_1"><Regexp>[A-Z][a-zA-Z]*</Regexp></IdentifierConvention>
-</IdentifierConventions>
+<VariableConventions>
+  <VariableConvention name="all_lower_1"><Regexp>[a-z]+</Regexp></VariableConvention>
+  <VariableConvention name="upper_camel_1"><Regexp>[A-Z][a-zA-Z]*</Regexp></VariableConvention>
+</VariableConventions>
 ```
 
 XSD (simplified, with unqualified local elements):
 
 ```xml
-<xs:element name="IdentifierConventions">
+<xs:element name="VariableConventions">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="IdentifierConvention" minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="VariableConvention" minOccurs="0" maxOccurs="unbounded">
         <xs:complexType>
           <xs:sequence><xs:element name="Regexp" type="xs:string"/></xs:sequence>
           <xs:attribute name="name" type="xs:string" use="required"/>
@@ -1761,7 +1875,7 @@ XSD (simplified, with unqualified local elements):
     </xs:sequence>
   </xs:complexType>
   <xs:key name="IdentifierByName">
-    <xs:selector xpath="IdentifierConvention"/>
+    <xs:selector xpath="VariableConvention"/>
     <xs:field xpath="@name"/>
   </xs:key>
 </xs:element>
@@ -2047,7 +2161,7 @@ but `ByName` is defined only for an occurrence beneath `Keyed`:
   and the scoped key declaration on `ELEMENT.key_definitions`.
 - The Java read-only `getKeyed()` contract carries
   `@AIaDataObjectListKeyDefinition(name = CONST.KEY_ID___BY_NAME,
-  selector = "Entry", fields = {CONST.FIELD_NAME___NAME})`;
+  selector = "Entry", fields = {CONST.DATA_FIELD_NAME___NAME})`;
   Python stores the same scope under `__scoped_key_definitions__['Keyed']`.
 - The shared `Entries.getEntryList()` returns
   `AIiMultiMappedList<? extends Entry>`. For `Unkeyed`, the effective key
@@ -2064,7 +2178,7 @@ a named `CHOICE` type and `NameFragmentsSegmentValue.Content` as a required
 property in all three formats. `NameRegexp` is also a named type. The outer
 XML `Content` element is part of the agreed schema, not an emitter invention.
 Repeated named entries such as `NameConvention`, `Rule`, and
-`IdentifierConvention` use named XSD types and explicit `$defs` references
+`VariableConvention` use named XSD types and explicit `$defs` references
 in JSON/YAML. XML `xs:key` remains scoped to the element occurrence;
 JSON/YAML key metadata is declared on `array/items` and must produce
 matching canonical index semantics.
@@ -2750,8 +2864,17 @@ its source-format representation as a JSON object-property name. XML identity
 constraints and JSON/YAML map metadata both use the generic Java annotations
 `AIaDataObjectListKeyDefinition` / `AIaDataObjectListKeyDefinitions` in `eu.algites.lib.data.dataobject`.
 Their Java constant references are `CONST.KEY_ID___<NAME>` and
-`CONST.FIELD_NAME___<FIELD>` (with normalization through the naming catalog).
-The canonical emitter for indexed XML LISTs emits both constant families.
+`CONST.DATA_FIELD_NAME___<FIELD>` (with normalization through the naming catalog).
+The canonical emitter preserves schema paths in the index annotations. For
+each ordinary field the nested constant container exposes both its data name
+(the schema name) and its semantic name (the SDO metadata field name derived
+from the actual generated getter). For example, a schema field `Scores`
+with `getScoresList()` has `DATA_FIELD_NAME___SCORES = "Scores"` and
+`SEMANTIC_FIELD_NAME___SCORES_LIST = "ScoresList"`. Use the latter for
+`getRawValue`, `getEffectiveValue` and other semantic SDO operations, and
+the former for serialized data and schema-index declarations. Both names
+are generated even when their values coincide. The obsolete undifferentiated
+role and constants are not emitted.
 
 **New canonical backend (supported subset).** Both the native Java and Python
 frontends lower an explicitly keyed, **homogeneous** JSONDEFS/YAMLDEFS object
@@ -2763,9 +2886,9 @@ object with a typed key field (name from `field-name`, type from
 `propertyNames`, including a referenced *string* enum) and a synthetic value
 field (from `additionalProperties`). Both language emitters provide an
 `AIiMultiMappedList<? extends Item>` accessor and `AIaDataObjectListKeyDefinition` / Python
-`__key_definitions__` metadata. The item declares `FIELD_NAME___<FIELD>` and
-`FIELD_NAME___VALUE`; the list owner declares `KEY_ID___<ID>`,
-`FIELD_NAME___<FIELD>` for the index path, and constants for **all** its other
+`__key_definitions__` metadata. The item declares `DATA_FIELD_NAME___<FIELD>` and
+`DATA_FIELD_NAME___VALUE`; the list owner declares `KEY_ID___<ID>`,
+`DATA_FIELD_NAME___<FIELD>` for the index path, and constants for **all** its other
 direct members, whether keyed or not. `CONST` is the naming-convention role;
 the concrete nested container name is resolved from the active naming profile.
 A JSON/YAML map without the explicit keyword retains its previous MAP/object
@@ -3166,8 +3289,8 @@ Supply the source-structure naming convention for each requested technology,
 analogously to the generated `dointf-naming-convention`:
 
 ```properties
---nongenerated-business-parent-intf-naming-convention:java=algites-java-intf_1
---nongenerated-business-parent-intf-naming-convention:python=algites-python-intf_1
+--nongenerated-business-parent-intf-naming-convention:java=algites-java-intf-file-name_1
+--nongenerated-business-parent-intf-naming-convention:python=algites-python-intf-file-name_1
 ```
 
 The standard Algites, standard-prefix and standard-postfix Defs settings select
@@ -3258,7 +3381,72 @@ equivalence remain independent acceptance checks.
 ### Recursive variant values
 
 `VARIANT_VALUE` maps to the shared `AIiVariantValue` contract in Java and Python.
-JSONDEFS and YAMLDEFS explicitly declare `type: [string, integer, number, boolean, "null", object, array]` (integer is redundant when number is present). XMLDEFS declares an element of type `xs:anyType` with an empty `x-algites-defscodegen-variant-value` appinfo element in the type-annotations vocabulary namespace. Unannotated `xs:anyType` and missing JSON types remain UNKNOWN. The schema identity binding mechanism is unchanged.
+JSONDEFS and YAMLDEFS explicitly declare
+`type: [string, integer, number, boolean, "null", object, array]` (integer is
+redundant when number is present). A heterogeneous scalar type array maps to
+`VARIANT_SCALAR`; integer/number unions normalize to `NUMBER`. The usual
+nullable single-type projection is unchanged. An incomplete scalar/structured
+union is not silently widened to `VARIANT_VALUE`. Neither absent types nor
+validation alternatives alone imply a variant contract.
+
+For explicitly declared variant types, descriptions, schema identities and
+validation-only assertions do not determine the storage shape. Scalar,
+collection and object facets that cannot be represented on variant getters
+produce a catalog warning and remain in the input schema. `oneOf`, `anyOf`,
+`not` and validation-only `allOf` remain validation assertions. The existing
+nullable composition, scalar intersection, reference inheritance, explicit
+CHOICE and enum/const rules remain separate. Structural siblings such as
+named properties, typed items or explicit indexing are not discarded to
+force a heterogeneous type array into a variant.
+
+#### Open objects
+
+An explicit object type (including nullable object) without named or required
+properties, a business parent, or a reference-based inheritance declaration is
+`VARIANT_OBJECT` when `additionalProperties` is absent, true, an empty schema,
+or a schema containing only descriptive metadata. Validation-only object
+bounds and conditional assertions do not change this classification. Closed
+objects, objects with named properties, and typed additional-property maps
+retain their existing nominal or collection structures. The optional sibling
+schema identity binding remains unchanged.
+
+In XMLDEFS, actual XML Schema namespace types `xs:anyType` and
+`xs:anySimpleType` map to `VARIANT_VALUE` and `VARIANT_SCALAR` respectively.
+An open complex type is a non-mixed, unit sequence containing exactly one
+`xs:any` with unrestricted namespace, minOccurs=0, maxOccurs=unbounded and
+processContents=lax or skip. No variant-specific attribute wildcard is needed:
+XML variant values use the standard `xsi:type` and `xsi:nil` attributes.
+Named and imported types matching this shape
+project to the same variant getter as an inline declaration. Restricted
+wildcards, ordinary attributes, named particles, explicit collection wrappers
+and complex-content derivations are not automatically treated as open objects;
+they retain the existing structural/wildcard rules. This is a storage shape,
+not an implementation of arbitrary XML mixed content or attribute wildcards.
+
+#### XML Schema unions and aliases
+
+An `xs:union` is a declaration of a simple type, not a CHOICE. Both
+`memberTypes` QNames and inline `xs:simpleType` members are resolved, including
+named simple-type restrictions in available imported schemas. Homogeneous
+members use their common scalar storage type, integer/number members use
+`NUMBER`, and heterogeneous scalar members use `VARIANT_SCALAR`.
+An enum member contributes its scalar base; its enum membership is not
+promoted to a new enum for the union. Member-specific restrictions and XML
+lexical selection order are not expressible as a conjunctive DataObject field
+constraint; diagnostic ALG-CDG-DEFS-WRN-00014 marks this validation boundary.
+Restrictions of heterogeneous scalar unions retain the variant-scalar storage
+shape. Empty unions, cyclic aliases, unresolved QNames, complex members and
+unsupported simple-type forms (such as XSD list members) fail rather than
+becoming UNKNOWN or Object/Any. Named scalar aliases are inlined on consuming
+element and attribute getters; no nominal scalar DataObject is generated.
+
+QName resolution uses the in-scope namespace at the declaration, including
+imported schemas and inline prefix overrides. Names such as `anyType` in a
+business namespace are not XML Schema built-ins. The existing compatibility
+rule for an unprefixed local declaration without a default namespace is
+retained. Imported simple types require their schema source; binary nominal
+contracts alone do not describe scalar alias internals.
+
 
 ### Format-specific wrapper placement
 
@@ -3283,3 +3471,15 @@ getter names. It must not erase an explicitly supplied `dataFieldName`.
 The TYPE target permits a future mixed-content frontend to emit transparent
 CHOICE alternatives. This migration does not itself synthesize mixed-content
 CHOICEs from arbitrary XSD `mixed="true"` declarations.
+
+
+### Global XML elements with named types
+
+A global element declared with a named complex type retains its own element identity
+and QName, including when its local name matches the type name or its namespace differs.
+Its canonical TYPE declaration records the referenced type in `inherited_from_types`.
+The copied structure is retained for cross-format comparison and element-level key
+specialization. Ordinary XML-only getters are inherited from the declared type;
+key-specialized collection getters remain on the element interface. XML binding
+metadata distinguishes the element QName from the declared named type QName.
+The latter is not an additional registration alias for the element implementation.

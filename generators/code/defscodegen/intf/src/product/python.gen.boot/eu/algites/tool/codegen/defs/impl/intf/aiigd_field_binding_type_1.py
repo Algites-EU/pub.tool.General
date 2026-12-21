@@ -16,7 +16,7 @@ from eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiT
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='FieldBindingType')
-class AIigdFieldBindingType_1(AIigFieldBindingType_1, AIiTypedSmartDataObject):
+class AIigdFieldBindingType_1(AIigFieldBindingType_1, AIiTypedSmartDataObject, abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigFieldBindingType_1, '__field_labels__', {}),
         'Schema': AIaFieldLabel(label='Schema', roleCode='field.name', labels=()),

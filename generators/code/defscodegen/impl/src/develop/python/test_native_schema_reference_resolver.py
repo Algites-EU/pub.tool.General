@@ -88,7 +88,7 @@ def test_external_parent_uses_existing_interfaces_without_duplicate_output(tmp_p
     python.parent.mkdir(parents=True)
     python.write_text(('@AIaDataObjectJsonSchema(schema_id="urn:parent", schema_url=' +
                        f'{PARENT!r}' +
-                       ')\nclass AIigCommonNamingConventions_1(object):\n    __data_object__ = AIcdDataObject()\n'))
+                       ')\n@AIcdDataObject()\nclass AIigCommonNamingConventions_1(object):\n    pass\n'))
     child_path = root / model['inputs'][0]['path']
     child_path.write_text(json.dumps({'$id': 'urn:child', 'type': 'object',
         'allOf': [{'$ref': PARENT}], 'x-algites-defscodegen-extends': [PARENT],
@@ -131,7 +131,7 @@ def test_external_xsd_extension_uses_existing_contract_and_local_import(tmp_path
     python.parent.mkdir(parents=True)
     python.write_text(('@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace=' +
                        f'{uri!r}' +
-                       ', namespace_local_name="CommonNamingConventions")\nclass AIigCommonNamingConventions_1(object):\n    __data_object__ = AIcdDataObject()\n'))
+                       ', namespace_local_name="CommonNamingConventions")\n@AIcdDataObject()\nclass AIigCommonNamingConventions_1(object):\n    pass\n'))
     original = root / setting['inputs'][0]['path']
     original.unlink()
     local = root / 'intf/src/product/xmldefs/example/aux_1.xsd'
@@ -190,7 +190,7 @@ def test_external_xsd_prefers_readonly_derived_contract_over_common_and_sdo(tmp_
         f'@AIaDataObjectXmlSchema(definitionKind = AInXmlObjectDefinitionKind.TYPE, '
         f'namespace = "{uri}", namespaceLocalName = "SharedType")\n'
         'public interface WritableJavaContract extends example.contracts.XmlDerivedContract, '
-        'example.contracts.AIiSmartDataObject {\n'
+        'eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {\n'
         '    void setField(Object value);\n}\n', encoding='utf-8')
     (python / 'generic_contract.py').write_text(
         ('@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace=' +
@@ -205,7 +205,7 @@ def test_external_xsd_prefers_readonly_derived_contract_over_common_and_sdo(tmp_
     writable = python / 'impl/intf/mutable.py'
     writable.parent.mkdir(parents=True)
     writable.write_text(
-        ('from example.contracts.xml_derived_contract import XmlDerivedContract\n@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace_local_name="SharedType")\nclass WritableLayer(XmlDerivedContract):\n    """Generated mutable contract for XmlDerivedContract."""\n    __data_object__ = Metadata(schema_id=' +
+        ('from example.contracts.xml_derived_contract import XmlDerivedContract\nfrom eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject\n@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace_local_name="SharedType")\nclass WritableLayer(XmlDerivedContract, AIiTypedSmartDataObject):\n    """Generated mutable contract for XmlDerivedContract."""\n    __data_object__ = Metadata(schema_id=' +
          f'{uri!r}' +
          ', schema_url="")\n    def setField(self, value): ...\n'), encoding='utf-8')
     assert _existing_contracts((tmp_path,))[key] == {
@@ -333,11 +333,13 @@ def test_compiled_java_dependency_classes_indexed_without_sources(tmp_path):
                definitionKind=eu.algites.lib.data.dataobject.xmldefs.DefinitionKind.TYPE,
                namespace="urn:contracts", namespaceLocalName="SomeType")
             public interface XmlSpecific extends Generic { }''',
+        'eu/algites/lib/data/smartdataobject/AIiTypedSmartDataObject.java': '''package eu.algites.lib.data.smartdataobject;
+            public interface AIiTypedSmartDataObject { }''',
         'example/contracts/Writable.java': '''package example.contracts;
             @eu.algites.lib.data.dataobject.AIaDataObject()
             @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(
                namespace="urn:contracts", namespaceLocalName="SomeType")
-            public interface Writable extends XmlSpecific {
+            public interface Writable extends XmlSpecific, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {
                 void setField(Object value);
             }''',
     }
@@ -360,7 +362,7 @@ def test_wheel_module_index_without_python_gen_layout(tmp_path):
     root = tmp_path / 'unpacked-wheel'
     module = root / 'eu/algites/lib/naming/convention/aiig_source_1.py'
     module.parent.mkdir(parents=True)
-    module.write_text(('from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\nfrom eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema\n@AIaDataObjectJsonSchema(schema_id="source", schema_url="https://example.org/source_1.jsondef.schema.json")\nclass AIigSource_1(object):\n    __data_object__ = AIcdDataObject()\n'))
+    module.write_text(('from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\nfrom eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema\n@AIaDataObjectJsonSchema(schema_id="source", schema_url="https://example.org/source_1.jsondef.schema.json")\n@AIcdDataObject()\nclass AIigSource_1(object):\n    pass\n'))
     assert _existing_contracts((root,), frozenset({
         'https://example.org/source_1.jsondef.schema.json'})) == {
         'https://example.org/source_1.jsondef.schema.json': {
@@ -454,7 +456,7 @@ def test_migrated_schema_metadata_indexed_without_generic_annotation(tmp_path):
     java.mkdir(parents=True)
     python.mkdir(parents=True)
     url = 'https://example.org/jsondefs/common_1.jsondef.schema.json'
-    xml_id = '{urn:algites:test}Common'
+    xml_id = '{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/test_1.xsd}Common'
     (java / 'Common.java').write_text(
         'package demo; @eu.algites.lib.data.dataobject.AIaDataObject() '
         'public interface Common {}')
@@ -466,16 +468,16 @@ def test_migrated_schema_metadata_indexed_without_generic_annotation(tmp_path):
     (java / 'XmlSpecific.java').write_text(
         'package demo;\n'
         '@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema('
-        'definitionKind=Kind.TYPE, namespace="urn:algites:test", namespaceLocalName="Common")\n'
+        'definitionKind=Kind.TYPE, namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/test_1.xsd", namespaceLocalName="Common")\n'
         'public interface XmlSpecific extends Common {}')
     (python / 'common.py').write_text(
-        'class Common:\n    __data_object__ = AIcdDataObject()\n')
+        '@AIcdDataObject()\nclass Common:\n    pass\n')
     (python / 'json_specific.py').write_text(
         ('from demo.common import Common\n@AIaDataObjectJsonSchema(schema_id="common", schema_version=1, schema_url="' +
          url +
          '")\nclass JsonSpecific(Common):\n    pass\n'))
     (python / 'xml_specific.py').write_text(
-        ('from demo.common import Common\n@AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace="urn:algites:test", namespace_local_name="Common")\nclass XmlSpecific(Common):\n    pass\n'))
+        ('from demo.common import Common\n@AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/test_1.xsd", namespace_local_name="Common")\nclass XmlSpecific(Common):\n    pass\n'))
     result = _existing_contracts((root,), frozenset({url, xml_id}))
     assert result[url] == {
         'java': 'demo.JsonSpecific',
@@ -645,7 +647,7 @@ def test_external_field_uses_existing_interfaces_without_duplicate_output(tmp_pa
     python.parent.mkdir(parents=True)
     python.write_text(('@AIaDataObjectJsonSchema(schema_id="urn:parent", schema_url=' +
                        f'{PARENT!r}' +
-                       ')\nclass AIigCommonNamingConventions_1(object):\n    __data_object__ = AIcdDataObject()\n'))
+                       ')\n@AIcdDataObject()\nclass AIigCommonNamingConventions_1(object):\n    pass\n'))
     child_path = root / model['inputs'][0]['path']
     child_path.write_text(json.dumps({'$id': 'urn:child', 'type': 'object',
         'properties': {'External': {'$ref': PARENT}, 'Many': {'type': 'array', 'items': {'$ref': PARENT}}}}))

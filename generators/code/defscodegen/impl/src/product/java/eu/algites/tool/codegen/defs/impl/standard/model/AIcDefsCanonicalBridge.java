@@ -24,7 +24,7 @@ public final class AIcDefsCanonicalBridge {
             return new AIigStructureVariantElementList2_1(x);
         } else if (node instanceof AIcDefsCanonicalElement x) {
             return new AIigStructureVariantElement3_1(x);
-        } else if (node instanceof AIcDefsCanonicalList x) {
+        } else if (node instanceof AIcDefsCanonicalCollectionNode x) {
             return new AIigStructureVariantList4_1(x);
         } else if (node instanceof AIcDefsCanonicalMap x) {
             return new AIigStructureVariantMap5_1(x);
@@ -58,7 +58,7 @@ public final class AIcDefsCanonicalBridge {
             return new AIigElementListChildVariantElementList2_1(x);
         } else if (node instanceof AIcDefsCanonicalElement x) {
             return new AIigElementListChildVariantElement1_1(x);
-        } else if (node instanceof AIcDefsCanonicalList x) {
+        } else if (node instanceof AIcDefsCanonicalCollectionNode x) {
             return new AIigElementListChildVariantList3_1(x);
         } else if (node instanceof AIcDefsCanonicalMap x) {
             return new AIigElementListChildVariantMap4_1(x);
@@ -134,7 +134,8 @@ public final class AIcDefsCanonicalBridge {
             if (bindings != null) for (var binding : bindings) {
                 items.add(new AIcDefsCanonicalSourceBinding(binding.getSourceResource(),
                         binding.getSourcePointer(), binding.getRepresentationKind(),
-                        binding.getReferenceIdentitiesList() == null ? List.of() : List.copyOf(binding.getReferenceIdentitiesList())));
+                        binding.getReferenceIdentitiesList() == null ? List.of() : List.copyOf(binding.getReferenceIdentitiesList()),
+                        AIcDefsCanonicalSourceBinding.schemaIdOf(binding)));
             }
             if (out.putIfAbsent(kind, List.copyOf(items)) != null)
                 throw new IllegalStateException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00117__REPEATED_PROVENANCE_KIND, String.valueOf(kind)));

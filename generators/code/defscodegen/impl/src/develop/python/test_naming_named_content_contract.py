@@ -1,7 +1,7 @@
 """Naming XMLDEFS, JSONDEFS and YAMLDEFS produce one named contract.
 
 The regression exercises the actual published schemas, not an ad-hoc copy
-of the problematic IdentifierConventions definition.
+of the problematic VariableConventions definition.
 """
 from __future__ import annotations
 
@@ -25,8 +25,7 @@ LIB = next(parent for parent in Path(__file__).resolve().parents
 SCHEMAS = LIB / 'naming/convention/intf/src/product'
 SUFFIX = 'eu/algites/lib/naming/convention/common-naming-conventions_1'
 NAMED_ITEMS = {
-    'IdentifierConventions': 'IdentifierConvention',
-    'VersionConventions': 'VersionConvention',
+    'VariableConventions': 'VariableConvention',
     'NameFragments': 'NameFragment',
     'NameCompositions': 'NameComposition',
 }
@@ -66,7 +65,7 @@ def test_named_list_items_preserve_explicit_type_and_field(kind):
 def test_explicit_content_and_name_regexp_have_same_named_types(kind):
     """The choice is a named Content member; no synthetic Choice2 is exposed."""
     types = _types(kind)
-    for name in ('NameFragmentsSegmentValue', 'NameFragmentsSegmentValueContent', 'NameRegexp'):
+    for name in ('NameFragmentsSegmentValue', 'NameFragmentsSegmentValueContent', 'NameRegexp', 'NameConvention'):
         assert name in types
         assert types[name].origin == Origin.DECLARED
     segment = types['NameFragmentsSegmentValue'].structure
@@ -75,5 +74,6 @@ def test_explicit_content_and_name_regexp_have_same_named_types(kind):
     content = types['NameFragmentsSegmentValueContent'].structure
     assert content.composition == Composition.CHOICE
     assert [field.name for field in content.children] == [
-        'Value', 'Convention', 'CustomConventionRegexp', 'NameRegexp']
-    assert [field.name for field in types['NameRegexp'].structure.children] == ['Name', 'Regexp']
+        'Value', 'NameConvention', 'NameRegexp']
+    assert [field.name for field in types['NameRegexp'].structure.children] == ['Name', 'Regexp', 'MultiValueContent']
+    assert [field.name for field in types['NameConvention'].structure.children] == ['Name', 'Convention', 'MultiValueContent']

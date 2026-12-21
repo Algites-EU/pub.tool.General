@@ -1,4 +1,9 @@
 """Native canonical Defs emitter contract tests, independent of legacy backends."""
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
+from eu.algites.lib.naming.convention.aicd_multiple_name_component_value import AIcdMultipleNameComponentValue
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.aia_data_object_field_default import AIaDataObjectFieldDefault
 
 from eu.algites.tool.codegen.common.aix_codegen_fatal_exception import AIxCodegenFatalException
 import json
@@ -41,7 +46,7 @@ def _profile():
                                            defs, 'algites-java-defscodegen-standard_1')
     segments = lambda prefix: {'Segments': [
         {'NameFragmentsSegmentValue': {'Kind': 'constant_string', 'Value': prefix}},
-        {'NameFragmentsSegmentValue': {'Kind': 'identifier', 'Convention': 'upper_camel_case_1'}}]}
+        {'NameFragmentsSegmentValue': {'Kind': 'variable', 'Name': 'identifier', 'Convention': 'upper_camel_case_1'}}]}
     return replace(name, common_roles={**name.common_roles, 'standard_getter': 'test-get',
                                      'standard_setter': 'test-set'},
                    name_compositions={**name.name_compositions,
@@ -85,6 +90,10 @@ def test_end_to_end_canonical_sources_compile_java_and_python(tmp_path):
     python = (tmp_path / 'python/test/output/aiig_node_1.py').read_text()
     assert 'AIigNode_1 getNext()' in java
     assert 'eu.algites.lib.common.list.AIiBoundedList<? extends AIigNode_1> getChildrenList()' in java
+    assert 'DATA_FIELD_NAME___CHILDREN = "children"' in java
+    assert 'SEMANTIC_FIELD_NAME___CHILDREN_LIST = "ChildrenList"' in java
+    assert "DATA_FIELD_NAME___CHILDREN = 'children'" in python
+    assert "SEMANTIC_FIELD_NAME___CHILDREN_LIST = 'ChildrenList'" in python
     assert 'void setNext(' not in java
     assert 'def getNext(self) -> AIigNode_1' in python
     assert 'def setNext(' not in python
@@ -227,22 +236,43 @@ def test_emitter_preserves_named_inheritance_and_dependency_references(tmp_path)
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'inherit.json', schema),))
     names = {node.identity: AIcdDefsCodegenEmissionName('AIig'+node.name, 'AIig'+node.name,
                 'aiig_'+node.name.lower()) for node in result.types}
-    entries = _emitter(result.types, names).render(result.types)
-    sources = {(entry.language, entry.type_identity): entry.content for entry in entries}
-    child = result.types[1].identity
-    assert 'extends AIigBase' in sources['java', child]
-    assert 'class AIigChild(AIigBase)' in sources['python', child]
-    assert 'AIiJsonDataObject' not in sources['python', child]
-    assert 'getLabel' in sources['java', child]
+    entries = AIcDefsCodegenCanonicalSourceEmitter(
+        _profile(), names, 'algites_codegen_inheritance_fixture').render(result.types)
     for entry in entries:
-        if entry.language == 'java':
-            path = tmp_path / entry.relative_path
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(entry.content)
-    compiled = subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH, '-d', str(tmp_path / 'classes'),
-                                *[str(path) for path in tmp_path.rglob('*.java')]],
+        path = tmp_path / entry.language / entry.relative_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(entry.content)
+    classes = tmp_path / 'classes'
+    compiled = subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH, '-d', str(classes),
+                                *map(str, (tmp_path / 'java').rglob('*.java'))],
                                capture_output=True, text=True)
     assert compiled.returncode == 0, compiled.stderr
+    # Inspect the compiled API in JShell, not the spelling of generated source.
+    checked = subprocess.run(['jshell', '--class-path', str(classes), '-'], input="""
+import algites_codegen_inheritance_fixture.*;
+/exit java.util.Arrays.asList(AIigChild.class.getInterfaces()).contains(AIigBase.class) && AIigChild.class.getMethod("getId").getReturnType() == Long.class && AIigChild.class.getMethod("getLabel").getReturnType() == String.class ? 0 : 1
+""", text=True, capture_output=True)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    # A separate process prevents previously imported generated modules from
+    # satisfying the assertions accidentally.
+    env = os.environ.copy()
+    env['PYTHONPATH'] = os.pathsep.join([str(tmp_path / 'python'), *(os.path.abspath(p) for p in sys.path)])
+    checked = subprocess.run([sys.executable, '-c', """
+from typing import get_type_hints
+from algites_codegen_inheritance_fixture.aiig_base import AIigBase
+from algites_codegen_inheritance_fixture.aiig_child import AIigChild
+assert AIigBase in AIigChild.__bases__
+assert AIigChild.getId is AIigBase.getId
+assert get_type_hints(AIigChild.getId)['return'] is int
+assert get_type_hints(AIigChild.getLabel)['return'] is str
+try:
+    AIigChild()
+except TypeError:
+    pass
+else:
+    raise AssertionError('Abstract contract was instantiated')
+"""], env=env, cwd=tmp_path, text=True, capture_output=True)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
 
 
 def test_real_common_getter_and_type_name_compositions_are_resolved():
@@ -251,8 +281,11 @@ def test_real_common_getter_and_type_name_compositions_are_resolved():
     source = TOOL.parent / ('pub.lib.General/naming/convention/profile/algites/src/product/config/'
                             'eu/algites/lib/naming/convention/sourcecode/algites-java-name-conventions.yml')
     profile = with_external_sourcecode_conventions(_profile(), yaml.safe_load(source.read_text()))
-    assert profile.composed_name('algites-java-gen-intf-versioned_1', 'sample_name', version='7') == 'AIigSampleName_7'
-    assert profile.composed_name('algites-java-gen-intf-versioned-file_1', 'sample_name', version='7') == 'AIigSampleName_7'
+    assert profile.composed_name('algites-java-gen-intf-versioned-file-name_1', 'sample_name', version=AIcdSingleNameComponentValue('7')) == 'AIigSampleName_7'
+    with pytest.raises(ValueError, match='version'):
+        profile.composed_name('algites-java-gen-intf-versioned-file-name_1', 'sample_name',
+                              version=AIcdMultipleNameComponentValue(('7',)))
+    assert profile.composed_name('algites-java-gen-intf-versioned-file_1', 'sample_name', version=AIcdSingleNameComponentValue('7')) == 'AIigSampleName_7'
     invalid = {'NameCompositions': {'test-get': {'Segments': [
         {'NameFragmentsSegmentValue': {'Kind': 'constant_string', 'Value': 'wrong'}}]}}}
     with pytest.raises(ValueError, match='Conflicting'):
@@ -666,11 +699,11 @@ def test_named_indexed_map_is_field_collection_not_data_object_supertype():
         for i, item in enumerate(declarations)}
     outputs = _emitter(result.types, names).render(result.types)
     alias = next(item for item in declarations if item.name == 'Entries')
-    assert all(out.type_identity != alias.identity for out in outputs)
+    assert all(out.declaration.identity != alias.identity for out in outputs)
     java = next(out.content for out in outputs if out.language == 'java'
-                and out.type_identity == result.types[0].identity)
+                and out.declaration.identity == result.types[0].identity)
     python = next(out.content for out in outputs if out.language == 'python'
-                  and out.type_identity == result.types[0].identity)
+                  and out.declaration.identity == result.types[0].identity)
     assert 'AIiMultiMappedList<? extends AIigT' in java and 'getEntriesList()' in java
     assert 'AIiMultiMappedList[AIigT' in python and 'def getEntriesList(' in python
     assert 'from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList' in python
@@ -849,7 +882,7 @@ def _import_contracts(types, names, tmp_path, monkeypatch):
     for item in raw:
         if item.language != 'python':
             continue
-        node = nodes[item.type_identity]
+        node = item.declaration
         content = item.content
         if node.structure.kind != AIngStructureKind_1.ENUM:
             renderer = emitter.with_source_representations(
@@ -883,13 +916,13 @@ def test_collection_defaults_emit_typed_enum_constants_and_empty_tuple(tmp_path,
         contracts = _import_contracts(graph.types, names, tmp_path, monkeypatch)
         holder = contracts['Holder']
         enum = contracts['SourceKind']
-        field = holder.getSourceKindsSet.__sdo_new_field_definition__
+        field = AIsAnnotationRegistry.getDeclaredAnnotation(holder.getSourceKindsSet, AIaDataObjectField)
         assert get_origin(field.expected_type) is AIiBoundedSet
         assert get_args(field.expected_type) == (enum,)
-        assert holder.getSourceKindsSet.__sdo_field_default_definition__.default_arguments == tuple(
+        assert AIsAnnotationRegistry.getDeclaredAnnotation(holder.getSourceKindsSet, AIaDataObjectFieldDefault).default_arguments == tuple(
             item.code() for item in enum)
-        assert holder.getEmptyList.__sdo_field_default_definition__.default_arguments == ()
-        assert get_origin(holder.getEmptyList.__sdo_new_field_definition__.expected_type) is AIiBoundedList
+        assert AIsAnnotationRegistry.getDeclaredAnnotation(holder.getEmptyList, AIaDataObjectFieldDefault).default_arguments == ()
+        assert get_origin(AIsAnnotationRegistry.getDeclaredAnnotation(holder.getEmptyList, AIaDataObjectField).expected_type) is AIiBoundedList
 
 
 def test_inline_enum_collection_default_imports_runtime_item_type(tmp_path, monkeypatch):
@@ -904,11 +937,11 @@ def test_inline_enum_collection_default_imports_runtime_item_type(tmp_path, monk
              for node in AIcDefsCodegenCanonicalSourceEmitter.declarations(graph.types)}
     contracts = _import_contracts(graph.types, names, tmp_path, monkeypatch)
     holder = contracts['SourceConfiguration']
-    field = holder.getSourceKindsSet.__sdo_new_field_definition__
+    field = AIsAnnotationRegistry.getDeclaredAnnotation(holder.getSourceKindsSet, AIaDataObjectField)
     assert get_origin(field.expected_type) is AIiBoundedSet
     enum, = get_args(field.expected_type)
     assert tuple(item.code() for item in enum) == ('yamldefs', 'jsondefs', 'xmldefs')
-    assert holder.getSourceKindsSet.__sdo_field_default_definition__.default_arguments == (
+    assert AIsAnnotationRegistry.getDeclaredAnnotation(holder.getSourceKindsSet, AIaDataObjectFieldDefault).default_arguments == (
         'yamldefs', 'jsondefs', 'xmldefs')
 
 
@@ -979,7 +1012,7 @@ def test_document_wrapper_reuses_nested_type_and_preserves_real_parents():
                     for t in AIcDefsCodegenCanonicalSourceEmitter.declarations(locResult.types)}
         locOutput = _emitter(locResult.types, locNames).render(locResult.types)
         locJava = next(t.content for t in locOutput if t.language == 'java'
-                       and t.type_identity == locRoot.identity)
+                       and t.declaration.identity == locRoot.identity)
         assert 'getNested()' in locJava and 'extends AIigBase' in locJava
 
 
@@ -1003,3 +1036,28 @@ def test_qualified_xsd_enum_codes_and_distinct_symbols():
     for item in _emitter(result.types, names).render(result.types):
         assert 'ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION' in item.content
         assert 'ENUM_ITEM_CODE___JAVA_KOTLIN_COMPILATION' in item.content
+
+
+@pytest.mark.parametrize(('aType', 'aValues', 'aTexts'), [
+    ('string', ['ready', 'on-hold'], ['ready', 'on-hold']),
+    ('integer', [123, -22], ['123', '-22']),
+    ('boolean', [True, False], ['true', 'false']),
+])
+def test_generated_enum_nominal_textual_contract(aType, aValues, aTexts):
+    from eu.algites.lib.common.enums.aii_enum_item import AIiEnumItem
+    from eu.algites.lib.common.object.serialization.aii_textually_serializable import AIiTextuallySerializable
+    from eu.algites.lib.common.object.serialization.ais_textual_serialization_utils import AIsTextualSerializationUtils
+    locSchema = {'$id': 'urn:nominal-enum', 'title': 'Codes', 'type': aType, 'enum': aValues}
+    locResult = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'enum.json', locSchema),))
+    locNames = {item.identity: AIcdDefsCodegenEmissionName('AIigCodes', 'AIigCodes', 'aiig_codes')
+                for item in locResult.types}
+    locOutput = next(item.content for item in _emitter(locResult.types, locNames).render(locResult.types)
+                     if item.language == 'python')
+    locNamespace = {'__name__': 'generated_nominal_enum'}
+    exec(compile(locOutput, 'aiig_codes.py', 'exec'), locNamespace)
+    locEnum = locNamespace['AIigCodes']
+    assert issubclass(locEnum, AIiEnumItem)
+    assert issubclass(locEnum, AIiTextuallySerializable)
+    assert [item.code() for item in locEnum] == aValues
+    assert [item.to_serialized_text() for item in locEnum] == aTexts
+    assert [AIsTextualSerializationUtils.to_serialized_text(item) for item in locEnum] == aTexts

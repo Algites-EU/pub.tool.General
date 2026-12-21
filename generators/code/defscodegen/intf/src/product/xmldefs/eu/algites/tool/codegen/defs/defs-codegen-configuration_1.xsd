@@ -1,0 +1,183 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/defs-codegen-configuration_1.xsd" xmlns:col="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd" xmlns:src="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd" xmlns:common="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/defs-codegen-configuration_1.xsd" elementFormDefault="qualified" version="1">
+  <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd"/>
+  <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd"/>
+  <xs:complexType name="InputDirectoryType">
+    <xs:complexContent>
+      <xs:extension base="common:InputDirectoryType">
+        <xs:sequence>
+          <xs:element name="SourceKind" minOccurs="1" type="src:SourceKindType"/>
+          <xs:element name="SchemaFileNameNamingConventionId" minOccurs="1" type="common:NonEmptyStringType"/>
+          <xs:element name="SchemaIdentityNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="TechnologyConfigurationType">
+    <xs:complexContent>
+      <xs:extension base="common:TechnologyConfigurationType">
+        <xs:sequence>
+          <xs:element name="InputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapInputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="DependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapDependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="OutputDirectory" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="NongeneratedBusinessParentInterfaceNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="EnumNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="DefsCodegenNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:simpleType name="SemanticStructureIdentityPathResolutionKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="SCHEMA_NAMESPACE_ID_OR_FAILURE"/>
+      <xs:enumeration value="SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH"/>
+      <xs:enumeration value="FOLDER_PATH"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="SemanticNameConflictResolutionKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX"/>
+      <xs:enumeration value="SEMANTIC_NAME_IDENTITY_HASH_PART_POSTFIX"/>
+      <xs:enumeration value="SEMANTIC_NAME_STRUCTURAL_HASH_PART_POSTFIX"/>
+      <xs:enumeration value="IDENTITY_HASH_SUBPACKAGE"/>
+      <xs:enumeration value="STRUCTURAL_HASH_SUBPACKAGE"/>
+      <xs:enumeration value="FAIL"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="SyntheticTypeNameDisambiguationKindType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="ON_CONFLICT"/>
+      <xs:enumeration value="ALWAYS"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="DefsCodegenConfigurationType">
+    <xs:complexContent>
+      <xs:extension base="common:CodegenConfigurationType">
+        <xs:sequence>
+          <xs:element name="InputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapInputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="DependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapDependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="tns:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="TechnologyConfigurations" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="TechnologyConfiguration" type="tns:TechnologyConfigurationType" minOccurs="0" maxOccurs="unbounded">
+                  <xs:annotation>
+                    <xs:appinfo>
+                      <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                    </xs:appinfo>
+                  </xs:annotation>
+                </xs:element>
+              </xs:sequence>
+            </xs:complexType>
+            <xs:key name="UniqueTechnologyConfigurations">
+              <xs:selector xpath="tns:TechnologyConfiguration"/>
+              <xs:field xpath="common:TechnologyKind"/>
+            </xs:key>
+          </xs:element>
+          <xs:element name="SemanticStructureIdentityPathResolutionKind" minOccurs="0" type="tns:SemanticStructureIdentityPathResolutionKindType"/>
+          <xs:element name="SemanticNameConflictResolutionKind" minOccurs="0" type="tns:SemanticNameConflictResolutionKindType"/>
+          <xs:element name="SyntheticTypeNameDisambiguationKind" minOccurs="0" type="tns:SyntheticTypeNameDisambiguationKindType"/>
+          <xs:element name="AllowUnversionedSchemas" minOccurs="0" type="xs:boolean"/>
+          <xs:element name="SchemaLocationsPropertyFile" minOccurs="0" type="common:NonEmptyStringType"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:element name="DefsCodegenConfiguration" type="tns:DefsCodegenConfigurationType"/>
+</xs:schema>

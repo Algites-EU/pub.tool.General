@@ -25,6 +25,11 @@ public final class AIcDefsCodegenCanonicalPipeline {
     private final AIcDefsCodegenCanonicalSchemaFrontend frontend;
     /** Required validator supplied by the compiler's JSON Schema implementation. */
     private final Consumer<Map<String, Object>> validateContract;
+    private final AIcCodegenNamingProfileResolver.Profile naming;
+    private final java.util.Set<String> importedXsdTypes;
+    private final Map<String,String> importedXsdDocuments;
+    private final Map<String,Map<String,Object>> externalScalarSchemas;
+    private final List<AIcdDefsCodegenSourceDocument> dependencyDocuments;
 
     /**
      * Creates a new native compiler pipeline whose callback checks the actual
@@ -68,6 +73,19 @@ public final class AIcDefsCodegenCanonicalPipeline {
     public AIcDefsCodegenCanonicalPipeline(AIcCodegenNamingProfileResolver.Profile naming,
             Consumer<Map<String, Object>> validateContract, java.util.Set<String> importedXsdTypes,
             Map<String, String> importedXsdDocuments, Map<String, Map<String, Object>> aExternalScalarSchemas) {
+        this(naming, validateContract, importedXsdTypes, importedXsdDocuments, aExternalScalarSchemas, List.of());
+    }
+
+    /** Separate lookup-only source dependencies from sources selected for generation. */
+    public AIcDefsCodegenCanonicalPipeline(AIcCodegenNamingProfileResolver.Profile naming,
+            Consumer<Map<String, Object>> validateContract, java.util.Set<String> importedXsdTypes,
+            Map<String, String> importedXsdDocuments, Map<String, Map<String, Object>> aExternalScalarSchemas,
+            List<AIcdDefsCodegenSourceDocument> dependencyDocuments) {
+        this.naming = naming;
+        this.importedXsdTypes = java.util.Set.copyOf(importedXsdTypes);
+        this.importedXsdDocuments = Map.copyOf(importedXsdDocuments);
+        this.externalScalarSchemas = Map.copyOf(aExternalScalarSchemas);
+        this.dependencyDocuments = List.copyOf(dependencyDocuments);
         this.frontend = new AIcDefsCodegenCanonicalSchemaFrontend(
                 Objects.requireNonNull(naming, "naming"), Objects.requireNonNull(importedXsdTypes, "importedXsdTypes"),
                 Objects.requireNonNull(importedXsdDocuments, "importedXsdDocuments"), aExternalScalarSchemas);
@@ -105,6 +123,12 @@ public final class AIcDefsCodegenCanonicalPipeline {
     public AIcdDefsCodegenCanonicalPipelineResult process(List<AIcdDefsCodegenSourceDocument> documents,
             java.util.Set<String> externalParentIds, IdentityKind identityKind, ConflictKind conflictKind,
             DisambiguationKind mode) {
+        return process(documents, externalParentIds, identityKind, conflictKind, mode, Map.of());
+    }
+
+    public AIcdDefsCodegenCanonicalPipelineResult process(List<AIcdDefsCodegenSourceDocument> documents,
+            java.util.Set<String> externalParentIds, IdentityKind identityKind, ConflictKind conflictKind,
+            DisambiguationKind mode, Map<String, AIcDefsCodegenCanonicalIdentityIndex.TypeKey> externalKeys) {
         Objects.requireNonNull(documents, "documents");
         Objects.requireNonNull(externalParentIds, "externalParentIds");
         List<AIcDefsCanonicalType> sourceTypes = new ArrayList<>();
@@ -148,11 +172,29 @@ public final class AIcDefsCodegenCanonicalPipeline {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00513__NO_CANONICAL_TYPE_DECLARATIONS_FOUND_IN_SOURCE_DOCUMENTS));
         }
         var scoped = prepareDeclarations(sourceTypes,documents,identityKind);
-        var merged = AIcDefsCodegenCanonicalModelMerger.merge(scoped);
-        var plan = planCanonicalNames(merged,documents,identityKind,conflictKind,mode);
+        var locSchemas = new java.util.LinkedHashMap<String,AIcDefsCodegenCanonicalIdentityIndex.SchemaKey>();
+        for (var locDocument : documents) {
+            var locKey = locDocument.effectiveSchemaIdentity();
+            if (locKey != null) locSchemas.put(locDocument.resource(), locKey);
+        }
+        var locLegacyNames = new java.util.LinkedHashMap<String,String>();
+        for (var locDocument : documents) if (!locSchemas.containsKey(locDocument.resource()))
+            locLegacyNames.put(locDocument.resource(), AIcDefsCodegenSemanticIdentity.identity(locDocument, identityKind));
+        var locMerge = AIcDefsCodegenCanonicalModelMerger.mergeStructured(scoped, locSchemas, locLegacyNames, documentAliases);
+        var merged = locMerge.types();
+        var locKeys = locMerge.keys();
+        var locExplicitKeys = new java.util.LinkedHashMap<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey>();
+        locKeys.forEach((alias,key) -> { if (locSchemas.containsValue(key.schemaIdentity())) locExplicitKeys.put(alias,key); });
+        var plan = planCanonicalNames(merged,documents,identityKind,conflictKind,mode,locExplicitKeys);
+        var allKeys = new java.util.LinkedHashMap<>(externalKeys);
+        allKeys.putAll(locKeys);
+        var dependencies = new AIcDefsCodegenCanonicalDependencyRegistry(naming, dependencyDocuments, documents,
+                importedXsdTypes, importedXsdDocuments, externalScalarSchemas).withIdentityKind(identityKind);
         var linked = AIcDefsCodegenCanonicalModelLinker.link(
-                plan.types(), validateContract, externalParentIds, documentUris, documentAliases);
+                plan.types(), validateContract, externalParentIds, documentUris, documentAliases, allKeys,
+                dependencies::identityKey);
         return new AIcdDefsCodegenCanonicalPipelineResult(linked,
-                AIcDefsCodegenCanonicalContractPayload.emit(linked),plan.descriptions(),plan.assignments());
+                AIcDefsCodegenCanonicalContractPayload.emit(linked, allKeys, externalParentIds),plan.descriptions(),plan.assignments(),
+                dependencies, allKeys);
     }
 }

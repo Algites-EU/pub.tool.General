@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -31,7 +32,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBindingGroup')
-class AIigSourceBindingGroup_1(AIiDataObject):
+class AIigSourceBindingGroup_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """One source technology and all ordered bindings from that technology."""
 
 
@@ -44,8 +45,10 @@ class AIigSourceBindingGroup_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___INPUT_KIND = 'InputKind'
-        FIELD_NAME___BINDING = 'Binding'
+        DATA_FIELD_NAME___INPUT_KIND = 'InputKind'
+        SEMANTIC_FIELD_NAME___INPUT_KIND = 'InputKind'
+        DATA_FIELD_NAME___BINDING = 'Binding'
+        SEMANTIC_FIELD_NAME___BINDING_LIST = 'BindingList'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='InputKind', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='InputKind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -32,7 +33,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.jsondef.schema.json')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.yamldef.schema.json')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.ELEMENT, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='schema-field-bindings')
-class AIigSchemaFieldBindings_1(AIiDataObject):
+class AIigSchemaFieldBindings_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Root document selecting schemas and generation targets."""
 
 
@@ -43,10 +44,14 @@ class AIigSchemaFieldBindings_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___ARTIFACT = 'artifact'
-        FIELD_NAME___IMPLEMENTATION_ARTIFACT = 'implementation_artifact'
-        FIELD_NAME___LANGUAGES = 'languages'
-        FIELD_NAME___BINDINGS = 'bindings'
+        DATA_FIELD_NAME___ARTIFACT = 'artifact'
+        SEMANTIC_FIELD_NAME___ARTIFACT = 'Artifact'
+        DATA_FIELD_NAME___IMPLEMENTATION_ARTIFACT = 'implementation_artifact'
+        SEMANTIC_FIELD_NAME___IMPLEMENTATION_ARTIFACT = 'ImplementationArtifact'
+        DATA_FIELD_NAME___LANGUAGES = 'languages'
+        SEMANTIC_FIELD_NAME___LANGUAGES_SET = 'LanguagesSet'
+        DATA_FIELD_NAME___BINDINGS = 'bindings'
+        SEMANTIC_FIELD_NAME___BINDINGS_LIST = 'BindingsList'
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='artifact', value_kind=AInXmlValueKind.ELEMENT)

@@ -1,4 +1,9 @@
 """Regression tests for independent JSONDEFS/YAMLDEFS metadata."""
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 import importlib
 from explicit_sdo_fixture import configured_service
 
@@ -11,7 +16,9 @@ def test_json_and_yaml_metadata_are_independent(tmp_path, monkeypatch):
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-@AIcdDataObject()
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+@AIcdDataObject(schema_path_prefix='example', schema_name='independent-format', schema_identity_version='1', type_name='IndependentFormatMetadata')
+@AIaDataObjectXmlSchema(namespace='urn:example', namespace_local_name='IndependentFormatMetadata', schema_location='schemas/example.xsd')
 @AIaDataObjectJsonSchema(schema_id='json-identity', schema_version=2, schema_url='https://example.org/json-schema')
 @AIaDataObjectYamlSchema(schema_id='yaml-identity', schema_version=5, schema_url='https://example.org/yaml-schema')
 class AIigIndependentFormatMetadata_1(AIiDataObject):
@@ -27,5 +34,10 @@ class AIigIndependentFormatMetadata_1(AIiDataObject):
         locTarget.parent.mkdir(parents=True, exist_ok=True)
         locTarget.write_text(locUnit.source, encoding='utf-8')
         locType = getattr(importlib.import_module(locUnit.module_name), locUnit.type_name)
-        assert vars(locType)['__json_schema__'] == vars(locRead)['__json_schema__']
-        assert vars(locType)['__yaml_schema__'] == vars(locRead)['__yaml_schema__']
+        assert AIsAnnotationRegistry.getDeclaredAnnotation(locType, AIaDataObjectJsonSchema) == AIsAnnotationRegistry.getDeclaredAnnotation(locRead, AIaDataObjectJsonSchema)
+        assert AIsAnnotationRegistry.getDeclaredAnnotation(locType, AIaDataObjectYamlSchema) == AIsAnnotationRegistry.getDeclaredAnnotation(locRead, AIaDataObjectYamlSchema)
+        assert AIsAnnotationRegistry.getDeclaredAnnotation(locType, AIaDataObjectXmlSchema) == AIsAnnotationRegistry.getDeclaredAnnotation(locRead, AIaDataObjectXmlSchema)
+        locMetadata = AIsAnnotationRegistry.getDeclaredAnnotation(locType, AIcdDataObject)
+        assert locMetadata.schema_path_prefix == 'example'
+        assert locMetadata.schema_name == ''
+        assert locMetadata.type_name == ''

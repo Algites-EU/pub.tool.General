@@ -13,13 +13,17 @@ public interface AIigSchemaFieldBindings_1 extends eu.algites.lib.data.dataobjec
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier artifact. */
-        String FIELD_NAME___ARTIFACT = "artifact";
+        String DATA_FIELD_NAME___ARTIFACT = "artifact";
+        String SEMANTIC_FIELD_NAME___ARTIFACT = "Artifact";
         /** Source identifier implementation_artifact. */
-        String FIELD_NAME___IMPLEMENTATION_ARTIFACT = "implementation_artifact";
+        String DATA_FIELD_NAME___IMPLEMENTATION_ARTIFACT = "implementation_artifact";
+        String SEMANTIC_FIELD_NAME___IMPLEMENTATION_ARTIFACT = "ImplementationArtifact";
         /** Source identifier languages. */
-        String FIELD_NAME___LANGUAGES = "languages";
+        String DATA_FIELD_NAME___LANGUAGES = "languages";
+        String SEMANTIC_FIELD_NAME___LANGUAGES_SET = "LanguagesSet";
         /** Source identifier bindings. */
-        String FIELD_NAME___BINDINGS = "bindings";
+        String DATA_FIELD_NAME___BINDINGS = "bindings";
+        String SEMANTIC_FIELD_NAME___BINDINGS_LIST = "BindingsList";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "artifact", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

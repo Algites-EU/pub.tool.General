@@ -20,7 +20,7 @@ TTypesListItem = TypeVar('TTypesListItem', bound='AIigdType_1')
 
 @AIcdDataObject(title='', description='CanonicalModelElement', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.ELEMENT, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='CanonicalModel')
-class AIigdCanonicalModelElement_1(AIigCanonicalModelElement_1, AIiTypedSmartDataObject, Generic[TTypesListItem]):
+class AIigdCanonicalModelElement_1(AIigCanonicalModelElement_1, AIiTypedSmartDataObject, Generic[TTypesListItem], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigCanonicalModelElement_1, '__field_labels__', {}),
         'TypesList': AIaFieldLabel(label='Types list', roleCode='field.name', labels=()),

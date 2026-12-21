@@ -20,7 +20,7 @@ TNameConventionListItem = TypeVar('TNameConventionListItem', bound='AIigdDefsCod
 
 @AIcdDataObject(title='', description='DefsCodegenNameConventionsTypePropertyNameConventions', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='', namespace_local_name='generators/code/defscodegen/intf/src/product/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd/schema/DefsCodegenNameConventionsType/complexContent/extension/sequence/sequence/0/sequence/sequence/0#synthetic:synthetic_property_type')
-class AIigdDefsCodegenNameConventionsTypePropertyNameConventions_1(AIigDefsCodegenNameConventionsTypePropertyNameConventions_1, AIiTypedSmartDataObject, Generic[TNameConventionListItem]):
+class AIigdDefsCodegenNameConventionsTypePropertyNameConventions_1(AIigDefsCodegenNameConventionsTypePropertyNameConventions_1, AIiTypedSmartDataObject, Generic[TNameConventionListItem], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigDefsCodegenNameConventionsTypePropertyNameConventions_1, '__field_labels__', {}),
         'NameConventionList': AIaFieldLabel(label='Name convention list', roleCode='field.name', labels=()),

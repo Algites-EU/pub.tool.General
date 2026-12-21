@@ -10,7 +10,9 @@ LEVELS = {'fatal': 'F', 'error': 'E', 'warning': 'W', 'info': 'I', 'debug': 'D',
 AREA_CODES = {'common': 'CMN', 'defs': 'DEFS', 'sdo': 'SDO'}
 LEVEL_CODES = {'fatal': 'FTL', 'error': 'ERR', 'warning': 'WRN', 'info': 'INF', 'debug': 'DBG', 'trace': 'TRC'}
 
-def generate(root, check=False):
+def generate(root, check=False, lib_root=None):
+    if lib_root is not None:
+        generate_runtime(lib_root, check)
     for area, (label, category) in AREAS.items():
         artifact = root / area / ('impl' if area != 'common' else '')
         package = 'eu.algites.tool.codegen.' + category + ('.impl.standard' if area != 'common' else '')
@@ -59,7 +61,53 @@ def generate(root, check=False):
             else:
                 path.parent.mkdir(parents=True,exist_ok=True)
                 path.write_text(content)
+def generate_runtime(root, check=False):
+    artifact = root / 'data/smartdataobject/impl/common'
+    package = 'eu.algites.lib.data.smartdataobject.impl.diagnostic'
+    name = 'AIsSdoDiagnosticIds'
+    java = ['// Generated from diagnostic catalogs; do not edit.', f'package {package};', '', f'public final class {name} {{', f'    private {name}() {{}}']
+    python = ['"""Generated from diagnostic catalogs; do not edit."""', '', f'class {name}:']
+    for level, letter in LEVELS.items():
+        catalog = artifact / 'src/product/config' / package.replace('.', '/') / f'catalog-{level}.yml'
+        if not catalog.exists():
+            continue
+        data = yaml.safe_load(catalog.read_text())
+        prefix = f'ALG-SDO-{LEVEL_CODES[level]}'
+        if data['Id'] != prefix:
+            raise ValueError(f'Unexpected category: {catalog}')
+        group = level.title()
+        java.extend(['', f'    public static final class {group} {{', f'        private {group}() {{}}'])
+        python.extend(['', f'    class {group}:'])
+        if not data['Definitions']:
+            python.append('        pass')
+        for index, item in enumerate(data['Definitions'], 1):
+            identifier = item['Id']
+            symbol = item.get('SymbolicName')
+            if identifier != f'{prefix}-{index:05d}' or (symbol and not re.fullmatch(r'[A-Z][A-Z0-9_]*', symbol)):
+                raise ValueError(f'Invalid diagnostic definition: {identifier}')
+            constant = f'{letter}{index:05d}' + ('__' + symbol if symbol else '')
+            if item['LifecycleStatus'] == 'DEPRECATED':
+                java.append('        @Deprecated')
+            if item['LifecycleStatus'] == 'RETIRED':
+                java.append('        /** Retired; historical use only. */')
+                python.append('        # Retired; historical use only.')
+            java.append(f'        public static final String {constant} = "{identifier}";')
+            python.append(f'        {constant} = "{identifier}"')
+        java.append('    }')
+    java.append('}')
+    for language, filename, lines in [('java', name+'.java', java), ('python', 'ais_sdo_diagnostic_ids.py', python)]:
+        path = artifact / 'src/product' / language / package.replace('.', '/') / filename
+        content = '\n'.join(lines)+'\n'
+        if check:
+            if not path.is_file() or path.read_text() != content:
+                raise ValueError(f'Stale generated diagnostic IDs: {path}')
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content)
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    generate(Path(__file__).resolve().parent, parser.parse_args().check)
+    parser.add_argument('--lib-root', type=Path, help='Also generate SDO runtime IDs in pub.lib.General')
+    args = parser.parse_args()
+    generate(Path(__file__).resolve().parent, args.check, args.lib_root)

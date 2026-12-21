@@ -5,9 +5,9 @@ from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from explicit_sdo_fixture import configured_service, explicit_generic_manifest
 
 
+@AIcdDataObject()
+@AIaDataObjectJsonSchema(schema_id='unit.empty', schema_version=1)
 class AIigEmpty(AIiDataObject):
-    __data_object__ = AIcdDataObject()
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id='unit.empty', schema_version=1)
     __data_object_fields__ = ()
 
 

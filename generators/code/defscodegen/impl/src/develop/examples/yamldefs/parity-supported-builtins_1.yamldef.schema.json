@@ -1,6 +1,6 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
-  "$id": "urn:parity:yamldefs:parity-supported-builtins:1",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/parity-supported-builtins_1.yamldef.schema.json",
   "title": "parity-supported-builtins",
   "description": "All XSD 1.0 built-in scalar families and list datatypes projected to the canonical model.",
   "x-algites-schema-version": 1,

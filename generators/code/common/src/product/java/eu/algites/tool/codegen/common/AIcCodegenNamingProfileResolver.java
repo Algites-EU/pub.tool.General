@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.lib.naming.convention.AIiNameComponentValue;
+import eu.algites.lib.naming.convention.AIcdSingleNameComponentValue;
+
 import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -23,7 +26,7 @@ public final class AIcCodegenNamingProfileResolver {
     /** All shared method naming roles, with no SDO-only or Defs-only entries. */
     public static final Set<String> COMMON_ROLES = Set.of("standard_getter", "standard_setter", "list_getter", "set_getter",
             "multi_mapped_list_key_synthetic_getter", "multi_mapped_list_value_synthetic_getter",
-            "positional_item_synthetic_getter", "const_container_interface", "field_name_constant", "key_id_constant", "enum_item_code_constant");
+            "positional_item_synthetic_getter", "const_container_interface", "data_field_name_constant", "semantic_field_name_constant", "key_id_constant", "enum_item_code_constant");
     /** Only Defs generation and synthetic type naming roles. */
     public static final Set<String> DEFS_ROLES = Set.of("synthetic_property_type", "synthetic_inline_enum_type", "synthetic_collection_item_type",
             "synthetic_map_value_type", "synthetic_positional_item_type", "synthetic_choice_variant_type",
@@ -88,7 +91,7 @@ public final class AIcCodegenNamingProfileResolver {
          * @return resolved method/type name or literal synthetic key/value getter
          * @throws IllegalArgumentException for absent/unknown roles or missing compositions
          */
-        public String render(String role, String identifier, Map<String, String> variables) {
+        public String render(String role, String identifier, Map<String, AIiNameComponentValue> variables) {
             Objects.requireNonNull(role, "role");
             Objects.requireNonNull(identifier, "identifier");
             Objects.requireNonNull(variables, "variables");
@@ -112,7 +115,7 @@ public final class AIcCodegenNamingProfileResolver {
          * @return formatted source-code name
          * @throws IllegalArgumentException for unknown compositions or variables
          */
-        public String composedName(String compositionId, String identifier, Map<String, String> variables) {
+        public String composedName(String compositionId, String identifier, Map<String, AIiNameComponentValue> variables) {
             Objects.requireNonNull(compositionId, "compositionId");
             Objects.requireNonNull(identifier, "identifier");
             Objects.requireNonNull(variables, "variables");
@@ -133,14 +136,14 @@ public final class AIcCodegenNamingProfileResolver {
             if (!DEFS_ROLES.contains(role) || !role.startsWith("synthetic_")) {
                 throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00008__EXPECTED_A_SYNTHETIC_DEFS_TYPE_ROLE, new String[]{});
             }
-            Map<String, String> variables = new HashMap<>();
-            variables.put("owner_type", Objects.requireNonNull(ownerType, "ownerType"));
-            if (zeroBasedIndex != null) variables.put("position", Integer.toString(positionalNumber(zeroBasedIndex)));
+            Map<String, AIiNameComponentValue> variables = new HashMap<>();
+            variables.put("owner_type", new AIcdSingleNameComponentValue(Objects.requireNonNull(ownerType, "ownerType")));
+            if (zeroBasedIndex != null) variables.put("position", new AIcdSingleNameComponentValue(Integer.toString(positionalNumber(zeroBasedIndex))));
             return render(role, identifier, variables);
         }
 
         @SuppressWarnings("unchecked")
-        private String renderComposition(String id, String identifier, Map<String, String> variables,
+        private String renderComposition(String id, String identifier, Map<String, AIiNameComponentValue> variables,
                 Set<String> visited) {
             if (visited.contains(id)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00078__CIRCULAR_COMPOSITION_REFERENCE, String.valueOf(id)));
             Map<String, Object> composition = nameCompositions.get(id);
@@ -166,12 +169,13 @@ public final class AIcCodegenNamingProfileResolver {
                     var selected = content.entrySet().iterator().next();
                     Map<String, Object> normalized = new HashMap<>();
                     normalized.put("Kind", value.get("Kind"));
-                    if ("NameRegexp".equals(selected.getKey())) {
+                    if (Set.of("NameRegexp", "NameConvention").contains(selected.getKey())) {
+                        String field = "NameRegexp".equals(selected.getKey()) ? "Regexp" : "Convention";
                         Map<String, Object> pair = asMap(selected.getValue(), "NameRegexp");
-                        if (pair.size() != 2 || !pair.containsKey("Name") || !pair.containsKey("Regexp"))
+                        if (pair.size() != 2 || !pair.containsKey("Name") || !pair.containsKey(field))
                             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00048__NAMEREGEXP_MUST_CONTAIN_NAME_AND_REGEXP));
                         normalized.putAll(pair);
-                    } else if (Set.of("Value", "Convention", "CustomConventionRegexp").contains(selected.getKey())) {
+                    } else if ("Value".equals(selected.getKey())) {
                         normalized.put(selected.getKey(), selected.getValue());
                     } else {
                         throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00049__UNSUPPORTED_NAMING_CONTENT_ALTERNATIVE, String.valueOf(selected.getKey())));
@@ -181,18 +185,18 @@ public final class AIcCodegenNamingProfileResolver {
                 String kind = String.valueOf(value.get("Kind"));
                 switch (kind) {
                     case "constant_string" -> result.append(value.get("Value"));
-                    case "identifier" -> result.append(formatIdentifier(identifier, String.valueOf(value.get("Convention"))));
                     case "variable" -> {
                         String variableName = String.valueOf(value.get("Name"));
-                        String text = variables.get(variableName);
-                        if (text == null || !Pattern.compile(String.valueOf(value.get("Regexp"))).matcher(text).matches()) {
-                            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00081__MISSING_OR_INVALID_NAMING_VARIABLE, String.valueOf(variableName)));
+                        String text = variables.containsKey(variableName)
+                                ? AIiNameComponentValue.requireSingleValue(variables, variableName)
+                                : ("identifier".equals(variableName) ? identifier : null);
+                        if (text != null && value.containsKey("Convention") && "identifier".equals(variableName))
+                            text = formatIdentifier(text, String.valueOf(value.get("Convention")));
+                        if (text == null || (value.containsKey("Regexp") &&
+                                !Pattern.compile(String.valueOf(value.get("Regexp"))).matcher(text).matches())) {
+                            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00081__MISSING_OR_INVALID_NAMING_VARIABLE, variableName));
                         }
                         result.append(text);
-                    }
-                    case "version" -> {
-                        if (!variables.containsKey("version")) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00082__MISSING_VERSION_SEGMENT));
-                        result.append(variables.get("version"));
                     }
                     default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsCommonCodegenDiagnosticIds.Error.E00083__UNKNOWN_COMPOSITION_SEGMENT, String.valueOf(kind)));
                 }

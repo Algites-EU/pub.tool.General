@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:parity:xmldefs:parity-leaf:1" xmlns:algdoc="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/common/documentation/algites-documentation_1.xsd" targetNamespace="urn:parity:xmldefs:parity-leaf:1" version="1" elementFormDefault="qualified">
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/parity-leaf_1.xsd" xmlns:algdoc="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/common/documentation/algites-documentation_1.xsd" targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/parity-leaf_1.xsd" version="1" elementFormDefault="qualified">
 <xs:annotation><xs:appinfo><algdoc:title>Parity leaf</algdoc:title></xs:appinfo>
     <xs:documentation>Deeply nested details shared by all representations.</xs:documentation></xs:annotation>
 <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/common/documentation/algites-documentation_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/common/documentation/algites-documentation_1.xsd"/>

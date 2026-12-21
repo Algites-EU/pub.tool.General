@@ -31,6 +31,9 @@ def policies(repository: Path) -> dict:
     document = yaml.safe_load(path.read_text(encoding='utf-8')) or {}
     if not isinstance(document, dict):
         raise ValueError(f'Bootstrap specializations must be a mapping: {path}')
+    for key in ('CleanGeneratedDefault', 'RequireFreshGenerated'):
+        if key in document and not isinstance(document[key], bool):
+            raise ValueError(f'{path}: {key} must be a boolean')
     return document
 
 
@@ -161,15 +164,20 @@ def run_phase(repository: Path, root: Path, phase: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('phase',))
+    parser.add_argument('command', choices=('clean-default', 'require-fresh', 'phase'))
     parser.add_argument('--repository', type=Path, required=True)
     parser.add_argument('--root', type=Path)
     parser.add_argument('--phase', choices=('check-seed', 'before-generation', 'after-sdo-java', 'after-build', 'after-bootstrap', 'after-session'))
     args = parser.parse_args()
     repo = args.repository.resolve(strict=True)
-    if args.root is None or not args.phase:
-        parser.error('phase requires --root and --phase')
-    run_phase(repo, args.root.resolve(strict=True), args.phase)
+    if args.command == 'clean-default':
+        print(str(policies(repo).get('CleanGeneratedDefault', False)).lower())
+    elif args.command == 'require-fresh':
+        print(str(policies(repo).get('RequireFreshGenerated', False)).lower())
+    else:
+        if args.root is None or not args.phase:
+            parser.error('phase requires --root and --phase')
+        run_phase(repo, args.root.resolve(strict=True), args.phase)
 
 
 if __name__ == '__main__':

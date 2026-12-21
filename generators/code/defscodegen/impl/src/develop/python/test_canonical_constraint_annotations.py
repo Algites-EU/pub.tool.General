@@ -314,21 +314,33 @@ def test_json_yaml_inline_scalar_allof_intersects_representable_facets(tmp_path)
 
 
 def test_inline_scalar_allof_rejects_unrepresentable_intersections():
-    """Do not erase compound patterns, object constraints or contradictory ranges."""
+    """Do not erase compound scalar patterns or contradictory ranges."""
     from pytest import raises
     samples = (
         ({'type': 'string', 'allOf': [{'pattern': 'A+'}, {'pattern': 'B+'}]},
          NotImplementedError, 'Multiple inherited XSD patterns'),
         ({'type': 'string', 'allOf': [{'minLength': 5}, {'maxLength': 4}]},
          ValueError, 'Unsatisfiable inherited XSD length bounds'),
-        ({'type': 'object', 'allOf': [{'properties': {'x': {'type': 'string'}}}]},
-         NotImplementedError, 'Inline non-scalar allOf'),
     )
     for data, error, message in samples:
         document = {'type': 'object', 'properties': {'field': data}}
         _assert_pipeline_diagnostic(
             AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'invalid.json', document),
             message, original_error=error)
+
+
+def test_open_object_allof_is_validation_only():
+    import pytest
+    from test_canonical_schema_frontend import frontend
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
+        AIngResolutionTerminalTypeNodeKind_1 as TerminalKind)
+    for locKind in (Kind.JSONDEFS, Kind.YAMLDEFS):
+        locDocument = {'type': 'object', 'properties': {'field': {
+            'type': 'object', 'allOf': [{'properties': {'x': {'type': 'string'}}}]}}}
+        with pytest.warns(UserWarning, match='(?i)validation-only allOf'):
+            locRoot = frontend().load_json_or_yaml(locDocument, 'validation.schema.json', locKind)
+        locField = next(aPart for aPart in locRoot.structure.children if aPart.name == 'field')
+        assert locField.structure.resolution_terminal_type_node_kind is TerminalKind.VARIANT_OBJECT
 
 
 def test_json_yaml_scalar_allof_exact_multiple_of_lcm(tmp_path):

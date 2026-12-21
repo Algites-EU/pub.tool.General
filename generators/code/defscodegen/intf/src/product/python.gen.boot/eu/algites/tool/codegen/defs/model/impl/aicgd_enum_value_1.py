@@ -18,67 +18,67 @@ from eu.algites.tool.codegen.defs.model.aiig_enum_value_1 import AIigEnumValue_1
 class AIcgdEnumValue_1(AIcTypedSmartDataObject, AIigdEnumValue_1):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getWireValue(self):
+    def getWireValue(self) -> str:
         return self.get_EffectiveField('WireValue')
 
-    def setWireValue(self, a_value):
+    def setWireValue(self, a_value: object) -> None:
         self.set_RawField('WireValue', a_value)
 
-    def _getRaw_WireValue(self):
+    def _getRaw_WireValue(self) -> object:
         return self.get_RawField('WireValue')
 
-    def _isPresent_WireValue(self):
+    def _isPresent_WireValue(self) -> bool:
         return self.isPresent_Field('WireValue')
 
-    def _unset_WireValue(self):
+    def _unset_WireValue(self) -> None:
         self.unset_Field('WireValue')
 
-    def _setEmpty_WireValue(self):
+    def _setEmpty_WireValue(self) -> None:
         self.set_EmptyField('WireValue')
 
-    def _isEmpty_WireValue(self):
+    def _isEmpty_WireValue(self) -> bool:
         return self.isEmpty_Field('WireValue')
 
-    def getDisplayName(self):
+    def getDisplayName(self) -> str:
         return self.get_EffectiveField('DisplayName')
 
-    def setDisplayName(self, a_value):
+    def setDisplayName(self, a_value: object) -> None:
         self.set_RawField('DisplayName', a_value)
 
-    def _getRaw_DisplayName(self):
+    def _getRaw_DisplayName(self) -> object:
         return self.get_RawField('DisplayName')
 
-    def _isPresent_DisplayName(self):
+    def _isPresent_DisplayName(self) -> bool:
         return self.isPresent_Field('DisplayName')
 
-    def _unset_DisplayName(self):
+    def _unset_DisplayName(self) -> None:
         self.unset_Field('DisplayName')
 
-    def _setEmpty_DisplayName(self):
+    def _setEmpty_DisplayName(self) -> None:
         self.set_EmptyField('DisplayName')
 
-    def _isEmpty_DisplayName(self):
+    def _isEmpty_DisplayName(self) -> bool:
         return self.isEmpty_Field('DisplayName')
 
-    def getDescription(self):
+    def getDescription(self) -> str:
         return self.get_EffectiveField('Description')
 
-    def setDescription(self, a_value):
+    def setDescription(self, a_value: object) -> None:
         self.set_RawField('Description', a_value)
 
-    def _getRaw_Description(self):
+    def _getRaw_Description(self) -> object:
         return self.get_RawField('Description')
 
-    def _isPresent_Description(self):
+    def _isPresent_Description(self) -> bool:
         return self.isPresent_Field('Description')
 
-    def _unset_Description(self):
+    def _unset_Description(self) -> None:
         self.unset_Field('Description')
 
-    def _setEmpty_Description(self):
+    def _setEmpty_Description(self) -> None:
         self.set_EmptyField('Description')
 
-    def _isEmpty_Description(self):
+    def _isEmpty_Description(self) -> bool:
         return self.isEmpty_Field('Description')
 
     def __init__(self, aMapping=None):
@@ -96,14 +96,14 @@ class AIcgdEnumValue_1(AIcTypedSmartDataObject, AIigdEnumValue_1):
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getWireValue(self):
+        def getWireValue(self) -> str:
             """Return a non-mutating read-only view of WireValue."""
             return self._getReadOnlyEffectiveField('WireValue')
 
-        def getDisplayName(self):
+        def getDisplayName(self) -> str:
             """Return a non-mutating read-only view of DisplayName."""
             return self._getReadOnlyEffectiveField('DisplayName')
 
-        def getDescription(self):
+        def getDescription(self) -> str:
             """Return a non-mutating read-only view of Description."""
             return self._getReadOnlyEffectiveField('Description')

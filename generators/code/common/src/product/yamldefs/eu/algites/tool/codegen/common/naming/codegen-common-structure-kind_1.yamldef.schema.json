@@ -15,7 +15,8 @@
     "multi_mapped_list_value_synthetic_getter",
     "positional_item_synthetic_getter",
     "const_container_interface",
-    "field_name_constant",
+    "data_field_name_constant",
+    "semantic_field_name_constant",
     "key_id_constant",
     "enum_item_code_constant"
   ]

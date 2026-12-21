@@ -24,7 +24,7 @@ TBindingListItem = TypeVar('TBindingListItem', bound='AIigdSourceBinding_1')
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindingGroup', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBindingGroup')
-class AIigdSourceBindingGroup_1(AIigSourceBindingGroup_1, AIiTypedSmartDataObject, Generic[TBindingListItem]):
+class AIigdSourceBindingGroup_1(AIigSourceBindingGroup_1, AIiTypedSmartDataObject, Generic[TBindingListItem], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigSourceBindingGroup_1, '__field_labels__', {}),
         'InputKind': AIaFieldLabel(label='Input kind', roleCode='field.name', labels=()),

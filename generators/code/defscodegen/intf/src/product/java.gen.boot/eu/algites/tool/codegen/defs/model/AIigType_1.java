@@ -13,27 +13,38 @@ public interface AIigType_1 extends eu.algites.lib.data.dataobject.AIiDataObject
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier identity. */
-        String FIELD_NAME___IDENTITY = "identity";
+        String DATA_FIELD_NAME___IDENTITY = "identity";
+        String SEMANTIC_FIELD_NAME___IDENTITY = "Identity";
         /** Source identifier name. */
-        String FIELD_NAME___NAME = "name";
+        String DATA_FIELD_NAME___NAME = "name";
+        String SEMANTIC_FIELD_NAME___NAME = "Name";
         /** Source identifier origin. */
-        String FIELD_NAME___ORIGIN = "origin";
+        String DATA_FIELD_NAME___ORIGIN = "origin";
+        String SEMANTIC_FIELD_NAME___ORIGIN = "Origin";
         /** Source identifier schema_version. */
-        String FIELD_NAME___SCHEMA_VERSION = "schema_version";
+        String DATA_FIELD_NAME___SCHEMA_VERSION = "schema_version";
+        String SEMANTIC_FIELD_NAME___SCHEMA_VERSION = "SchemaVersion";
         /** Source identifier description. */
-        String FIELD_NAME___DESCRIPTION = "description";
+        String DATA_FIELD_NAME___DESCRIPTION = "description";
+        String SEMANTIC_FIELD_NAME___DESCRIPTION = "Description";
         /** Source identifier path_segments. */
-        String FIELD_NAME___PATH_SEGMENTS = "path_segments";
+        String DATA_FIELD_NAME___PATH_SEGMENTS = "path_segments";
+        String SEMANTIC_FIELD_NAME___PATH_SEGMENTS_LIST = "PathSegmentsList";
         /** Source identifier inherited_from_types. */
-        String FIELD_NAME___INHERITED_FROM_TYPES = "inherited_from_types";
+        String DATA_FIELD_NAME___INHERITED_FROM_TYPES = "inherited_from_types";
+        String SEMANTIC_FIELD_NAME___INHERITED_FROM_TYPES_LIST = "InheritedFromTypesList";
         /** Source identifier content. */
-        String FIELD_NAME___CONTENT = "content";
+        String DATA_FIELD_NAME___CONTENT = "content";
+        String SEMANTIC_FIELD_NAME___CONTENT = "Content";
         /** Source identifier resolution_state. */
-        String FIELD_NAME___RESOLUTION_STATE = "resolution_state";
+        String DATA_FIELD_NAME___RESOLUTION_STATE = "resolution_state";
+        String SEMANTIC_FIELD_NAME___RESOLUTION_STATE = "ResolutionState";
         /** Source identifier source_bindings. */
-        String FIELD_NAME___SOURCE_BINDINGS = "source_bindings";
+        String DATA_FIELD_NAME___SOURCE_BINDINGS = "source_bindings";
+        String SEMANTIC_FIELD_NAME___SOURCE_BINDINGS = "SourceBindings";
         /** Source identifier inherit_nongenerated_business_parent_interface. */
-        String FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = "inherit_nongenerated_business_parent_interface";
+        String DATA_FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = "inherit_nongenerated_business_parent_interface";
+        String SEMANTIC_FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = "InheritNongeneratedBusinessParentInterface";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "identity", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

@@ -29,7 +29,7 @@ TSourceBindings = TypeVar('TSourceBindings', bound='AIigdSourceBindings_1')
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Element', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Element', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Element')
-class AIigdElement_1(AIigElement_1, AIiTypedSmartDataObject, Generic[TXmlWire, TKeyDefinitionsListItem, TSourceBindings]):
+class AIigdElement_1(AIigElement_1, AIiTypedSmartDataObject, Generic[TXmlWire, TKeyDefinitionsListItem, TSourceBindings], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigElement_1, '__field_labels__', {}),
         'ElementKind': AIaFieldLabel(label='Element kind', roleCode='field.name', labels=()),

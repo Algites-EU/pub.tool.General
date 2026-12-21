@@ -446,7 +446,7 @@
           "if": {
             "properties": {
               "kind": {
-                "const": "field_name_constant"
+                "const": "data_field_name_constant"
               }
             },
             "required": [
@@ -458,7 +458,28 @@
               "Value": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Naming composition for field name constant."
+                "description": "Naming composition for data field name constant."
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "semantic_field_name_constant"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "Value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Naming composition for semantic field name constant."
               }
             }
           }

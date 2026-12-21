@@ -13,11 +13,14 @@ public interface AIigEnumValue_1 extends eu.algites.lib.data.dataobject.AIiDataO
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier wire_value. */
-        String FIELD_NAME___WIRE_VALUE = "wire_value";
+        String DATA_FIELD_NAME___WIRE_VALUE = "wire_value";
+        String SEMANTIC_FIELD_NAME___WIRE_VALUE = "WireValue";
         /** Source identifier display_name. */
-        String FIELD_NAME___DISPLAY_NAME = "display_name";
+        String DATA_FIELD_NAME___DISPLAY_NAME = "display_name";
+        String SEMANTIC_FIELD_NAME___DISPLAY_NAME = "DisplayName";
         /** Source identifier description. */
-        String FIELD_NAME___DESCRIPTION = "description";
+        String DATA_FIELD_NAME___DESCRIPTION = "description";
+        String SEMANTIC_FIELD_NAME___DESCRIPTION = "Description";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "wire_value", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

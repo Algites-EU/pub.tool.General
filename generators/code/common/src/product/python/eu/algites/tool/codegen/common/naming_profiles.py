@@ -6,6 +6,10 @@ and preserve configurable helper segments, including tuple position numbering.
 """
 from __future__ import annotations
 
+from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
+
+from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameComponentValue
+
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
 
 from eu.algites.tool.codegen.common.ais_common_codegen_diagnostic_ids import AIsCommonCodegenDiagnosticIds
@@ -19,7 +23,7 @@ from typing import Any, Mapping
 COMMON_ROLES = frozenset(('standard_getter', 'standard_setter', 'list_getter', 'set_getter',
     'multi_mapped_list_key_synthetic_getter',
     'multi_mapped_list_value_synthetic_getter',
-    'positional_item_synthetic_getter', 'const_container_interface', 'field_name_constant', 'key_id_constant', 'enum_item_code_constant'))
+    'positional_item_synthetic_getter', 'const_container_interface', 'data_field_name_constant', 'semantic_field_name_constant', 'key_id_constant', 'enum_item_code_constant'))
 DEFS_ROLES = frozenset(('synthetic_property_type', 'synthetic_inline_enum_type', 'synthetic_collection_item_type',
     'synthetic_map_value_type', 'synthetic_positional_item_type',
     'synthetic_choice_variant_type', 'synthetic_group_type',
@@ -87,7 +91,7 @@ class AIcdCodegenNamingProfile:
             raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00022__POSITION_MUST_BE_A_NON_NEGATIVE_INTEGER))
         return zero_based_index + self.indexes_starting_from
 
-    def method_name(self, role: str, identifier: str = '', **variables: str) -> str:
+    def method_name(self, role: str, identifier: str = '', **variables: AIiNameComponentValue) -> str:
         """Render a supported role through its configured composition or literal getter.
 
         Roles whose compositions belong to a standard external catalog require
@@ -111,7 +115,7 @@ class AIcdCodegenNamingProfile:
         return self._render_segments(composition['Segments'], identifier, variables, frozenset((target,)))
 
     def _render_segments(self, segments: list[dict], identifier: str,
-                         variables: Mapping[str, str], visited: frozenset[str]) -> str:
+                         variables: Mapping[str, AIiNameComponentValue], visited: frozenset[str]) -> str:
         rendered = []
         for segment in segments:
             if 'Ref' in segment:
@@ -132,32 +136,36 @@ class AIcdCodegenNamingProfile:
                 if not isinstance(content, Mapping) or len(content) != 1:
                     raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00045__INLINE_NAMING_CONTENT_REQUIRES_EXACTLY_ONE_ALTERNATIVE))
                 variant, selected = next(iter(content.items()))
-                if variant == 'NameRegexp':
-                    if not isinstance(selected, Mapping) or set(selected) != {'Name', 'Regexp'}:
+                if variant in {'NameRegexp', 'NameConvention'}:
+                    field = 'Regexp' if variant == 'NameRegexp' else 'Convention'
+                    if not isinstance(selected, Mapping) or set(selected) != {'Name', field}:
                         raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00048__NAMEREGEXP_MUST_CONTAIN_NAME_AND_REGEXP))
                     value = {'Kind': value['Kind'], **selected}
-                elif variant in {'Value', 'Convention', 'CustomConventionRegexp'}:
+                elif variant == 'Value':
                     value = {'Kind': value['Kind'], variant: selected}
                 else:
                     raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00049__UNSUPPORTED_NAMING_CONTENT_ALTERNATIVE, f'{variant}'))
             kind = value['Kind']
             if kind == 'constant_string':
                 rendered.append(value['Value'])
-            elif kind == 'identifier':
-                rendered.append(_format_identifier(identifier, value['Convention']))
             elif kind == 'variable':
                 name = value['Name']
-                text = str(variables[name])
-                if re.fullmatch(value['Regexp'], text) is None:
+                if name in variables:
+                    text = AIiNameComponentValue.require_single_value(variables, name)
+                elif name == 'identifier':
+                    text = identifier
+                else:
+                    raise KeyError(name)
+                if 'Convention' in value and name == 'identifier':
+                    text = _format_identifier(text, value['Convention'])
+                if 'Regexp' in value and re.fullmatch(value['Regexp'], text) is None:
                     raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00051__VARIABLE_DOES_NOT_MATCH_ITS_NAMING_RULE, f'{name!r}'))
                 rendered.append(text)
-            elif kind == 'version':
-                rendered.append(str(variables['version']))
             else:
                 raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00052__UNKNOWN_NAMING_SEGMENT_KIND, f'{kind!r}'))
         return ''.join(rendered)
 
-    def composed_name(self, composition_id: str, identifier: str, **variables: str) -> str:
+    def composed_name(self, composition_id: str, identifier: str, **variables: AIiNameComponentValue) -> str:
         """Format a catalog-selected type/file name using resolved compositions.
 
         Unlike a method naming role this accepts a named type, enum or file-stem
@@ -175,9 +183,9 @@ class AIcdCodegenNamingProfile:
         """Use configurable semantic segments and optional position to name a synthetic type."""
         if role not in DEFS_ROLES or not role.startswith('synthetic_'):
             raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00005__EXPECTED_A_SYNTHETIC_DEFS_ROLE, ())
-        variables = {'owner_type': owner_type}
+        variables = {'owner_type': AIcdSingleNameComponentValue(owner_type)}
         if zero_based_index is not None:
-            variables['position'] = str(self.positional_number(zero_based_index))
+            variables['position'] = AIcdSingleNameComponentValue(str(self.positional_number(zero_based_index)))
         return self.method_name(role, identifier, **variables)
 
 

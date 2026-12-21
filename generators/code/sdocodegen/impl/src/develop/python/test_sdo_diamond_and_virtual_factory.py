@@ -1,6 +1,7 @@
 from eu.algites.lib.data.smartdataobject.ain_sdo_field_value_loading_mode import AInSdoFieldValueLoadingMode
 """Diamond-inherited SDO contracts retain all parents and their concrete runtime identity."""
 import importlib
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
 from pathlib import Path
 
 from explicit_sdo_fixture import configured_service, explicit_generic_manifest
@@ -33,8 +34,8 @@ def test_diamond_contract_generated_and_constructed(tmp_path, monkeypatch):
         (folder / f'aiig_{suffix.lower()}_1.py').write_text(
             imports + 'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'
             'from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n'
+            '@AIcdDataObject()\n'
             f'class {name}({parent}):\n'
-            f'    __data_object__ = AIcdDataObject()\n'
             f'    @AIaDataObjectField(dataFieldName={field!r})\n'
             f'    def get{field}(self): raise NotImplementedError\n')
     monkeypatch.syspath_prepend(str(tmp_path))
@@ -62,4 +63,6 @@ def test_diamond_contract_generated_and_constructed(tmp_path, monkeypatch):
     duplicate = AIsSmartDataObjectFactory.fromImplementationData(cls, mapping, registry)
     assert duplicate.getName() == 'shared'
     assert duplicate.getD() == 'd'
-    assert duplicate.__data_object__.setter_inheritance_policy is not None
+    annotation = AIsAnnotationRegistry.getDeclaredAnnotation(type(duplicate), AIcdDataObject)
+    assert annotation is not None
+    assert annotation.setter_inheritance_policy is not None

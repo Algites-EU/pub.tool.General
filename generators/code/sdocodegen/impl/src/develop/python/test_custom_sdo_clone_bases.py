@@ -16,8 +16,8 @@ from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxC
 from explicit_sdo_fixture import AItcConfiguredSdoGenerator
 
 
+@AIcdDataObject()
 class AIigPerson_1(AIiDataObject):
-    __data_object__ = AIcdDataObject()
 
     @AIaDataObjectField(dataFieldName='name')
     def getName(self) -> str: ...
@@ -43,7 +43,7 @@ def test_default_base_output_is_unchanged():
 def test_user_subclasses_are_imported_and_selected(monkeypatch):
     module = ModuleType('example_sdo_custom')
 
-    class CustomSdoBase(AIcTypedSmartDataObject):
+    class CustomSdoBase(AIcTypedSmartDataObject, abstract=True):
         pass
 
     class CustomRopBase(AIcSmartDataObjectProxy):
@@ -72,3 +72,28 @@ def test_non_sdo_parent_is_rejected(monkeypatch):
 def test_common_base_is_rejected():
     with pytest.raises(AIxCodegenValidationException, match='AIcTypedSmartDataObject'):
         AIcSdoCodegenService(AIcSmartDataObject.__module__ + '.AIcSmartDataObject')
+
+
+@pytest.mark.parametrize('a_name,a_expected', [
+    ('missing_sdo_test_module.Base', 'ALG-CDG-SDO-ERR-00183'),
+    ('example_sdo_diagnostics.Missing', 'ALG-CDG-SDO-ERR-00183'),
+    ('example_sdo_diagnostics.Value', 'ALG-CDG-SDO-ERR-00186'),
+    ('example_sdo_diagnostics.Wrong', 'ALG-CDG-SDO-ERR-00055'),
+])
+def test_base_diagnostic_identity(monkeypatch, a_name, a_expected):
+    loc_module = ModuleType('example_sdo_diagnostics')
+    loc_module.Value = 42
+    loc_module.Wrong = dict
+    monkeypatch.setitem(sys.modules, loc_module.__name__, loc_module)
+    with pytest.raises(AIxCodegenValidationException) as loc_failure:
+        AIcSdoCodegenService(a_name)
+    assert loc_failure.value.definition_id == a_expected
+
+
+def test_base_transitive_import_failure(monkeypatch, tmp_path):
+    (tmp_path / 'broken_sdo_base.py').write_text('import missing_sdo_transitive_dependency\n')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    with pytest.raises(AIxCodegenValidationException) as loc_failure:
+        AIcSdoCodegenService('broken_sdo_base.Base')
+    assert loc_failure.value.definition_id == 'ALG-CDG-SDO-ERR-00185'
+    assert isinstance(loc_failure.value.__cause__, ModuleNotFoundError)

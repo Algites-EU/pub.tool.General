@@ -1,5 +1,9 @@
 """Generated SmartDataObject implementation for AIigType_1."""
 from __future__ import annotations
+from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+from eu.algites.tool.codegen.defs.model.aiig_source_bindings_1 import AIigSourceBindings_1
+from eu.algites.tool.codegen.defs.model.aing_resolution_state_1 import AIngResolutionState_1
+from eu.algites.tool.codegen.defs.model.aing_type_origin_1 import AIngTypeOrigin_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -23,187 +27,187 @@ from eu.algites.tool.codegen.defs.model.aiig_type_1 import AIigType_1
 class AIcgdType_1(AIcTypedSmartDataObject, AIigdType_1['AIigdSourceBindings_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getIdentity(self):
+    def getIdentity(self) -> str:
         return self.get_EffectiveField('Identity')
 
-    def setIdentity(self, a_value):
+    def setIdentity(self, a_value: object) -> None:
         self.set_RawField('Identity', a_value)
 
-    def _getRaw_Identity(self):
+    def _getRaw_Identity(self) -> object:
         return self.get_RawField('Identity')
 
-    def _isPresent_Identity(self):
+    def _isPresent_Identity(self) -> bool:
         return self.isPresent_Field('Identity')
 
-    def _unset_Identity(self):
+    def _unset_Identity(self) -> None:
         self.unset_Field('Identity')
 
-    def _setEmpty_Identity(self):
+    def _setEmpty_Identity(self) -> None:
         self.set_EmptyField('Identity')
 
-    def _isEmpty_Identity(self):
+    def _isEmpty_Identity(self) -> bool:
         return self.isEmpty_Field('Identity')
 
-    def getName(self):
+    def getName(self) -> str:
         return self.get_EffectiveField('Name')
 
-    def setName(self, a_value):
+    def setName(self, a_value: object) -> None:
         self.set_RawField('Name', a_value)
 
-    def _getRaw_Name(self):
+    def _getRaw_Name(self) -> object:
         return self.get_RawField('Name')
 
-    def _isPresent_Name(self):
+    def _isPresent_Name(self) -> bool:
         return self.isPresent_Field('Name')
 
-    def _unset_Name(self):
+    def _unset_Name(self) -> None:
         self.unset_Field('Name')
 
-    def _setEmpty_Name(self):
+    def _setEmpty_Name(self) -> None:
         self.set_EmptyField('Name')
 
-    def _isEmpty_Name(self):
+    def _isEmpty_Name(self) -> bool:
         return self.isEmpty_Field('Name')
 
-    def getOrigin(self):
+    def getOrigin(self) -> AIngTypeOrigin_1:
         return self.get_EffectiveField('Origin')
 
-    def setOrigin(self, a_value):
+    def setOrigin(self, a_value: object) -> None:
         self.set_RawField('Origin', a_value)
 
-    def _getRaw_Origin(self):
+    def _getRaw_Origin(self) -> object:
         return self.get_RawField('Origin')
 
-    def _isPresent_Origin(self):
+    def _isPresent_Origin(self) -> bool:
         return self.isPresent_Field('Origin')
 
-    def _unset_Origin(self):
+    def _unset_Origin(self) -> None:
         self.unset_Field('Origin')
 
-    def getSchemaVersion(self):
+    def getSchemaVersion(self) -> str:
         return self.get_EffectiveField('SchemaVersion')
 
-    def setSchemaVersion(self, a_value):
+    def setSchemaVersion(self, a_value: object) -> None:
         self.set_RawField('SchemaVersion', a_value)
 
-    def _getRaw_SchemaVersion(self):
+    def _getRaw_SchemaVersion(self) -> object:
         return self.get_RawField('SchemaVersion')
 
-    def _isPresent_SchemaVersion(self):
+    def _isPresent_SchemaVersion(self) -> bool:
         return self.isPresent_Field('SchemaVersion')
 
-    def _unset_SchemaVersion(self):
+    def _unset_SchemaVersion(self) -> None:
         self.unset_Field('SchemaVersion')
 
-    def _setEmpty_SchemaVersion(self):
+    def _setEmpty_SchemaVersion(self) -> None:
         self.set_EmptyField('SchemaVersion')
 
-    def _isEmpty_SchemaVersion(self):
+    def _isEmpty_SchemaVersion(self) -> bool:
         return self.isEmpty_Field('SchemaVersion')
 
-    def getDescription(self):
+    def getDescription(self) -> str:
         return self.get_EffectiveField('Description')
 
-    def setDescription(self, a_value):
+    def setDescription(self, a_value: object) -> None:
         self.set_RawField('Description', a_value)
 
-    def _getRaw_Description(self):
+    def _getRaw_Description(self) -> object:
         return self.get_RawField('Description')
 
-    def _isPresent_Description(self):
+    def _isPresent_Description(self) -> bool:
         return self.isPresent_Field('Description')
 
-    def _unset_Description(self):
+    def _unset_Description(self) -> None:
         self.unset_Field('Description')
 
-    def _setEmpty_Description(self):
+    def _setEmpty_Description(self) -> None:
         self.set_EmptyField('Description')
 
-    def _isEmpty_Description(self):
+    def _isEmpty_Description(self) -> bool:
         return self.isEmpty_Field('Description')
 
-    def getPathSegmentsList(self):
+    def getPathSegmentsList(self) -> AIiBoundedList[str]:
         return self.get_OrCreateCollectionField('PathSegmentsList', False)
 
-    def _getRaw_PathSegmentsList(self):
+    def _getRaw_PathSegmentsList(self) -> object:
         return self.get_RawField('PathSegmentsList')
 
-    def _isPresent_PathSegmentsList(self):
+    def _isPresent_PathSegmentsList(self) -> bool:
         return self.isPresent_Field('PathSegmentsList')
 
-    def _unset_PathSegmentsList(self):
+    def _unset_PathSegmentsList(self) -> None:
         self.unset_Field('PathSegmentsList')
 
-    def getInheritedFromTypesList(self):
+    def getInheritedFromTypesList(self) -> AIiBoundedList[str]:
         return self.get_OrCreateCollectionField('InheritedFromTypesList', False)
 
-    def _getRaw_InheritedFromTypesList(self):
+    def _getRaw_InheritedFromTypesList(self) -> object:
         return self.get_RawField('InheritedFromTypesList')
 
-    def _isPresent_InheritedFromTypesList(self):
+    def _isPresent_InheritedFromTypesList(self) -> bool:
         return self.isPresent_Field('InheritedFromTypesList')
 
-    def _unset_InheritedFromTypesList(self):
+    def _unset_InheritedFromTypesList(self) -> None:
         self.unset_Field('InheritedFromTypesList')
 
     def getContent(self) -> AIigTypeContent_1:
         return self.get_EffectiveField('Content')
 
-    def setContent(self, a_value: AIigTypeContent_1):
+    def setContent(self, a_value: AIigTypeContent_1) -> None:
         self.set_RawField('Content', a_value)
 
     def _getRaw_Content(self) -> AIigTypeContent_1:
         return self.get_RawField('Content')
 
-    def _isPresent_Content(self):
+    def _isPresent_Content(self) -> bool:
         return self.isPresent_Field('Content')
 
-    def _unset_Content(self):
+    def _unset_Content(self) -> None:
         self.unset_Field('Content')
 
-    def getResolutionState(self):
+    def getResolutionState(self) -> AIngResolutionState_1:
         return self.get_EffectiveField('ResolutionState')
 
-    def setResolutionState(self, a_value):
+    def setResolutionState(self, a_value: object) -> None:
         self.set_RawField('ResolutionState', a_value)
 
-    def _getRaw_ResolutionState(self):
+    def _getRaw_ResolutionState(self) -> object:
         return self.get_RawField('ResolutionState')
 
-    def _isPresent_ResolutionState(self):
+    def _isPresent_ResolutionState(self) -> bool:
         return self.isPresent_Field('ResolutionState')
 
-    def _unset_ResolutionState(self):
+    def _unset_ResolutionState(self) -> None:
         self.unset_Field('ResolutionState')
 
     def getSourceBindings(self) -> AIigdSourceBindings_1:
         return self.get_EffectiveField('SourceBindings')
 
-    def setSourceBindings(self, a_value: AIigdSourceBindings_1):
+    def setSourceBindings(self, a_value: AIigdSourceBindings_1) -> None:
         self.set_RawField('SourceBindings', a_value)
 
     def _getRaw_SourceBindings(self) -> AIigdSourceBindings_1:
         return self.get_RawField('SourceBindings')
 
-    def _isPresent_SourceBindings(self):
+    def _isPresent_SourceBindings(self) -> bool:
         return self.isPresent_Field('SourceBindings')
 
-    def _unset_SourceBindings(self):
+    def _unset_SourceBindings(self) -> None:
         self.unset_Field('SourceBindings')
 
-    def getInheritNongeneratedBusinessParentInterface(self):
+    def getInheritNongeneratedBusinessParentInterface(self) -> bool:
         return self.get_EffectiveField('InheritNongeneratedBusinessParentInterface')
 
-    def setInheritNongeneratedBusinessParentInterface(self, a_value):
+    def setInheritNongeneratedBusinessParentInterface(self, a_value: object) -> None:
         self.set_RawField('InheritNongeneratedBusinessParentInterface', a_value)
 
-    def _getRaw_InheritNongeneratedBusinessParentInterface(self):
+    def _getRaw_InheritNongeneratedBusinessParentInterface(self) -> object:
         return self.get_RawField('InheritNongeneratedBusinessParentInterface')
 
-    def _isPresent_InheritNongeneratedBusinessParentInterface(self):
+    def _isPresent_InheritNongeneratedBusinessParentInterface(self) -> bool:
         return self.isPresent_Field('InheritNongeneratedBusinessParentInterface')
 
-    def _unset_InheritNongeneratedBusinessParentInterface(self):
+    def _unset_InheritNongeneratedBusinessParentInterface(self) -> None:
         self.unset_Field('InheritNongeneratedBusinessParentInterface')
 
     def __init__(self, aMapping=None):
@@ -221,46 +225,46 @@ class AIcgdType_1(AIcTypedSmartDataObject, AIigdType_1['AIigdSourceBindings_1'])
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getIdentity(self):
+        def getIdentity(self) -> str:
             """Return a non-mutating read-only view of Identity."""
             return self._getReadOnlyEffectiveField('Identity')
 
-        def getName(self):
+        def getName(self) -> str:
             """Return a non-mutating read-only view of Name."""
             return self._getReadOnlyEffectiveField('Name')
 
-        def getOrigin(self):
+        def getOrigin(self) -> AIngTypeOrigin_1:
             """Return a non-mutating read-only view of Origin."""
             return self._getReadOnlyEffectiveField('Origin')
 
-        def getSchemaVersion(self):
+        def getSchemaVersion(self) -> str:
             """Return a non-mutating read-only view of SchemaVersion."""
             return self._getReadOnlyEffectiveField('SchemaVersion')
 
-        def getDescription(self):
+        def getDescription(self) -> str:
             """Return a non-mutating read-only view of Description."""
             return self._getReadOnlyEffectiveField('Description')
 
-        def getPathSegmentsList(self):
+        def getPathSegmentsList(self) -> AIiBoundedList[str]:
             """Return a non-mutating read-only view of PathSegmentsList."""
             return self._getReadOnlyCollectionField('PathSegmentsList', False)
 
-        def getInheritedFromTypesList(self):
+        def getInheritedFromTypesList(self) -> AIiBoundedList[str]:
             """Return a non-mutating read-only view of InheritedFromTypesList."""
             return self._getReadOnlyCollectionField('InheritedFromTypesList', False)
 
-        def getContent(self):
+        def getContent(self) -> AIigTypeContent_1:
             """Return a non-mutating read-only view of Content."""
             return self._getReadOnlyEffectiveField('Content')
 
-        def getResolutionState(self):
+        def getResolutionState(self) -> AIngResolutionState_1:
             """Return a non-mutating read-only view of ResolutionState."""
             return self._getReadOnlyEffectiveField('ResolutionState')
 
-        def getSourceBindings(self):
+        def getSourceBindings(self) -> AIigSourceBindings_1:
             """Return a non-mutating read-only view of SourceBindings."""
             return self._getReadOnlyEffectiveField('SourceBindings')
 
-        def getInheritNongeneratedBusinessParentInterface(self):
+        def getInheritNongeneratedBusinessParentInterface(self) -> bool:
             """Return a non-mutating read-only view of InheritNongeneratedBusinessParentInterface."""
             return self._getReadOnlyEffectiveField('InheritNongeneratedBusinessParentInterface')

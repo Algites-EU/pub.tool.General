@@ -1,0 +1,30 @@
+{
+  "$id": "https://example.org/jsondefs/named-enum/indexed-map_1.jsondef.schema.json",
+  "x-algites-schema-id": "indexed-map",
+  "x-algites-schema-version": 1,
+  "type": "object",
+  "properties": {
+    "Entries": {
+      "type": "object",
+      "x-algites-defscodegen-key": {
+        "id": "ByKey",
+        "field-name": "Key"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/State"
+      }
+    }
+  },
+  "required": [
+    "Entries"
+  ],
+  "$defs": {
+    "State": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "paused"
+      ]
+    }
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
+  "$id": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/common/codegen-configuration_1.jsondef.schema.json",
+  "title": "CodegenConfiguration",
+  "x-algites-schema-id": "eu.algites.tool.codegen.common.codegen-configuration",
+  "x-algites-schema-version": 1,
+  "$defs": {
+    "TechnologyKindType": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "Open technology identifier; matches the Modustro technology-kind lexical contract without a dependency on Modustro."
+    },
+    "NamingConventionFileType": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "Location": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "Id",
+        "Location"
+      ]
+    },
+    "SetterInheritancePolicyType": {
+      "type": "string",
+      "enum": [
+        "INHERIT_AS_GENERIC_PARAMETER",
+        "INHERIT_AS_FIXED_PARAMETER"
+      ]
+    },
+    "InputDirectoryType": {
+      "type": "object",
+      "properties": {
+        "Path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "MaxDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum directory depth; zero scans direct files only. Absent means unlimited."
+        },
+        "Includes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Relative glob patterns; absent means all supported files."
+        },
+        "Excludes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Relative glob patterns; exclusions take precedence."
+        },
+        "Required": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether a missing directory is an error."
+        }
+      },
+      "required": [
+        "Path"
+      ]
+    },
+    "TechnologyConfigurationType": {
+      "type": "object",
+      "properties": {
+        "TechnologyKind": {
+          "$ref": "#/$defs/TechnologyKindType"
+        },
+        "InputArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "DependencyArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "CleanupOutputFolderBeforeGeneration": {
+          "type": "boolean"
+        },
+        "DataObjectInterfaceNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "CommonCodegenNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "SetterInheritancePolicy": {
+          "$ref": "#/$defs/SetterInheritancePolicyType"
+        },
+        "BootstrapInputArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Bootstrap-specific InputArtifacts; used when constructing the effective bootstrap configuration."
+        },
+        "BootstrapDependencyArtifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Bootstrap-specific DependencyArtifacts; used when constructing the effective bootstrap configuration."
+        }
+      },
+      "required": [
+        "TechnologyKind"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "NamingConventionFiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/NamingConventionFileType"
+      },
+      "uniqueItems": true,
+      "x-algites-defscodegen-key": {
+        "id": "UniqueNamingConventionFiles",
+        "field-name": "Id"
+      }
+    },
+    "InputArtifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "DependencyArtifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "ValidateOneInputAtATimeOnly": {
+      "type": "boolean"
+    },
+    "BootstrapInputArtifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Bootstrap-specific InputArtifacts; used when constructing the effective bootstrap configuration."
+    },
+    "BootstrapDependencyArtifacts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Bootstrap-specific DependencyArtifacts; used when constructing the effective bootstrap configuration."
+    }
+  }
+}

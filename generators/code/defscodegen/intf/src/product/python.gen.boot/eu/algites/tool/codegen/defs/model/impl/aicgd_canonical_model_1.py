@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigCanonicalModel_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.model.aiig_type_1 import AIigType_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -29,10 +30,10 @@ class AIcgdCanonicalModel_1(AIcTypedSmartDataObject, AIigdCanonicalModel_1['AIig
     def _getRaw_TypesList(self) -> AIiBoundedList[AIigdType_1]:
         return self.get_RawField('TypesList')
 
-    def _isPresent_TypesList(self):
+    def _isPresent_TypesList(self) -> bool:
         return self.isPresent_Field('TypesList')
 
-    def _unset_TypesList(self):
+    def _unset_TypesList(self) -> None:
         self.unset_Field('TypesList')
 
     def __init__(self, aMapping=None):
@@ -50,6 +51,6 @@ class AIcgdCanonicalModel_1(AIcTypedSmartDataObject, AIigdCanonicalModel_1['AIig
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getTypesList(self):
+        def getTypesList(self) -> AIiBoundedList[AIigType_1]:
             """Return a non-mutating read-only view of TypesList."""
             return self._getReadOnlyCollectionField('TypesList', False)

@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import Any
 
 from enum import Enum
+from eu.algites.lib.common.techbase.aic_abstract_enum_meta import AIcAbstractEnumMeta
+from eu.algites.lib.common.enums.aii_enum_item import AIiEnumItem
 
 
 class CONST:
@@ -17,7 +19,7 @@ class CONST:
     ENUM_ITEM_CODE___NON_STRING_ENUM_ITEM = 'non_string_enum_item'
 
 
-class AIngDefscodegenStructureKind_1(str, Enum):
+class AIngDefscodegenStructureKind_1(AIiEnumItem, str, Enum, metaclass=AIcAbstractEnumMeta):
     """Strictly typed naming role vocabulary for the defs domain. Roles in other domains are forbidden.
 
     Canonical identity: eu.algites.tool.codegen.defs.naming.defscodegen-structure-kind; version: 1.

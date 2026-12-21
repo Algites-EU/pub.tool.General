@@ -40,18 +40,17 @@ _ENUM_ID = re.compile(r'(?:Generated from canonical definition\s+(\S+?)/\d+\.|Ca
 
 def _literal_schema_id(declaration: ast.ClassDef) -> str | None:
     """Extract a source-format schema identity from an annotated generated type."""
-    for statement in declaration.body:
-        if not isinstance(statement, ast.Assign):
+    for decorator in declaration.decorator_list:
+        if not isinstance(decorator, ast.Call):
             continue
-        if not any(isinstance(target, ast.Name) and target.id in
-                   ('__json_schema__', '__yaml_schema__')
-                   for target in statement.targets):
+        target = decorator.func
+        name = target.id if isinstance(target, ast.Name) else getattr(target, 'attr', None)
+        if name not in ('AIaDataObjectJsonSchema', 'AIaDataObjectYamlSchema'):
             continue
-        if isinstance(statement.value, ast.Call):
-            for keyword in statement.value.keywords:
-                if keyword.arg == 'schema_id' and isinstance(keyword.value, ast.Constant):
-                    if isinstance(keyword.value.value, str):
-                        return keyword.value.value
+        for keyword in decorator.keywords:
+            if keyword.arg == 'schema_id' and isinstance(keyword.value, ast.Constant):
+                if isinstance(keyword.value.value, str):
+                    return keyword.value.value
     return None
 
 

@@ -23,7 +23,7 @@ from .aiig_structure_1 import AIigStructure_1
 
 @final
 @dataclass(frozen=True)
-class AIigStructureVariantResolutionTerminalTypeNode6_1(AIigStructure_1):
+class AIigStructureVariantResolutionTerminalTypeNode6_1(AIigStructure_1, abstract=False):
     """Exclusive canonical object variant"""
     __xml_choice_component_names__ = ('ResolutionTerminalTypeNode',)
     __data_object_type_imports__ = {'AIigResolutionTerminalTypeNode_1': 'eu.algites.tool.codegen.defs.model.aiig_resolution_terminal_type_node_1:AIigResolutionTerminalTypeNode_1'}

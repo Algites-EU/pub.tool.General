@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -33,7 +34,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Type')
-class AIigType_1(AIiDataObject):
+class AIigType_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Declared or synthetic named type"""
 
 
@@ -46,17 +47,28 @@ class AIigType_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___IDENTITY = 'identity'
-        FIELD_NAME___NAME = 'name'
-        FIELD_NAME___ORIGIN = 'origin'
-        FIELD_NAME___SCHEMA_VERSION = 'schema_version'
-        FIELD_NAME___DESCRIPTION = 'description'
-        FIELD_NAME___PATH_SEGMENTS = 'path_segments'
-        FIELD_NAME___INHERITED_FROM_TYPES = 'inherited_from_types'
-        FIELD_NAME___CONTENT = 'content'
-        FIELD_NAME___RESOLUTION_STATE = 'resolution_state'
-        FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
-        FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = 'inherit_nongenerated_business_parent_interface'
+        DATA_FIELD_NAME___IDENTITY = 'identity'
+        SEMANTIC_FIELD_NAME___IDENTITY = 'Identity'
+        DATA_FIELD_NAME___NAME = 'name'
+        SEMANTIC_FIELD_NAME___NAME = 'Name'
+        DATA_FIELD_NAME___ORIGIN = 'origin'
+        SEMANTIC_FIELD_NAME___ORIGIN = 'Origin'
+        DATA_FIELD_NAME___SCHEMA_VERSION = 'schema_version'
+        SEMANTIC_FIELD_NAME___SCHEMA_VERSION = 'SchemaVersion'
+        DATA_FIELD_NAME___DESCRIPTION = 'description'
+        SEMANTIC_FIELD_NAME___DESCRIPTION = 'Description'
+        DATA_FIELD_NAME___PATH_SEGMENTS = 'path_segments'
+        SEMANTIC_FIELD_NAME___PATH_SEGMENTS_LIST = 'PathSegmentsList'
+        DATA_FIELD_NAME___INHERITED_FROM_TYPES = 'inherited_from_types'
+        SEMANTIC_FIELD_NAME___INHERITED_FROM_TYPES_LIST = 'InheritedFromTypesList'
+        DATA_FIELD_NAME___CONTENT = 'content'
+        SEMANTIC_FIELD_NAME___CONTENT = 'Content'
+        DATA_FIELD_NAME___RESOLUTION_STATE = 'resolution_state'
+        SEMANTIC_FIELD_NAME___RESOLUTION_STATE = 'ResolutionState'
+        DATA_FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
+        SEMANTIC_FIELD_NAME___SOURCE_BINDINGS = 'SourceBindings'
+        DATA_FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = 'inherit_nongenerated_business_parent_interface'
+        SEMANTIC_FIELD_NAME___INHERIT_NONGENERATED_BUSINESS_PARENT_INTERFACE = 'InheritNongeneratedBusinessParentInterface'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='identity', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='identity', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)

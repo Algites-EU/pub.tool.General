@@ -24,7 +24,7 @@ TSourceBindingGroupListItem = TypeVar('TSourceBindingGroupListItem', bound='AIig
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindings', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceBindings', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBindings')
-class AIigdSourceBindings_1(AIigSourceBindings_1, AIiTypedSmartDataObject, Generic[TSourceBindingGroupListItem]):
+class AIigdSourceBindings_1(AIigSourceBindings_1, AIiTypedSmartDataObject, Generic[TSourceBindingGroupListItem], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigSourceBindings_1, '__field_labels__', {}),
         'SourceBindingGroupList': AIaFieldLabel(label='Source binding group list', roleCode='field.name', labels=()),

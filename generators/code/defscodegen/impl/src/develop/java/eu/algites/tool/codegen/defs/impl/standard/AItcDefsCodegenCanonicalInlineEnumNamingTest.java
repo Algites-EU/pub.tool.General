@@ -27,7 +27,7 @@ public final class AItcDefsCodegenCanonicalInlineEnumNamingTest {
         var owner = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
                 "Kind", "variable", "Name", "owner_type", "Regexp", ".+"));
         var member = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
-                "Kind", "identifier", "Convention", "upper_camel"));
+                "Kind", "variable", "Name", "identifier", "Convention", "upper_camel"));
         var marker = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
                 "Kind", "constant_string", "Value", "Property"));
         var enumName = Map.<String, Object>of("Segments", List.of(owner, member));

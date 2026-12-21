@@ -5,7 +5,7 @@ import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalXmlWireName;
 import eu.algites.tool.codegen.defs.model.AIngXmlWireNameValueKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
@@ -57,7 +57,7 @@ public final class AItcDefsCodegenCanonicalXmlWireNameTest {
         Assert.assertEquals(fields.size(), 5);
         Assert.assertEquals(((AIcDefsCanonicalElement) fields.get(0)).xmlWire(),
                 new AIcDefsCanonicalXmlWireName("urn:doc", "Name", AIngXmlWireNameValueKind_1.ELEMENT));
-        Assert.assertEquals(((AIcDefsCanonicalList) fields.get(1)).xmlWire(),
+        Assert.assertEquals(((AIcDefsCanonicalCollectionNode) fields.get(1)).xmlWire(),
                 new AIcDefsCanonicalXmlWireName("urn:doc", "Line", AIngXmlWireNameValueKind_1.ELEMENT));
         Assert.assertEquals(((AIcDefsCanonicalElement) fields.get(2)).xmlWire(),
                 new AIcDefsCanonicalXmlWireName("", "Unqualified", AIngXmlWireNameValueKind_1.ELEMENT));

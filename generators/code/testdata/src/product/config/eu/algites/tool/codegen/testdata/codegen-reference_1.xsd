@@ -1,0 +1,77 @@
+<?xml version='1.0' encoding='utf-8'?>
+<xs:schema xmlns:alg="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1">
+  <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/data/smartdataobject/impl/format/xml/variant-value_1.xsd" schemaLocation="variant-value_1.xsd"/>
+  <xs:element name="CodegenReference">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Name" minOccurs="1">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:minLength value="2" />
+              <xs:maxLength value="40" />
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="Revision" minOccurs="1">
+          <xs:simpleType>
+            <xs:restriction base="xs:integer">
+              <xs:minInclusive value="1" />
+              <xs:maxInclusive value="100" />
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="Ratio" minOccurs="1" type="xs:decimal" />
+        <xs:element name="Active" minOccurs="1" type="xs:boolean" />
+        <xs:element name="OptionalText" minOccurs="0" type="xs:string" />
+        <xs:element name="NullableText" minOccurs="1" type="xs:string" nillable="true" />
+        <xs:element name="Status" minOccurs="1">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="ready" />
+              <xs:enumeration value="paused" />
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="Tags" minOccurs="1" maxOccurs="5" type="xs:string">
+          <xs:annotation>
+            <xs:appinfo>
+              <alg:x-algites-defscodegen-collection-unique-items>true</alg:x-algites-defscodegen-collection-unique-items>
+            </xs:appinfo>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="Scores" minOccurs="1" maxOccurs="5" type="xs:integer" />
+        <xs:element name="Component" minOccurs="1">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Id" minOccurs="1" type="xs:string" />
+              <xs:element name="Enabled" minOccurs="1" type="xs:boolean" />
+              <xs:element name="Settings" minOccurs="1" maxOccurs="4">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="Key" minOccurs="1">
+                      <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                          <xs:minLength value="1" />
+                        </xs:restriction>
+                      </xs:simpleType>
+                    </xs:element>
+                    <xs:element name="Value" minOccurs="1" type="xs:anyType" nillable="true" />
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="DefaultValue" minOccurs="1" type="xs:anyType" nillable="true" />
+        <xs:element name="ScalarValue" minOccurs="1" type="xs:anySimpleType" nillable="true" />
+        <xs:element name="Metadata" minOccurs="1">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

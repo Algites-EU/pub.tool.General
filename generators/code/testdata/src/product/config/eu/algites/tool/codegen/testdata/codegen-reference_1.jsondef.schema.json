@@ -1,0 +1,142 @@
+{
+  "$id": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/testdata/codegen-reference_1.jsondef.schema.json",
+  "x-algites-schema-id": "codegen-reference",
+  "x-algites-schema-version": 1,
+  "type": "object",
+  "properties": {
+    "Name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 40
+    },
+    "Revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "Ratio": {
+      "type": "number"
+    },
+    "Active": {
+      "type": "boolean"
+    },
+    "OptionalText": {
+      "type": "string"
+    },
+    "NullableText": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "Status": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "paused"
+      ]
+    },
+    "Tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true
+    },
+    "Scores": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "Component": {
+      "type": "object",
+      "properties": {
+        "Id": {
+          "type": "string"
+        },
+        "Enabled": {
+          "type": "boolean"
+        },
+        "Settings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "Key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "Value": {
+                "type": [
+                  "string",
+                  "integer",
+                  "number",
+                  "boolean",
+                  "null",
+                  "object",
+                  "array"
+                ]
+              }
+            },
+            "required": [
+              "Key",
+              "Value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "Id",
+        "Enabled",
+        "Settings"
+      ],
+      "additionalProperties": false
+    },
+    "DefaultValue": {
+      "type": [
+        "string",
+        "integer",
+        "number",
+        "boolean",
+        "null",
+        "object",
+        "array"
+      ]
+    },
+    "ScalarValue": {
+      "type": [
+        "string",
+        "integer",
+        "number",
+        "boolean",
+        "null"
+      ]
+    },
+    "Metadata": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "Name",
+    "Revision",
+    "Ratio",
+    "Active",
+    "NullableText",
+    "Status",
+    "Tags",
+    "Scores",
+    "Component",
+    "DefaultValue",
+    "ScalarValue",
+    "Metadata"
+  ],
+  "additionalProperties": false
+}

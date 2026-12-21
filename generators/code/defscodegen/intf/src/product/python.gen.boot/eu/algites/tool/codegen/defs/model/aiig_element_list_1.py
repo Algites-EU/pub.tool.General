@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -31,7 +32,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementList', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementList', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='ElementList')
-class AIigElementList_1(AIiDataObject):
+class AIigElementList_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Ordered composition of structural children"""
 
 
@@ -44,12 +45,18 @@ class AIigElementList_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___COMPOSITION = 'composition'
-        FIELD_NAME___CHILDREN = 'children'
-        FIELD_NAME___MIN_ITEM_COUNT = 'min_item_count'
-        FIELD_NAME___MAX_ITEM_COUNT = 'max_item_count'
-        FIELD_NAME___MIN_PROPERTIES = 'min_properties'
-        FIELD_NAME___MAX_PROPERTIES = 'max_properties'
+        DATA_FIELD_NAME___COMPOSITION = 'composition'
+        SEMANTIC_FIELD_NAME___COMPOSITION = 'Composition'
+        DATA_FIELD_NAME___CHILDREN = 'children'
+        SEMANTIC_FIELD_NAME___CHILDREN_LIST = 'ChildrenList'
+        DATA_FIELD_NAME___MIN_ITEM_COUNT = 'min_item_count'
+        SEMANTIC_FIELD_NAME___MIN_ITEM_COUNT = 'MinItemCount'
+        DATA_FIELD_NAME___MAX_ITEM_COUNT = 'max_item_count'
+        SEMANTIC_FIELD_NAME___MAX_ITEM_COUNT = 'MaxItemCount'
+        DATA_FIELD_NAME___MIN_PROPERTIES = 'min_properties'
+        SEMANTIC_FIELD_NAME___MIN_PROPERTIES = 'MinProperties'
+        DATA_FIELD_NAME___MAX_PROPERTIES = 'max_properties'
+        SEMANTIC_FIELD_NAME___MAX_PROPERTIES = 'MaxProperties'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='composition', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='composition', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)

@@ -1,0 +1,297 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" xmlns:col="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd" targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" elementFormDefault="qualified" version="1">
+  <xs:simpleType name="NonEmptyStringType">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TechnologyKindType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[a-z][a-z0-9_-]*"/>
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="NamingConventionFileType">
+    <xs:sequence>
+      <xs:element name="Id" minOccurs="1" type="tns:NonEmptyStringType"/>
+      <xs:element name="Location" minOccurs="1" type="tns:NonEmptyStringType"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="SetterInheritancePolicyType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="INHERIT_AS_GENERIC_PARAMETER"/>
+      <xs:enumeration value="INHERIT_AS_FIXED_PARAMETER"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="InputDirectoryType">
+    <xs:sequence>
+      <xs:element name="Path" minOccurs="1" type="tns:NonEmptyStringType"/>
+      <xs:element name="MaxDepth" minOccurs="0" type="xs:nonNegativeInteger">
+        <xs:annotation>
+          <xs:documentation>Maximum directory depth; zero scans direct files only. Absent means unlimited.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Includes" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="Include" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueInputDirectoryTypeIncludes">
+          <xs:selector xpath="tns:Include"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="Excludes" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="Exclude" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueInputDirectoryTypeExcludes">
+          <xs:selector xpath="tns:Exclude"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="Required" minOccurs="0" type="xs:boolean" default="false">
+        <xs:annotation>
+          <xs:documentation>Whether a missing directory is an error.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="TechnologyConfigurationType">
+    <xs:sequence>
+      <xs:element name="TechnologyKind" minOccurs="1" type="tns:TechnologyKindType"/>
+      <xs:element name="InputArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="InputArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueTechnologyConfigurationTypeInputArtifacts">
+          <xs:selector xpath="tns:InputArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="BootstrapInputArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="InputArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueTechnologyConfigurationTypeBootstrapInputArtifacts">
+          <xs:selector xpath="tns:InputArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="DependencyArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="DependencyArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueTechnologyConfigurationTypeDependencyArtifacts">
+          <xs:selector xpath="tns:DependencyArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="BootstrapDependencyArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="DependencyArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueTechnologyConfigurationTypeBootstrapDependencyArtifacts">
+          <xs:selector xpath="tns:DependencyArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="CleanupOutputFolderBeforeGeneration" minOccurs="0" type="xs:boolean"/>
+      <xs:element name="DataObjectInterfaceNamingConventionId" minOccurs="0" type="tns:NonEmptyStringType"/>
+      <xs:element name="CommonCodegenNamingConventionId" minOccurs="0" type="tns:NonEmptyStringType"/>
+      <xs:element name="SetterInheritancePolicy" minOccurs="0" type="tns:SetterInheritancePolicyType"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="CodegenConfigurationType">
+    <xs:sequence>
+      <xs:element name="NamingConventionFiles" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="NamingConventionFile" type="tns:NamingConventionFileType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:key name="UniqueNamingConventionFiles">
+          <xs:selector xpath="tns:NamingConventionFile"/>
+          <xs:field xpath="tns:Id"/>
+        </xs:key>
+      </xs:element>
+      <xs:element name="InputArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="InputArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueSdoCodegenConfigurationTypeInputArtifacts">
+          <xs:selector xpath="tns:InputArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="BootstrapInputArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="InputArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueSdoCodegenConfigurationTypeBootstrapInputArtifacts">
+          <xs:selector xpath="tns:InputArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="DependencyArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="DependencyArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueSdoCodegenConfigurationTypeDependencyArtifacts">
+          <xs:selector xpath="tns:DependencyArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="BootstrapDependencyArtifacts" minOccurs="0">
+        <xs:complexType>
+          <xs:annotation>
+            <xs:appinfo>
+              <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+            </xs:appinfo>
+          </xs:annotation>
+          <xs:sequence>
+            <xs:element name="DependencyArtifact" type="tns:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                </xs:appinfo>
+              </xs:annotation>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+        <xs:unique name="UniqueSdoCodegenConfigurationTypeBootstrapDependencyArtifacts">
+          <xs:selector xpath="tns:DependencyArtifact"/>
+          <xs:field xpath="."/>
+        </xs:unique>
+      </xs:element>
+      <xs:element name="ValidateOneInputAtATimeOnly" minOccurs="0" type="xs:boolean"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

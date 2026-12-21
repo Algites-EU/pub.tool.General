@@ -70,13 +70,13 @@ class BaseType(AIiDataObject):
     (root / schema_path).parent.mkdir(parents=True)
     (root / schema_path).write_bytes((TOOL / schema_path).read_bytes())
     args=[f'--repository-root={root}',
-          '--input-schema-naming-convention:xmldefs=algites-xmldef-schema-versioned_1',
+          '--input-schema-naming-convention:xmldefs=algites-xmldef-schema-versioned-file-name_1',
           f'--naming-conventions-file:xmldefs={naming / "algites-xmldef-name-conventions.yml"}',
           f'--naming-conventions-file:python={naming / "algites-python-name-conventions.yml"}',
           f'--naming-conventions-file:codegen_common_python={profile / "algites-python-common-codegen-conventions.yml"}',
           f'--naming-conventions-file:codegen_defs_python={profile / "algites-python-defs-codegen-conventions.yml"}',
-          '--dointf-naming-convention:python=algites-python-gen-intf-versioned_1',
-          '--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned_1',
+          '--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1',
+          '--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned-file-name_1',
           '--defs-input-paths:python=sample/intf/src/product/xmldefs/example/contracts/child_1.xsd',
           f'--defs-dependency-paths:java={jar}',f'--defs-dependency-paths:python={wheel}',
           '--technology-dointf-output-dir:python=sample/intf/src/product/python.gen',

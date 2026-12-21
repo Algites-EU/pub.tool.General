@@ -1,6 +1,6 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
-  "$id": "urn:parity:yamldefs:parity-status:1",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/parity-status_1.yamldef.schema.json",
   "title": "parity-status",
   "description": "Documented workflow states shared by all representations.",
   "x-algites-schema-version": 1,

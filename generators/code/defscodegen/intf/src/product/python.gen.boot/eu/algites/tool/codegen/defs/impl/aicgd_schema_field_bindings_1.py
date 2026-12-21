@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigSchemaFieldBindings_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.aiig_field_binding_type_1 import AIigFieldBindingType_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -25,46 +26,46 @@ from eu.algites.tool.codegen.defs.aiig_schema_field_bindings_1 import AIigSchema
 class AIcgdSchemaFieldBindings_1(AIcTypedSmartDataObject, AIigdSchemaFieldBindings_1['AIigdFieldBindingType_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getArtifact(self):
+    def getArtifact(self) -> str:
         return self.get_EffectiveField('Artifact')
 
-    def setArtifact(self, a_value):
+    def setArtifact(self, a_value: object) -> None:
         self.set_RawField('Artifact', a_value)
 
-    def _getRaw_Artifact(self):
+    def _getRaw_Artifact(self) -> object:
         return self.get_RawField('Artifact')
 
-    def _isPresent_Artifact(self):
+    def _isPresent_Artifact(self) -> bool:
         return self.isPresent_Field('Artifact')
 
-    def _unset_Artifact(self):
+    def _unset_Artifact(self) -> None:
         self.unset_Field('Artifact')
 
-    def _setEmpty_Artifact(self):
+    def _setEmpty_Artifact(self) -> None:
         self.set_EmptyField('Artifact')
 
-    def _isEmpty_Artifact(self):
+    def _isEmpty_Artifact(self) -> bool:
         return self.isEmpty_Field('Artifact')
 
-    def getImplementationArtifact(self):
+    def getImplementationArtifact(self) -> str:
         return self.get_EffectiveField('ImplementationArtifact')
 
-    def setImplementationArtifact(self, a_value):
+    def setImplementationArtifact(self, a_value: object) -> None:
         self.set_RawField('ImplementationArtifact', a_value)
 
-    def _getRaw_ImplementationArtifact(self):
+    def _getRaw_ImplementationArtifact(self) -> object:
         return self.get_RawField('ImplementationArtifact')
 
-    def _isPresent_ImplementationArtifact(self):
+    def _isPresent_ImplementationArtifact(self) -> bool:
         return self.isPresent_Field('ImplementationArtifact')
 
-    def _unset_ImplementationArtifact(self):
+    def _unset_ImplementationArtifact(self) -> None:
         self.unset_Field('ImplementationArtifact')
 
-    def _setEmpty_ImplementationArtifact(self):
+    def _setEmpty_ImplementationArtifact(self) -> None:
         self.set_EmptyField('ImplementationArtifact')
 
-    def _isEmpty_ImplementationArtifact(self):
+    def _isEmpty_ImplementationArtifact(self) -> bool:
         return self.isEmpty_Field('ImplementationArtifact')
 
     def getLanguagesSet(self) -> AIiBoundedSet[AIngLanguageType_1]:
@@ -73,10 +74,10 @@ class AIcgdSchemaFieldBindings_1(AIcTypedSmartDataObject, AIigdSchemaFieldBindin
     def _getRaw_LanguagesSet(self) -> AIiBoundedSet[AIngLanguageType_1]:
         return self.get_RawField('LanguagesSet')
 
-    def _isPresent_LanguagesSet(self):
+    def _isPresent_LanguagesSet(self) -> bool:
         return self.isPresent_Field('LanguagesSet')
 
-    def _unset_LanguagesSet(self):
+    def _unset_LanguagesSet(self) -> None:
         self.unset_Field('LanguagesSet')
 
     def getBindingsList(self) -> AIiBoundedList[AIigdFieldBindingType_1]:
@@ -85,10 +86,10 @@ class AIcgdSchemaFieldBindings_1(AIcTypedSmartDataObject, AIigdSchemaFieldBindin
     def _getRaw_BindingsList(self) -> AIiBoundedList[AIigdFieldBindingType_1]:
         return self.get_RawField('BindingsList')
 
-    def _isPresent_BindingsList(self):
+    def _isPresent_BindingsList(self) -> bool:
         return self.isPresent_Field('BindingsList')
 
-    def _unset_BindingsList(self):
+    def _unset_BindingsList(self) -> None:
         self.unset_Field('BindingsList')
 
     def __init__(self, aMapping=None):
@@ -106,18 +107,18 @@ class AIcgdSchemaFieldBindings_1(AIcTypedSmartDataObject, AIigdSchemaFieldBindin
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getArtifact(self):
+        def getArtifact(self) -> str:
             """Return a non-mutating read-only view of Artifact."""
             return self._getReadOnlyEffectiveField('Artifact')
 
-        def getImplementationArtifact(self):
+        def getImplementationArtifact(self) -> str:
             """Return a non-mutating read-only view of ImplementationArtifact."""
             return self._getReadOnlyEffectiveField('ImplementationArtifact')
 
-        def getLanguagesSet(self):
+        def getLanguagesSet(self) -> AIiBoundedSet[AIngLanguageType_1]:
             """Return a non-mutating read-only view of LanguagesSet."""
             return self._getReadOnlyCollectionField('LanguagesSet', False)
 
-        def getBindingsList(self):
+        def getBindingsList(self) -> AIiBoundedList[AIigFieldBindingType_1]:
             """Return a non-mutating read-only view of BindingsList."""
             return self._getReadOnlyCollectionField('BindingsList', False)

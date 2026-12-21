@@ -46,7 +46,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
                         "<xs:sequence><xs:element name=\"Id\" type=\"xs:string\"/></xs:sequence>")
                 .replace("xpath=\"@Id\"", "xpath=\"alias:Id\"");
         var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locSchema, "profiles.xsd", "1");
-        var locList = (AIcDefsCanonicalList) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0);
+        var locList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0);
         Assert.assertEquals(locList.keyDefinitions().get(0).fields(), List.of("Id"));
         Assert.expectThrows(IllegalArgumentException.class, () -> new AIcDefsCodegenCanonicalSchemaFrontend(profile())
                 .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", "1"));
@@ -62,9 +62,9 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         Assert.assertEquals(root.name(), "CredentialProfiles");
         Assert.assertEquals(root.sourceBindings().get(AIngSourceInputKind_1.XMLDEFS)
                 .get(0).representationKind(), "xs:element");
-        var rootList = (AIcDefsCanonicalList) ((AIcDefsCanonicalElementList)
+        var rootList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElementList)
                 root.structure()).children().get(0);
-        var namedList = (AIcDefsCanonicalList) ((AIcDefsCanonicalElementList)
+        var namedList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElementList)
                 named.structure()).children().get(0);
         Assert.assertEquals(rootList.name(), "Profile");
         Assert.assertTrue(namedList.keyDefinitions().isEmpty(),
@@ -90,13 +90,16 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         Assert.assertEquals(types.get(1).identity(), "{urn:profiles}Shared#element");
         Assert.assertEquals(types.get(1).name(), "SharedElement");
         var element = types.get(1);
+        Assert.assertEquals(element.inheritedFromTypes(), List.of(types.get(0).identity()));
         var renderer = new AIcDefsCodegenCanonicalSourceEmitter(profile(), Map.of(
+                types.get(0).identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                        "AIigShared_1", "AIigShared_1", "aiig_shared_1"),
                 element.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
                         "AIigSharedElement_1", "AIigSharedElement_1", "aiig_shared_element_1")),
                 "parity.test");
-        var generated = renderer.render(List.of(element));
-        Assert.assertEquals(generated.size(), 2);
-        for (var output : generated) {
+        var generated = renderer.render(types);
+        Assert.assertEquals(generated.size(), 4);
+        for (var output : generated.stream().filter(aOutput -> aOutput.sourceText().contains("AInXmlObjectDefinitionKind.ELEMENT")).toList()) {
             Assert.assertTrue(output.sourceText().contains("AInXmlObjectDefinitionKind.ELEMENT"),
                     output.language());
             Assert.assertTrue(output.sourceText().contains("Shared"), output.language());
@@ -155,7 +158,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
     /** Naming rules used only for a complete root/list emission parity test. */
     private static AIcCodegenNamingProfileResolver.Profile emissionProfile() {
         var identifier = Map.<String, Object>of("NameFragmentsSegmentValue",
-                Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"));
+                Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"));
         var get = Map.<String, Object>of("NameFragmentsSegmentValue",
                 Map.of("Kind", "constant_string", "Value", "get"));
         var set = Map.<String, Object>of("NameFragmentsSegmentValue",
@@ -167,20 +170,21 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         return new AIcCodegenNamingProfileResolver.Profile("test",
                 Map.of("standard_getter", "get", "list_getter", "get-list",
                         "standard_setter", "set", "const_container_interface", "const",
-                        "field_name_constant", "field-constant", "key_id_constant", "key-constant"),
+                        "data_field_name_constant", "field-constant", "semantic_field_name_constant", "semantic-field-constant", "key_id_constant", "key-constant"),
                 Map.of(), Map.of(), Map.of(), 1,
                 Map.of("get", Map.of("Segments", List.of(get, identifier)),
                         "get-list", Map.of("Segments", List.of(get, identifier, list)),
                         "set", Map.of("Segments", List.of(set, identifier)),
                         "const", Map.of("Segments", List.of(constant, identifier)),
-                        "field-constant", constantComposition("FIELD_NAME___"),
+                        "field-constant", constantComposition("DATA_FIELD_NAME___"),
+                        "semantic-field-constant", constantComposition("SEMANTIC_FIELD_NAME___"),
                         "key-constant", constantComposition("KEY_ID___")));
     }
 
     private static Map<String, Object> constantComposition(String aPrefix) {
         return Map.of("Segments", List.of(
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", aPrefix)),
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_snake_case_1"))));
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_snake_case_1"))));
     }
 
     /**
@@ -204,7 +208,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
                 .render(linked);
         for (var language : List.of("java", "python")) {
             var root = outputs.stream().filter(item -> item.language().equals(language)
-                    && item.typeIdentity().equals(linked.get(2).identity()))
+                    && item.declaration().identity().equals(linked.get(2).identity()))
                     .findFirst().orElseThrow();
             Assert.assertTrue(root.sourceText().contains("AInXmlObjectDefinitionKind.ELEMENT"), language);
             Assert.assertTrue(root.sourceText().contains("getProfileList"), language);

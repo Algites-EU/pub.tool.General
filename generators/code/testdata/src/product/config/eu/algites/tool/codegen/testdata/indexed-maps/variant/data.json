@@ -1,0 +1,13 @@
+{
+  "Entries": {
+    "alpha": {
+      "Name": "one"
+    },
+    "beta": [
+      1,
+      false,
+      null
+    ],
+    "nil": null
+  }
+}

@@ -30,8 +30,8 @@ public final class AItcSdoXmlFieldProjectionTest {
     @AIaDataObjectField String getName();
   }
   /** A shared DataObject with XML wire metadata on its own neutral getters. */
-  @AIaDataObject
-  @AIaDataObjectXmlSchema(namespace="urn:smoke",namespaceLocalName="Container")
+  @AIaDataObject(schemaPathPrefix = "smoke", schemaName = "container", typeName = "Container")
+  @AIaDataObjectXmlSchema(namespace="urn:smoke",namespaceLocalName="Container", schemaLocation="schemas/container.xsd")
   public interface AIigContainer_1 extends AIiDataObject {
     /** @return metadata bindings, which are deliberately not XML-mapped */
     @AIaDataObjectField AIigSourceBindings_1 getSourceBindings();
@@ -78,9 +78,9 @@ public final class AItcSdoXmlFieldProjectionTest {
       default -> "";};}
     public String identifierConvention(String role,String structure) {return "upper_camel_case_1";}
     public boolean matches(String role,String structure,String value) {return true;}
-    public Map<String,String> parse(String role,String structure,String source) {
+    public Map<String,AIiNameComponentValue> parse(String role,String structure,String source) {
       if (structure.equals("getter_method_name"))
-        return Map.of("identifier",source.replaceFirst("^(get|is)",""),"version","1");
+        return AIiNameComponentValue.singleValues(Map.of("identifier",source.replaceFirst("^(get|is)",""),"version","1"));
       if (!structure.equals("type_name")) throw new IllegalArgumentException("parse "+structure);
       String locPrefix = switch (mode) {
         case "mutable" -> "AIigd";
@@ -89,10 +89,11 @@ public final class AItcSdoXmlFieldProjectionTest {
       };
       Matcher m=Pattern.compile(Pattern.quote(locPrefix)+"([A-Za-z0-9]+)_([0-9]+)").matcher(source);
       if (!m.matches()) throw new IllegalArgumentException("bad name: "+source+" / "+role);
-      return Map.of("identifier",m.group(1),"version",m.group(2));
+      return AIiNameComponentValue.singleValues(Map.of("identifier",m.group(1),"version",m.group(2)));
     }
-    public String format(String role,String structure,Map<String,String> vars,String from) {
-      String id=vars.get("identifier"),version=vars.getOrDefault("version","1");
+    public String format(String role,String structure,Map<String,AIiNameComponentValue> vars,String from) {
+      String id=AIiNameComponentValue.singleValueOrNull(vars, "identifier"),
+          version=Objects.requireNonNullElse(AIiNameComponentValue.singleValueOrNull(vars, "version"), "1");
       String prefix="";
       return switch(structure){
         case "type_name" -> (mode.equals("mutable")?"AIigd":"AIcgd")+prefix+id+"_"+version;
@@ -143,6 +144,12 @@ public final class AItcSdoXmlFieldProjectionTest {
           getClass().getClassLoader())) {
         Class<?> locContainer = locLoader.loadClass(locMutableNames.get(AIigContainer_1.class));
         Class<?> locDerived = locLoader.loadClass(locMutableNames.get(AIigDerived_1.class));
+        var locMetadata = locContainer.getDeclaredAnnotation(AIaDataObject.class);
+        Assert.assertEquals(locMetadata.schemaPathPrefix(), "smoke");
+        Assert.assertEquals(locMetadata.schemaName(), "");
+        Assert.assertEquals(locMetadata.typeName(), "");
+        Assert.assertEquals(locContainer.getDeclaredAnnotation(AIaDataObjectXmlSchema.class).schemaLocation(),
+            "schemas/container.xsd");
         var locChild = locContainer.getMethod("getChild").getAnnotation(AIaDataObjectFieldXmlSchema.class);
         Assert.assertNotNull(locChild);
         Assert.assertEquals(locChild.namespaceLocalName(), "Child");

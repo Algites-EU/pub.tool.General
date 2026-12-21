@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -29,7 +30,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ResolutionTerminalTypeNode', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ResolutionTerminalTypeNode', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='ResolutionTerminalTypeNode')
-class AIigResolutionTerminalTypeNode_1(AIiDataObject):
+class AIigResolutionTerminalTypeNode_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Canonical terminal type resolution node"""
 
 
@@ -40,16 +41,26 @@ class AIigResolutionTerminalTypeNode_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE_KIND = 'resolution_terminal_type_node_kind'
-        FIELD_NAME___FORMAT = 'format'
-        FIELD_NAME___MIN_LENGTH = 'min_length'
-        FIELD_NAME___MAX_LENGTH = 'max_length'
-        FIELD_NAME___PATTERN = 'pattern'
-        FIELD_NAME___MINIMUM = 'minimum'
-        FIELD_NAME___MAXIMUM = 'maximum'
-        FIELD_NAME___EXCLUSIVE_MINIMUM = 'exclusive_minimum'
-        FIELD_NAME___EXCLUSIVE_MAXIMUM = 'exclusive_maximum'
-        FIELD_NAME___MULTIPLE_OF = 'multiple_of'
+        DATA_FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE_KIND = 'resolution_terminal_type_node_kind'
+        SEMANTIC_FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE_KIND = 'ResolutionTerminalTypeNodeKind'
+        DATA_FIELD_NAME___FORMAT = 'format'
+        SEMANTIC_FIELD_NAME___FORMAT = 'Format'
+        DATA_FIELD_NAME___MIN_LENGTH = 'min_length'
+        SEMANTIC_FIELD_NAME___MIN_LENGTH = 'MinLength'
+        DATA_FIELD_NAME___MAX_LENGTH = 'max_length'
+        SEMANTIC_FIELD_NAME___MAX_LENGTH = 'MaxLength'
+        DATA_FIELD_NAME___PATTERN = 'pattern'
+        SEMANTIC_FIELD_NAME___PATTERN = 'Pattern'
+        DATA_FIELD_NAME___MINIMUM = 'minimum'
+        SEMANTIC_FIELD_NAME___MINIMUM = 'Minimum'
+        DATA_FIELD_NAME___MAXIMUM = 'maximum'
+        SEMANTIC_FIELD_NAME___MAXIMUM = 'Maximum'
+        DATA_FIELD_NAME___EXCLUSIVE_MINIMUM = 'exclusive_minimum'
+        SEMANTIC_FIELD_NAME___EXCLUSIVE_MINIMUM = 'ExclusiveMinimum'
+        DATA_FIELD_NAME___EXCLUSIVE_MAXIMUM = 'exclusive_maximum'
+        SEMANTIC_FIELD_NAME___EXCLUSIVE_MAXIMUM = 'ExclusiveMaximum'
+        DATA_FIELD_NAME___MULTIPLE_OF = 'multiple_of'
+        SEMANTIC_FIELD_NAME___MULTIPLE_OF = 'MultipleOf'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='resolution_terminal_type_node_kind', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='resolution_terminal_type_node_kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)

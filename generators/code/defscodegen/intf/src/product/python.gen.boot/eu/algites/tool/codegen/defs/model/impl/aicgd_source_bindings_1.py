@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigSourceBindings_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.model.aiig_source_binding_group_1 import AIigSourceBindingGroup_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -29,10 +30,10 @@ class AIcgdSourceBindings_1(AIcTypedSmartDataObject, AIigdSourceBindings_1['AIig
     def _getRaw_SourceBindingGroupList(self) -> AIiBoundedList[AIigdSourceBindingGroup_1]:
         return self.get_RawField('SourceBindingGroupList')
 
-    def _isPresent_SourceBindingGroupList(self):
+    def _isPresent_SourceBindingGroupList(self) -> bool:
         return self.isPresent_Field('SourceBindingGroupList')
 
-    def _unset_SourceBindingGroupList(self):
+    def _unset_SourceBindingGroupList(self) -> None:
         self.unset_Field('SourceBindingGroupList')
 
     def __init__(self, aMapping=None):
@@ -50,6 +51,6 @@ class AIcgdSourceBindings_1(AIcTypedSmartDataObject, AIigdSourceBindings_1['AIig
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getSourceBindingGroupList(self):
+        def getSourceBindingGroupList(self) -> AIiBoundedList[AIigSourceBindingGroup_1]:
             """Return a non-mutating read-only view of SourceBindingGroupList."""
             return self._getReadOnlyCollectionField('SourceBindingGroupList', False)

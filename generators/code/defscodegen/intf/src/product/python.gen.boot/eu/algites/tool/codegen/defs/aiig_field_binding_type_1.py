@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -26,17 +27,21 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='FieldBindingType')
-class AIigFieldBindingType_1(AIiDataObject):
+class AIigFieldBindingType_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Maps a schema resource and JSON pointer to an optional generated field binding."""
 
 
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___SCHEMA = 'schema'
-        FIELD_NAME___POINTER = 'pointer'
-        FIELD_NAME___NAME = 'name'
-        FIELD_NAME___COMMON_ONE_OF_FIELDS = 'common_one_of_fields'
+        DATA_FIELD_NAME___SCHEMA = 'schema'
+        SEMANTIC_FIELD_NAME___SCHEMA = 'Schema'
+        DATA_FIELD_NAME___POINTER = 'pointer'
+        SEMANTIC_FIELD_NAME___POINTER = 'Pointer'
+        DATA_FIELD_NAME___NAME = 'name'
+        SEMANTIC_FIELD_NAME___NAME = 'Name'
+        DATA_FIELD_NAME___COMMON_ONE_OF_FIELDS = 'common_one_of_fields'
+        SEMANTIC_FIELD_NAME___COMMON_ONE_OF_FIELDS = 'CommonOneOfFields'
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='schema', value_kind=AInXmlValueKind.ELEMENT)

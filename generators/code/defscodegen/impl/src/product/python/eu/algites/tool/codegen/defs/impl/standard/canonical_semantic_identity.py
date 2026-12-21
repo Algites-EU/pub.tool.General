@@ -12,7 +12,7 @@ from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids 
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace as replace_description
 from enum import Enum
 import hashlib
 import json
@@ -23,7 +23,7 @@ from xml.etree import ElementTree as ET
 
 from .canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
-    AIcgdList_1 as ListNode, AIcgdMap_1 as MapNode, AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
+    AIcgdCollectionNode_1 as CollectionNode, AIcgdMap_1 as MapNode, AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
     AIcgdEnum_1 as EnumNode, AIngTypeOrigin_1 as Origin, AIngResolutionState_1 as State, _FIELDS, replace,
 )
 
@@ -88,6 +88,10 @@ def _folder(document):
 
 def _schema_identity(document, policy):
     folder = _folder(document)
+    key = document.effective_schema_identity()
+    if key is not None:
+        return json.dumps([key.schema_path_prefix, key.schema_path_components, key.schema_name, key.schema_version],
+                          ensure_ascii=False, separators=(',', ':'))
     if policy is SemanticStructureIdentityPathResolutionKind.FOLDER_PATH:
         return folder
     if document.kind.name == 'XMLDEFS':
@@ -114,6 +118,7 @@ class SemanticStructureIdentity:
     structural_key: str
     synthetic: bool
     choice_member: bool
+    canonical_key: object = None
 
 
 def describe(roots, documents, policy, *, _bases=None):
@@ -128,20 +133,22 @@ def describe(roots, documents, policy, *, _bases=None):
     paths = {}
     nodes = {}
     choice_members = set()
+    synthetic_occurrences = defaultdict(int)
 
     def walk(node, semantic, folder, choice=False):
         if isinstance(node, Type):
-            if node.target_identity or node.resolution_state is State.REFERENCE:
+            if node.target_identity or node.resolution_state is State.REFERENCE or node.identity in paths:
                 return
             role = next((str(binding.representation_kind)
                          for bindings in node.source_bindings.values() for binding in bindings), '')
             # Synthetic role is part of the identity; not the source-format wire pointer.
             if node.origin is Origin.SYNTHETIC:
                 role = logical_identity(node.identity).rpartition('#synthetic:')[2] or role
-                semantic = (*semantic, '@' + role)
-                folder = (*folder, '@' + role)
-            if node.identity in paths:
-                return
+                key = (semantic, role)
+                synthetic_occurrences[key] += 1
+                component = '@' + role + ':' + str(synthetic_occurrences[key])
+                semantic = (*semantic, component)
+                folder = (*folder, component)
             paths[node.identity] = (semantic, folder)
             nodes[node.identity] = node
             if choice:
@@ -150,13 +157,13 @@ def describe(roots, documents, policy, *, _bases=None):
         elif isinstance(node, Group):
             choice = node.composition.name == 'CHOICE'
             for index, child in enumerate(node.children):
-                if isinstance(child, (Element, ListNode, MapNode)):
+                if isinstance(child, (Element, CollectionNode, MapNode)):
                     walk(child, semantic, folder, choice)
                 else:
                     walk(child, (*semantic, str(index)), (*folder, str(index)), choice)
         elif isinstance(node, Element):
             walk(node.structure, (*semantic, node.name), (*folder, node.name), choice)
-        elif isinstance(node, ListNode):
+        elif isinstance(node, CollectionNode):
             walk(node.item, (*semantic, node.name, '[]'), (*folder, node.name, '[]'), choice)
         elif isinstance(node, MapNode):
             walk(node.key_type, (*semantic, node.name, '<key>'), (*folder, node.name, '<key>'), choice)
@@ -171,6 +178,7 @@ def describe(roots, documents, policy, *, _bases=None):
         # Named roots have a stable semantic name; generated type prefixes and
         # format-specific schema pointers are deliberately not used here.
         name = root.name
+        synthetic_occurrences.clear()
         walk(root, (concrete_identity(base, root.schema_version), name),
              (concrete_identity(folder, root.schema_version), name))
 
@@ -196,7 +204,7 @@ def describe(roots, documents, policy, *, _bases=None):
             data = {f: shape(getattr(value, f)) for f in fields[0]
                     if f not in {'source_bindings', 'source_pointer', 'description'}
                     and getattr(value, f) is not None}
-            return {name: data} if isinstance(value, (Group, Element, ListNode, MapNode, ResolutionTerminalTypeNode, EnumNode)) else data
+            return {name: data} if isinstance(value, (Group, Element, CollectionNode, MapNode, ResolutionTerminalTypeNode, EnumNode)) else data
         if isinstance(value, Enum):
             return value.value
         if isinstance(value, (tuple, list)):
@@ -235,7 +243,7 @@ def _rewrite(node, transform):
     if isinstance(node, Element):
         child = _rewrite(node.structure, transform)
         return node if child is node.structure else replace(node, structure=child)
-    if isinstance(node, ListNode):
+    if isinstance(node, CollectionNode):
         child = _rewrite(node.item, transform)
         return node if child is node.item else replace(node, item=child)
     if isinstance(node, MapNode):
@@ -300,6 +308,8 @@ def prepare_declarations(roots, documents, policy):
     fingerprints = tuple(describe((root,), documents, policy, _bases=source_paths) for root in prepared)
     seen = {}
     for root, descriptions in zip(prepared, fingerprints):
+        if docs[_source(root)].effective_schema_identity() is not None:
+            continue
         key = root.identity
         description = descriptions[key]
         kind = docs[_source(root)].kind
@@ -309,9 +319,15 @@ def prepare_declarations(roots, documents, policy):
     return prepared, fingerprints
 
 
-def plan_canonical_names(roots, documents, policy, strategy, mode):
+def plan_canonical_names(roots, documents, policy, strategy, mode, *, a_identity_keys=None):
     # Allocate a source-neutral semantic name before final reference linking.
     descriptions = describe(roots, documents, policy)
+    for alias, key in (a_identity_keys or {}).items():
+        if alias in descriptions:
+            schema = key.schema_identity
+            path = (json.dumps([schema.schema_path_prefix, schema.schema_path_components, schema.schema_name, schema.schema_version], ensure_ascii=False, separators=(',', ':')), *key.type_path_components, key.type_name)
+            descriptions[alias] = replace_description(descriptions[alias], semantic_path=path,
+                                                        identity_hash=_digest(path), canonical_key=key)
     documents_by_resource = {d.resource: d for d in documents}
     candidates = []
     nodes = {}
@@ -323,7 +339,7 @@ def plan_canonical_names(roots, documents, policy, strategy, mode):
         nodes[node.identity] = node
         d = descriptions[node.identity]
         kind = documents_by_resource[_source(node)].kind.name
-        emits = not isinstance(node.structure, ListNode) and (not isinstance(node.structure, ResolutionTerminalTypeNode) or d.choice_member)
+        emits = not isinstance(node.structure, CollectionNode) and (not isinstance(node.structure, ResolutionTerminalTypeNode) or d.choice_member)
         candidates.append(Candidate(0, kind, node.identity, node.name, (node.name.casefold(), node.schema_version), d, emits))
         return node
     for root in roots:
@@ -376,13 +392,18 @@ def allocate(candidates, strategy, disambiguation):
     occupied_subpackages = set()
     for key, bucket in sorted(buckets.items()):
         # Group same-dialect equivalent synthetic types first, then connect
-        # their format counterparts by shared semantic/source-relative path.
+        # their format counterparts by the selected semantic path.
         groups = []
         for c in sorted(bucket, key=lambda x: (x.kind, x.structure.semantic_path, x.identity)):
             matches = []
             for group in groups:
                 for peer in group:
                     s, p = c.structure, peer.structure
+                    if s.canonical_key is not None or p.canonical_key is not None:
+                        if s.canonical_key == p.canonical_key:
+                            matches.append(group)
+                            break
+                        continue
                     if identity_version(c.identity) != identity_version(peer.identity):
                         continue
                     if c.kind == peer.kind:
@@ -391,7 +412,7 @@ def allocate(candidates, strategy, disambiguation):
                                  and not p.choice_member and s.structural_hash == p.structural_hash
                                  and s.structural_key == p.structural_key)
                     else:
-                        equal = (s.semantic_path == p.semantic_path or s.folder_path == p.folder_path)
+                        equal = s.semantic_path == p.semantic_path
                     if equal:
                         matches.append(group)
                         break
@@ -409,11 +430,10 @@ def allocate(candidates, strategy, disambiguation):
         # Existing common contracts may have different wire shapes. Preserve
         # their established shared name when each format contributes one group.
         kinds = [kind for group in groups for kind in {c.kind for c in group}]
-        if len(groups) > 1 and len(kinds) == len(set(kinds)):
+        if len(groups) > 1 and len(kinds) == len(set(kinds)) and all(c.structure.canonical_key is None for c in bucket):
             # Existing multi-format contracts may use different hierarchy
             # wrappers, but their owner must be the same logical document.
-            if len({c.structure.folder_path[0] for c in bucket}) == 1 or \
-                    len({c.structure.semantic_path[0] for c in bucket}) == 1:
+            if len({c.structure.semantic_path[0] for c in bucket}) == 1:
                 groups = [sum(groups, [])]
         for group in groups:
             by_kind = defaultdict(list)

@@ -1,6 +1,6 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
-  "$id": "urn:algites:development:resource-endpoint-action_1.jsondef",
+  "$id": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/testdata/resource-endpoint-action_1.jsondef.schema.json",
   "title": "Resource endpoint action",
   "description": "Example canonical enum definition for a resource-endpoint action.",
   "x-algites-schema-id": "example.resource-endpoint-action",

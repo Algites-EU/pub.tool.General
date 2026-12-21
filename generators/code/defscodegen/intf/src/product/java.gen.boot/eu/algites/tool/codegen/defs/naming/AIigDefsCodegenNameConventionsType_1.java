@@ -11,7 +11,8 @@ public interface AIigDefsCodegenNameConventionsType_1 extends eu.algites.lib.nam
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier DefsCodegenNameConventions. */
-        String FIELD_NAME___DEFS_CODEGEN_NAME_CONVENTIONS = "DefsCodegenNameConventions";
+        String DATA_FIELD_NAME___DEFS_CODEGEN_NAME_CONVENTIONS = "DefsCodegenNameConventions";
+        String SEMANTIC_FIELD_NAME___DEFS_CODEGEN_NAME_CONVENTIONS = "DefsCodegenNameConventions";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "DefsCodegenNameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

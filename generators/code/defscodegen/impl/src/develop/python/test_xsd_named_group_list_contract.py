@@ -8,7 +8,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdElementList_1 as ElementList,
-    AIcgdList_1 as ListNode,
+    AIcgdCollectionNode_1 as CollectionNode,
     AIcgdType_1 as TypeNode,
 )
 
@@ -40,7 +40,7 @@ def test_named_outer_group_is_list_not_extra_item_or_xml_wire():
     fields = points.structure.children
     assert len(fields) == 1
     item = fields[0]
-    assert isinstance(item, ListNode)
+    assert isinstance(item, CollectionNode)
     assert item.name == 'CoordinatesGroupList'
     assert (item.min_item_count, item.max_item_count) == (0, -1)
     assert item.xml_wire is None  # Neither xs:group declares a wrapper element.

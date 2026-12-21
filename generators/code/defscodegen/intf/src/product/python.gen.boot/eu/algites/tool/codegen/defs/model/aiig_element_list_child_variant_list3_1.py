@@ -23,12 +23,12 @@ from .aiig_element_list_child_1 import AIigElementListChild_1
 
 @final
 @dataclass(frozen=True)
-class AIigElementListChildVariantList3_1(AIigElementListChild_1):
+class AIigElementListChildVariantList3_1(AIigElementListChild_1, abstract=False):
     """Exclusive canonical object variant"""
     __xml_choice_component_names__ = ('List',)
-    __data_object_type_imports__ = {'AIigList_1': 'eu.algites.tool.codegen.defs.model.aiig_list_1:AIigList_1'}
+    __data_object_type_imports__ = {'AIigCollectionNode_1': 'eu.algites.tool.codegen.defs.model.aiig_collection_node_1:AIigCollectionNode_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}List',)
-    field1: AIigList_1
+    field1: AIigCollectionNode_1
 
     def __post_init__(self) -> None:
         """Validate required fields of this exact alternative."""
@@ -37,6 +37,6 @@ class AIigElementListChildVariantList3_1(AIigElementListChild_1):
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='List', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='List', order=0, presence=AInFieldPresenceKind.REQUIRED, allows_null=False)
-    def getList(self) -> AIigList_1:
+    def getList(self) -> AIigCollectionNode_1:
         """Return field List."""
         return self.field1

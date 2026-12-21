@@ -8,6 +8,8 @@ remains unsupported.
 """
 from __future__ import annotations
 
+from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
+
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
@@ -26,7 +28,7 @@ from urllib.parse import urljoin
 from eu.algites.tool.codegen.common.naming_profiles import AIcdCodegenNamingProfile
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdElement_1 as Element, AIcgdElementList_1 as ElementList,
-    AIcgdList_1 as ListNode, AIcgdMap_1 as MapNode,
+    AIcgdCollectionNode_1 as CollectionNode, AIcgdMap_1 as MapNode,
     AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode, AIcgdEnum_1 as EnumNode,
     AIcgdEnumValue_1 as EnumValue, AIcgdType_1 as TypeNode,
     AIcgdSourceBinding_1 as Binding,
@@ -131,26 +133,35 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # Each nested/synthetic TYPE inherits the version of its own source document.
         # A frontend may process several differently versioned documents in one run.
         self._source_versions: dict[str, str] = {}
+        self._source_schema_ids: dict[str, str | None] = {}
         self._external_xsd_complex_types = {}
+        self._external_xsd_simple_types = {}
         self._external_xsd_wrapper_roots = {}
+        self._external_xsd_roots = {}
         self._xml_resolving_wrappers = set()
         for uri, xml in self.external_xsd_documents.items():
             root, scopes = self._parse_xsd_scopes(xml)
             namespace = root.get("targetNamespace", "")
+            self._source_schema_ids[uri] = namespace or None
             for declaration in root:
                 if declaration.tag in (XS + "complexType", XS + "simpleType") and declaration.get("name"):
                     locExternalTypes.add(("{" + namespace + "}" if namespace else "") + declaration.get("name"))
                 if declaration.tag == XS + "element" and declaration.get("name"):
                     self._xsd_nullable["xml:element:" + (("{" + namespace + "}") if namespace else "") + declaration.get("name")] = self._nillable(declaration)
+                if declaration.tag == XS + "simpleType" and declaration.get("name"):
+                    identity = ("{" + namespace + "}" if namespace else "") + declaration.get("name")
+                    self._external_xsd_simple_types[identity] = (declaration, root, scopes, namespace, uri)
                 if declaration.tag == XS + "complexType" and declaration.get("name"):
                     identity = "{" + namespace + "}" + declaration.get("name") if namespace else declaration.get("name")
                     self._external_xsd_complex_types[identity] = (declaration, scopes, namespace, uri)
+                    self._external_xsd_roots[identity] = root
                     if is_xml_collection_wrapper(declaration, uri + '#' + identity):
                         self._external_xsd_wrapper_roots[identity] = root
 
         self.external_xsd_types = frozenset(locExternalTypes)
 
     def register_json_schema(self, source, resource):
+        self._source_schema_ids[resource] = source.get('$id') or None
         base = str(source.get('$id') or resource)
         self._json_base_uris[resource] = base
         self._json_documents[resource] = source
@@ -259,9 +270,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             results.append(None)
         return AND(results)
 
-    @staticmethod
-    def _binding(kind, resource, pointer, representation, reference_identities=()):
-        return freeze_bindings({kind: [Binding(resource, pointer, representation, reference_identities)]})
+    def _binding(self, kind, resource, pointer, representation, reference_identities=()):
+        return freeze_bindings({kind: [Binding(resource, pointer, representation, reference_identities,
+            schema_id=self._source_schema_ids.get(resource))]})
 
     def _json_reference_identities(self, resource, pointer, declaration):
         # A fragment is scoped by its schema resource, never by the anchor text alone.
@@ -593,13 +604,20 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 'synthetic_inline_enum_type', key_type, kind, resource)
         if not isinstance(key_type, (ResolutionTerminalTypeNode, TypeNode)):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00189__INDEXED_MAP_PROPERTYNAMES_MUST_RESOLVE_TO_A_SCALAR_OR, str(path)))
+        member = path.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~')
         val_path = path + '/additionalProperties'
         value_type = self._json_node(obj['additionalProperties'], owner, val_path, kind, resource)
+        if isinstance(value_type, EnumNode):
+            value_type = self._synthetic(owner, member + 'Value', val_path,
+                'synthetic_inline_enum_type', value_type, kind, resource)
         if isinstance(value_type, ElementList):
-            value_type = self._synthetic(owner, 'value', val_path,
+            value_type = self._synthetic(owner, member, val_path,
                 'synthetic_map_value_type', value_type, kind, resource)
             value_type = replace(value_type, inherit_nongenerated_business_parent_interface=_json_business_parent(obj['additionalProperties']))
-        if not isinstance(value_type, (ResolutionTerminalTypeNode, TypeNode)):
+        if isinstance(value_type, CollectionNode):
+            value_type = replace(value_type, name='value', key_definitions=tuple(
+                replace(key, selector='value') for key in value_type.key_definitions))
+        if not isinstance(value_type, (ResolutionTerminalTypeNode, TypeNode, CollectionNode)):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00190__INDEXED_MAP_VALUES_REQUIRE_A_SCALAR_OR_NAMED_TYPE, str(path)))
         fields = ElementList(Composition.SEQUENCE, (
             Element(key['field-name'], key_type, min_item_count=1,
@@ -609,11 +627,10 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # Different keyed properties of one owner need distinct item types.
         # Feed the logical member identifier into the selected naming role
         # rather than reusing the literal 'item' for every indexed collection.
-        member = path.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~')
         item = self._synthetic(owner, member, path, 'synthetic_collection_item_type', fields, kind, resource)
         # Parent properties replace the provisional selector with the actual
         # public field name, so indexed paths resolve without source ambiguity.
-        return ListNode(member, item, 0, -1,
+        return CollectionNode(member, item, 0, -1,
             key_definitions=(KeyDefinition(key['id'], member, path + '/x-algites-defscodegen-key',
                                            (key['field-name'],), True),))
 
@@ -649,7 +666,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         plain = {name: value for name, value in obj.items()
                  if name != 'x-algites-defscodegen-key'}
         node = self._json_node(plain, owner, path, kind, resource)
-        if not isinstance(node, ListNode):
+        if not isinstance(node, CollectionNode):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00192__KEYED_JSON_YAML_ARRAY_DID_NOT_RESOLVE_TO_A, str(location)))
         member = path.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~')
         return replace(node, name=member, key_definitions=(KeyDefinition(
@@ -797,6 +814,52 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             locBranchKeys.add((type(locBranch['const']), locBranch['const']))
         return locBranchKeys == locKeys
 
+    _VARIANT_METADATA = frozenset({
+        'type', 'title', 'description', '$comment', 'examples', 'default',
+        '$schema', '$id', '$anchor', '$defs', 'definitions', 'deprecated', 'x-algites-schema-id',
+        'x-algites-schema-version', 'oneOf', 'anyOf', 'allOf', 'not',
+        'if', 'then', 'else', 'contains', 'unevaluatedItems', 'unevaluatedProperties',
+        'dependentSchemas', 'propertyNames', 'dependencies', 'contentEncoding',
+        'contentMediaType', 'contentSchema', 'dependentRequired', 'minContains',
+        'maxContains', 'readOnly', 'writeOnly'})
+    _VARIANT_FACETS = frozenset({
+        'minLength', 'maxLength', 'pattern', 'format', 'minimum', 'maximum',
+        'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minItems',
+        'maxItems', 'uniqueItems', 'minProperties', 'maxProperties'})
+
+    @classmethod
+    def _json_variant_union(cls, aSchema):
+        locTypes = aSchema.get('type')
+        if not isinstance(locTypes, list) or not all(isinstance(t, str) for t in locTypes):
+            return None
+        if not set(aSchema) <= cls._VARIANT_METADATA | cls._VARIANT_FACETS:
+            return None
+        locKinds = set(locTypes)
+        if {'string', 'number', 'boolean', 'null', 'object', 'array'} <= locKinds <= {
+                'string', 'number', 'integer', 'boolean', 'null', 'object', 'array'}:
+            return ResolutionTerminalTypeNodeKind.VARIANT_VALUE
+        if len(locKinds - {'null'}) >= 2 and locKinds <= {'string', 'number', 'integer', 'boolean', 'null'}:
+            if locKinds - {'null'} != {'integer', 'number'}:
+                return ResolutionTerminalTypeNodeKind.VARIANT_SCALAR
+        return None
+
+    @classmethod
+    def _json_open_object(cls, aSchema):
+        locType = aSchema.get('type')
+        locAdditional = aSchema.get('additionalProperties', True)
+        return ((locType == 'object' or locType in (['object'], ['object', 'null'], ['null', 'object']))
+                and aSchema.get('properties', {}) == {} and aSchema.get('required', []) == []
+                and not _json_business_parent(aSchema)
+                and set(aSchema) <= cls._VARIANT_METADATA | cls._VARIANT_FACETS | {
+                    'properties', 'required', 'additionalProperties', 'x-algites-defscodegen-variant-schema-binding'}
+                and (locAdditional is True or isinstance(locAdditional, Mapping)
+                     and set(locAdditional) <= {'title', 'description', 'examples', 'default', '$comment'}))
+
+    def _warn_variant_facets(self, aSchema, aResource, aPath):
+        for locKeyword in sorted(self._VARIANT_FACETS & aSchema.keys()):
+            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00003__VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY,
+                locKeyword, aResource, aPath), UserWarning, stacklevel=2)
+
     def _json_node(self, obj, owner, path, kind, resource):
         if not isinstance(obj, Mapping):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, str(path)))
@@ -852,6 +915,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                                      and set(part) <= {'if', 'then', 'else', 'contains',
                                          'minContains', 'maxContains', 'not', 'anyOf', 'oneOf'}
                                      for part in allof))
+        locVariant = self._json_variant_union(obj)
+        if (locVariant is not None or self._json_open_object(obj)) and isinstance(allof, list) and allof and all(
+                isinstance(part, (Mapping, bool)) and not (isinstance(part, Mapping) and '$ref' in part)
+                for part in allof):
+            conditional_allof = True
         if conditional_allof:
             if not {'type', 'properties', 'items', 'prefixItems', 'additionalProperties',
                     '$ref', 'enum', 'const'} & obj.keys():
@@ -884,13 +952,15 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         t = obj.get('type')
         if isinstance(t, list):
             # Field nullability is projected independently of the storage type.
-            # Unrelated non-null type unions still have no single accessor type.
+            # Numeric unions normalize to number; heterogeneous scalar unions
+            # use the shared scalar contract (restricted validation is separate).
+            if all(isinstance(part, str) for part in t) and set(t) - {'null'} == {'integer', 'number'}:
+                t = ['number', 'null'] if 'null' in t else ['number']
             if len(t) == 2 and 'null' in t and all(isinstance(part, str) for part in t):
                 t = next(part for part in t if part != 'null')
-            elif all(isinstance(part, str) for part in t) and {'string', 'number', 'boolean', 'null', 'object', 'array'} <= set(t) <= {'string', 'number', 'integer', 'boolean', 'null', 'object', 'array'} and set(obj) <= {'type', 'title', 'description', '$comment', 'examples'}:
-                return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_VALUE)
-            elif all(isinstance(part, str) for part in t) and {'string', 'number', 'boolean'} <= set(t) <= {'string', 'number', 'integer', 'boolean', 'null'} and set(obj) <= {'type', 'title', 'description', '$comment', 'examples'}:
-                return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_SCALAR)
+            elif locVariant is not None and ('allOf' not in obj or conditional_allof):
+                self._warn_variant_facets(obj, resource, path)
+                return ResolutionTerminalTypeNode(locVariant)
             elif len(t) != 1 or not isinstance(t[0], str):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00293__JSON_SCHEMA_INCOMPATIBLE_TYPE_UNIONS_ARE_NOT_STRUCTURALLY_REPRESENTABLE, str(path)))
             else:
@@ -898,6 +968,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if t is not None and (not isinstance(t, str) or t not in
                               ('object', 'array', 'string', 'integer', 'number', 'boolean', 'null')):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00199__UNKNOWN_JSON_SCHEMA_TYPE_AT, str(path), str(repr(t))))
+        if self._json_open_object(obj) and ('allOf' not in obj or conditional_allof):
+            self._warn_variant_facets(obj, resource, path)
+            return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_OBJECT, _variant_binding_format(obj.get("x-algites-defscodegen-variant-schema-binding"), resource + path))
         # Reject constraints that would otherwise vanish on an incompatible
         # object/array branch. JSON Schema facets are conditional on type, not
         # type assertions themselves: silently converting them changes meaning.
@@ -997,8 +1070,6 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00255__EXPECTED_UNIQUE_STRING_REQUIRED_PROPERTY_NAMES_AT, str(path)))
             if set(required) - set(properties):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00256__REQUIRED_PROPERTIES_WITHOUT_DEFINITIONS_CANNOT_BE_REPRESENTED_AT, str(path)))
-            if t == 'object' and not properties and not required and not obj.get('allOf') and not _json_business_parent(obj) and set(obj) <= {'type', 'properties', 'required', 'additionalProperties', 'title', 'description', '$comment', 'examples', '$schema', '$id', 'x-algites-schema-id', 'x-algites-schema-version', '$defs', 'x-algites-defscodegen-variant-schema-binding'} and obj.get('additionalProperties', True) in (True, {}):
-                return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_OBJECT, _variant_binding_format(obj.get("x-algites-defscodegen-variant-schema-binding"), resource + path))
             # These are instance-document metadata, not DataObject fields.
             # The names come exclusively from the selected naming convention.
             reserved = {value for role, value in self.naming.schema_metadata.items()
@@ -1010,13 +1081,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     continue
                 pointer = path + '/properties/' + _pointer(str(name))
                 node = self._json_node(child, owner, pointer, kind, resource)
-                if (isinstance(node, ListNode) and isinstance(child.get('items'), Mapping)
+                if (isinstance(node, CollectionNode) and isinstance(child.get('items'), Mapping)
                         and child['items'].get('x-algites-defscodegen-choice') is True):
                     if name not in required and node.min_item_count > 0:
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00313__POSITIVE_CHOICE_COLLECTION_MINIMUM_REQUIRES_A_REQUIRED_PROPERTY_AT, str(pointer)))
                     members.append(replace(node, name=str(name)))
                     continue
-                if isinstance(node, ListNode) and node.key_definitions:
+                if isinstance(node, CollectionNode) and node.key_definitions:
                     # An explicitly keyed JSON object is a logical LIST member
                     # with its own synthetic key/value item; no Map<String,V>
                     # accessor is permitted for this representation.
@@ -1040,7 +1111,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         lexical = 'null'
                     elif isinstance(literal, (str, int, float)):
                         lexical = str(literal)
-                    elif (isinstance(literal, list) and isinstance(node, (ListNode, TypeNode))
+                    elif (isinstance(literal, list) and isinstance(node, (CollectionNode, TypeNode))
                           and (child.get('type') == 'array' or '$ref' in child)
                           and all(type(item) in (str, int, float, bool) for item in literal)):
                         # DefaultValue is lexical in the canonical contract. For a LIST
@@ -1141,7 +1212,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     'synthetic_positional_item_type', node, kind, resource, i)
                 synthetic = replace(synthetic, inherit_nongenerated_business_parent_interface=_json_business_parent(child))
                 getter = self.naming.method_name('positional_item_synthetic_getter',
-                    position=str(self.naming.positional_number(i)))
+                    position=AIcdSingleNameComponentValue(str(self.naming.positional_number(i))))
                 items.append(Element(getter, synthetic,
                     source_bindings=self._binding(kind, resource, pointer, 'prefixItems')))
             if isinstance(obj.get('items'), Mapping):
@@ -1161,16 +1232,16 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     node = self._synthetic(owner, member, pointer,
                         self._anonymous_type_role(node, True), node, kind, resource)
                     node = replace(node, inherit_nongenerated_business_parent_interface=_json_business_parent(obj['items']))
-                rest = ListNode('items', node, minimum, maximum, unique_items=unique)
+                rest = CollectionNode('items', node, minimum, maximum, unique_items=unique)
                 if not items:
                     return rest
                 items.append(rest)
             if not items:
                 # In Draft 2020-12 an unconstrained array still allows items.
-                return ListNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN), minimum, maximum, unique_items=unique)
+                return CollectionNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN), minimum, maximum, unique_items=unique)
             if 'items' not in obj:
                 # Prefix items do not close the tuple; additional items are allowed.
-                items.append(ListNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN)))
+                items.append(CollectionNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN)))
             return ElementList(Composition.SEQUENCE, tuple(items))
         if 'required' in obj:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00203__REQUIRED_IS_VALID_ONLY_FOR_OBJECT_SCHEMAS_AT, str(path)))
@@ -1466,6 +1537,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                  and child.get('name')]
         declared = {child.get('name') for child in named}
         namespace = schema.get('targetNamespace', '')
+        self._source_schema_ids[resource] = namespace or None
         # Named scalar restrictions do not describe DataObject interfaces.
         # Inline their resolved scalar metadata at each consuming field, where
         # the field-specific string/numeric annotations can be generated.
@@ -1560,12 +1632,14 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if not isinstance(occurrence, Element):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00270__GLOBAL_XS_ELEMENT_IS_NOT_AN_OBJECT_OCCURRENCE_AT, str(resource), str(pointer)))
             structure = occurrence.structure
+            locReferencedType = None
             locBusinessParent = _xml_business_parent(global_element)
             if isinstance(structure, TypeNode) and not structure.target_identity and structure.resolution_state is not Resolution.REFERENCE:
                 locBusinessParent |= structure.inherit_nongenerated_business_parent_interface
             if isinstance(structure, TypeNode):
                 if structure.resolution_state is Resolution.REFERENCE or structure.target_identity:
                     reference_identity = structure.target_identity or structure.identity
+                    locReferencedType = reference_identity
                     declaration = self._xml_complex_types.get(reference_identity)
                     if declaration is not None:
                         structure = self._xml_node(declaration, name, pointer + '/@type',
@@ -1603,7 +1677,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     keyed[definition.selector] = definition
                 children = []
                 for child in structure.children:
-                    if isinstance(child, ListNode) and child.name in keyed:
+                    if isinstance(child, CollectionNode) and child.name in keyed:
                         if child.key_definitions:
                             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00339__CONFLICTING_KEY_DEFINITIONS_FOR, str(child.name)))
                         child = replace(child, key_definitions=(keyed.pop(child.name),))
@@ -1620,7 +1694,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if collides:
                 identity += '#element'
             result.append(TypeNode(identity, type_name, Origin.DECLARED, (type_name,),
-                (), structure, Resolution.RESOLVED,
+                # A global CHOICE element is a wire projection, not CHOICE inheritance.
+                (locReferencedType,) if locReferencedType and structure.composition is not Composition.CHOICE else (),
+                structure, Resolution.RESOLVED,
                 self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:element',
                               ('xml:element:' + (identity[:-8] if collides else identity),)),
                 schema_version=str(global_element.get('x-algites-schema-version') or
@@ -1677,7 +1753,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'),
             schema_version=self._source_versions.get(resource, ""))
         if maximum != 1:
-            return ListNode(name, choice, minimum, maximum)
+            return CollectionNode(name, choice, minimum, maximum)
         return Element(name, choice, element_kind=ElementKind.EMBEDDED,
                        min_item_count=minimum, max_item_count=1,
                        source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'))
@@ -1704,13 +1780,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:group/@ref'))
             inner_minimum = self._xml_occurs(inner.get('minOccurs', '1'), pointer, False)
             inner_maximum = self._xml_occurs(inner.get('maxOccurs', '1'), pointer, True)
-            return ListNode(label, item, 0 if minimum == 0 else inner_minimum,
+            return CollectionNode(label, item, 0 if minimum == 0 else inner_minimum,
                             inner_maximum)
         item = TypeNode(identity, label, Origin.DECLARED, (owner, label), (), None,
                         Resolution.REFERENCE,
                         self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:group/@ref'))
         if maximum != 1:
-            return ListNode(label, item, minimum, maximum)
+            return CollectionNode(label, item, minimum, maximum)
         return Element(label, item,
                        source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'),
                        min_item_count=minimum, max_item_count=maximum,
@@ -1803,6 +1879,117 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         return {'default_kind': kind, 'default_value': lexical,
                 'is_empty_allowed': allowed}
 
+    @staticmethod
+    def _is_xml_variant_object(aElement, aLocation):
+        if (aElement.tag != XS + 'complexType' or _xml_business_parent(aElement)
+                or is_xml_collection_wrapper(aElement, aLocation)
+                or aElement.get('mixed', 'false') not in ('false', '0')):
+            return False
+        locParticles = [part for part in aElement if part.tag != XS + 'annotation']
+        if len(locParticles) != 1 or locParticles[0].tag != XS + 'sequence':
+            return False
+        locSequence = locParticles[0]
+        locItems = [part for part in locSequence if part.tag != XS + 'annotation']
+        return (len(locItems) == 1 and locItems[0].tag == XS + 'any'
+                and locItems[0].get('namespace', '##any') == '##any'
+                and locItems[0].get('minOccurs', '1') == '0'
+                and locItems[0].get('maxOccurs') == 'unbounded'
+                and locItems[0].get('processContents', 'strict') in ('lax', 'skip')
+                and all(locSequence.get(bound, '1') == '1' for bound in ('minOccurs', 'maxOccurs'))
+                and not any(k in locItems[0].attrib for k in ('notNamespace', 'notQName')))
+
+    def _xml_resolve_simple(self, aIdentity, aOwner, aPointer, aResource,
+                            aDeclared, aNamespace, aScopes):
+        locDefinition = self._xml_simple_types.get(aIdentity)
+        locFrontend = self
+        if locDefinition is None:
+            locImported = self._external_xsd_simple_types.get(aIdentity)
+            if locImported is None:
+                return None
+            locDefinition, locRoot, aScopes, aNamespace, aResource = locImported
+            locFrontend = copy(self)
+            locPrefix = '{' + aNamespace + '}' if aNamespace else ''
+            locNamed = [c for c in locRoot if c.get('name') and
+                        c.tag in (XS + 'simpleType', XS + 'complexType')]
+            aDeclared = {c.get('name') for c in locNamed}
+            locFrontend._xml_simple_types = {
+                locPrefix + c.get('name'): c for c in locNamed if c.tag == XS + 'simpleType'}
+        if aIdentity in self._xml_resolving_simple_types:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00323__CYCLIC_XSD_SIMPLETYPE_RESTRICTION_AT, aPointer, aIdentity))
+        self._xml_resolving_simple_types.add(aIdentity)
+        try:
+            return locFrontend._xml_node(locDefinition, aOwner, aPointer, aResource,
+                                         aDeclared, aNamespace, aScopes)
+        finally:
+            self._xml_resolving_simple_types.remove(aIdentity)
+
+    def _xml_union(self, aUnion, aOwner, aPointer, aResource, aDeclared, aNamespace, aScopes):
+        locKinds = set()
+        locMembers = []
+        for locQName in aUnion.get('memberTypes', '').split():
+            locSource, locIdentity = self._xml_type_reference(
+                aUnion, locQName, aDeclared, aNamespace, aScopes)
+            locMembers.append(ResolutionTerminalTypeNode(self._xsd_scalar(locIdentity))
+                if locSource == 'builtin' else self._xml_resolve_simple(
+                    locIdentity, aOwner, aPointer + '/union', aResource, aDeclared, aNamespace, aScopes))
+        for locChild in aUnion:
+            if locChild.tag == XS + 'annotation':
+                continue
+            if locChild.tag != XS + 'simpleType':
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, aPointer + '/union'))
+            locMembers.append(self._xml_node(locChild, aOwner, aPointer + '/union',
+                                             aResource, aDeclared, aNamespace, aScopes))
+        for locMember in locMembers:
+            locKind = (locMember.base_scalar_type if isinstance(locMember, EnumNode)
+                       else locMember.resolution_terminal_type_node_kind
+                       if isinstance(locMember, ResolutionTerminalTypeNode) else None)
+            if locKind not in {ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.INTEGER,
+                               ResolutionTerminalTypeNodeKind.NUMBER, ResolutionTerminalTypeNodeKind.BOOLEAN,
+                               ResolutionTerminalTypeNodeKind.VARIANT_SCALAR}:
+                raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, aPointer + '/union'))
+            locKinds.add(locKind)
+        if not locKinds:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, aPointer + '/union'))
+        warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION,
+            aResource, aPointer), UserWarning, stacklevel=2)
+        # Do not intersect member restrictions: a union accepts any member.
+        # Its precise lexical value space remains a schema validation concern.
+        if len(locKinds) == 1:
+            return ResolutionTerminalTypeNode(next(iter(locKinds)))
+        if locKinds <= {ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.NUMBER}:
+            return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.NUMBER)
+        return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_SCALAR)
+
+    def _xml_key_fields(self, current, owner, pointer, resource, declared, namespace, scopes, active):
+        if isinstance(current, TypeNode):
+            identity = current.target_identity or current.identity
+            if identity in active:
+                raise ValueError(f'Cyclic XSD key field type inheritance: {identity}')
+            active = active | {identity}
+            declaration = self._xml_complex_types.get(identity)
+            frontend = self
+            if declaration is None and identity in self._external_xsd_complex_types:
+                declaration, scopes, namespace, resource = self._external_xsd_complex_types[identity]
+                root = self._external_xsd_roots[identity]
+                declared = {c.get('name') for c in root if c.get('name')}
+                frontend = copy(self)
+                frontend._xml_element_form = root.get('elementFormDefault', 'unqualified')
+                frontend._xml_attribute_form = root.get('attributeFormDefault', 'unqualified')
+            if declaration is not None:
+                node = frontend._xml_node(declaration, owner, pointer, resource, declared, namespace, scopes)
+                fields = frontend._xml_key_fields(node, owner, pointer, resource, declared, namespace, scopes, active)
+                for extension in declaration.findall(XS + 'complexContent/' + XS + 'extension'):
+                    source, base = frontend._xml_type_reference(extension, extension.get('base'), declared, namespace, scopes)
+                    if source == 'declared':
+                        fields += frontend._xml_key_fields(replace(current, identity=base, target_identity=""), owner, pointer, resource, declared, namespace, scopes, active)
+                return fields
+            if current.structure is not None and not current.target_identity:
+                return self._xml_key_fields(current.structure, owner, pointer, resource, declared, namespace, scopes, active)
+            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00353__UNRESOLVED_XSD_KEY_FIELD_TYPE, str(identity)))
+        if isinstance(current, ElementList):
+            return [child for child in current.children if isinstance(child, Element)]
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00348__XSD_KEY_FIELD_TRAVERSES_NON_OBJECT, str(pointer)))
+
     def _xml_node(self, element, owner, pointer, resource, declared, namespace, scopes,
                   optional_context: bool = False):
         """Project an XML declaration; reject mandatory and document optional wildcards."""
@@ -1835,9 +2022,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             return self._xml_node(particles[0], owner, pointer + '/group', resource,
                                   declared, namespace, scopes, optional_context)
         if tag == 'simpleType':
+            locUnion = element.find(XS + 'union')
+            if locUnion is not None:
+                return self._xml_union(locUnion, owner, pointer, resource, declared, namespace, scopes)
             restriction = element.find(XS + 'restriction')
             if restriction is not None:
-                supported = {'enumeration', 'annotation', 'minLength', 'maxLength',
+                supported = {'enumeration', 'annotation', 'simpleType', 'minLength', 'maxLength',
                              'length', 'pattern', 'minInclusive', 'maxInclusive',
                              'minExclusive', 'maxExclusive'}
                 unsupported = [child.tag[len(XS):] for child in restriction
@@ -1845,32 +2035,37 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if unsupported:
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00303__UNSUPPORTED_XML_RESTRICTION_FACETS, str(', '.join(unsupported))))
                 values = restriction.findall(XS + 'enumeration')
-                source, value = self._xml_type_reference(
-                    restriction, restriction.get('base'), declared, namespace, scopes)
+                locInline = restriction.find(XS + 'simpleType')
                 inherited_scalar = None
-                if source == 'declared':
-                    parent = self._xml_simple_types.get(value)
-                    if parent is None:
-                        raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00322__XSD_SIMPLETYPE_RESTRICTION_BASE_IS_NOT_A_LOCAL_SCALAR, str(value)))
-                    if value in self._xml_resolving_simple_types:
-                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00323__CYCLIC_XSD_SIMPLETYPE_RESTRICTION_AT, str(pointer), str(value)))
-                    self._xml_resolving_simple_types.add(value)
-                    try:
-                        inherited = self._xml_node(parent, owner, pointer + '/base',
-                                                   resource, declared, namespace, scopes)
-                    finally:
-                        self._xml_resolving_simple_types.remove(value)
-                    if not isinstance(inherited, ResolutionTerminalTypeNode):
-                        raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00324__RESTRICTION_OF_AN_XSD_ENUM_BASE_NEEDS_EXPLICIT_ENUM, str(pointer)))
-                    inherited_scalar = inherited
-                    scalar = inherited.resolution_terminal_type_node_kind
+                if locInline is not None:
+                    if restriction.get('base') or len(restriction.findall(XS + 'simpleType')) != 1:
+                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, pointer + '/base'))
+                    value = pointer + '/base'
+                    inherited = self._xml_node(locInline, owner, value, resource, declared, namespace, scopes)
                 else:
-                    scalar = self._xsd_scalar(value)
-                if scalar is ResolutionTerminalTypeNodeKind.UNKNOWN and value not in ('anyType', 'anySimpleType'):
+                    source, value = self._xml_type_reference(
+                        restriction, restriction.get('base'), declared, namespace, scopes)
+                    inherited = (self._xml_resolve_simple(value, owner, pointer + '/base',
+                                  resource, declared, namespace, scopes) if source == 'declared'
+                                  else ResolutionTerminalTypeNode(self._xsd_scalar(value)))
+                if inherited is None:
+                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00322__XSD_SIMPLETYPE_RESTRICTION_BASE_IS_NOT_A_LOCAL_SCALAR, str(value)))
+                if not isinstance(inherited, ResolutionTerminalTypeNode):
+                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00324__RESTRICTION_OF_AN_XSD_ENUM_BASE_NEEDS_EXPLICIT_ENUM, str(pointer)))
+                inherited_scalar = inherited
+                scalar = inherited.resolution_terminal_type_node_kind
+                if scalar in (ResolutionTerminalTypeNodeKind.UNKNOWN, ResolutionTerminalTypeNodeKind.VARIANT_VALUE):
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, str(value)))
+                if scalar is ResolutionTerminalTypeNodeKind.VARIANT_SCALAR:
+                    # Union restrictions apply to lexical membership, not to
+                    # every scalar arm's field representation.
+                    if any(c.tag not in (XS + 'annotation', XS + 'simpleType') for c in restriction):
+                        warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION,
+                            resource, pointer), UserWarning, stacklevel=2)
+                    return inherited
                 facets = {}
                 for child in restriction:
-                    if not child.tag.startswith(XS) or child.tag in (XS+'annotation', XS+'enumeration'):
+                    if not child.tag.startswith(XS) or child.tag in (XS+'annotation', XS+'enumeration', XS+'simpleType'):
                         continue
                     facet = child.tag[len(XS):]
                     literal = child.get('value')
@@ -1966,7 +2161,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             'synthetic_group_type', field, kind, resource),
                             source_bindings=self._binding(kind, resource, pointer + '/' + tag + '/' + str(i), 'embedded_group'),
                             element_kind=ElementKind.EMBEDDED)
-                    if isinstance(field, ListNode):
+                    if isinstance(field, CollectionNode):
                         # One selected alternative owns the entire repeated particle.
                         # Keep its item bounds and XML QName on the payload list.
                         variant_path = pointer + '/' + tag + '/' + str(i)
@@ -1988,17 +2183,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             return ElementList(composition, tuple(children), minimum, maximum)
         if tag in ('complexType', 'complexContent', 'extension', 'restriction'):
             if tag == 'complexType':
-                particles = [part for part in element if part.tag != XS + 'annotation' and not (part.tag == XS + 'anyAttribute' and part.get('namespace') == 'urn:algites:variant-sdo:1' and part.get('processContents') == 'skip')]
-                if (len(particles) == 1 and particles[0].tag == XS + 'sequence'
-                        and element.get('mixed', 'false') in ('false', '0')):
-                    items = [part for part in particles[0] if part.tag != XS + 'annotation']
-                    if (len(items) == 1 and items[0].tag == XS + 'any'
-                            and items[0].get('namespace', '##any') == '##any'
-                            and items[0].get('minOccurs', '1') == '0'
-                            and items[0].get('maxOccurs') == 'unbounded'
-                            and items[0].get('processContents', 'strict') in ('lax', 'skip')
-                            and all(particles[0].get(bound, '1') == '1' for bound in ('minOccurs', 'maxOccurs'))):
-                        return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_OBJECT)
+                if self._is_xml_variant_object(element, resource + pointer):
+                    return ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_OBJECT)
                 if is_xml_collection_wrapper(element, resource + pointer):
                     particles = [part for part in element if part.tag != XS + 'annotation']
                     if (len(particles) != 1 or particles[0].tag != XS + 'sequence'
@@ -2010,11 +2196,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00329__COLLECTION_WRAPPER_REQUIRES_EXACTLY_ONE_ITEM_ELEMENT_AT, str(pointer)))
                     item = self._xml_node(items[0], owner, pointer + '/collection-item', resource,
                                           declared, namespace, scopes)
-                    if isinstance(item, ListNode):
+                    if isinstance(item, CollectionNode):
                         return replace(item, name='items', unique_items=item.unique_items or self._xml_unique_items(element))
                     if item.is_null_allowed or item.default_kind or item.key_definitions:
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00330__UNSUPPORTED_COLLECTION_ITEM_METADATA_AT, str(pointer)))
-                    return ListNode('items', item.structure, item.min_item_count,
+                    return CollectionNode('items', item.structure, item.min_item_count,
                                     item.max_item_count, xml_wire=item.xml_wire, unique_items=self._xml_unique_items(element))
             groups = []
             for child in element:
@@ -2076,9 +2262,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if element.get('type'):
                 source, type_name = self._xml_type_reference(element, element.get('type'), declared, namespace, scopes)
                 if source == 'declared':
-                    definition = self._xml_simple_types.get(type_name)
-                    resolved = (self._xml_node(definition, owner, pointer, resource,
-                                declared, namespace, scopes) if definition is not None else None)
+                    resolved = self._xml_resolve_simple(type_name, owner, pointer, resource,
+                                                        declared, namespace, scopes)
                     value = resolved if isinstance(resolved, ResolutionTerminalTypeNode) else TypeNode(
                         type_name, element.get('type').rsplit(':', 1)[-1], Origin.DECLARED,
                         (owner, name), (), None, Resolution.REFERENCE,
@@ -2133,7 +2318,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if maximum == -1 or maximum > 1:
                     if nullable and identity in self._xsd_nullable:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00310__NILLABLE_REPEATED_XSD_ITEMS_REQUIRE_PER_ITEM_NULLABILITY_AT, str(pointer)))
-                    return ListNode(local, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
+                    return CollectionNode(local, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
                 return Element(local, value, source_bindings=binding, min_item_count=minimum,
                                max_item_count=maximum, description=self._xsd_description(element),
                                xml_wire=wire, is_null_allowed=nullable)
@@ -2144,12 +2329,17 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 source, type_name = self._xml_type_reference(
                     element, raw_type, declared, namespace, scopes)
                 if source == 'declared':
-                    definition = self._xml_simple_types.get(type_name)
-                    resolved = (self._xml_node(definition, owner, pointer, resource,
-                                declared, namespace, scopes) if definition is not None else None)
+                    resolved = self._xml_resolve_simple(type_name, owner, pointer, resource,
+                                                        declared, namespace, scopes)
+                    if resolved is None:
+                        locComplex = self._xml_complex_types.get(type_name)
+                        if locComplex is None and type_name in self._external_xsd_complex_types:
+                            locComplex = self._external_xsd_complex_types[type_name][0]
+                        if locComplex is not None and self._is_xml_variant_object(locComplex, resource + pointer):
+                            resolved = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_OBJECT)
                     if resolved is None:
                         resolved = self._xml_imported_collection(type_name, owner, pointer, resource)
-                    value = resolved if isinstance(resolved, (ResolutionTerminalTypeNode, ListNode)) else TypeNode(
+                    value = resolved if isinstance(resolved, (ResolutionTerminalTypeNode, CollectionNode)) else TypeNode(
                         type_name, raw_type.rsplit(':', 1)[-1], Origin.DECLARED,
                         (owner, name), (), None, Resolution.REFERENCE,
                         self._binding(kind, resource, pointer, 'xs:element/@type'))
@@ -2165,11 +2355,6 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     nested = element.find(XS + 'simpleType')
                 value = (self._xml_node(nested, owner, pointer, resource, declared, namespace, scopes)
                          if nested is not None else ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN))
-            variant_markers = element.findall(XS + "annotation/" + XS + "appinfo/" + _BUSINESS_PARENT_XML.rsplit("}", 1)[0] + "}x-algites-defscodegen-variant-value")
-            if variant_markers:
-                if len(variant_markers) != 1 or not isinstance(value, ResolutionTerminalTypeNode) or value.resolution_terminal_type_node_kind is not ResolutionTerminalTypeNodeKind.UNKNOWN or raw_type.split(":")[-1] != "anyType":
-                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, resource + pointer))
-                value = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.VARIANT_VALUE)
             markers = element.findall(XS + 'annotation/' + XS + 'appinfo/' + _BUSINESS_PARENT_XML.rsplit('}', 1)[0] + '}' + "x-algites-defscodegen-variant-schema-binding")
             if markers:
                 if len(markers) != 1 or not isinstance(value, ResolutionTerminalTypeNode) or value.resolution_terminal_type_node_kind is not ResolutionTerminalTypeNodeKind.VARIANT_OBJECT:
@@ -2181,7 +2366,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 # never the nominal complex type referred to by its @type.
                 # Read the declaration solely to validate the selector. Do not
                 # replace `value` or emit a synthetic clone of the shared TYPE.
-                validation_group = value if isinstance(value, ElementList) else None
+                validation_group = value if isinstance(value, (ElementList, CollectionNode)) else None
                 if isinstance(value, TypeNode):
                     declaration = self._xml_complex_types.get(value.identity)
                     if declaration is not None:
@@ -2199,7 +2384,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             validation_group = self._xml_node(
                                 declaration, owner, pointer + '/@type', imported_resource,
                                 imported_declared, imported_ns, imported_scopes)
-                if not isinstance(validation_group, ElementList):
+                if not isinstance(validation_group, (ElementList, CollectionNode)):
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00308__LOCAL_XSD_KEYS_REQUIRE_A_RESOLVED_OBJECT_TYPE_AT, str(resource), str(pointer), str(raw_type)))
                 for key_index, constraint in enumerate(key_nodes):
                     identifier = constraint.get('name', '')
@@ -2223,11 +2408,29 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00342__UNBOUND_XSD_KEY_SELECTOR_PREFIX_AT, str(selector), str(resource), str(pointer)))
                     else:
                         local, uri = selected, ''
-                    matches = [child for child in validation_group.children
-                               if isinstance(child, ListNode) and child.name == local
+                    candidates = (validation_group,) if isinstance(validation_group, CollectionNode) else validation_group.children
+                    matches = [child for child in candidates
+                               if isinstance(child, CollectionNode) and (child.xml_wire.local_name if isinstance(validation_group, CollectionNode) and child.xml_wire else child.name) == local
                                and (child.xml_wire.namespace_uri if child.xml_wire else '') == uri]
                     if len(matches) != 1:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00337__XSD_KEY_SELECTOR_MUST_TARGET_EXACTLY_ONE_DIRECTLY_REPEATED, str(selector), str(resource), str(pointer)))
+                    if (constraint.tag == XS + 'unique' and len(fields) == 1
+                            and fields[0].get('xpath') == '.'):
+                        selected_collection = matches[0]
+                        if not isinstance(selected_collection.item, (ResolutionTerminalTypeNode, EnumNode)):
+                            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00346__UNSUPPORTED_XSD_KEY_FIELD_XPATH, '.'))
+                        if isinstance(value, CollectionNode):
+                            value = replace(value, unique_items=True)
+                            validation_group = value
+                        elif isinstance(value, ElementList):
+                            value = replace(value, children=tuple(
+                                replace(child, unique_items=True) if child is selected_collection else child
+                                for child in value.children))
+                            validation_group = value
+                        elif not selected_collection.unique_items:
+                            # A nominal shared type cannot be changed by one occurrence.
+                            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00346__UNSUPPORTED_XSD_KEY_FIELD_XPATH, '.'))
+                        continue
                     resolved_fields = []
                     for field in fields:
                         xpath = field.get('xpath')
@@ -2242,41 +2445,27 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             uri = scopes.get(id(field), {}).get(prefix) if sep else ''
                             if uri is None:
                                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00347__UNBOUND_XSD_KEY_FIELD_PREFIX, str(xpath)))
-                            while isinstance(current, TypeNode):
-                                if current.target_identity or current.structure is None:
-                                    identity = current.target_identity or current.identity
-                                    declaration = self._xml_complex_types.get(identity)
-                                    if declaration is not None:
-                                        current = self._xml_node(declaration, owner, pointer + '/@keytype', resource, declared, namespace, scopes)
-                                    else:
-                                        imported = self._external_xsd_complex_types.get(identity)
-                                        if imported is None:
-                                            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00353__UNRESOLVED_XSD_KEY_FIELD_TYPE, str(identity)))
-                                        declaration, remote_scopes, remote_ns, remote_resource = imported
-                                        remote_names = {key.rsplit('}', 1)[-1] for key in self._external_xsd_complex_types if key.startswith('{' + remote_ns + '}')}
-                                        current = self._xml_node(declaration, owner, pointer + '/@keytype', remote_resource, remote_names, remote_ns, remote_scopes)
-                                else:
-                                    current = current.structure
-                            if not isinstance(current, ElementList):
-                                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00348__XSD_KEY_FIELD_TRAVERSES_NON_OBJECT, str(xpath)))
-                            candidates = [child for child in current.children if isinstance(child, Element)
-                                          and child.xml_wire is not None
+                            available = self._xml_key_fields(current, owner, pointer + '/@keytype', resource, declared, namespace, scopes, set())
+                            candidates = [child for child in available if child.xml_wire is not None
                                           and child.xml_wire.local_name == local_name
                                           and child.xml_wire.namespace_uri == uri
                                           and child.xml_wire.value_kind == ('ATTRIBUTE' if attribute else 'ELEMENT')]
                             if len(candidates) != 1:
-                                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00349__UNRESOLVED_OR_AMBIGUOUS_XSD_KEY_FIELD_XPATH, str(xpath)))
+                                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00349__UNRESOLVED_OR_AMBIGUOUS_XSD_KEY_FIELD_XPATH, str(xpath), str(identifier), str(resource), str(pointer), str(step), str(uri), str(len(candidates))))
                             child = candidates[0]
                             canonical_path.append(('@' if attribute else '') + child.name)
                             current = child.structure
                         resolved_fields.append('/'.join(canonical_path))
                     scoped_keys.append(KeyDefinition(
-                        identifier, local,
+                        identifier, matches[0].name if isinstance(value, CollectionNode) else local,
                         pointer + '/' + constraint.tag[len(XS):] + '/' + str(key_index),
                         tuple(resolved_fields),
                         constraint.tag == XS + 'key'))
                 if len(scoped_keys) != len({key.identifier for key in scoped_keys}):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00309__REPEATED_XSD_KEY_IDENTITY_WITHIN, str(resource), str(pointer)))
+                if isinstance(value, CollectionNode) and scoped_keys:
+                    value = replace(value, key_definitions=value.key_definitions + tuple(scoped_keys))
+                    scoped_keys = []
             if nested is not None and isinstance(value, (ElementList, EnumNode)):
                 repeated = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True) not in (0, 1)
                 value = self._synthetic(owner, name, pointer,
@@ -2292,7 +2481,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00311__CONTEXTUAL_XSD_KEYS_ON_A_REPEATED_OWNER_ELEMENT_REQUIRE, str(resource), str(pointer)))
                 if 'default' in element.attrib or 'fixed' in element.attrib:
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00312__XML_REPEATED_ELEMENT_DEFAULTS_FIXED_REQUIRE_PER_ITEM_METADATA, str(pointer)))
-                return ListNode(name, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
+                return CollectionNode(name, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
             return Element(name, value, key_definitions=tuple(scoped_keys),
                            source_bindings=self._binding(kind, resource, pointer, 'xs:element'),
                            min_item_count=minimum, max_item_count=maximum, description=self._xsd_description(element),
@@ -2333,7 +2522,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
 
     @staticmethod
     def _xsd_scalar(name):
-        t = (name or '').split(':')[-1]
+        # Only a local name already resolved to the XML Schema namespace.
+        t = name or ''
         if t in ('string', 'normalizedString', 'token', 'anyURI', 'date', 'dateTime'):
             return ResolutionTerminalTypeNodeKind.STRING
         if t in ('int', 'integer', 'long', 'short', 'positiveInteger', 'nonNegativeInteger'):
@@ -2342,6 +2532,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             return ResolutionTerminalTypeNodeKind.NUMBER
         if t == 'boolean':
             return ResolutionTerminalTypeNodeKind.BOOLEAN
+        if t == 'anyType':
+            return ResolutionTerminalTypeNodeKind.VARIANT_VALUE
         if t == 'anySimpleType':
             return ResolutionTerminalTypeNodeKind.VARIANT_SCALAR
         return ResolutionTerminalTypeNodeKind.UNKNOWN

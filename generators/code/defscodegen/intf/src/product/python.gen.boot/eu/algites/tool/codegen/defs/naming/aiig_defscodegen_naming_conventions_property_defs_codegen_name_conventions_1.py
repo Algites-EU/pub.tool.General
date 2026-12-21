@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -24,7 +25,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints imp
 @AIcdDataObject(description='DefscodegenNamingConventionsPropertyDefsCodegenNameConventions')
 @AIaDataObjectJsonSchema(schema_id='generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.jsondef.schema.json#/properties/DefsCodegenNameConventions#synthetic:synthetic_property_type', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='generators/code/defscodegen/intf/src/product/yamldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.yamldef.schema.json#/properties/DefsCodegenNameConventions#synthetic:synthetic_property_type', schema_version=1)
-class AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIiDataObject):
+class AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Contract for DefscodegenNamingConventionsPropertyDefsCodegenNameConventions."""
 
 
@@ -32,7 +33,8 @@ class AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1(AIiDa
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___NAME_CONVENTIONS = 'NameConventions'
+        DATA_FIELD_NAME___NAME_CONVENTIONS = 'NameConventions'
+        SEMANTIC_FIELD_NAME___NAME_CONVENTIONS = 'NameConventions'
 
     @AIaDataObjectField(dataFieldName='NameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

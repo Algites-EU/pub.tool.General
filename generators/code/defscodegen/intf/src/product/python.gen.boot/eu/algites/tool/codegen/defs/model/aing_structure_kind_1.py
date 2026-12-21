@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import Any
 
 from enum import Enum
+from eu.algites.lib.common.techbase.aic_abstract_enum_meta import AIcAbstractEnumMeta
+from eu.algites.lib.common.enums.aii_enum_item import AIiEnumItem
 
 
 class CONST:
@@ -15,7 +17,7 @@ class CONST:
     ENUM_ITEM_CODE___ENUM = 'ENUM'
 
 
-class AIngStructureKind_1(str, Enum):
+class AIngStructureKind_1(AIiEnumItem, str, Enum, metaclass=AIcAbstractEnumMeta):
     """Seven canonical kinds
 
     Canonical identity: eu.algites.tool.codegen.defs.model.canonical-model#/$defs/StructureKind; version: 1.

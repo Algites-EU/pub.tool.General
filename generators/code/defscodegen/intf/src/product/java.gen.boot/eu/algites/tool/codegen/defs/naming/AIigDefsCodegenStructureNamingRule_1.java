@@ -13,9 +13,11 @@ public interface AIigDefsCodegenStructureNamingRule_1 extends eu.algites.lib.dat
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier Value. */
-        String FIELD_NAME___VALUE = "Value";
+        String DATA_FIELD_NAME___VALUE = "Value";
+        String SEMANTIC_FIELD_NAME___VALUE = "Value";
         /** Source identifier kind. */
-        String FIELD_NAME___KIND = "kind";
+        String DATA_FIELD_NAME___KIND = "kind";
+        String SEMANTIC_FIELD_NAME___KIND = "Kind";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "Value", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

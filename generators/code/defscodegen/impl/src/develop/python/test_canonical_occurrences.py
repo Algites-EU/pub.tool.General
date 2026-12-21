@@ -13,7 +13,7 @@ for path in ('generators/code/common/src/product/python',
 
 from eu.algites.tool.codegen.common.naming_profiles import resolve_codegen_naming_profiles
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIngSourceInputKind_1 as Kind, AIcgdList_1,
+    AIngSourceInputKind_1 as Kind, AIcgdCollectionNode_1,
     AIcgdElement_1, AIcgdElementList_1,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
@@ -59,9 +59,9 @@ def test_xsd_optional_repeated_and_optional_choice_occurrences():
     result = _pipeline().process([AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'person.xsd', xsd)])
     name, tags, choice = result.types[0].structure.children
     assert isinstance(name, AIcgdElement_1) and (name.min_item_count, name.max_item_count) == (0, 1)
-    assert isinstance(tags, AIcgdList_1) and (tags.min_item_count, tags.max_item_count) == (2, -1)
+    assert isinstance(tags, AIcgdCollectionNode_1) and (tags.min_item_count, tags.max_item_count) == (2, -1)
     # Repeated CHOICE is an ordered list of nominal single-choice items.
-    assert isinstance(choice, AIcgdList_1)
+    assert isinstance(choice, AIcgdCollectionNode_1)
     assert (choice.min_item_count, choice.max_item_count) == (0, 3)
     assert isinstance(choice.item.structure, AIcgdElementList_1)
     assert (choice.item.structure.min_item_count, choice.item.structure.max_item_count) == (1, 1)

@@ -23,7 +23,7 @@ TStructureNaming = TypeVar('TStructureNaming', bound='AIigdDefsCodegenNameConven
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd', namespace_local_name='DefsCodegenNameConvention')
-class AIigdDefsCodegenNameConvention_1(AIigDefsCodegenNameConvention_1, AIiTypedSmartDataObject, Generic[TStructureNaming]):
+class AIigdDefsCodegenNameConvention_1(AIigDefsCodegenNameConvention_1, AIiTypedSmartDataObject, Generic[TStructureNaming], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigDefsCodegenNameConvention_1, '__field_labels__', {}),
         'CommonNamingConvention': AIaFieldLabel(label='Common naming convention', roleCode='field.name', labels=()),

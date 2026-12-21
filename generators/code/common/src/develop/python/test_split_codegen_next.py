@@ -3,6 +3,9 @@
 These tests operate only on maintained code/schema sources. Legacy .old codegen,
 generated source trees and the production bootstrap remain untouched.
 """
+
+from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
+from eu.algites.lib.naming.convention.aicd_multiple_name_component_value import AIcdMultipleNameComponentValue
 import copy
 import json
 from pathlib import Path
@@ -25,7 +28,7 @@ from eu.algites.tool.codegen.common.naming_profiles import (
     COMMON_ROLES, DEFS_ROLES, SDO_ROLES, resolve_codegen_naming_profiles)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdElement_1, AIcgdElementList_1, AIcgdEnum_1,
-    AIcgdEnumValue_1, AIcgdList_1, AIcgdMap_1,
+    AIcgdEnumValue_1, AIcgdCollectionNode_1, AIcgdMap_1,
     AIcgdResolutionTerminalTypeNode_1, AIcgdSourceBinding_1,
     AIcgdType_1, AIngComposition_1,
     AIngMapKind_1, AIngResolutionTerminalTypeNodeKind_1,
@@ -124,7 +127,10 @@ def test_naming_functions(profile, language):
         f'{profile}-{language}-sdocodegen-standard_1')
     assert resolved.positional_number(0) == 1
     assert resolved.positional_number(2) == 3
-    assert resolved.method_name('positional_item_synthetic_getter', position='2') == 'getItem2'
+    assert resolved.method_name('positional_item_synthetic_getter', position=AIcdSingleNameComponentValue('2')) == 'getItem2'
+    with pytest.raises(ValueError, match='position'):
+        resolved.method_name('positional_item_synthetic_getter',
+                             position=AIcdMultipleNameComponentValue(('2',)))
     assert resolved.synthetic_type_name('synthetic_property_type', 'AIiCustomer', 'first_name') == 'AIiCustomerPropertyFirstName'
     assert resolved.synthetic_type_name('synthetic_positional_item_type', 'AIiCustomer', 'address', 0) == 'AIiCustomerPositionAddress1'
     assert resolved.method_name('list_getter', 'rule') == 'getRuleList'
@@ -195,5 +201,5 @@ def test_enum_and_list_canonical_shapes():
     enum = AIcgdEnum_1(AIngResolutionTerminalTypeNodeKind_1.INTEGER,
                                (AIcgdEnumValue_1('1'), AIcgdEnumValue_1('2')))
     assert enum.kind == AIngStructureKind_1.ENUM
-    assert AIcgdList_1('codes', enum).kind == AIngStructureKind_1.LIST
+    assert AIcgdCollectionNode_1('codes', enum).kind == AIngStructureKind_1.LIST
     assert len(AIngStructureKind_1) == 7

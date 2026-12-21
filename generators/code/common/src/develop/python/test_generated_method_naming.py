@@ -1,4 +1,5 @@
 """Cross-generator method naming contract and schema regression tests."""
+from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameComponentValue
 from pathlib import Path
 import json
 import yaml
@@ -29,9 +30,9 @@ def test_shared_method_naming_composes_using_existing_catalog(technology):
     profile = f'algites-{technology}-codegen-standard_1'
     selected = catalog.with_generated_method_profile(profile)
     for kind, expected in EXPECTED.items():
-        assert selected.format(profile, kind, {'identifier': 'Name'}, 'upper_camel_case_1') == expected
-    assert selected.format(f'algites-{technology}-gen-intf-versioned_1',
-                           'getter_method_name', {'identifier':'Name'},
+        assert selected.format(profile, kind, AIiNameComponentValue.single_values({'identifier': 'Name'}), 'upper_camel_case_1') == expected
+    assert selected.format(f'algites-{technology}-gen-intf-versioned-file-name_1',
+                           'getter_method_name', AIiNameComponentValue.single_values({'identifier':'Name'}),
                            'upper_camel_case_1') == 'getName'
     assert selected.generated_method_names == catalog.generated_method_names
     assert selected.names == catalog.names
@@ -46,8 +47,8 @@ def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path
         'Segments': [
             {'NameFragmentsSegmentValue': {'Kind': 'constant_string',
                                            'Content': {'Value': 'present'}}},
-            {'NameFragmentsSegmentValue': {'Kind': 'identifier',
-                                           'Content': {'Convention': 'upper_camel_case_1'}}},
+            {'NameFragmentsSegmentValue': {'Kind': 'variable',
+                                           'Content': {'NameConvention': {'Name': 'identifier', 'Convention': 'upper_camel_case_1'}}}},
         ],
     })
     profiles = selected['GeneratedDataObjectMethodNameConventions']['NameConventions']['NameConvention']
@@ -62,9 +63,9 @@ def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path
         LIB_CONFIG / 'algites-python-name-conventions.yml', override])
     catalog = catalog.with_generated_method_profile('user-profile')
     assert catalog.format('user-profile', 'raw_presence_checker_method',
-                          {'identifier': 'Name'}, 'upper_camel_case_1') == 'presentName'
-    assert catalog.format('algites-python-gen-intf-versioned_1', 'getter_method_name',
-                          {'identifier':'Name'}, 'upper_camel_case_1') == 'getName'
+                          AIiNameComponentValue.single_values({'identifier': 'Name'}), 'upper_camel_case_1') == 'presentName'
+    assert catalog.format('algites-python-gen-intf-versioned-file-name_1', 'getter_method_name',
+                          AIiNameComponentValue.single_values({'identifier':'Name'}), 'upper_camel_case_1') == 'getName'
 
 
 def test_source_profiles_are_nested_without_redefining_filename_patterns():
@@ -154,7 +155,7 @@ def test_unresolved_cross_catalog_composition_is_reported(technology):
     catalog = catalog.with_generated_method_profile(profile)
     with pytest.raises(ValueError, match='Unknown NameFragment or NameComposition'):
         catalog.format(profile, 'standard_getter',
-                       {'identifier': 'Name'}, 'upper_camel_case_1')
+                       AIiNameComponentValue.single_values({'identifier': 'Name'}), 'upper_camel_case_1')
 
 
 @pytest.mark.parametrize('technology', ('java', 'python'))

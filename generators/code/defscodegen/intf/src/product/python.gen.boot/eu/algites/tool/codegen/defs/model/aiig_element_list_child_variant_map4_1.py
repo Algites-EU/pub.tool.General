@@ -23,7 +23,7 @@ from .aiig_element_list_child_1 import AIigElementListChild_1
 
 @final
 @dataclass(frozen=True)
-class AIigElementListChildVariantMap4_1(AIigElementListChild_1):
+class AIigElementListChildVariantMap4_1(AIigElementListChild_1, abstract=False):
     """Exclusive canonical object variant"""
     __xml_choice_component_names__ = ('Map',)
     __data_object_type_imports__ = {'AIigMap_1': 'eu.algites.tool.codegen.defs.model.aiig_map_1:AIigMap_1'}

@@ -1,0 +1,185 @@
+{
+  "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/defs-codegen-configuration_1.yamldef.schema.json",
+  "title": "DefsCodegenConfiguration",
+  "x-algites-schema-id": "eu.algites.tool.codegen.defs.defs-codegen-configuration",
+  "x-algites-schema-version": 1,
+  "$defs": {
+    "InputDirectoryType": {
+      "type": "object",
+      "properties": {
+        "SourceKind": {
+          "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/input-profile_1.yamldef.schema.json#/$defs/SourceKindType"
+        },
+        "SchemaFileNameNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "SchemaIdentityNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "SourceKind",
+        "SchemaFileNameNamingConventionId"
+      ],
+      "x-algites-defscodegen-extends": [
+        "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/InputDirectoryType"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "TechnologyConfigurationType": {
+      "type": "object",
+      "properties": {
+        "InputDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InputDirectoryType"
+          }
+        },
+        "DependencyDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InputDirectoryType"
+          }
+        },
+        "OutputDirectory": {
+          "type": "string",
+          "minLength": 1
+        },
+        "NongeneratedBusinessParentInterfaceNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "EnumNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "DefsCodegenNamingConventionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "BootstrapInputDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InputDirectoryType"
+          },
+          "description": "Bootstrap-specific InputDirectories; used when constructing the effective bootstrap configuration."
+        },
+        "BootstrapDependencyDirectories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InputDirectoryType"
+          },
+          "description": "Bootstrap-specific DependencyDirectories; used when constructing the effective bootstrap configuration."
+        }
+      },
+      "x-algites-defscodegen-extends": [
+        "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/TechnologyConfigurationType"
+      ],
+      "allOf": [
+        {
+          "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json#/$defs/TechnologyConfigurationType"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "SemanticStructureIdentityPathResolutionKindType": {
+      "type": "string",
+      "enum": [
+        "SCHEMA_NAMESPACE_ID_OR_FAILURE",
+        "SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH",
+        "FOLDER_PATH"
+      ]
+    },
+    "SemanticNameConflictResolutionKindType": {
+      "type": "string",
+      "enum": [
+        "SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX",
+        "SEMANTIC_NAME_IDENTITY_HASH_PART_POSTFIX",
+        "SEMANTIC_NAME_STRUCTURAL_HASH_PART_POSTFIX",
+        "IDENTITY_HASH_SUBPACKAGE",
+        "STRUCTURAL_HASH_SUBPACKAGE",
+        "FAIL"
+      ]
+    },
+    "SyntheticTypeNameDisambiguationKindType": {
+      "type": "string",
+      "enum": [
+        "ON_CONFLICT",
+        "ALWAYS"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "InputDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/InputDirectoryType"
+      }
+    },
+    "DependencyDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/InputDirectoryType"
+      }
+    },
+    "TechnologyConfigurations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TechnologyConfigurationType"
+      },
+      "uniqueItems": true,
+      "x-algites-defscodegen-key": {
+        "id": "UniqueTechnologyConfigurations",
+        "field-name": "TechnologyKind"
+      }
+    },
+    "SemanticStructureIdentityPathResolutionKind": {
+      "$ref": "#/$defs/SemanticStructureIdentityPathResolutionKindType"
+    },
+    "SemanticNameConflictResolutionKind": {
+      "$ref": "#/$defs/SemanticNameConflictResolutionKindType"
+    },
+    "SyntheticTypeNameDisambiguationKind": {
+      "$ref": "#/$defs/SyntheticTypeNameDisambiguationKindType"
+    },
+    "AllowUnversionedSchemas": {
+      "type": "boolean"
+    },
+    "SchemaLocationsPropertyFile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "BootstrapInputDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/InputDirectoryType"
+      },
+      "description": "Bootstrap-specific InputDirectories; used when constructing the effective bootstrap configuration."
+    },
+    "BootstrapDependencyDirectories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/InputDirectoryType"
+      },
+      "description": "Bootstrap-specific DependencyDirectories; used when constructing the effective bootstrap configuration."
+    }
+  },
+  "x-algites-defscodegen-extends": [
+    "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/codegen-configuration_1.yamldef.schema.json"
+    }
+  ],
+  "unevaluatedProperties": false
+}

@@ -23,7 +23,7 @@ from .aiig_type_content_1 import AIigTypeContent_1
 
 @final
 @dataclass(frozen=True)
-class AIigTypeContentVariantStructure1_1(AIigTypeContent_1):
+class AIigTypeContentVariantStructure1_1(AIigTypeContent_1, abstract=False):
     """Exclusive canonical object variant"""
     __xml_choice_component_names__ = ('structure',)
     __data_object_type_imports__ = {'AIigStructure_1': 'eu.algites.tool.codegen.defs.model.aiig_structure_1:AIigStructure_1'}

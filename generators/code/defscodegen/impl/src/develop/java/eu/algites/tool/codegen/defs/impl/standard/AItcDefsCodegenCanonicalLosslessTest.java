@@ -72,7 +72,7 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
                 Map.of("synthetic_property_type", "test-content"), Map.of(), Map.of("data_source_schema_url", "$schema"), 1,
                 Map.of("test-content", Map.of("Segments", List.of(
                         Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
-                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "identifier", "Convention", "upper_camel_case_1"))))));
+                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))))));
         var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(locProfile);
         for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
             Map<String, Object> locMetadata = Map.of("type", "object", "properties",

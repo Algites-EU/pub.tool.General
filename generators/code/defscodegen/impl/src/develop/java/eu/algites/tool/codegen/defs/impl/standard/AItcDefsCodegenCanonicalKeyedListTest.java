@@ -5,7 +5,7 @@ import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalStructureNormalizer;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalKeyDefinition;
-import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
@@ -36,7 +36,7 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
                         "/schema/Organization/key[0]", List.of("@department", "personal/code"), true),
                 new AIcDefsCanonicalKeyDefinition("uniqueAlias", "./employee",
                         "/schema/Organization/unique[1]", List.of("@alias"), false));
-        var list = new AIcDefsCanonicalList("employee", new AIcDefsCanonicalResolutionTerminalTypeNode(
+        var list = new AIcDefsCanonicalCollectionNode("employee", new AIcDefsCanonicalResolutionTerminalTypeNode(
                 AIngResolutionTerminalTypeNodeKind_1.STRING, ""), 0, -1, keys);
         return new AIcDefsCanonicalType("urn:Organization", "Organization",
                 AIngTypeOrigin_1.DECLARED, List.of("Organization"), List.of(),
@@ -56,9 +56,9 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
         Assert.assertEquals(linked.size(), 1);
         var root = linked.get(0);
         var group = (AIcDefsCanonicalElementList) root.structure();
-        var list = (AIcDefsCanonicalList) group.children().get(0);
+        var list = (AIcDefsCanonicalCollectionNode) group.children().get(0);
         var originalGroup = (AIcDefsCanonicalElementList) original.structure();
-        var originalList = (AIcDefsCanonicalList) originalGroup.children().get(0);
+        var originalList = (AIcDefsCanonicalCollectionNode) originalGroup.children().get(0);
         Assert.assertEquals(list.keyDefinitions(), originalList.keyDefinitions());
         Assert.assertEquals(AIcDefsCanonicalStructureNormalizer.normalize(original), original);
         var merged = AIcDefsCodegenCanonicalModelMerger.merge(List.of(original, original));
@@ -81,14 +81,14 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
                 List.of("@id"), true);
         boolean rejected = false;
         try {
-            new AIcDefsCanonicalList("employee", new AIcDefsCanonicalResolutionTerminalTypeNode(
+            new AIcDefsCanonicalCollectionNode("employee", new AIcDefsCanonicalResolutionTerminalTypeNode(
                     AIngResolutionTerminalTypeNodeKind_1.STRING, ""), 0, -1, List.of(key, key));
         } catch (IllegalArgumentException expected) { rejected = true; }
         Assert.assertTrue(rejected);
         var root = sample();
         var group = (AIcDefsCanonicalElementList) root.structure();
-        var list = (AIcDefsCanonicalList) group.children().get(0);
-        var alternate = new AIcDefsCanonicalList(list.name(), list.item(),
+        var list = (AIcDefsCanonicalCollectionNode) group.children().get(0);
+        var alternate = new AIcDefsCanonicalCollectionNode(list.name(), list.item(),
                 list.minItemCount(), list.maxItemCount(), List.of(
                     new AIcDefsCanonicalKeyDefinition("employeeCode", "./employee",
                             "/schema/Organization/key[0]", List.of("@department", "personal/code"), false),

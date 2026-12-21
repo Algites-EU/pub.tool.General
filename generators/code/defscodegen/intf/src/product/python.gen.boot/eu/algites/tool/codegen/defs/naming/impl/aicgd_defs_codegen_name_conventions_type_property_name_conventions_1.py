@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigDefsCodegenNameConventionsTypePropertyNameConventions_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_convention_1 import AIigDefsCodegenNameConvention_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -25,10 +26,10 @@ class AIcgdDefsCodegenNameConventionsTypePropertyNameConventions_1(AIcTypedSmart
     def _getRaw_NameConventionList(self) -> AIiMultiMappedList[AIigdDefsCodegenNameConvention_1]:
         return self.get_RawField('NameConventionList')
 
-    def _isPresent_NameConventionList(self):
+    def _isPresent_NameConventionList(self) -> bool:
         return self.isPresent_Field('NameConventionList')
 
-    def _unset_NameConventionList(self):
+    def _unset_NameConventionList(self) -> None:
         self.unset_Field('NameConventionList')
 
     def __init__(self, aMapping=None):
@@ -46,6 +47,6 @@ class AIcgdDefsCodegenNameConventionsTypePropertyNameConventions_1(AIcTypedSmart
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getNameConventionList(self):
+        def getNameConventionList(self) -> AIiMultiMappedList[AIigDefsCodegenNameConvention_1]:
             """Return a non-mutating read-only view of NameConventionList."""
             return self._getReadOnlyCollectionField('NameConventionList', True)

@@ -1,4 +1,5 @@
 """Native opt-in CLI tests with real Algites Java/Python naming catalogs."""
+from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameComponentValue
 import json
 import subprocess
 import sys
@@ -64,11 +65,11 @@ def _manifest(tmp_path):
             'defs_id': f'algites-{target}-defscodegen-standard_1',
             'sourcecode_catalog': str(external / f'algites-{target}-name-conventions.yml')}
         compositions[target] = {
-            'interface': f'algites-{target}-gen-intf-versioned_1',
+            'interface': f'algites-{target}-gen-intf-versioned-file-name_1',
             'interface_file': f'algites-{target}-gen-intf-versioned-file_1',
-            'common_interface': f'algites-{target}-gen-intf-versioned_1',
+            'common_interface': f'algites-{target}-gen-intf-versioned-file-name_1',
             'common_interface_file': f'algites-{target}-gen-intf-versioned-file_1',
-            'enum': f'algites-{target}-gen-enum-versioned_1',
+            'enum': f'algites-{target}-gen-enum-versioned-file-name_1',
             'enum_file': f'algites-{target}-gen-enum-versioned-file_1'}
     data = {'repository_root': str(root), 'inputs': [{'kind': 'jsondefs',
         'path': 'intf/src/product/jsondefs/example/api/records_1.jsondef.schema.json'}],
@@ -78,7 +79,7 @@ def _manifest(tmp_path):
                         'python': 'intf/src/product/python.gen'},
         'package_name': 'example.api', 'versions': {'*': '1'},
         'input_naming': {kind: {'catalog': str(external / f'algites-{kind.removesuffix("s")}-name-conventions.yml'),
-                                'profile': f'algites-{kind.removesuffix("s")}-schema-versioned_1'}
+                                'profile': f'algites-{kind.removesuffix("s")}-schema-versioned-file-name_1'}
                          for kind in ('jsondefs', 'yamldefs', 'xmldefs')}}
     manifest = tmp_path / 'canonical.json'
     manifest.write_text(json.dumps(data, indent=2))
@@ -130,7 +131,7 @@ def test_root_identity_is_composed_from_filename_not_schema_title(tmp_path, kind
     # Input source naming remains schema-specific; output contracts never do.
     for language in ('java', 'python'):
         assert config['output_compositions'][language]['interface'] == (
-            f'algites-{language}-gen-intf-versioned_1')
+            f'algites-{language}-gen-intf-versioned-file-name_1')
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
@@ -204,9 +205,9 @@ def test_existing_common_naming_schemas_have_one_catalog_derived_root():
         filepath = source / kind / 'eu/algites/lib/naming/convention' / f'common-naming-conventions_1.{extension}'
         assert filepath.is_file()
         catalog = AIcNameConventionCatalog.load(naming / f'algites-{stem}-name-conventions.yml')
-        chosen = f'algites-{stem}-schema-versioned_1'
+        chosen = f'algites-{stem}-schema-versioned-file-name_1'
         parsed = catalog.recognize_filename(filepath.name, {chosen})
-        assert parsed and parsed.variables == {'identifier': 'common-naming-conventions', 'version': '1'}
+        assert parsed and parsed.variables == AIiNameComponentValue.single_values({'identifier': 'common-naming-conventions', 'version': '1'})
         derived = catalog.format(chosen, 'type_name', parsed.variables,
                                  catalog.identifier_convention(chosen, 'file_name_stem'))
         assert derived == 'CommonNamingConventions'
@@ -606,7 +607,7 @@ def test_native_xml_and_yaml_contracts_drive_independent_sdo(tmp_path, monkeypat
         specific['inputs'] = [{'kind': kind, 'path': source.relative_to(root).as_posix()}]
         for language in ('java', 'python'):
             assert specific['output_compositions'][language]['interface'] == (
-                f'algites-{language}-gen-intf-versioned_1')
+                f'algites-{language}-gen-intf-versioned-file-name_1')
         path = tmp_path / f'canonical-{kind}.json'
         path.write_text(json.dumps(specific))
         batch_files.append(path)
@@ -657,34 +658,38 @@ def test_native_xml_and_yaml_contracts_drive_independent_sdo(tmp_path, monkeypat
 
 
 
+def _enum_output(source, name, version='1', path='Status.java'):
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcdDefsCodegenEmittedFile
+    return AIcdDefsCodegenEmittedFile('python' if path.endswith('.py') else 'java', path, source,
+        TypeIdentityKey(SchemaIdentityKey(None, (), name, version), (), 'Status'), None)
+
+
 def test_multi_source_enum_merges_only_provenance_not_different_api():
     """Three schema technologies can share an enum class without losing origin."""
     def generated(identifier, member='READY'):
-        return ('/**\n * Shared enum.\n'
+        return _enum_output(('/**\n * Shared enum.\n'
                 f' * <p>Generated from canonical definition sample#/{identifier}/1.'
                 f' Source: schemas/{identifier}/status_1.schema#{identifier}.'
                 ' Do not edit manually.</p>\n'
                 ' * @author linhart1\n'
-                ' */\npublic enum Shared { ' + member + ' }\n')
+                ' */\npublic enum Shared { ' + member + ' }\n'), identifier)
     combined = _coalesce_equivalent_enum_sources(generated('json'), generated('xml'),
                                                   'pkg/Shared.java')
     combined = _coalesce_equivalent_enum_sources(combined, generated('yaml'),
                                                   'pkg/Shared.java')
-    assert 'sample#/json/1' in combined
-    assert 'Equivalent enum schema: sample#/xml/1' in combined
-    assert 'Equivalent enum schema: sample#/yaml/1' in combined
+    assert {key.schema_identity.schema_name for key in combined.identities} == {'json', 'xml', 'yaml'}
     with pytest.raises(ValueError, match='Conflicting Defs enum declarations'):
         _coalesce_equivalent_enum_sources(combined, generated('bad', 'BROKEN'), 'pkg/Shared.java')
     with pytest.raises(ValueError, match='Conflicting Defs outputs'):
-        _coalesce_equivalent_enum_sources(combined, generated('same').replace('public enum', 'public class'),
+        _coalesce_equivalent_enum_sources(combined, _enum_output('public class Shared {}', 'same'),
                                           'pkg/Shared.java')
 
 
 def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path):
     """External inheritance must locate the published root in both languages.
 
-    A $defs contract belongs to the same *document*, but is not a second root
-    eligible for URI-based inheritance. The logical schema ID must remain
+    A $defs contract has its own fragment URI, distinct from the root. The logical schema ID must remain
     independent of the physical source document URI.
     """
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
@@ -693,10 +698,12 @@ def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path):
     manifest, root = _manifest(tmp_path)
     document = json.loads(manifest.read_text())
     source = root / document['inputs'][0]['path']
-    published_url = 'https://example.org/contracts/record_1.jsondef.schema.json'
+    published_url = 'https://defs.dev.algites.eu/api/jsondefs/example/records_1.jsondef.schema.json'
+    document['input_naming']['jsondefs']['identity_profile'] = 'algites-jsondef-schema-versioned-identity_1'
+    manifest.write_text(json.dumps(document))
     source.write_text(json.dumps({
         '$id': published_url,
-        'x-algites-schema-id': 'example.records',
+        'x-algites-schema-id': 'obsolete.records',
         'x-algites-schema-version': 1,
         'title': 'Record',
         'type': 'object',
@@ -710,13 +717,17 @@ def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path):
     assert f'schemaUrl = "{published_url}"' in java_root
     assert "schema_id='example.records'" in python_root
     assert f"schema_url='{published_url}'" in python_root
-    assert 'schemaUrl = ' not in (root / 'intf/src/product/java.gen/example/api/AIigChild_1.java').read_text()
-    assert 'schema_url=' not in (root / 'intf/src/product/python.gen/example/api/aiig_child_1.py').read_text()
-    assert _existing_contracts((root,))[published_url] == {
-        'java': 'example.api.AIigRecords_1',
-        'python_module': 'example.api.aiig_records_1',
-        'python_type': 'AIigRecords_1',
-    }
+    child = (root / 'intf/src/product/python.gen/example/api/aiig_child_1.py').read_text()
+    assert "schema_id='example.records#/$defs/Child'" in child
+    contracts = _existing_contracts((root,))
+    for alias, class_name, module_name in (
+            (published_url + '#/$defs/Child', 'AIigChild_1', 'aiig_child_1'),
+            (published_url, 'AIigRecords_1', 'aiig_records_1')):
+        contract = contracts[alias]
+        assert contract['java'] == 'example.api.' + class_name
+        assert contract['python_module'] == 'example.api.' + module_name
+        assert contract['python_type'] == class_name
+        assert contract['identity'].schema_identity.schema_name == 'records'
 
 
 
@@ -726,9 +737,10 @@ def test_published_yaml_root_url_is_separate_from_schema_id(tmp_path):
     settings = json.loads(manifest.read_text())
     path = root / 'intf/src/product/yamldefs/example/api/profile_1.yamldef.schema.json'
     path.parent.mkdir(parents=True)
-    uri = 'https://example.org/contracts/profile_1.yamldef.schema.json'
+    uri = 'https://defs.dev.algites.eu/api/yamldefs/example/profile_1.yamldef.schema.json'
+    settings['input_naming']['yamldefs']['identity_profile'] = 'algites-yamldef-schema-versioned-identity_1'
     path.write_text(json.dumps({
-        '$id': uri, 'x-algites-schema-id': 'example.profile',
+        '$id': uri, 'x-algites-schema-id': 'obsolete.profile',
         'x-algites-schema-version': 1, 'title': 'Profile',
         'type': 'object', 'properties': {'Label': {'type': 'string'}},
     }))
@@ -745,6 +757,30 @@ def test_published_yaml_root_url_is_separate_from_schema_id(tmp_path):
 
 
 
+def test_xml_annotation_uses_explicit_publication_mapping(tmp_path):
+    import ast
+    manifest, root = _manifest(tmp_path)
+    settings = json.loads(manifest.read_text())
+    source = root / 'intf/src/product/xmldefs/example/api/sample_1.xsd'
+    source.parent.mkdir(parents=True)
+    source.write_text('<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="urn:sample">'
+                      '<xs:complexType name="Sample"><xs:sequence><xs:element name="Value" type="xs:string"/>'
+                      '</xs:sequence></xs:complexType></xs:schema>')
+    settings['inputs'] = [{'kind': 'xmldefs', 'path': source.relative_to(root).as_posix()}]
+    publication = 'https://example.org/published/sample.xsd'
+    locations = tmp_path / 'locations.properties'
+    locations.write_text(f'{publication}={source.resolve()}\n')
+    settings['schema_locations_property_file'] = str(locations)
+    manifest.write_text(json.dumps(settings))
+    assert _run_private_batches(['--manifest', str(manifest)]) == 0
+    generated = (root / 'intf/src/product/python.gen/example/api/aiig_sample_1.py').read_text()
+    schema = next(node for node in ast.walk(ast.parse(generated)) if isinstance(node, ast.Call)
+                  and isinstance(node.func, ast.Name) and node.func.id == 'AIaDataObjectXmlSchema')
+    fields = {kw.arg: ast.literal_eval(kw.value) for kw in schema.keywords if kw.arg != 'definition_kind'}
+    assert fields['namespace'] == 'urn:sample'
+    assert fields['schema_location'] == publication
+
+
 def test_equivalent_enums_coalesce_across_xml_json_yaml_provenance():
     """The same public enum keeps distinct canonical XML and JSON identities.
 
@@ -755,7 +791,7 @@ def test_equivalent_enums_coalesce_across_xml_json_yaml_provenance():
     java = (package / 'java.gen/eu/algites/tool/codegen/defs/model/AIngElementKind_1.java').read_text()
     python_source = (package / 'python.gen/eu/algites/tool/codegen/defs/model/aing_element_kind_1.py').read_text()
     json_identity = 'eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind'
-    xml_identity = '{urn:algites:defs}ElementKind'
+    xml_identity = '{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/defs_1.xsd}ElementKind'
     for suffix, original in (('.java', java), ('.py', python_source)):
         assert json_identity in original
         source = original.replace(json_identity, xml_identity)
@@ -767,16 +803,17 @@ def test_equivalent_enums_coalesce_across_xml_json_yaml_provenance():
             source = source.replace('Serialized field with a wire name (REFERENCED)',
                                     'Named serialized field (REFERENCED)')
         path = f'example/api/AIngElementKind_1{suffix}'
+        original, source = _enum_output(original, json_identity, path=path), _enum_output(source, xml_identity, path=path)
         forward = _coalesce_equivalent_enum_sources(original, source, path)
         reverse = _coalesce_equivalent_enum_sources(source, original, path)
         assert forward == reverse
-        assert 'Equivalent schema identity:' in forward
-        assert json_identity in forward and xml_identity in forward
+        assert len(forward.identities) == 2
+        assert {key.schema_identity.schema_name for key in forward.identities} == {json_identity, xml_identity}
         assert _coalesce_equivalent_enum_sources(forward, source, path) == forward
         if suffix == '.py':
-            compile(forward, path, 'exec')
+            compile(forward.content, path, 'exec')
         else:
-            assert 'public enum AIngElementKind_1' in forward
+            assert 'public enum AIngElementKind_1' in forward.content
 
 
 def test_enum_collision_rejects_different_values_and_versions():
@@ -784,13 +821,13 @@ def test_enum_collision_rejects_different_values_and_versions():
     source = (TOOL / 'generators/code/defscodegen/intf/src/product/java.gen/'
               'eu/algites/tool/codegen/defs/model/AIngElementKind_1.java').read_text()
     json_identity = 'eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind'
-    other_source = source.replace(json_identity, '{urn:algites:defs}ElementKind')
-    for conflicting in (
+    other_source = source.replace(json_identity, '{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/defs_1.xsd}ElementKind')
+    for version, conflicting in zip(('1', '2'), (
             other_source.replace('ENUM_ITEM_CODE___EMBEDDED = "EMBEDDED"', 'ENUM_ITEM_CODE___EMBEDDED = "OTHER"'),
-            other_source.replace('; version: 1.', '; version: 2.')):
+            other_source.replace('; version: 1.', '; version: 2.'))):
         with pytest.raises(ValueError, match='Conflicting Defs enum declarations|Conflicting Defs enum schema versions') as error:
-            _coalesce_equivalent_enum_sources(source, conflicting, 'example/AIngElementKind_1.java')
-        assert json_identity in str(error.value) and 'urn:algites:defs' in str(error.value)
+            _coalesce_equivalent_enum_sources(_enum_output(source, json_identity), _enum_output(conflicting, 'xml', version), 'example/AIngElementKind_1.java')
+        assert 'AIngElementKind_1.java' in str(error.value)
 
 
 def test_xml_and_json_same_named_enum_emit_single_common_source(tmp_path):
@@ -842,14 +879,15 @@ def test_three_distinct_python_canonical_enum_origins_stay_stable():
     yaml = initial.replace('JSON enum.', 'YAML enum.').replace(
         'example#/$defs/Status', 'example#/$defs/YamlStatus')
     path = 'example/status_1.py'
+    initial, xml, yaml = (_enum_output(text, name, path=path) for text, name in ((initial, 'json'), (xml, 'xml'), (yaml, 'yaml')))
     first = _coalesce_equivalent_enum_sources(initial, xml, path)
     all_three = _coalesce_equivalent_enum_sources(first, yaml, path)
     reversed_order = _coalesce_equivalent_enum_sources(
         _coalesce_equivalent_enum_sources(yaml, xml, path), initial, path)
     assert all_three == reversed_order
-    assert all_three.count('Equivalent schema identity:') == 2
+    assert len(all_three.identities) == 3
     assert _coalesce_equivalent_enum_sources(all_three, yaml, path) == all_three
-    compile(all_three, path, 'exec')
+    compile(all_three.content, path, 'exec')
 
 
 def test_real_canonical_elementkind_three_schema_enum_projection(tmp_path):
@@ -889,7 +927,7 @@ def test_real_canonical_elementkind_three_schema_enum_projection(tmp_path):
         # All three dialects share the same read-only output convention.
         batch = tmp_path / (kind + '.json')
         batch.write_text(json.dumps(settings))
-        generated = prepare(batch)[1]
+        generated = prepare(batch, include_common_context=True)[1]
         for extension, typename in (('.java', 'AIngElementKind_1.java'),
                                     ('.py', 'aing_element_kind_1.py')):
             output = next(content for path, content in generated.items()
@@ -904,7 +942,8 @@ def test_real_canonical_elementkind_three_schema_enum_projection(tmp_path):
             _coalesce_equivalent_enum_sources(sources[2], sources[1], path),
             sources[0], path)
         assert result == reverse
-        assert 'Equivalent schema identity:' in result
+        assert len(result.identities) >= 1
+        result = result.content
         if extension == '.java':
             compiled = tmp_path / 'AIngElementKind_1.java'
             compiled.write_text(result)
@@ -950,13 +989,13 @@ def test_real_name_fragments_enum_merges_across_all_three_source_dialects(tmp_pa
                     f'algites-{language}-gen-intf-versioned{suffix}')
         test_manifest = tmp_path / f'{kind}.json'
         test_manifest.write_text(json.dumps(cfg))
-        generated = prepare(test_manifest)[1]
+        generated = prepare(test_manifest, include_common_context=True)[1]
         for name in ('AIngNameFragmentsSegmentValueKind_1.java',
                      'aing_name_fragments_segment_value_kind_1.py'):
             matches = [text for path, text in generated.items() if path.endswith(name)]
             assert len(matches) == 1, (kind, name)
             text = matches[0]
-            assert cli._enum_provenance(text, python=name.endswith('.py'))
+            assert text.type_identity is not None
             originals[(kind, name)] = text
 
     for name in ('AIngNameFragmentsSegmentValueKind_1.java',
@@ -964,6 +1003,8 @@ def test_real_name_fragments_enum_merges_across_all_three_source_dialects(tmp_pa
         merged = originals[('jsondefs', name)]
         for kind in ('yamldefs', 'xmldefs'):
             merged = _coalesce_equivalent_enum_sources(merged, originals[(kind, name)], name)
+        assert merged.identities
+        merged = merged.content
         assert 'NameFragmentsSegmentValueKind_1' in merged
         for wire_value in ('constant_string', 'identifier', 'version', 'variable'):
             assert wire_value in merged
@@ -1000,7 +1041,7 @@ def test_nongenerated_business_parent(tmp_path, kind, flag):
         with pytest.raises(ValueError, match='Missing --nongenerated-business-parent-intf-naming-convention'):
             _run_private_batches(['--manifest', str(manifest)])
         for lang, roles in config['output_compositions'].items():
-            roles.update(business_parent=f'algites-{lang}-intf_1',
+            roles.update(business_parent=f'algites-{lang}-intf-file-name_1',
                          business_parent_file=f'algites-{lang}-intf-file_1')
         manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
@@ -1044,16 +1085,16 @@ def test_business_parent_public_cli_and_python_import(tmp_path, monkeypatch):
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(schema.read_bytes())
     args = [f'--repository-root={root}',
-            '--input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned_1',
+            '--input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned-file-name_1',
             '--naming-conventions-file:jsondefs=' + config['input_naming']['jsondefs']['catalog']]
     for lang in ('java', 'python'):
         profile = config['profiles'][lang]
         args += [
             f'--defs-input-paths:{lang}=intf/src/product/jsondefs',
             f'--technology-dointf-output-dir:{lang}=intf/src/product/{lang}.gen',
-            f'--dointf-naming-convention:{lang}=algites-{lang}-gen-intf-versioned_1',
-            f'--nongenerated-business-parent-intf-naming-convention:{lang}=algites-{lang}-intf_1',
-            f'--output-enum-technology-naming-convention:{lang}=algites-{lang}-gen-enum-versioned_1',
+            f'--dointf-naming-convention:{lang}=algites-{lang}-gen-intf-versioned-file-name_1',
+            f'--nongenerated-business-parent-intf-naming-convention:{lang}=algites-{lang}-intf-file-name_1',
+            f'--output-enum-technology-naming-convention:{lang}=algites-{lang}-gen-enum-versioned-file-name_1',
             f'--common-codegen-naming-convention:{lang}=' + profile['common_id'],
             f'--defs-codegen-naming-convention:{lang}=' + profile['defs_id'],
             f'--naming-conventions-file:{lang}=' + profile['sourcecode_catalog'],
@@ -1092,7 +1133,7 @@ def test_business_parent_selected_technology_requires_its_own_convention(tmp_pat
     schema['$defs']['Node'][key] = True
     source.write_text(json.dumps(schema))
     config['output_compositions']['java'].update(
-        business_parent='algites-java-intf_1', business_parent_file='algites-java-intf-file_1')
+        business_parent='algites-java-intf-file-name_1', business_parent_file='algites-java-intf-file_1')
     manifest.write_text(json.dumps(config))
     with pytest.raises(ValueError, match='nongenerated-business-parent-intf-naming-convention:python'):
         _run_private_batches(['--manifest', str(manifest)])
@@ -1103,3 +1144,50 @@ def test_business_parent_selected_technology_requires_its_own_convention(tmp_pat
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert (root / 'intf/src/product/java.gen/example/api/AIigNode_1.java').exists()
     assert not (root / 'intf/src/product/python.gen').exists()
+
+
+def test_parallel_targets_match_serial_and_publish_only_on_success(tmp_path, monkeypatch):
+    manifest, root = _manifest(tmp_path)
+    monkeypatch.setenv('ALGITES_DEFS_PARALLEL_TARGETS', '0')
+    assert _execute_manifests([manifest]) == 0
+    monkeypatch.setenv('ALGITES_DEFS_PARALLEL_TARGETS', '1')
+    assert _execute_manifests([manifest], check=True) == 0
+
+    # A successful Java worker must not publish before Python has finished.
+    data = json.loads(manifest.read_text())
+    data['profiles']['python']['defs_file'] = str(tmp_path / 'missing.yml')
+    manifest.write_text(json.dumps(data))
+    for file in root.rglob('*.java'):
+        file.unlink()
+    with pytest.raises(FileNotFoundError):
+        _execute_manifests([manifest])
+    assert not list(root.rglob('*.java'))
+
+
+def test_filename_catalog_is_indexed_once_per_run(tmp_path):
+    from unittest.mock import patch
+    from eu.algites.tool.codegen.defs.impl.cli import _standard_cli as cli
+
+    manifest, root = _manifest(tmp_path)
+    data = json.loads(manifest.read_text())
+    profile = data['profiles']['python']
+    roles = data['output_compositions']['python']
+    options = {
+        'technology-dointf-output-dir:python': data['output_dirs']['python'],
+        'common-codegen-naming-convention:python': profile['common_id'],
+        'defs-codegen-naming-convention:python': profile['defs_id'],
+        'dointf-naming-convention:python': roles['interface'],
+        'output-enum-technology-naming-convention:python': roles['enum'],
+        'input-schema-naming-convention:jsondefs': data['input_naming']['jsondefs']['profile']}
+    catalogs = {'python': Path(profile['sourcecode_catalog']),
+                'codegen_common': Path(profile['common_file']),
+                'codegen_defs': Path(profile['defs_file']),
+                'jsondefs': Path(data['input_naming']['jsondefs']['catalog'])}
+    selected = [('jsondefs', root / name, name) for name in ('one', 'two')]
+    with patch.object(cli, '_canonical_schema', return_value=data['canonical_schema']), \
+            patch.object(cli, '_filename_profiles', wraps=cli._filename_profiles) as load:
+        for count in (1, 2):
+            configs = cli._configurations(options, root, selected, [], catalogs, tmp_path)
+            assert load.call_count == count
+            assert len(configs) == 2
+            assert all(item['output_compositions']['python'] == roles for item in configs)

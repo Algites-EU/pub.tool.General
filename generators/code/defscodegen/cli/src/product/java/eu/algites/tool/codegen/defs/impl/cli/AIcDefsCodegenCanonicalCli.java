@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.lib.naming.convention.AIiNameComponentValue;
+
 import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -16,6 +18,7 @@ import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSourceE
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSchemaValidator;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSchemaReferenceResolver;
 import eu.algites.tool.codegen.defs.impl.standard.AIcdDefsCodegenSourceDocument;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSchemaIdentity;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -62,7 +65,7 @@ public final class AIcDefsCodegenCanonicalCli {
      * @param outputs generated repository-relative source files
      * @param common source-neutral types requiring batch coalescing
      */
-    private record ManifestOutput(Map<String, String> outputs,
+    private record ManifestOutput(Map<String, AIcDefsCodegenCanonicalSourceEmitter.Output> outputs,
             Map<String, AIcDefsCodegenCanonicalSourceEmitter.CommonProjection> common) { }
 
     private record PreparedManifest(Path root, Map<String,Object> options,
@@ -120,6 +123,7 @@ public final class AIcDefsCodegenCanonicalCli {
         if (check && cleanup) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00459__CHECK_AND_CLEANUP_CONFLICT));
         if (manifests.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00460__AT_LEAST_ONE_MANIFEST_IS_REQUIRED));
         Path repository = null;
+        Map<String, AIcDefsCodegenCanonicalSourceEmitter.Output> locStaged = new LinkedHashMap<>();
         Map<String, String> pending = new LinkedHashMap<>();
         Map<String, List<AIcDefsCodegenCanonicalSourceEmitter.CommonProjection>> commonGroups =
                 new LinkedHashMap<>();
@@ -151,13 +155,11 @@ public final class AIcDefsCodegenCanonicalCli {
             }
             for (var output : produced.outputs().entrySet()) {
                 if (produced.common().containsKey(output.getKey())) continue;
-                String previous = pending.putIfAbsent(output.getKey(), output.getValue());
-                if (previous != null) {
-                    pending.put(output.getKey(), coalesceEquivalentEnum(
-                            output.getKey(), previous, output.getValue()));
-                }
+                locStaged.merge(output.getKey(), output.getValue(),
+                        (aExisting, aNext) -> AIcDefsCodegenEnumCoalescer.merge(output.getKey(), aExisting, aNext));
             }
         }
+        locStaged.forEach((aPath, aOutput) -> pending.put(aPath, aOutput.sourceText()));
         for (var entry : commonGroups.entrySet()) {
             String path = entry.getKey();
             if (pending.containsKey(path)) {
@@ -168,20 +170,6 @@ public final class AIcDefsCodegenCanonicalCli {
         publish(Objects.requireNonNull(repository), pending, check, cleanup);
         pending.keySet().forEach(System.out::println);
         return 0;
-    }
-
-    /**
-     * Coalesce equivalent ENUMs published by several wire representations.
-     * This only merges the canonical-identity documentation when their entire
-     * executable Java API is otherwise identical; all other collisions fail.
-     *
-     * @param path common destination of two compilation units
-     * @param existing already staged source
-     * @param next another source with the same generated path
-     * @return first source with all equivalent identities documented
-     */
-    private static String coalesceEquivalentEnum(String path, String existing, String next) {
-        return AIcDefsCodegenEnumCoalescer.merge(path, existing, next);
     }
 
     /**
@@ -218,15 +206,18 @@ public final class AIcDefsCodegenCanonicalCli {
                     || !matched.variables().containsKey("version")) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00711__FILENAME_DOES_NOT_MATCH_WITH_IDENTIFIER_AND_VERSION, String.valueOf(file), String.valueOf(sourceProfile)));
             }
-            String identifierRule = catalog.identifierConvention(sourceProfile, "file_name_stem");
+            String identifierRule = catalog.variableConvention(sourceProfile, "file_name_stem", "identifier");
             String rootName = catalog.format(sourceProfile, "type_name", matched.variables(), identifierRule);
-            String sourceVersion = matched.variables().get("version");
+            String sourceVersion = AIiNameComponentValue.requireSingleValue(matched.variables(), "version");
             if (content instanceof Map<?, ?> source && source.get("x-algites-schema-version") != null
                     && !sourceVersion.equals(String.valueOf(source.get("x-algites-schema-version")))) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00089__X_ALGITES_SCHEMA_VERSION_DOES_NOT_MATCH_FILENAME_VERSION, String.valueOf(file), String.valueOf(source.get("x-algites-schema-version")), String.valueOf(sourceVersion)));
             }
+            String identityProfile = (String) selected.get("identity_profile");
+            var identityKey = AIcDefsCodegenSchemaIdentity.extract(sourceKind, content, relative,
+                    identityProfile != null && !identityProfile.equals(AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE) ? catalog : null, identityProfile);
             documents.add(new AIcdDefsCodegenSourceDocument(sourceKind, relative, content,
-                    rootName, sourceVersion, string(options,"package_name").replace('.','/') + "/" + matched.variables().get("identifier")));
+                    rootName, sourceVersion, string(options,"package_name").replace('.','/') + "/" + AIiNameComponentValue.requireSingleValue(matched.variables(), "identifier"), identityKey));
         }
         if (documents.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00464__NO_DEFS_INPUT_DOCUMENTS));
         return List.copyOf(documents);
@@ -404,6 +395,7 @@ public final class AIcDefsCodegenCanonicalCli {
         var resolver = new AIcDefsCodegenSchemaReferenceResolver(roots, cache,
                 Duration.ofSeconds(20), options.containsKey("schema_locations_property_file")
                         ? absolute(manifest, string(options, "schema_locations_property_file")) : null);
+        var dependencyDocuments = new ArrayList<>(registry.documents.values());
         var required = new java.util.LinkedHashSet<>(requiredExternalContracts(documents));
         var existingRequired = new java.util.LinkedHashSet<>(required);
         existingRequired.removeAll(selectedContracts.keySet());
@@ -415,7 +407,7 @@ public final class AIcDefsCodegenCanonicalCli {
             if (!entry.getKey().startsWith("https://")) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00466__EXTERNAL_CONTRACT_MUST_HAVE_HTTPS_SCHEMA_IDENTITY, String.valueOf(entry.getKey())));
             }
-            resolver.resolve(entry.getKey(), null);
+            dependencyDocuments.add(dependencyDocument(resolver.resolve(entry.getKey(), null), options, manifest));
             external.put(entry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
                     string(binding, "java"), string(binding, "python_type"),
                     string(binding, "python_module")));
@@ -470,20 +462,59 @@ public final class AIcDefsCodegenCanonicalCli {
                         continue; // Validation-only references need not denote API contracts.
                     }
                     // Selected contracts are verified by their own source batch.
-                    if (!selectedContracts.containsKey(identity)) resolver.resolve(identity, null);
+                    if (!selectedContracts.containsKey(identity))
+                        dependencyDocuments.add(dependencyDocument(resolver.resolve(identity, null), options, manifest));
                     external.put(identity, compiled);
                 }
             }
         }
         external.entrySet().removeIf(e -> e.getValue().equals(AIcDefsCodegenCanonicalCompiler.PENDING_CONTRACT)
                 && !required.contains(e.getKey()) && (e.getKey().startsWith("{") || e.getKey().startsWith("xml:element:")));
+        for (var locEntry : locImportedXsdDocuments.entrySet())
+            dependencyDocuments.add(dependencyDocument(AIngSourceInputKind_1.XMLDEFS,
+                    locEntry.getKey(), locEntry.getValue(), options, manifest));
+        for (var locEntry : locScalarSchemas.entrySet()) if (!locEntry.getKey().contains("#"))
+            dependencyDocuments.add(dependencyDocument(
+                    locEntry.getKey().endsWith(".yamldef.schema.json") ? AIngSourceInputKind_1.YAMLDEFS : AIngSourceInputKind_1.JSONDEFS,
+                    locEntry.getKey(), locEntry.getValue(), options, manifest));
+        var locXmlLocations = new LinkedHashMap<String, String>();
+        for (var locDocument : documents) {
+            if (locDocument.kind() != AIngSourceInputKind_1.XMLDEFS) continue;
+            String locLocation = resolver.publishedXmlLocation(root.resolve(locDocument.resource()));
+            if (!locLocation.isEmpty()) locXmlLocations.put(locDocument.resource(), locLocation);
+        }
         return new PreparedManifest(root,options,
-                compiler.prepare(documents,external,Set.copyOf(importedXsdTypes),locScalarSchemas,locImportedXsdDocuments));
+                compiler.prepare(documents,external,Set.copyOf(importedXsdTypes),locScalarSchemas,locImportedXsdDocuments,dependencyDocuments,locXmlLocations));
     }
+    /** Preserve the verified source, not just its published Java/Python symbols. */
+    private static AIcdDefsCodegenSourceDocument dependencyDocument(
+            AIcDefsCodegenSchemaReferenceResolver.ResolvedSchema resolved, Map<String,Object> aOptions,
+            Path aManifest) throws Exception {
+        String uri = resolved.uri().toString();
+        var kind = uri.endsWith(".xsd") ? AIngSourceInputKind_1.XMLDEFS
+                : uri.endsWith(".yamldef.schema.json") ? AIngSourceInputKind_1.YAMLDEFS
+                : AIngSourceInputKind_1.JSONDEFS;
+        Object content = kind == AIngSourceInputKind_1.XMLDEFS
+                ? new String(resolved.content(), StandardCharsets.UTF_8)
+                : mapping(JSON.readValue(resolved.content(), Object.class), "dependency schema");
+        return dependencyDocument(kind, uri, content, aOptions, aManifest);
+    }
+
+    private static AIcdDefsCodegenSourceDocument dependencyDocument(AIngSourceInputKind_1 aKind,
+            String aResource, Object aContent, Map<String,Object> aOptions, Path aManifest) throws Exception {
+        var locSettings = mapping(aOptions.getOrDefault("input_naming", Map.of()), "input_naming");
+        var locSelected = mapping(locSettings.getOrDefault(aKind.name().toLowerCase(java.util.Locale.ROOT), Map.of()), "dependency naming");
+        String locProfile = (String) locSelected.get("identity_profile");
+        var locCatalog = locProfile != null && !locProfile.equals(AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE)
+                ? AIcNameConventionCatalog.load(absolute(aManifest, string(locSelected, "catalog"))) : null;
+        return new AIcdDefsCodegenSourceDocument(aKind, aResource, aContent, "", "", "",
+                AIcDefsCodegenSchemaIdentity.extract(aKind, aContent, aResource, locCatalog, locProfile));
+    }
+
     private static ManifestOutput materialize(Path root,Map<String,Object> options,
             AIcDefsCodegenCanonicalCompiler.Compilation compiled) throws Exception {
         Map<String, Object> dirs = mapping(options.get("output_dirs"), "output_dirs");
-        Map<String, String> result = new LinkedHashMap<>();
+        Map<String, AIcDefsCodegenCanonicalSourceEmitter.Output> result = new LinkedHashMap<>();
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.CommonProjection> shared = new LinkedHashMap<>();
         for (var item : compiled.outputs()) {
             if (!dirs.containsKey(item.language())) continue;
@@ -493,7 +524,7 @@ public final class AIcDefsCodegenCanonicalCli {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00467__GENERATED_PATH_ESCAPES_OUTPUT_DIRECTORY, String.valueOf(destination)));
             }
             String relative = root.relativize(destination).toString().replace('\\', '/');
-            if (result.putIfAbsent(relative, item.sourceText()) != null) {
+            if (result.putIfAbsent(relative, item) != null) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00468__DUPLICATE_JAVA_NATIVE_OUTPUT, String.valueOf(relative)));
             }
             var common = compiled.shared().get(item.relativePath());
@@ -604,7 +635,7 @@ public final class AIcDefsCodegenCanonicalCli {
             if (symbols.javaType() == null || symbols.pythonModule() == null ||
                     symbols.pythonType() == null) continue;
             result.put(entry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    symbols.javaType(), symbols.pythonType(), symbols.pythonModule()));
+                    symbols.javaType(), symbols.pythonType(), symbols.pythonModule(), "", "", symbols.identity()));
         }
         return result;
     }

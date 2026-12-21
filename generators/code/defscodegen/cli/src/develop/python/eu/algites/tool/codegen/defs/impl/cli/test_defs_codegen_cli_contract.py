@@ -1,4 +1,7 @@
 """Python counterparts of the independent Java Defs CLI regression tests."""
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from pathlib import Path
 import pytest
 
@@ -14,28 +17,38 @@ def test_unknown_native_cli_argument_is_rejected():
                     '--unexpected=true'])
 
 
-def test_python_enum_coalescing_is_order_independent_and_rejects_value_changes():
-    """Equivalent JSON/XML enums share values, while conflicting ones fail."""
-    json_source = '''from enum import Enum
-class Status(str, Enum):
-    """JSON value.
-
-    Generated from canonical definition sample#/$defs/Status/1. Source: schemas/jsondefs/example_1.jsondef.schema.json#/$defs/Status. Do not edit manually.
-    """
-    A = 'a'
-    B = 'b'
-'''
-    xml_source = (json_source.replace('JSON value.', 'XML value.')
-                  .replace('sample#/$defs/Status', 'sample#/Status')
-                  .replace('schemas/jsondefs/example_1.jsondef.schema.json#/$defs/Status',
-                           'schemas/xmldefs/example_1.xsd#/Status'))
-    merged = _coalesce_equivalent_enum_sources(json_source, xml_source, 'status.py')
-    assert merged == _coalesce_equivalent_enum_sources(xml_source, json_source, 'status.py')
-    assert 'Equivalent enum schema:' in merged
-    assert _coalesce_equivalent_enum_sources(merged, xml_source, 'status.py') == merged
-    with pytest.raises(ValueError, match='status.py'):
-        _coalesce_equivalent_enum_sources(json_source,
-            xml_source.replace("B = 'b'", "B = 'c'"), 'status.py')
+def test_python_enum_coalescing_is_order_independent_and_rejects_value_changes(tmp_path):
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcdDefsCodegenEmittedFile, AIcDefsCodegenCanonicalSourceEmitter
+    def output(name, version='1', value='ready'):
+        key = TypeIdentityKey(SchemaIdentityKey(None, (), name, version), (), 'Status')
+        metadata = AIcDefsCodegenCanonicalSourceEmitter.identity_metadata(key, 'python')
+        source = ('from enum import Enum\n'
+                  'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'
+                  'class Status(str, Enum):\n'
+                  '    """Canonical identity: misleading; version: 99."""\n'
+                  '    __data_object__ = AIcdDataObject(description="Status"' + metadata + ')\n'
+                  f'    READY = {value!r}\n')
+        return AIcdDefsCodegenEmittedFile('python', 'status.py', source, key, None)
+    a, b, c = map(output, ('json', 'xml', 'yaml'))
+    merge = lambda x, y: _coalesce_equivalent_enum_sources(x, y, 'status.py')
+    merged = merge(merge(a, b), c)
+    assert merged.identities == (a.type_identity, b.type_identity, c.type_identity)
+    assert merged == merge(merge(c, b), a)
+    assert merged == merge(merged, b)
+    namespace = {}
+    exec(compile(merged.content, 'status.py', 'exec'), namespace)
+    assert [member.value for member in namespace['Status']] == ['ready']
+    root = tmp_path / 'python.gen' / 'demo'
+    root.mkdir(parents=True)
+    (root / 'status.py').write_text(merged.content)
+    resolved = _existing_contracts((tmp_path,), frozenset(merged.identities))
+    assert set(resolved) == set(merged.identities)
+    assert all(value['python_type'] == 'Status' for value in resolved.values())
+    with pytest.raises(ValueError):
+        merge(a, output('xml', version='2'))
+    with pytest.raises(ValueError):
+        merge(a, output('xml', value='other'))
 
 
 def test_unified_external_contract_index_prefers_derived_read_only_java_python(tmp_path):
@@ -47,19 +60,21 @@ def test_unified_external_contract_index_prefers_derived_read_only_java_python(t
     python.mkdir(parents=True)
     for name, base in (('Base', ''), ('Child', ' extends Base')):
         (java / (name + '.java')).write_text('package demo;\n'
+            + '@AIaDataObject(schemaName="shared", schemaIdentityVersion="1", typeName="Shared")\n'
             + f'@AIaDataObjectJsonSchema(schemaUrl = "{identity}", schemaId = "shared")\n'
             + f'public interface {name}{base} {{}}\n', encoding='utf-8')
         (python / (name.lower() + '.py')).write_text(
             ('from demo.base import Base\n' if name == 'Child' else '')
+            + '@AIcdDataObject(schema_name="shared", schema_identity_version="1", type_name="Shared")\n'
             + f'@AIaDataObjectJsonSchema(schema_url="{identity}", schema_id="shared")\n'
             + f'class {name}' + ('(Base)' if name == 'Child' else '') + ':\n    pass\n',
             encoding='utf-8')
     (java / 'Mutable.java').write_text('package demo;\n'
         + f'@AIaDataObjectJsonSchema(schemaUrl = "{identity}", schemaId = "shared")\n'
-        + 'public interface Mutable extends Child { void setValue(String value); }\n',encoding='utf-8')
-    (python / 'mutable.py').write_text(('from demo.child import Child\n@AIaDataObjectJsonSchema(schema_url="' +
+        + 'public interface Mutable extends Child, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject { void setValue(String value); }\n',encoding='utf-8')
+    (python / 'mutable.py').write_text(('from demo.child import Child\nfrom eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject as Writable\n@AIaDataObjectJsonSchema(schema_url="' +
                                         f'{identity}' +
-                                        '", schema_id="shared")\nclass Mutable(Child):\n    def setValue(self, value): ...\n'),encoding='utf-8')
+                                        '", schema_id="shared")\nclass Mutable(Child, Writable):\n    def setValue(self, value): ...\n'),encoding='utf-8')
     selected = _existing_contracts((tmp_path,), frozenset({identity}))
     assert selected[identity]['java'] == 'demo.Child'
     assert selected[identity]['python_module'] == 'demo.child'
@@ -267,15 +282,15 @@ def test_selected_xml_collection_wrapper_across_packages(tmp_path, monkeypatch):
         <xs:element name="Ordinary" type="t:Ordinary"/>
       </xs:sequence></xs:complexType></xs:schema>''')
     assert main([f'--repository-root={tmp_path}',
-                 '--dointf-naming-convention:java=algites-java-gen-intf-versioned_1',
-                 '--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned_1',
+                 '--dointf-naming-convention:java=algites-java-gen-intf-versioned-file-name_1',
+                 '--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned-file-name_1',
                  '--common-codegen-naming-convention:java=algites-java-codegen-common_1',
                  '--defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1',
                  '--naming-conventions-file:java=classpath:algites-java-name-conventions.yml',
                  '--naming-conventions-file:codegen_common_java=classpath:algites-java-common-codegen-conventions.yml',
                  '--naming-conventions-file:codegen_defs_java=classpath:algites-java-defs-codegen-conventions.yml',
-                 '--dointf-naming-convention:python=algites-python-gen-intf-versioned_1',
-                 '--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned_1',
+                 '--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1',
+                 '--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned-file-name_1',
                  '--common-codegen-naming-convention:python=algites-python-codegen-common_1',
                  '--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1',
                  '--naming-conventions-file:python=classpath:algites-python-name-conventions.yml',
@@ -303,10 +318,10 @@ def test_selected_xml_collection_wrapper_across_packages(tmp_path, monkeypatch):
         locReturn = get_type_hints(locGetter)['return']
         assert get_origin(locReturn) is AIiBoundedList
         assert get_args(locReturn) == (str,)
-        locXml = locGetter.__xml_field_schema__
+        locXml = AIsAnnotationRegistry.getDeclaredAnnotation(locGetter, AIaDataObjectFieldXmlSchema)
         assert locXml.collection_item_element_name == 'Item'
         assert locXml.collection_item_element_namespace == locUri
-        locField = locGetter.__sdo_new_field_definition__
+        locField = AIsAnnotationRegistry.getDeclaredAnnotation(locGetter, AIaDataObjectField)
         assert (locField.min_item_count, locField.max_item_count) == (1, 3)
         assert get_type_hints(locModel.getOrdinary, localns={'AIigOrdinary_1': locOrdinary})['return'] is locOrdinary
     finally:
@@ -351,8 +366,8 @@ def test_selected_root_registry_across_packages_and_versions(tmp_path, monkeypat
         arguments.extend([
             f'--defs-input-paths:{language}=artifact/src/product/jsondefs',
             f'--technology-dointf-output-dir:{language}=artifact/src/product/{language}.gen',
-            f'--dointf-naming-convention:{language}=algites-{language}-gen-intf-versioned_1',
-            f'--output-enum-technology-naming-convention:{language}=algites-{language}-gen-enum-versioned_1',
+            f'--dointf-naming-convention:{language}=algites-{language}-gen-intf-versioned-file-name_1',
+            f'--output-enum-technology-naming-convention:{language}=algites-{language}-gen-enum-versioned-file-name_1',
             f'--common-codegen-naming-convention:{language}=algites-{language}-codegen-common_1',
             f'--defs-codegen-naming-convention:{language}=algites-{language}-defscodegen-standard_1',
             f'--naming-conventions-file:{language}=classpath:algites-{language}-name-conventions.yml',

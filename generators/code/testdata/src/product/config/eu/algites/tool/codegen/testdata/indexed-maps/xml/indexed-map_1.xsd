@@ -1,0 +1,13 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1">
+  <xs:element name="IndexedMap">
+    <xs:complexType><xs:sequence>
+      <xs:element name="Entries" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType><xs:sequence>
+          <xs:element name="Key" type="xs:string"/>
+          <xs:element name="Value" type="xs:string"/>
+        </xs:sequence></xs:complexType>
+      </xs:element>
+    </xs:sequence></xs:complexType>
+    <xs:key name="ByKey"><xs:selector xpath="Entries"/><xs:field xpath="Key"/></xs:key>
+  </xs:element>
+</xs:schema>

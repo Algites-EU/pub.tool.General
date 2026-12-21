@@ -10,9 +10,11 @@ NameCompositions:
             Content:
               Value: _getRaw_
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standard-postfix-python-sdo-presence_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -20,9 +22,11 @@ NameCompositions:
             Content:
               Value: _isPresent_
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standard-postfix-python-sdo-unsetter_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -30,9 +34,11 @@ NameCompositions:
             Content:
               Value: _unset_
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardpostfix-python-raw_empty_setter_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -40,9 +46,11 @@ NameCompositions:
             Content:
               Value: _setEmpty_
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - name: standardpostfix-python-raw_empty_checker_method_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -50,9 +58,11 @@ NameCompositions:
             Content:
               Value: _isEmpty_
         - NameFragmentsSegmentValue:
-            Kind: identifier
+            Kind: variable
             Content:
-              Convention: upper_camel_case_1
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
 GeneratedDataObjectMethodNameConventions:
   NameConventions:
     NameConvention:

@@ -16,9 +16,9 @@ import sys
 
 SOURCE_KINDS = ('jsondefs', 'yamldefs', 'xmldefs')
 NAMING_PROFILES = {
-    'jsondefs': 'algites-jsondef-schema-versioned_1',
-    'yamldefs': 'algites-yamldef-schema-versioned_1',
-    'xmldefs': 'algites-xmldef-schema-versioned_1',
+    'jsondefs': 'algites-jsondef-schema-versioned-file-name_1',
+    'yamldefs': 'algites-yamldef-schema-versioned-file-name_1',
+    'xmldefs': 'algites-xmldef-schema-versioned-file-name_1',
 }
 NAMING_FILES = [f'resource:{name}' for name in (
     'standard-conventions.yml', 'algites-java-name-conventions.yml',

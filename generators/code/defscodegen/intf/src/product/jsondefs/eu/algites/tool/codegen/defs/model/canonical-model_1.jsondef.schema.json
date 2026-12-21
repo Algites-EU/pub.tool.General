@@ -106,6 +106,10 @@
         "source_resource": {
           "type": "string"
         },
+        "schema_id": {
+          "type": "string",
+          "description": "Original format-specific schema identifier, if declared."
+        },
         "source_pointer": {
           "type": "string"
         },
@@ -209,7 +213,7 @@
           "$ref": "#/$defs/Element"
         },
         "List": {
-          "$ref": "#/$defs/List"
+          "$ref": "#/$defs/CollectionNode"
         },
         "Map": {
           "$ref": "#/$defs/Map"
@@ -225,30 +229,126 @@
       "maxProperties": 1,
       "additionalProperties": false
     },
+    "SchemaIdentity": {
+      "type": "object",
+      "description": "Format-independent schema identity.",
+      "properties": {
+        "schema_path_prefix": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional schema path prefix."
+        },
+        "schema_path_components": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Ordered schema path components."
+        },
+        "schema_name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Schema name."
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact schema version token; absent for unversioned schemas."
+        }
+      },
+      "required": [
+        "schema_name"
+      ],
+      "additionalProperties": false
+    },
+    "TypeIdentity": {
+      "type": "object",
+      "description": "Format-independent type identity.",
+      "properties": {
+        "schema_identity": {
+          "$ref": "#/$defs/SchemaIdentity"
+        },
+        "type_path_components": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Ordered semantic type path components."
+        },
+        "type_name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Semantic type name."
+        }
+      },
+      "required": [
+        "schema_identity",
+        "type_name"
+      ],
+      "additionalProperties": false
+    },
+    "SourceTypeReference": {
+      "type": "object",
+      "description": "Unresolved source-format reference, scoped to the document and location where it occurs.",
+      "properties": {
+        "source_kind": {
+          "$ref": "#/$defs/SourceInputKind"
+        },
+        "source_resource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_pointer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reference_identity": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reference token in the frontend reference namespace; may be a relative fragment or an expanded XML name."
+        }
+      },
+      "required": [
+        "source_kind",
+        "source_resource",
+        "source_pointer",
+        "reference_identity"
+      ],
+      "additionalProperties": false
+    },
+    "TypeReference": {
+      "type": "object",
+      "description": "Exactly one source-format reference before resolution or a canonical type identity after resolution.",
+      "x-algites-defscodegen-choice": true,
+      "properties": {
+        "source_reference": {
+          "$ref": "#/$defs/SourceTypeReference"
+        },
+        "type_identity": {
+          "$ref": "#/$defs/TypeIdentity"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
     "Type": {
       "type": "object",
       "title": "Declared or synthetic named type",
-      "description": "Declared or synthetic named type",
+      "description": "A canonical type declaration or reference. Declarations own identity and structure; reference occurrences own a TypeReference.",
       "properties": {
         "identity": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
+          "$ref": "#/$defs/TypeIdentity"
         },
         "origin": {
           "$ref": "#/$defs/TypeOrigin"
         },
-        "path_segments": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
         "inherited_from_types": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/TypeReference"
           }
         },
         "content": {
@@ -259,10 +359,6 @@
         },
         "source_bindings": {
           "$ref": "#/$defs/SourceBindings"
-        },
-        "schema_version": {
-          "type": "string",
-          "description": "Exact source schema version token, empty if unspecified."
         },
         "description": {
           "type": "string",
@@ -275,8 +371,6 @@
         }
       },
       "required": [
-        "identity",
-        "name",
         "origin",
         "resolution_state",
         "content"
@@ -286,16 +380,14 @@
     "TypeContent": {
       "type": "object",
       "title": "Exactly one nested canonical structure or a resolved symbolic type reference",
-      "description": "Exclusive alternative: inline structure or target identity. Canonical Type requires this content after resolution.",
+      "description": "Exclusive alternative: inline structure or a symbolic TypeReference.",
       "x-algites-defscodegen-choice": true,
       "properties": {
         "structure": {
           "$ref": "#/$defs/Structure"
         },
-        "target_identity": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Resolved symbolic link to a TYPE declared elsewhere; allows recursion without copying or cycles in value trees."
+        "reference": {
+          "$ref": "#/$defs/TypeReference"
         }
       },
       "minProperties": 1,
@@ -411,7 +503,7 @@
       ],
       "additionalProperties": false
     },
-    "List": {
+    "CollectionNode": {
       "type": "object",
       "title": "Homogeneous collection",
       "description": "Homogeneous collection",
@@ -568,7 +660,7 @@
           "$ref": "#/$defs/ElementList"
         },
         "List": {
-          "$ref": "#/$defs/List"
+          "$ref": "#/$defs/CollectionNode"
         },
         "Map": {
           "$ref": "#/$defs/Map"

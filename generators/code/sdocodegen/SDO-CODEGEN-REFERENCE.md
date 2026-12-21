@@ -119,9 +119,9 @@ python -m eu.algites.tool.codegen.sdo.impl.cli.aic_sdo_codegen_cli \
   --sdo-input-paths:python=src/product/python.gen \
   --technology-sdointf-output-dir:python=src/product/python.gen \
   --technology-sdoimpl-output-dir:python=src/product/python.gen \
-  --dointf-naming-convention:python=algites-python-gen-intf-versioned_1 \
-  --sdointf-naming-convention:python=algites-python-gen-data-intf-versioned_1 \
-  --sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned_1 \
+  --dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1 \
+  --sdointf-naming-convention:python=algites-python-gen-data-intf-versioned-file-name_1 \
+  --sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned-file-name_1 \
   --common-codegen-naming-convention:python=algites-python-codegen-common_1 \
   --sdo-codegen-naming-convention:python=algites-python-sdocodegen-standard_1 \
   --naming-conventions-file:codegen_common=classpath:algites-python-common-codegen-conventions.yml \
@@ -782,7 +782,7 @@ when a generated constant is available.
 /* Illustrative shared key metadata; use the currently published annotation. */
 @AIaDataObjectListKeyDefinition(
     name = CONST.UNIQUE_STRUCTURE_ROLES,
-    fields = {CONST.FIELD_NAME___ROLE})
+    fields = {CONST.DATA_FIELD_NAME___ROLE})
 AIiMultiMappedList<? extends AIigRule> getRuleList();
 ```
 

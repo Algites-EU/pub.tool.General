@@ -18,82 +18,82 @@ from eu.algites.tool.codegen.defs.aiig_field_binding_type_1 import AIigFieldBind
 class AIcgdFieldBindingType_1(AIcTypedSmartDataObject, AIigdFieldBindingType_1):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getSchema(self):
+    def getSchema(self) -> str:
         return self.get_EffectiveField('Schema')
 
-    def setSchema(self, a_value):
+    def setSchema(self, a_value: object) -> None:
         self.set_RawField('Schema', a_value)
 
-    def _getRaw_Schema(self):
+    def _getRaw_Schema(self) -> object:
         return self.get_RawField('Schema')
 
-    def _isPresent_Schema(self):
+    def _isPresent_Schema(self) -> bool:
         return self.isPresent_Field('Schema')
 
-    def _unset_Schema(self):
+    def _unset_Schema(self) -> None:
         self.unset_Field('Schema')
 
-    def _setEmpty_Schema(self):
+    def _setEmpty_Schema(self) -> None:
         self.set_EmptyField('Schema')
 
-    def _isEmpty_Schema(self):
+    def _isEmpty_Schema(self) -> bool:
         return self.isEmpty_Field('Schema')
 
-    def getPointer(self):
+    def getPointer(self) -> str:
         return self.get_EffectiveField('Pointer')
 
-    def setPointer(self, a_value):
+    def setPointer(self, a_value: object) -> None:
         self.set_RawField('Pointer', a_value)
 
-    def _getRaw_Pointer(self):
+    def _getRaw_Pointer(self) -> object:
         return self.get_RawField('Pointer')
 
-    def _isPresent_Pointer(self):
+    def _isPresent_Pointer(self) -> bool:
         return self.isPresent_Field('Pointer')
 
-    def _unset_Pointer(self):
+    def _unset_Pointer(self) -> None:
         self.unset_Field('Pointer')
 
-    def _setEmpty_Pointer(self):
+    def _setEmpty_Pointer(self) -> None:
         self.set_EmptyField('Pointer')
 
-    def _isEmpty_Pointer(self):
+    def _isEmpty_Pointer(self) -> bool:
         return self.isEmpty_Field('Pointer')
 
-    def getName(self):
+    def getName(self) -> str:
         return self.get_EffectiveField('Name')
 
-    def setName(self, a_value):
+    def setName(self, a_value: object) -> None:
         self.set_RawField('Name', a_value)
 
-    def _getRaw_Name(self):
+    def _getRaw_Name(self) -> object:
         return self.get_RawField('Name')
 
-    def _isPresent_Name(self):
+    def _isPresent_Name(self) -> bool:
         return self.isPresent_Field('Name')
 
-    def _unset_Name(self):
+    def _unset_Name(self) -> None:
         self.unset_Field('Name')
 
-    def _setEmpty_Name(self):
+    def _setEmpty_Name(self) -> None:
         self.set_EmptyField('Name')
 
-    def _isEmpty_Name(self):
+    def _isEmpty_Name(self) -> bool:
         return self.isEmpty_Field('Name')
 
-    def getCommonOneOfFields(self):
+    def getCommonOneOfFields(self) -> bool:
         return self.get_EffectiveField('CommonOneOfFields')
 
-    def setCommonOneOfFields(self, a_value):
+    def setCommonOneOfFields(self, a_value: object) -> None:
         self.set_RawField('CommonOneOfFields', a_value)
 
-    def _getRaw_CommonOneOfFields(self):
+    def _getRaw_CommonOneOfFields(self) -> object:
         return self.get_RawField('CommonOneOfFields')
 
-    def _isPresent_CommonOneOfFields(self):
+    def _isPresent_CommonOneOfFields(self) -> bool:
         return self.isPresent_Field('CommonOneOfFields')
 
-    def _unset_CommonOneOfFields(self):
+    def _unset_CommonOneOfFields(self) -> None:
         self.unset_Field('CommonOneOfFields')
 
     def __init__(self, aMapping=None):
@@ -111,18 +111,18 @@ class AIcgdFieldBindingType_1(AIcTypedSmartDataObject, AIigdFieldBindingType_1):
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getSchema(self):
+        def getSchema(self) -> str:
             """Return a non-mutating read-only view of Schema."""
             return self._getReadOnlyEffectiveField('Schema')
 
-        def getPointer(self):
+        def getPointer(self) -> str:
             """Return a non-mutating read-only view of Pointer."""
             return self._getReadOnlyEffectiveField('Pointer')
 
-        def getName(self):
+        def getName(self) -> str:
             """Return a non-mutating read-only view of Name."""
             return self._getReadOnlyEffectiveField('Name')
 
-        def getCommonOneOfFields(self):
+        def getCommonOneOfFields(self) -> bool:
             """Return a non-mutating read-only view of CommonOneOfFields."""
             return self._getReadOnlyEffectiveField('CommonOneOfFields')

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -34,7 +35,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Element', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Element', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Element')
-class AIigElement_1(AIiDataObject):
+class AIigElement_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Member of an ELEMENTLIST: referenced serialized member or unnamed embedded structural group."""
 
 
@@ -47,19 +48,32 @@ class AIigElement_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___ELEMENT_KIND = 'element_kind'
-        FIELD_NAME___NAME = 'name'
-        FIELD_NAME___STRUCTURE = 'structure'
-        FIELD_NAME___DESCRIPTION = 'description'
-        FIELD_NAME___XML_WIRE = 'xml_wire'
-        FIELD_NAME___KEY_DEFINITIONS = 'key_definitions'
-        FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
-        FIELD_NAME___MIN_ITEM_COUNT = 'min_item_count'
-        FIELD_NAME___MAX_ITEM_COUNT = 'max_item_count'
-        FIELD_NAME___DEFAULT_KIND = 'default_kind'
-        FIELD_NAME___DEFAULT_VALUE = 'default_value'
-        FIELD_NAME___IS_EMPTY_ALLOWED = 'is_empty_allowed'
-        FIELD_NAME___IS_NULL_ALLOWED = 'is_null_allowed'
+        DATA_FIELD_NAME___ELEMENT_KIND = 'element_kind'
+        SEMANTIC_FIELD_NAME___ELEMENT_KIND = 'ElementKind'
+        DATA_FIELD_NAME___NAME = 'name'
+        SEMANTIC_FIELD_NAME___NAME = 'Name'
+        DATA_FIELD_NAME___STRUCTURE = 'structure'
+        SEMANTIC_FIELD_NAME___STRUCTURE = 'Structure'
+        DATA_FIELD_NAME___DESCRIPTION = 'description'
+        SEMANTIC_FIELD_NAME___DESCRIPTION = 'Description'
+        DATA_FIELD_NAME___XML_WIRE = 'xml_wire'
+        SEMANTIC_FIELD_NAME___XML_WIRE = 'XmlWire'
+        DATA_FIELD_NAME___KEY_DEFINITIONS = 'key_definitions'
+        SEMANTIC_FIELD_NAME___KEY_DEFINITIONS_LIST = 'KeyDefinitionsList'
+        DATA_FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
+        SEMANTIC_FIELD_NAME___SOURCE_BINDINGS = 'SourceBindings'
+        DATA_FIELD_NAME___MIN_ITEM_COUNT = 'min_item_count'
+        SEMANTIC_FIELD_NAME___MIN_ITEM_COUNT = 'MinItemCount'
+        DATA_FIELD_NAME___MAX_ITEM_COUNT = 'max_item_count'
+        SEMANTIC_FIELD_NAME___MAX_ITEM_COUNT = 'MaxItemCount'
+        DATA_FIELD_NAME___DEFAULT_KIND = 'default_kind'
+        SEMANTIC_FIELD_NAME___DEFAULT_KIND = 'DefaultKind'
+        DATA_FIELD_NAME___DEFAULT_VALUE = 'default_value'
+        SEMANTIC_FIELD_NAME___DEFAULT_VALUE = 'DefaultValue'
+        DATA_FIELD_NAME___IS_EMPTY_ALLOWED = 'is_empty_allowed'
+        SEMANTIC_FIELD_NAME___IS_EMPTY_ALLOWED = 'IsEmptyAllowed'
+        DATA_FIELD_NAME___IS_NULL_ALLOWED = 'is_null_allowed'
+        SEMANTIC_FIELD_NAME___IS_NULL_ALLOWED = 'IsNullAllowed'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='element_kind', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='element_kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)

@@ -33,6 +33,109 @@ scopes protect references against accidental merging. Semantic-name conflicts
 are resolved on the canonical graph before linking and emission. See the
 [processing diagram and naming policies](DEFS-CODEGEN-REFERENCE.md#semantic-structure-identity-and-name-conflicts).
 
+### Structured merging and generated identity metadata
+
+The primary pipeline and the external dependency registry compute a strict
+type-key snapshot for each source representation before merging. Exact
+structured identities (including schema prefix and version, enclosing types
+and local type name) determine merge membership. Source aliases are retained
+in bindings and resolved in their document scope; equivalent symbolic
+references are remapped to the same graph handle. Legacy declarations without
+a declared schema identifier continue to use their existing source-scoped
+logical IDs. Graph handles are temporary ABI bridges, not serialized identities.
+
+The naming planner uses structured identity paths for explicit declarations,
+rather than treating equal leaf names or equal structural fingerprints as
+proof of identity. An explicit canonical version takes precedence over
+filename-derived output version hints; missing canonical versions are not
+inferred from those hints. The configured output naming profile and package
+still govern the emitted symbols.
+
+Generated data-object interfaces carry the canonical prefix, schema path,
+schema name, exact version token, enclosing type path and type name in
+the common DataObject metadata. Format annotations retain their source
+representation identifier/URL or XML namespace and local name. The prefix
+is not automatically appended to the Java package or Python module.
+
+External contract discovery reads those same six fields directly from Java
+annotations, JVM class-file annotations and Python class metadata (without
+loading the dependencies). Java and Python symbols are grouped by the exact
+type key, even when their source aliases differ. An alias that identifies
+multiple structured keys is ambiguous; an exact-key lookup does not ignore
+prefixes or versions. The linker and payload retain recovered identities for
+external references, while emitters use the producer's actual symbols.
+The same contract record is passed from class-file and source discovery into
+the index. Cross-batch symbol allocation preserves the producer’s structured
+identity independently of the allocated output name or source alias.
+External symbol resolution uses the exact canonical type key when available;
+the physical source alias remains a bridge for legacy contracts. Prefix-independent
+lookup is explicit and returns actual matching keys without ignoring versions.
+For a used external reference whose key is not yet attached, the existing
+dependency registry supplies it from the canonical declaration before validation.
+Legacy unannotated contracts and enum documentation remain supported through
+source aliases during bootstrap; their canonical identity is not inferred.
+
+Reconstructing external structured identities from these annotations and
+refreshing the generated ABI remain separate migration steps.
+
+### Structured input-directory configuration
+
+The Defs configuration schema distinguishes the convention for physical schema
+file names from the convention for declared schema identities:
+
+```yaml
+InputDirectories:
+  - Path: src/product/xmldefs
+    SourceKind: xmldefs
+    SchemaFileNameNamingConventionId: algites-xmldef-schema-versioned_1
+    SchemaIdentityNamingConventionId: algites-xmldef-schema-identity_1
+```
+
+`SchemaFileNameNamingConventionId` replaces the former `NamingConventionId`
+property and remains required. `SchemaIdentityNamingConventionId` is optional;
+its intended input is the JSON/YAML `$id` or XML `targetNamespace`. When omitted,
+the intended behavior is to use the standard identity extraction convention.
+Both identifiers must be non-empty when supplied. These properties apply to
+input, dependency, bootstrap input and bootstrap dependency directories at
+both configuration levels (root and technology-specific).
+
+The example identity convention ID is illustrative until its catalog entry is
+introduced. These schema declarations do not yet change the native CLI or
+activate identity extraction; runtime integration is a separate step.
+
+### External generated contracts
+
+External dependency symbols are resolved using the schema identities and actual
+declarations emitted by the producer's naming profile, not by reconstructing
+names with the consumer's potentially different naming profile. Generated enum
+identity documentation belongs to the enum declaration, not to its constants
+helper. Python indexing reads declarations and schema decorators without
+importing dependency modules; a metaclass or an import alias does not change
+the enum identity. Unpacked Python dependencies may use arbitrary package names.
+
+Writable SDO contract exclusion uses the fully qualified identities of the
+framework base interfaces/classes (including imported aliases and generic
+bases) and the existing Python SDO implementation-binding decorator, not generated type names, setter names, or package-name substrings.
+Java binary interface inspection uses the same framework identities. Existing
+ambiguity diagnostics and the precedence of live generated sources over ABI
+seeds remain in place.
+
+### Lookup-only canonical dependency declarations
+
+The Java and Python canonical pipelines expose a separate dependency registry.
+It retains selected source documents outside the current generation batch,
+verified external JSON/YAML schemas, imported XSD documents and lookup-only
+scalar schemas. A dependency is materialized by the existing canonical schema
+frontend on first use and cached for the selected naming profile. Exact schema
+URIs, fragments, expanded XML names and logical source identities identify the
+declarations; ambiguous matches are rejected, with an explicit source-kind
+filter available for representation-specific lookup.
+
+Dependency declarations are not part of the primary model payload or emitted
+sources. Their inherited type IDs and reference IDs remain symbolic; recursive
+discovery of additional documents, graph linking and inherited member resolution
+are separate concerns. Published Java/Python symbol resolution is unchanged.
+
 ## Generated output cleanup
 
 The standalone Java and Python CLIs default to
@@ -69,3 +172,84 @@ XML metadata declarations inside `xs:appinfo` are foreign-namespace
 elements. The frontend must inspect their expanded names without mistaking
 them for XSD grammar children. Schema identity, not a generated naming
 prefix, identifies canonical Python model classes.
+
+### Structured canonical type declarations and links
+
+The canonical JSONDEFS, YAMLDEFS and XMLDEFS contracts use `TypeIdentity`
+for declaration identity and `TypeReference` for symbolic edges, including
+inheritance. A reference occurrence does not declare another type and therefore
+does not repeat the declaration's identity. Source aliases and output class
+naming hints are compiler-local; they are not fields of the canonical contract.
+
+For example, the identity of a declaration can be:
+
+```yaml
+identity:
+  schema_identity:
+    schema_path_prefix: private
+    schema_path_components: [eu, example]
+    schema_name: model
+    schema_version: '2'
+  type_path_components: []
+  type_name: Node
+```
+
+A recursive reference to it uses the same identity in
+`content.reference.type_identity`; an inherited type uses the same
+`type_identity` alternative in `inherited_from_types`. The graph remains
+finite. A reference validated against external source metadata without an
+available structured identity retains a scoped `source_reference` instead
+of inventing a canonical identity from a class name or reference token.
+Unverified external aliases are rejected.
+
+The seed transition retains source-processing aliases and naming hints in the
+compiler bridge. The previous ABI can still emit the new contract; once the
+generated ABI is refreshed it also populates the structured SDO fields. The
+existing legacy logical schema identity is preserved as an opaque schema name
+when a caller has not yet supplied parsed identity components. It must not be
+treated as a fully normalized schema identity. Identity naming convention
+integration and normalization of external interface-derived identities are
+separate changes.
+
+
+### Schema identity naming and original source provenance
+
+Schema identity is extracted from the source document's root `$id` (JSONDEFS
+and YAMLDEFS) or `targetNamespace` (XMLDEFS), independently of the schema
+filename naming convention. The optional CLI setting
+`--input-schema-identity-naming-convention:<source-kind>=<convention-id>`
+selects the schema identity rule in the same naming catalog as the filename
+rule. For example:
+
+```text
+--input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned-file-name_1
+--input-schema-identity-naming-convention:jsondefs=algites-jsondef-schema-versioned-identity_1
+```
+
+The corresponding optional manifest setting is `input_naming.<source-kind>.identity_profile`.
+An omitted identity setting (or an explicit `standard-schema-identity_1`)
+selects the built-in standard catalog, whose URL, URN and plain identifier
+branches are disjoint. The Algites profiles select their format-specific
+identity conventions explicitly. The standard convention does not infer a
+version from digits in the name, and legacy version attributes and filename
+versions do not override the extracted identity. A convention must produce
+`schemaName`, optionally scalar `schemaPathPrefix` and `schemaVersion`, and
+optionally an ordered multiple-value `schemaPath`. URI parsing is performed
+by naming rules, not by hardcoded Algites suffix stripping.
+
+For example, the Algites JSONDEFS identifier
+`https://defs-priv.dev.algites.eu/api/jsondefs/eu/algites/example_2.jsondef.schema.json`
+yields the prefix `defs-priv.dev.algites.eu`, path components `eu` and
+`algites`, schema name `example` and version `2`. Equivalent XMLDEFS and
+YAMLDEFS declarations using the corresponding conventions yield the same
+schema identity.
+
+Each SourceBinding retains the exact original document identifier in the
+optional `schema_id` field, including for nested declarations. It remains
+distinct from `source_resource` (the physical input) and
+`reference_identities` (source-scoped reference aliases). Missing identifiers
+do not synthesize provenance from the filename. An explicitly declared
+identifier not matching its selected convention fails with
+`ALG-CDG-DEFS-ERR-00746`; it does not silently select a different convention.
+Existing source-processing and representation-merging compatibility mechanisms
+remain until the subsequent structured merger and emitter migration.

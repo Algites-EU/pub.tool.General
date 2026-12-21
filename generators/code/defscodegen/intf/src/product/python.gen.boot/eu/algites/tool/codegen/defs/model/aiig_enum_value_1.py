@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -26,16 +27,19 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/EnumValue', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/EnumValue', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='EnumValue')
-class AIigEnumValue_1(AIiDataObject):
+class AIigEnumValue_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Canonical enumeration value"""
 
 
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___WIRE_VALUE = 'wire_value'
-        FIELD_NAME___DISPLAY_NAME = 'display_name'
-        FIELD_NAME___DESCRIPTION = 'description'
+        DATA_FIELD_NAME___WIRE_VALUE = 'wire_value'
+        SEMANTIC_FIELD_NAME___WIRE_VALUE = 'WireValue'
+        DATA_FIELD_NAME___DISPLAY_NAME = 'display_name'
+        SEMANTIC_FIELD_NAME___DISPLAY_NAME = 'DisplayName'
+        DATA_FIELD_NAME___DESCRIPTION = 'description'
+        SEMANTIC_FIELD_NAME___DESCRIPTION = 'Description'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='wire_value', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='wire_value', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)

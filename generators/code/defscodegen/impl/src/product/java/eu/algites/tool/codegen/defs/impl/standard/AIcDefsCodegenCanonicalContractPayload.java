@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
 
 /**
  * Converts the independently parsed canonical graph into the exact field and tagged
@@ -33,7 +34,24 @@ public final class AIcDefsCodegenCanonicalContractPayload {
      * @throws IllegalArgumentException for duplicate IDs or unresolved references
      */
     public static Map<String, Object> emit(List<AIcDefsCanonicalType> types) {
+        return emit(types, Map.of());
+    }
+
+    public static Map<String, Object> emit(List<AIcDefsCanonicalType> aTypes, Map<String,TypeKey> aIdentityKeys) {
+        return emit(aTypes, aIdentityKeys, java.util.Set.of());
+    }
+
+    public static Map<String,Object> emit(List<AIcDefsCanonicalType> aTypes, Map<String,TypeKey> aIdentityKeys,
+            java.util.Set<String> aExternalAliases) {
+        var types = aTypes;
         Objects.requireNonNull(types, "types");
+        var locKeys = new LinkedHashMap<>(aIdentityKeys);
+        locKeys.putAll(AIcDefsCodegenCanonicalIdentityIndex.declarationKeys(
+                types.stream().filter(aType -> !locKeys.containsKey(aType.identity())).toList(), Map.of(), true));
+        var locDeclarationKeys = new LinkedHashMap<>(locKeys);
+        locDeclarationKeys.keySet().retainAll(AIcDefsCodegenCanonicalIdentityIndex.declarations(types).keySet());
+        if (new java.util.HashSet<>(locDeclarationKeys.values()).size() != locDeclarationKeys.size())
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, locKeys.toString()));
         List<Object> result = new ArrayList<>();
         var identities = new java.util.HashSet<String>();
         for (var type : types) {
@@ -41,9 +59,93 @@ public final class AIcDefsCodegenCanonicalContractPayload {
             if (!identities.add(type.identity())) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, String.valueOf(type.identity())));
             }
-            result.add(typeFields(type));
+            var locPayload = structuredFields(typeFields(type), locKeys, aExternalAliases);
+            materialize(type, locKeys, aExternalAliases);
+            result.add(locPayload);
         }
         return Map.of("types", List.copyOf(result));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void materialize(AIiDefsCanonicalStructure aNode, Map<String,TypeKey> aKeys, java.util.Set<String> aExternalAliases) {
+        if (aNode instanceof AIcDefsCanonicalType locType) {
+            var locOwner = Map.<String,Object>of("identity",locType.identity(), "source_bindings",bindings(locType.sourceBindings()));
+            Map<String,Object> locFields = new LinkedHashMap<>();
+            locFields.put("inherited_from_types", locType.inheritedFromTypes().stream()
+                    .map(aParent -> referenceFields(aParent,locOwner,aKeys,aExternalAliases)).toList());
+            if (locType.targetIdentity().isEmpty()) {
+                locFields.put("identity", identityFields(aKeys.get(locType.identity())));
+                materialize(locType.structure(), aKeys, aExternalAliases);
+            } else {
+                locFields.put("content", Map.of("reference", referenceFields(locType.targetIdentity(),locOwner,aKeys,aExternalAliases)));
+            }
+            locType.materializeTypeContract(locFields);
+        } else if (aNode instanceof AIcDefsCanonicalElementList locGroup) {
+            for (var locChild : locGroup.children()) materialize(locChild, aKeys, aExternalAliases);
+        } else if (aNode instanceof AIcDefsCanonicalElement locElement) materialize(locElement.structure(), aKeys, aExternalAliases);
+        else if (aNode instanceof AIcDefsCanonicalCollectionNode locCollection) materialize(locCollection.item(), aKeys, aExternalAliases);
+        else if (aNode instanceof AIcDefsCanonicalMap locMap) {
+            materialize(locMap.keyType(), aKeys, aExternalAliases);
+            materialize(locMap.valueType(), aKeys, aExternalAliases);
+        }
+    }
+
+    private static Map<String,Object> identityFields(TypeKey aKey) {
+        var locSchema = aKey.schemaIdentity();
+        Map<String,Object> locFields = new LinkedHashMap<>();
+        locFields.put("schema_name", locSchema.schemaName());
+        locFields.put("schema_path_components", locSchema.schemaPathComponents());
+        if (locSchema.schemaPathPrefix() != null) locFields.put("schema_path_prefix", locSchema.schemaPathPrefix());
+        if (locSchema.schemaVersion() != null) locFields.put("schema_version", locSchema.schemaVersion());
+        return Map.of("schema_identity", locFields, "type_path_components", aKey.typePathComponents(),
+                "type_name", aKey.typeName());
+    }
+
+    private static Map<String,Object> referenceFields(String aAlias, Map<String,Object> aOwner, Map<String,TypeKey> aKeys, java.util.Set<String> aExternalAliases) {
+        var locKey = aKeys.get(aAlias);
+        if (locKey != null) return Map.of("type_identity", identityFields(locKey));
+        var locBindings = (Map<?,?>) aOwner.get("source_bindings");
+        if (aExternalAliases.contains(aAlias) && locBindings.get("SourceBindingGroup") instanceof List<?> locGroups) {
+            for (var locGroupObject : locGroups) {
+                var locGroup = (Map<?,?>) locGroupObject;
+                for (var locBindingObject : (List<?>) locGroup.get("Binding")) {
+                    var locBinding = (Map<?,?>) locBindingObject;
+                    if (locBinding.get("source_resource") instanceof String locResource && !locResource.isBlank()
+                            && locBinding.get("source_pointer") instanceof String locPointer && !locPointer.isBlank())
+                        return Map.of("source_reference", Map.of("source_kind", locGroup.get("InputKind"),
+                                "source_resource", locResource, "source_pointer", locPointer, "reference_identity", aAlias));
+                }
+            }
+        }
+        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                AIsDefsCodegenDiagnosticIds.Error.E00702__UNRESOLVED_REFERENCE_SUPPLY_ITS_DECLARED_TYPE_OR_A_SUPPORTED,
+                String.valueOf(aOwner.get("identity")), aAlias));
+    }
+
+    /** Source alias projection at the canonical contract boundary; fingerprints retain their original source graph. */
+    @SuppressWarnings("unchecked")
+    private static Object structuredFields(Object aValue, Map<String,TypeKey> aKeys, java.util.Set<String> aExternalAliases) {
+        if (aValue instanceof List<?> locList)
+            return locList.stream().map(aItem -> structuredFields(aItem, aKeys, aExternalAliases)).toList();
+        if (!(aValue instanceof Map<?,?> locMap)) return aValue;
+        var locFields = new LinkedHashMap<String,Object>();
+        locMap.forEach((aKey,aItem) -> locFields.put((String)aKey, structuredFields(aItem,aKeys,aExternalAliases)));
+        if (locMap.containsKey("identity") && locMap.containsKey("origin") && locMap.containsKey("resolution_state")) {
+            var locOwner = (Map<String,Object>) locMap;
+            var locContent = (Map<String,Object>) locMap.get("content");
+            locFields.remove("name");
+            locFields.remove("path_segments");
+            locFields.remove("schema_version");
+            locFields.put("inherited_from_types", ((List<String>)locMap.get("inherited_from_types")).stream()
+                    .map(aParent -> referenceFields(aParent,locOwner,aKeys,aExternalAliases)).toList());
+            if (locContent.get("target_identity") instanceof String locTarget) {
+                locFields.remove("identity");
+                locFields.put("content", Map.of("reference", referenceFields(locTarget,locOwner,aKeys,aExternalAliases)));
+            } else {
+                locFields.put("identity", identityFields(Objects.requireNonNull(aKeys.get(locMap.get("identity")))));
+            }
+        }
+        return locFields;
     }
 
     /**
@@ -135,7 +237,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
             fields.put("is_null_allowed", element.isNullAllowed());
             return Map.of("Element", fields);
         }
-        if (node instanceof AIcDefsCanonicalList list) {
+        if (node instanceof AIcDefsCanonicalCollectionNode list) {
             Map<String, Object> fields = new LinkedHashMap<>();
             fields.put("name", list.name());
             fields.put("item", structure(list.item()));
@@ -193,6 +295,7 @@ public final class AIcDefsCodegenCanonicalContractPayload {
                         locBinding.put("representation_kind", binding.representationKind());
                         if (!binding.referenceIdentities().isEmpty())
                             locBinding.put("reference_identities", binding.referenceIdentities());
+                        if (binding.schemaId() != null) locBinding.put("schema_id", binding.schemaId());
                         return Map.copyOf(locBinding);
                     }).toList()));
         }

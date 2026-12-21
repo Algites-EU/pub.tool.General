@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -26,7 +27,7 @@ from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AI
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
 @AIcdDataObject(description='CanonicalModelElement')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.ELEMENT, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='CanonicalModel')
-class AIigCanonicalModelElement_1(AIiDataObject):
+class AIigCanonicalModelElement_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Contract for CanonicalModelElement."""
 
 
@@ -37,7 +38,8 @@ class AIigCanonicalModelElement_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___TYPES = 'types'
+        DATA_FIELD_NAME___TYPES = 'types'
+        SEMANTIC_FIELD_NAME___TYPES_LIST = 'TypesList'
 
     @AIaDataObjectFieldListConstraints(min_items=1)
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='types', value_kind=AInXmlValueKind.ELEMENT)

@@ -1,5 +1,10 @@
 """Generated SmartDataObject implementation for AIigDefsCodegenNameConventionsType_1."""
 from __future__ import annotations
+from eu.algites.lib.naming.convention.aiig_identifier_conventions_1 import AIigIdentifierConventions_1
+from eu.algites.lib.naming.convention.aiig_name_compositions_1 import AIigNameCompositions_1
+from eu.algites.lib.naming.convention.aiig_name_fragments_1 import AIigNameFragments_1
+from eu.algites.lib.naming.convention.aiig_version_conventions_1 import AIigVersionConventions_1
+from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_conventions_type_property_defs_codegen_name_conventions_1 import AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -23,100 +28,100 @@ from eu.algites.lib.naming.convention.impl.aicgd_common_naming_conventions_1 imp
 class AIcgdDefsCodegenNameConventionsType_1(AIcTypedSmartDataObject, AIigdDefsCodegenNameConventionsType_1['AIigdIdentifierConventions_1', 'AIigdVersionConventions_1', 'AIigdNameFragments_1', 'AIigdNameCompositions_1', 'AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getStandardConventionsFile(self):
+    def getStandardConventionsFile(self) -> str:
         return self.get_EffectiveField('StandardConventionsFile')
 
-    def setStandardConventionsFile(self, a_value):
+    def setStandardConventionsFile(self, a_value: object) -> None:
         self.set_RawField('StandardConventionsFile', a_value)
 
-    def _getRaw_StandardConventionsFile(self):
+    def _getRaw_StandardConventionsFile(self) -> object:
         return self.get_RawField('StandardConventionsFile')
 
-    def _isPresent_StandardConventionsFile(self):
+    def _isPresent_StandardConventionsFile(self) -> bool:
         return self.isPresent_Field('StandardConventionsFile')
 
-    def _unset_StandardConventionsFile(self):
+    def _unset_StandardConventionsFile(self) -> None:
         self.unset_Field('StandardConventionsFile')
 
-    def _setEmpty_StandardConventionsFile(self):
+    def _setEmpty_StandardConventionsFile(self) -> None:
         self.set_EmptyField('StandardConventionsFile')
 
-    def _isEmpty_StandardConventionsFile(self):
+    def _isEmpty_StandardConventionsFile(self) -> bool:
         return self.isEmpty_Field('StandardConventionsFile')
 
     def getIdentifierConventions(self) -> AIigdIdentifierConventions_1:
         return self.get_EffectiveField('IdentifierConventions')
 
-    def setIdentifierConventions(self, a_value: AIigdIdentifierConventions_1):
+    def setIdentifierConventions(self, a_value: AIigdIdentifierConventions_1) -> None:
         self.set_RawField('IdentifierConventions', a_value)
 
     def _getRaw_IdentifierConventions(self) -> AIigdIdentifierConventions_1:
         return self.get_RawField('IdentifierConventions')
 
-    def _isPresent_IdentifierConventions(self):
+    def _isPresent_IdentifierConventions(self) -> bool:
         return self.isPresent_Field('IdentifierConventions')
 
-    def _unset_IdentifierConventions(self):
+    def _unset_IdentifierConventions(self) -> None:
         self.unset_Field('IdentifierConventions')
 
     def getVersionConventions(self) -> AIigdVersionConventions_1:
         return self.get_EffectiveField('VersionConventions')
 
-    def setVersionConventions(self, a_value: AIigdVersionConventions_1):
+    def setVersionConventions(self, a_value: AIigdVersionConventions_1) -> None:
         self.set_RawField('VersionConventions', a_value)
 
     def _getRaw_VersionConventions(self) -> AIigdVersionConventions_1:
         return self.get_RawField('VersionConventions')
 
-    def _isPresent_VersionConventions(self):
+    def _isPresent_VersionConventions(self) -> bool:
         return self.isPresent_Field('VersionConventions')
 
-    def _unset_VersionConventions(self):
+    def _unset_VersionConventions(self) -> None:
         self.unset_Field('VersionConventions')
 
     def getNameFragments(self) -> AIigdNameFragments_1:
         return self.get_EffectiveField('NameFragments')
 
-    def setNameFragments(self, a_value: AIigdNameFragments_1):
+    def setNameFragments(self, a_value: AIigdNameFragments_1) -> None:
         self.set_RawField('NameFragments', a_value)
 
     def _getRaw_NameFragments(self) -> AIigdNameFragments_1:
         return self.get_RawField('NameFragments')
 
-    def _isPresent_NameFragments(self):
+    def _isPresent_NameFragments(self) -> bool:
         return self.isPresent_Field('NameFragments')
 
-    def _unset_NameFragments(self):
+    def _unset_NameFragments(self) -> None:
         self.unset_Field('NameFragments')
 
     def getNameCompositions(self) -> AIigdNameCompositions_1:
         return self.get_EffectiveField('NameCompositions')
 
-    def setNameCompositions(self, a_value: AIigdNameCompositions_1):
+    def setNameCompositions(self, a_value: AIigdNameCompositions_1) -> None:
         self.set_RawField('NameCompositions', a_value)
 
     def _getRaw_NameCompositions(self) -> AIigdNameCompositions_1:
         return self.get_RawField('NameCompositions')
 
-    def _isPresent_NameCompositions(self):
+    def _isPresent_NameCompositions(self) -> bool:
         return self.isPresent_Field('NameCompositions')
 
-    def _unset_NameCompositions(self):
+    def _unset_NameCompositions(self) -> None:
         self.unset_Field('NameCompositions')
 
     def getDefsCodegenNameConventions(self) -> AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1:
         return self.get_EffectiveField('DefsCodegenNameConventions')
 
-    def setDefsCodegenNameConventions(self, a_value: AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1):
+    def setDefsCodegenNameConventions(self, a_value: AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1) -> None:
         self.set_RawField('DefsCodegenNameConventions', a_value)
 
     def _getRaw_DefsCodegenNameConventions(self) -> AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1:
         return self.get_RawField('DefsCodegenNameConventions')
 
-    def _isPresent_DefsCodegenNameConventions(self):
+    def _isPresent_DefsCodegenNameConventions(self) -> bool:
         return self.isPresent_Field('DefsCodegenNameConventions')
 
-    def _unset_DefsCodegenNameConventions(self):
+    def _unset_DefsCodegenNameConventions(self) -> None:
         self.unset_Field('DefsCodegenNameConventions')
 
     def __init__(self, aMapping=None):
@@ -134,26 +139,26 @@ class AIcgdDefsCodegenNameConventionsType_1(AIcTypedSmartDataObject, AIigdDefsCo
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getStandardConventionsFile(self):
+        def getStandardConventionsFile(self) -> str:
             """Return a non-mutating read-only view of StandardConventionsFile."""
             return self._getReadOnlyEffectiveField('StandardConventionsFile')
 
-        def getIdentifierConventions(self):
+        def getIdentifierConventions(self) -> AIigIdentifierConventions_1:
             """Return a non-mutating read-only view of IdentifierConventions."""
             return self._getReadOnlyEffectiveField('IdentifierConventions')
 
-        def getVersionConventions(self):
+        def getVersionConventions(self) -> AIigVersionConventions_1:
             """Return a non-mutating read-only view of VersionConventions."""
             return self._getReadOnlyEffectiveField('VersionConventions')
 
-        def getNameFragments(self):
+        def getNameFragments(self) -> AIigNameFragments_1:
             """Return a non-mutating read-only view of NameFragments."""
             return self._getReadOnlyEffectiveField('NameFragments')
 
-        def getNameCompositions(self):
+        def getNameCompositions(self) -> AIigNameCompositions_1:
             """Return a non-mutating read-only view of NameCompositions."""
             return self._getReadOnlyEffectiveField('NameCompositions')
 
-        def getDefsCodegenNameConventions(self):
+        def getDefsCodegenNameConventions(self) -> AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1:
             """Return a non-mutating read-only view of DefsCodegenNameConventions."""
             return self._getReadOnlyEffectiveField('DefsCodegenNameConventions')

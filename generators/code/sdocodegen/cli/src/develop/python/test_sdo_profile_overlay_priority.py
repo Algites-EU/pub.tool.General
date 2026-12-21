@@ -8,7 +8,7 @@ from eu.algites.tool.codegen.sdo.impl.cli._layered_settings import expand
 RESOURCE = Path('eu/algites/tool/codegen/sdo')
 COMMON_ID = '--common-codegen-naming-convention:java=algites-java-codegen-common_1'
 SDO_ID = '--sdo-codegen-naming-convention:java=algites-java-sdocodegen-standard_1'
-SOURCE_DO = '--dointf-naming-convention:java=algites-java-gen-intf-versioned_1'
+SOURCE_DO = '--dointf-naming-convention:java=algites-java-gen-intf-versioned-file-name_1'
 OLD_DO = '--dointf-naming-convention:java=algites-java-old-intf-versioned_1'
 
 

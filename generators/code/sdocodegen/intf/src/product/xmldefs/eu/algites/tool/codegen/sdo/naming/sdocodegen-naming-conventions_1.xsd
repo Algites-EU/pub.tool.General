@@ -32,7 +32,13 @@
   </xs:complexType>
   <xs:complexType name="SdoCodegenNameConvention">
     <xs:sequence>
-      <xs:element name="CommonNamingConvention" type="xs:string"/>
+      <xs:element name="CommonNamingConvention">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:element>
       <xs:element name="StructureNaming">
         <xs:complexType>
           <xs:sequence>

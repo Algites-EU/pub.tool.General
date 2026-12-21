@@ -173,9 +173,17 @@ public final class AIcDefsCodegenStandardCli {
                 for (List<Source> group : grouped.values()) {
                     Source first = group.get(0);
                     String kind = first.kind();
-                    Map<String, String> input = Map.of(
-                            "catalog", catalog(catalogs, kind).toString(),
-                            "profile", require(options, "input-schema-naming-convention:" + kind));
+                    var input = new LinkedHashMap<String, Map<String, String>>();
+                    for (String family : List.of("jsondefs", "yamldefs", "xmldefs")) {
+                        String filenameProfile = options.get("input-schema-naming-convention:" + family);
+                        if (filenameProfile == null && !family.equals(kind)) continue;
+                        var locSetting = new LinkedHashMap<String, String>();
+                        locSetting.put("catalog", catalog(catalogs, family).toString());
+                        locSetting.put("profile", require(options, "input-schema-naming-convention:" + family));
+                        String identityProfile = options.get("input-schema-identity-naming-convention:" + family);
+                        if (identityProfile != null) locSetting.put("identity_profile", identityProfile);
+                        input.put(family, locSetting);
+                    }
                     Map<String, Object> configs = new LinkedHashMap<>();
                     for(String key:List.of("semantic-structure-identity-path-resolution-kind",
                             "semantic-name-conflict-resolution-kind","synthetic-type-name-disambiguation-kind"))
@@ -185,7 +193,7 @@ public final class AIcDefsCodegenStandardCli {
                     for (Source source : group) files.add(Map.of("kind", source.kind(),
                             "path", repository.relativize(source.path()).toString().replace('\\', '/')));
                     configs.put("inputs", files);
-                    configs.put("input_naming", Map.of(kind, input));
+                    configs.put("input_naming", input);
                     configs.put("canonical_schema", schema.toString());
                     configs.put("profiles", profiles);
                     Map<String, Map<String, String>> roleCompositions = new LinkedHashMap<>();

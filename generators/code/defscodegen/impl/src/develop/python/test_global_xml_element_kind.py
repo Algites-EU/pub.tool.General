@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdList_1 as ListNode,
+    AIcgdCollectionNode_1 as CollectionNode,
     AIngSourceInputKind_1 as Kind,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
@@ -48,7 +48,7 @@ def test_root_element_is_typed_indexed_object_in_both_languages():
     root = next(node for node in linked.types if node.name == 'Persons')
     assert root.source_bindings[Kind.XMLDEFS][0].representation_kind == 'xs:element'
     indexed = root.structure.children[0]
-    assert isinstance(indexed, ListNode)
+    assert isinstance(indexed, CollectionNode)
     assert indexed.key_definitions[0].identifier == 'UniquePersonId'
     assert indexed.key_definitions[0].selector == 'Person'
     java = next(out.content for out in outputs if out.language == 'java' and 'Persons' in out.relative_path)

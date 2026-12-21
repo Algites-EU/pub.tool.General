@@ -28,7 +28,12 @@ public final class AIcDefsCodegenSemanticIdentity {
     public enum DisambiguationKind { ON_CONFLICT, ALWAYS }
     public record Description(List<String> semanticPath, List<String> folderPath,
             String identityHash, String structuralHash, String structuralKey, boolean synthetic,
-            boolean choiceMember) {}
+            boolean choiceMember, AIcDefsCodegenCanonicalIdentityIndex.TypeKey canonicalKey) {
+        public Description(List<String> aSemanticPath, List<String> aFolderPath, String aIdentityHash,
+                String aStructuralHash, String aStructuralKey, boolean aSynthetic, boolean aChoiceMember) {
+            this(aSemanticPath,aFolderPath,aIdentityHash,aStructuralHash,aStructuralKey,aSynthetic,aChoiceMember,null);
+        }
+    }
     public record Candidate(int batch, String dialect, String identity, String name,
             List<String> outputKey, Description structure, boolean emits,
             Function<String,List<String>> postfixKey) {}
@@ -38,13 +43,13 @@ public final class AIcDefsCodegenSemanticIdentity {
     public record CandidateKey(int batch, String identity) {}
     private static final ObjectMapper JSON = new ObjectMapper()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
-    private static String json(Object aValue) {
+    static String json(Object aValue) {
         try { return JSON.writeValueAsString(aValue); }
         catch (Exception aError) {
             var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(aError);
             if (locFatal != null) throw locFatal; throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00675__INVALID_SEMANTIC_STRUCTURE), aError); }
     }
-    private static String hash(String aValue) {
+    static String hash(String aValue) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(aValue.getBytes(StandardCharsets.UTF_8)));
@@ -76,7 +81,9 @@ public final class AIcDefsCodegenSemanticIdentity {
                 "(?:_\\d+)?(?:\\.jsondef\\.schema\\.json|\\.yamldef\\.schema\\.json|\\.xsd|\\.json|\\.yaml)$", ""));
         return String.join("/", locRelative);
     }
-    private static String identity(AIcdDefsCodegenSourceDocument aDocument, IdentityKind aPolicy) {
+    static String identity(AIcdDefsCodegenSourceDocument aDocument, IdentityKind aPolicy) {
+        var key = aDocument.effectiveSchemaIdentity();
+        if (key != null) return json(Arrays.asList(key.schemaPathPrefix(),key.schemaPathComponents(),key.schemaName(),key.schemaVersion()));
         String locFolder = folder(aDocument);
         if (aPolicy == IdentityKind.FOLDER_PATH) return locFolder;
         String locId = "";
@@ -118,8 +125,10 @@ public final class AIcDefsCodegenSemanticIdentity {
         return i < 0 ? "" : aIdentity.substring(i + "::schema-version=".length());
     }
     private record Paths(List<String> semantic,List<String> folder) {}
+    private record SyntheticLocation(List<String> semanticPath, String role) {}
     private static void walk(AIiDefsCanonicalStructure aNode, List<String> aSemantic, List<String> aFolder,
-            boolean aChoice, Map<String,Paths> aPaths, Map<String,AIcDefsCanonicalType> aNodes, Set<String> aChoices) {
+            boolean aChoice, Map<String,Paths> aPaths, Map<String,AIcDefsCanonicalType> aNodes, Set<String> aChoices,
+            Map<SyntheticLocation,Integer> aSyntheticOccurrences) {
         if (aNode instanceof AIcDefsCanonicalType locType) {
             if (!locType.targetIdentity().isEmpty() || locType.resolutionState()==AIngResolutionState_1.REFERENCE || aPaths.containsKey(locType.identity())) return;
             if (locType.origin()==AIngTypeOrigin_1.SYNTHETIC) {
@@ -128,35 +137,37 @@ public final class AIcDefsCodegenSemanticIdentity {
                 String locRole=locIndex<0 ? locType.sourceBindings().values().stream().flatMap(List::stream)
                         .map(AIcDefsCanonicalSourceBinding::representationKind).findFirst().orElse("")
                         : locId.substring(locIndex+11);
-                aSemantic=append(aSemantic,"@"+locRole);
-                aFolder=append(aFolder,"@"+locRole);
+                int locOrdinal = aSyntheticOccurrences.merge(new SyntheticLocation(aSemantic, locRole), 1, Integer::sum);
+                String locComponent = "@" + locRole + ":" + locOrdinal;
+                aSemantic=append(aSemantic,locComponent);
+                aFolder=append(aFolder,locComponent);
             }
             aPaths.put(locType.identity(),new Paths(aSemantic,aFolder));
             aNodes.put(locType.identity(),locType);
             if (aChoice || locType.structure() instanceof AIcDefsCanonicalElementList locGroup
                     && locGroup.composition()==AIngComposition_1.CHOICE) aChoices.add(locType.identity());
-            walk(locType.structure(),aSemantic,aFolder,false,aPaths,aNodes,aChoices);
+            walk(locType.structure(),aSemantic,aFolder,false,aPaths,aNodes,aChoices,aSyntheticOccurrences);
         } else if (aNode instanceof AIcDefsCanonicalElementList locGroup) {
             int i=0;
             for (var locChild:locGroup.children()) {
-                boolean locNamed=locChild instanceof AIcDefsCanonicalElement || locChild instanceof AIcDefsCanonicalList
+                boolean locNamed=locChild instanceof AIcDefsCanonicalElement || locChild instanceof AIcDefsCanonicalCollectionNode
                         || locChild instanceof AIcDefsCanonicalMap;
                 walk(locChild,locNamed?aSemantic:append(aSemantic,Integer.toString(i)),
                      locNamed?aFolder:append(aFolder,Integer.toString(i)),
-                     locGroup.composition()==AIngComposition_1.CHOICE,aPaths,aNodes,aChoices);
+                     locGroup.composition()==AIngComposition_1.CHOICE,aPaths,aNodes,aChoices,aSyntheticOccurrences);
                 i++;
             }
         } else if (aNode instanceof AIcDefsCanonicalElement locElement) {
             walk(locElement.structure(),append(aSemantic,locElement.name()),append(aFolder,locElement.name()),
-                    aChoice,aPaths,aNodes,aChoices);
-        } else if (aNode instanceof AIcDefsCanonicalList locList) {
+                    aChoice,aPaths,aNodes,aChoices,aSyntheticOccurrences);
+        } else if (aNode instanceof AIcDefsCanonicalCollectionNode locList) {
             walk(locList.item(),append(aSemantic,locList.name(),"[]"),append(aFolder,locList.name(),"[]"),
-                    aChoice,aPaths,aNodes,aChoices);
+                    aChoice,aPaths,aNodes,aChoices,aSyntheticOccurrences);
         } else if (aNode instanceof AIcDefsCanonicalMap locMap) {
             walk(locMap.keyType(),append(aSemantic,locMap.name(),"<key>"),append(aFolder,locMap.name(),"<key>"),
-                    aChoice,aPaths,aNodes,aChoices);
+                    aChoice,aPaths,aNodes,aChoices,aSyntheticOccurrences);
             walk(locMap.valueType(),append(aSemantic,locMap.name(),"<value>"),append(aFolder,locMap.name(),"<value>"),
-                    aChoice,aPaths,aNodes,aChoices);
+                    aChoice,aPaths,aNodes,aChoices,aSyntheticOccurrences);
         }
     }
     private static Object reference(String aId,Map<String,Paths> aPaths) {
@@ -207,7 +218,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                     .map(AIcDefsCanonicalSourceBinding::sourceResource).filter(locBases::containsKey).findFirst()
                     .orElseThrow(()->AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00056__MISSING_OWNING_SCHEMA, new String[]{String.valueOf(locRoot.identity())}));
             walk(locRoot,List.of(concreteIdentity(locBases.get(locDoc),locRoot.schemaVersion()),locRoot.name()),
-                    List.of(concreteIdentity(locFolders.get(locDoc),locRoot.schemaVersion()),locRoot.name()),false,locPaths,locNodes,locChoices);
+                    List.of(concreteIdentity(locFolders.get(locDoc),locRoot.schemaVersion()),locRoot.name()),false,locPaths,locNodes,locChoices,new HashMap<>());
         }
         var locResult=new LinkedHashMap<String,Description>();
         for (var locNode:locNodes.values()) {
@@ -241,7 +252,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                 aParents, aStructure, aState, aNode.sourceBindings(), aTarget,
                 aNode.schemaVersion(), aNode.description(), aNode.inheritNongeneratedBusinessParentInterface());
     }
-    private static AIiDefsCanonicalStructure rewrite(AIiDefsCanonicalStructure aNode,
+    static AIiDefsCanonicalStructure rewrite(AIiDefsCanonicalStructure aNode,
             Function<AIcDefsCanonicalType,AIcDefsCanonicalType> aTransform) {
         if (aNode instanceof AIcDefsCanonicalType t) {
             if (t.resolutionState()==AIngResolutionState_1.REFERENCE || !t.targetIdentity().isEmpty())
@@ -256,8 +267,8 @@ public final class AIcDefsCodegenSemanticIdentity {
             return new AIcDefsCanonicalElement(e.name(),rewrite(e.structure(),aTransform),e.keyDefinitions(),
                     e.sourceBindings(),e.minItemCount(),e.maxItemCount(),e.description(),e.xmlWire(),
                     e.defaultKind(),e.defaultValue(),e.isEmptyAllowed(),e.elementKind(),e.isNullAllowed());
-        if (aNode instanceof AIcDefsCanonicalList l)
-            return new AIcDefsCanonicalList(l.name(),rewrite(l.item(),aTransform),l.minItemCount(),l.maxItemCount(),
+        if (aNode instanceof AIcDefsCanonicalCollectionNode l)
+            return new AIcDefsCanonicalCollectionNode(l.name(),rewrite(l.item(),aTransform),l.minItemCount(),l.maxItemCount(),
                     l.keyDefinitions(),l.xmlWire(),l.uniqueItems());
         if (aNode instanceof AIcDefsCanonicalMap m)
             return new AIcDefsCanonicalMap(m.name(),m.mapKind(),rewrite(m.keyType(),aTransform),
@@ -306,6 +317,7 @@ public final class AIcDefsCodegenSemanticIdentity {
         for (var d:aDocuments) locFolders.put(d.resource(),folder(d));
         Map<List<String>,Description> locSeen = new HashMap<>();
         for (var t:locPrepared) {
+            if (locDocs.get(source(t)).effectiveSchemaIdentity() != null) continue;
             var d=describe(List.of(t),locBases,locFolders).get(t.identity());
             var previous=locSeen.putIfAbsent(List.of(t.identity(),locDocs.get(source(t)).kind().name()),d);
             if (previous!=null && (!previous.structuralHash().equals(d.structuralHash()) ||
@@ -320,7 +332,27 @@ public final class AIcDefsCodegenSemanticIdentity {
     public static CanonicalPlan planCanonicalNames(List<AIcDefsCanonicalType> aRoots,
             List<AIcdDefsCodegenSourceDocument> aDocuments, IdentityKind aPolicy,
             ConflictKind aStrategy, DisambiguationKind aMode) {
-        var locDescriptions=describe(aRoots,aDocuments,aPolicy);
+        return planCanonicalNames(aRoots,aDocuments,aPolicy,aStrategy,aMode,Map.of());
+    }
+
+    public static CanonicalPlan planCanonicalNames(List<AIcDefsCanonicalType> aRoots,
+            List<AIcdDefsCodegenSourceDocument> aDocuments, IdentityKind aPolicy,
+            ConflictKind aStrategy, DisambiguationKind aMode,
+            Map<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey> aKeys) {
+        var locDescriptions=new LinkedHashMap<>(describe(aRoots,aDocuments,aPolicy));
+        aKeys.forEach((alias,key) -> {
+            var old = locDescriptions.get(alias);
+            if (old == null) return;
+            var schema = key.schemaIdentity();
+            var path = new ArrayList<String>();
+            path.add(json(Arrays.asList(schema.schemaPathPrefix(),schema.schemaPathComponents(),
+                    schema.schemaName(),schema.schemaVersion())));
+            path.addAll(key.typePathComponents());
+            path.add(key.typeName());
+            var components = List.copyOf(path);
+            locDescriptions.put(alias,new Description(components,old.folderPath(),hash(json(components)),
+                    old.structuralHash(),old.structuralKey(),old.synthetic(),old.choiceMember(),key));
+        });
         Map<String,AIcdDefsCodegenSourceDocument> locDocs=new HashMap<>();
         for(var d:aDocuments)locDocs.put(d.resource(),d);
         var locCandidates=new ArrayList<Candidate>();
@@ -329,7 +361,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             if (t.resolutionState()==AIngResolutionState_1.REFERENCE || !t.targetIdentity().isEmpty()
                     || !locSeen.add(t.identity())) return t;
             var d=locDescriptions.get(t.identity());
-            boolean emits=!(t.structure() instanceof AIcDefsCanonicalList)
+            boolean emits=!(t.structure() instanceof AIcDefsCanonicalCollectionNode)
                     && (!(t.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode)||d.choiceMember());
             String name=t.name().toLowerCase(Locale.ROOT);
             locCandidates.add(new Candidate(0,locDocs.get(source(t)).kind().name(),t.identity(),t.name(),
@@ -369,12 +401,13 @@ public final class AIcDefsCodegenSemanticIdentity {
                 for (var g:locGroups) {
                     if(g.stream().anyMatch(p->{
                         var s=c.structure();var q=p.structure();
+                        if (s.canonicalKey()!=null || q.canonicalKey()!=null) return Objects.equals(s.canonicalKey(),q.canonicalKey());
                         if (!identityVersion(c.identity()).equals(identityVersion(p.identity()))) return false;
                         return c.dialect().equals(p.dialect())
                                 ? c.name().equals(p.name()) && (s.synthetic() && q.synthetic() || c.identity().startsWith("local:") && p.identity().startsWith("local:"))
                                     && !s.choiceMember() && !q.choiceMember()
                                     && s.structuralHash().equals(q.structuralHash()) && s.structuralKey().equals(q.structuralKey())
-                                : s.semanticPath().equals(q.semanticPath())||s.folderPath().equals(q.folderPath());
+                                : s.semanticPath().equals(q.semanticPath());
                     }))locMatches.add(g);
                 }
                 if(locMatches.isEmpty())locGroups.add(new ArrayList<>(List.of(c)));
@@ -387,8 +420,8 @@ public final class AIcDefsCodegenSemanticIdentity {
             var locKinds=new ArrayList<String>();
             for(var g:locGroups)locKinds.addAll(g.stream().map(Candidate::dialect).distinct().toList());
             if(locGroups.size()>1 && new HashSet<>(locKinds).size()==locKinds.size()
-                    && (locBucket.stream().map(c->c.structure().folderPath().get(0)).distinct().count()==1
-                    ||locBucket.stream().map(c->c.structure().semanticPath().get(0)).distinct().count()==1)) {
+                    && locBucket.stream().allMatch(c->c.structure().canonicalKey()==null)
+                    && locBucket.stream().map(c->c.structure().semanticPath().get(0)).distinct().count()==1) {
                 locGroups.clear();locGroups.add(new ArrayList<>(locBucket));
             }
             for(var g:locGroups)for(var k:g.stream().map(Candidate::dialect).distinct().toList()){

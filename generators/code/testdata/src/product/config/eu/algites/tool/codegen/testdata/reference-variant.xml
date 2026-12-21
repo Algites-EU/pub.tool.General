@@ -1,0 +1,107 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<av:variant xmlns:av="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/data/smartdataobject/impl/format/xml/variant-value_1.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="av:VariantObject">
+  <av:field name="Name">
+    <av:value xsi:type="xs:string">Reference example</av:value>
+  </av:field>
+  <av:field name="Revision">
+    <av:value xsi:type="xs:integer">7</av:value>
+  </av:field>
+  <av:field name="Ratio">
+    <av:value xsi:type="xs:decimal">1.25</av:value>
+  </av:field>
+  <av:field name="Active">
+    <av:value xsi:type="xs:boolean">true</av:value>
+  </av:field>
+  <av:field name="NullableText">
+    <av:value xsi:nil="true"/>
+  </av:field>
+  <av:field name="Status">
+    <av:value xsi:type="xs:string">ready</av:value>
+  </av:field>
+  <av:field name="Tags">
+    <av:value xsi:type="av:VariantArray">
+      <av:item xsi:type="xs:string">alpha</av:item>
+      <av:item xsi:type="xs:string">beta</av:item>
+    </av:value>
+  </av:field>
+  <av:field name="Scores">
+    <av:value xsi:type="av:VariantArray">
+      <av:item xsi:type="xs:integer">3</av:item>
+      <av:item xsi:type="xs:integer">3</av:item>
+      <av:item xsi:type="xs:integer">8</av:item>
+    </av:value>
+  </av:field>
+  <av:field name="Component">
+    <av:value xsi:type="av:VariantObject">
+      <av:field name="Id">
+        <av:value xsi:type="xs:string">component-1</av:value>
+      </av:field>
+      <av:field name="Enabled">
+        <av:value xsi:type="xs:boolean">false</av:value>
+      </av:field>
+      <av:field name="Settings">
+        <av:value xsi:type="av:VariantArray">
+          <av:item xsi:type="av:VariantObject">
+            <av:field name="Key">
+              <av:value xsi:type="xs:string">timeout</av:value>
+            </av:field>
+            <av:field name="Value">
+              <av:value xsi:type="xs:integer">30</av:value>
+            </av:field>
+          </av:item>
+          <av:item xsi:type="av:VariantObject">
+            <av:field name="Key">
+              <av:value xsi:type="xs:string">options</av:value>
+            </av:field>
+            <av:field name="Value">
+              <av:value xsi:type="av:VariantObject">
+                <av:field name="retries">
+                  <av:value xsi:type="xs:integer">2</av:value>
+                </av:field>
+                <av:field name="flags">
+                  <av:value xsi:type="av:VariantArray">
+                    <av:item xsi:type="xs:boolean">true</av:item>
+                    <av:item xsi:nil="true"/>
+                    <av:item xsi:type="xs:string">true</av:item>
+                  </av:value>
+                </av:field>
+              </av:value>
+            </av:field>
+          </av:item>
+        </av:value>
+      </av:field>
+    </av:value>
+  </av:field>
+  <av:field name="DefaultValue">
+    <av:value xsi:type="av:VariantObject">
+      <av:field name="emptyObject">
+        <av:value xsi:type="av:VariantObject"/>
+      </av:field>
+      <av:field name="emptyList">
+        <av:value xsi:type="av:VariantArray"/>
+      </av:field>
+      <av:field name="values">
+        <av:value xsi:type="av:VariantArray">
+          <av:item xsi:type="xs:integer">1</av:item>
+          <av:item xsi:type="xs:string">1</av:item>
+          <av:item xsi:type="xs:boolean">true</av:item>
+          <av:item xsi:nil="true"/>
+          <av:item xsi:type="xs:decimal">1.25</av:item>
+        </av:value>
+      </av:field>
+    </av:value>
+  </av:field>
+  <av:field name="ScalarValue">
+    <av:value xsi:type="xs:boolean">false</av:value>
+  </av:field>
+  <av:field name="Metadata">
+    <av:value xsi:type="av:VariantObject">
+      <av:field name="source">
+        <av:value xsi:type="xs:string">fixture</av:value>
+      </av:field>
+      <av:field name="enabled">
+        <av:value xsi:type="xs:boolean">true</av:value>
+      </av:field>
+    </av:value>
+  </av:field>
+</av:variant>

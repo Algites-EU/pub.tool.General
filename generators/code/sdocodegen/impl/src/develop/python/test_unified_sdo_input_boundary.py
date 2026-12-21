@@ -9,10 +9,10 @@ from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxC
 from explicit_sdo_fixture import configured_service
 
 
+@AIcdDataObject()
 class AIigNeutral_1(AIiDataObject):
     """Canonical read-only DataObject shared by all supported schema formats."""
 
-    __data_object__ = AIcdDataObject()
     __data_object_fields__ = ()
 
 
@@ -20,9 +20,9 @@ class AIigNeutralDescendant_1(AIigNeutral_1):
     """Legitimate schema-neutral descendant of an annotated DataObject."""
 
 
+@AIaDataObjectJsonSchema(schema_id="json")
 class AIigInheritedProjection_1(AIigNeutral_1):
     """An inherited neutral contract with only a format-local schema annotation."""
-    __json_schema__ = AIaDataObjectJsonSchema(schema_id="json")
 
 
 AIigNeutralDescendant_1.__module__ = 'unit.boundary.neutral_descendant'
@@ -42,16 +42,17 @@ def test_standalone_sdo_accepts_unified_annotated_contract():
     assert result.mutable_interface.type_name == 'AIigdNeutral_1'
 
 
-def test_standalone_sdo_accepts_neutral_descendant_with_inherited_metadata():
-    """Inheritance is established by real DataObject ancestry, never a name."""
-    result = configured_service().generate(AIigNeutralDescendant_1)
-    assert result.mutable_interface.type_name == 'AIigdNeutralDescendant_1'
+def test_standalone_sdo_rejects_neutral_descendant_with_only_inherited_metadata():
+    """An inherited annotation is not a declaration on the descendant."""
+    with pytest.raises(AIxCodegenValidationException):
+        configured_service().generate(AIigNeutralDescendant_1)
 
 
 def test_standalone_sdo_accepts_explicit_multiformat_common_contract():
     """A common DataObject may itself carry JSON metadata without an extra type."""
+    @AIcdDataObject()
+    @AIaDataObjectJsonSchema(schema_id="json", schema_version=1)
     class AIigAnnotatedJson_1(AIigNeutral_1):
-        __data_object__ = AIcdDataObject()
-        __json_schema__ = AIaDataObjectJsonSchema(schema_id="json", schema_version=1)
+        pass
     AIigAnnotatedJson_1.__module__ = 'unit.boundary.annotated_json'
     assert configured_service().generate(AIigAnnotatedJson_1).mutable_interface.type_name == 'AIigdAnnotatedJson_1'

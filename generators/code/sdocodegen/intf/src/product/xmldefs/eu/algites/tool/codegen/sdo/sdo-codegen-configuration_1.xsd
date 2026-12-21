@@ -1,0 +1,171 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.xsd" xmlns:col="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd" xmlns:common="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.xsd" elementFormDefault="qualified" version="1">
+  <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd"/>
+  <xs:complexType name="TechnologyConfigurationType">
+    <xs:complexContent>
+      <xs:extension base="common:TechnologyConfigurationType">
+        <xs:sequence>
+          <xs:element name="InputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapInputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="DependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapDependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="InterfaceOutputDirectory" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="ImplementationOutputDirectory" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="InterfaceSubpackage" minOccurs="0" type="xs:string" default="impl.intf"/>
+          <xs:element name="ImplementationSubpackage" minOccurs="0" type="xs:string" default="impl"/>
+          <xs:element name="InputClasses" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputClass" type="common:NonEmptyStringType" minOccurs="0" maxOccurs="unbounded">
+                  <xs:annotation>
+                    <xs:appinfo>
+                      <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                    </xs:appinfo>
+                  </xs:annotation>
+                </xs:element>
+              </xs:sequence>
+            </xs:complexType>
+            <xs:unique name="UniqueTechnologyConfigurationTypeInputClasses">
+              <xs:selector xpath="tns:InputClass"/>
+              <xs:field xpath="."/>
+            </xs:unique>
+          </xs:element>
+          <xs:element name="SdoInterfaceNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="SdoImplementationNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="SdoCodegenNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="GeneratedDataObjectMethodNamingConventionId" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="DefaultSdoImplementationClass" minOccurs="0" type="common:NonEmptyStringType"/>
+          <xs:element name="DefaultSdoRopImplementationClass" minOccurs="0" type="common:NonEmptyStringType"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="SdoCodegenConfigurationType">
+    <xs:complexContent>
+      <xs:extension base="common:CodegenConfigurationType">
+        <xs:sequence>
+          <xs:element name="InputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapInputDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="InputDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="DependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="BootstrapDependencyDirectories" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="DependencyDirectory" type="common:InputDirectoryType" minOccurs="0" maxOccurs="unbounded"/>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+          <xs:element name="TechnologyConfigurations" minOccurs="0">
+            <xs:complexType>
+              <xs:annotation>
+                <xs:appinfo>
+                  <col:x-algites-defscodegen-collection-wrapper>true</col:x-algites-defscodegen-collection-wrapper>
+                </xs:appinfo>
+              </xs:annotation>
+              <xs:sequence>
+                <xs:element name="TechnologyConfiguration" type="tns:TechnologyConfigurationType" minOccurs="0" maxOccurs="unbounded">
+                  <xs:annotation>
+                    <xs:appinfo>
+                      <col:x-algites-defscodegen-collection-unique-items>true</col:x-algites-defscodegen-collection-unique-items>
+                    </xs:appinfo>
+                  </xs:annotation>
+                </xs:element>
+              </xs:sequence>
+            </xs:complexType>
+            <xs:key name="UniqueTechnologyConfigurations">
+              <xs:selector xpath="tns:TechnologyConfiguration"/>
+              <xs:field xpath="common:TechnologyKind"/>
+            </xs:key>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:element name="SdoCodegenConfiguration" type="tns:SdoCodegenConfigurationType"/>
+</xs:schema>

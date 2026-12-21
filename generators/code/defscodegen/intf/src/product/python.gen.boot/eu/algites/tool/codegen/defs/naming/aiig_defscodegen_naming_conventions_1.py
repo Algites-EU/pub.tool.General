@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -24,7 +25,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints imp
 @AIcdDataObject(description='New defs naming profiles; other-domain roles forbidden.')
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.jsondef.schema.json')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.yamldef.schema.json')
-class AIigDefscodegenNamingConventions_1(AIigCommonNamingConventions_1):
+class AIigDefscodegenNamingConventions_1(AIigCommonNamingConventions_1, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """New defs naming profiles; other-domain roles forbidden."""
 
 
@@ -32,7 +33,8 @@ class AIigDefscodegenNamingConventions_1(AIigCommonNamingConventions_1):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___DEFS_CODEGEN_NAME_CONVENTIONS = 'DefsCodegenNameConventions'
+        DATA_FIELD_NAME___DEFS_CODEGEN_NAME_CONVENTIONS = 'DefsCodegenNameConventions'
+        SEMANTIC_FIELD_NAME___DEFS_CODEGEN_NAME_CONVENTIONS = 'DefsCodegenNameConventions'
 
     @AIaDataObjectField(dataFieldName='DefsCodegenNameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod

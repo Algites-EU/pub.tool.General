@@ -1,4 +1,7 @@
 """Generated Python SmartDataObject types are independent of schema formats."""
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from pathlib import Path
 
 from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
@@ -32,7 +35,7 @@ class AItcConfiguredSdoGenerator:
         else:
             catalog = configured[-1]
         if issubclass(read_contract, AIiXmlDataObject):
-            kind = getattr(getattr(read_contract, '__xml_schema__', None), 'definition_kind', None)
+            kind = getattr(AIsAnnotationRegistry.getDeclaredAnnotation(read_contract, AIaDataObjectXmlSchema), 'definition_kind', None)
             role = 'xmldefs_element' if kind is AInXmlObjectDefinitionKind.ELEMENT else 'xmldefs_type'
         elif issubclass(read_contract, AIiJsonDataObject):
             role = 'jsondefs'
@@ -49,7 +52,7 @@ class AItcConfiguredSdoGenerator:
             input_profile = 'algites-python-intf' + suffix
         else:
             input_profile = 'algites-python-gen-intf' + suffix
-        source_annotation = getattr(read_contract, '__data_object__', None)
+        source_annotation = AIsAnnotationRegistry.getDeclaredAnnotation(read_contract, AIcdDataObject)
         specific = getattr(source_annotation, 'naming_convention', '')
         if specific:
             input_profile = specific

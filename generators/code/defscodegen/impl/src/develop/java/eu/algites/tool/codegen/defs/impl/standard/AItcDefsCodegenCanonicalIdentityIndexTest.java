@@ -1,0 +1,97 @@
+package eu.algites.tool.codegen.defs.impl.standard;
+
+import eu.algites.tool.codegen.defs.impl.standard.model.*;
+import eu.algites.tool.codegen.defs.model.*;
+import java.util.*;
+import org.testng.Assert;
+import org.testng.annotations.Test;
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.*;
+
+public final class AItcDefsCodegenCanonicalIdentityIndexTest {
+    private static AIcDefsCanonicalType root(String aResource, String aAlias) {
+        var locBindings = Map.of(AIngSourceInputKind_1.JSONDEFS,
+                List.of(new AIcDefsCanonicalSourceBinding(aResource, "#", "root")));
+        var locChildren = new ArrayList<AIiDefsCanonicalStructure>();
+        for (int i = 1; i <= 2; i++) {
+            var locChild = new AIcDefsCanonicalType(aAlias + "#/choice" + i + "#synthetic:synthetic_choice_variant_type",
+                    "GeneratedChoice" + i, AIngTypeOrigin_1.SYNTHETIC, List.of("Root", "Choice"), List.of(),
+                    new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
+                    AIngResolutionState_1.RESOLVED, locBindings);
+            locChildren.add(new AIcDefsCanonicalElement("Member" + i, locChild, List.of(), locBindings));
+        }
+        return new AIcDefsCanonicalType(aAlias, "Root", AIngTypeOrigin_1.DECLARED, List.of(), List.of(),
+                new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, locChildren),
+                AIngResolutionState_1.RESOLVED, locBindings);
+    }
+
+    @Test
+    public void exactAndPrefixIndependentResolution() {
+        var locPublic = new SchemaKey("public", List.of("example"), "model", "2");
+        var locPrivate = new SchemaKey("private", List.of("example"), "model", "2");
+        var locOld = new SchemaKey("public", List.of("example"), "model", "1");
+        var locRoots = List.of(root("public.json", "public"), root("private.json", "private"), root("old.json", "old"));
+        var locKeys = declarationKeys(locRoots, Map.of("public.json", locPublic, "private.json", locPrivate, "old.json", locOld));
+        var locResolver = new AIcDefsCodegenCanonicalModelResolver(locRoots, null, locKeys);
+        var locKey = new TypeKey(locPublic, List.of(), "Root");
+        Assert.assertSame(locResolver.resolveType(locKey).orElseThrow(), locRoots.get(0));
+        Assert.assertTrue(locResolver.resolveType(locKey.ignoringSchemaPathPrefix()).isEmpty());
+        Assert.assertEquals(locResolver.resolveTypesIgnoringSchemaPathPrefix(locKey), locRoots.subList(0, 2));
+        Assert.assertSame(locResolver.resolveType(new TypeKey(locOld, List.of(), "Root")).orElseThrow(), locRoots.get(2));
+        for (int i = 1; i <= 2; i++) {
+            var locExpected = ((AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)locRoots.getFirst().structure()).children().get(i-1)).structure();
+            Assert.assertSame(locResolver.resolveType(new TypeKey(locPublic, List.of("Root"), "ChoiceVariant" + i)).orElseThrow(), locExpected);
+        }
+    }
+
+    @Test
+    public void unversionedIsNotVersionOne() {
+        var locUnversioned = new SchemaKey(null, List.of(), "model", null);
+        var locVersioned = new SchemaKey(null, List.of(), "model", "1");
+        var locRoots = List.of(root("u.json", "u"), root("v.json", "v"));
+        var locIndex = new AIcDefsCodegenCanonicalIdentityIndex(locRoots,
+                declarationKeys(locRoots, Map.of("u.json", locUnversioned, "v.json", locVersioned)));
+        Assert.assertSame(locIndex.resolveType(new TypeKey(locUnversioned, List.of(), "Root")).orElseThrow(), locRoots.getFirst());
+        Assert.assertSame(locIndex.resolveType(new TypeKey(locVersioned, List.of(), "Root")).orElseThrow(), locRoots.getLast());
+    }
+
+    @Test(expectedExceptions = IllegalArgumentException.class)
+    public void duplicateIdentityIsRejected() {
+        var locSchema = new SchemaKey(null, List.of(), "model", null);
+        declarationKeys(List.of(root("a.json", "a"), root("b.json", "b")),
+                Map.of("a.json", locSchema, "b.json", locSchema));
+    }
+    @Test
+    public void structuredPayloadUsesIdentityForRecursionAndInheritance() {
+        var locSchema = new SchemaKey("private", List.of("eu", "example"), "model", "2");
+        var locBindings = Map.of(AIngSourceInputKind_1.JSONDEFS,
+                List.of(new AIcDefsCanonicalSourceBinding("model.json", "#/$defs/Node", "type")));
+        var locBase = new AIcDefsCanonicalType("source-base", "Base", AIngTypeOrigin_1.DECLARED,
+                List.of(), List.of(), new AIcDefsCanonicalResolutionTerminalTypeNode(
+                        AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
+                AIngResolutionState_1.RESOLVED, locBindings);
+        var locEdge = new AIcDefsCanonicalType("source-node", "OutputName", AIngTypeOrigin_1.DECLARED,
+                List.of(), List.of(), null, AIngResolutionState_1.RESOLVED, locBindings, "source-node");
+        var locNode = new AIcDefsCanonicalType("source-node", "OutputName", AIngTypeOrigin_1.DECLARED,
+                List.of(), List.of("source-base"), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
+                        List.of(new AIcDefsCanonicalElement("next", locEdge, List.of(), locBindings))),
+                AIngResolutionState_1.RESOLVED, locBindings);
+        var locKeys = Map.of("source-base", new TypeKey(locSchema, List.of(), "Base"),
+                "source-node", new TypeKey(locSchema, List.of(), "Node"));
+        var locTypes = (List<?>) AIcDefsCodegenCanonicalContractPayload.emit(List.of(locBase,locNode),locKeys).get("types");
+        var locFirst = (Map<?,?>) locTypes.get(0);
+        var locSecond = (Map<?,?>) locTypes.get(1);
+        var locIdentity = (Map<?,?>) locSecond.get("identity");
+        Assert.assertEquals(locIdentity.get("type_name"), "Node");
+        Assert.assertFalse(locSecond.containsKey("name"));
+        Assert.assertFalse(locSecond.containsKey("path_segments"));
+        Assert.assertFalse(locSecond.containsKey("schema_version"));
+        Assert.assertEquals(locSecond.get("inherited_from_types"), List.of(Map.of("type_identity",locFirst.get("identity"))));
+        Map<?,?> locContent = (Map<?,?>) locSecond.get("content");
+        Map<?,?> locGroup = (Map<?,?>) ((Map<?,?>)locContent.get("structure")).get("ElementList");
+        Map<?,?> locElement = (Map<?,?>) ((Map<?,?>)((List<?>)locGroup.get("children")).getFirst()).get("Element");
+        Map<?,?> locReference = (Map<?,?>) ((Map<?,?>)locElement.get("structure")).get("Type");
+        Assert.assertFalse(locReference.containsKey("identity"));
+        Assert.assertEquals(locReference.get("content"), Map.of("reference",Map.of("type_identity",locIdentity)));
+    }
+
+}

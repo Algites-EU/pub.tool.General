@@ -1,6 +1,6 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
-  "$id": "urn:algites:development:resource-endpoint_1.yamldef",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/resource-endpoint_1.yamldef.schema.json",
   "title": "Resource endpoint",
   "description": "Example canonical object definition for a resource endpoint.",
   "x-algites-schema-id": "example.resource-endpoint",

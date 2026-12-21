@@ -23,7 +23,12 @@ import java.util.Objects;
  * @author linhart1
  */
 public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
-        String resource, Object content, String rootName, String sourceVersion, String semanticFolderPath) {
+        String resource, Object content, String rootName, String sourceVersion, String semanticFolderPath,
+        AIcDefsCodegenCanonicalIdentityIndex.SchemaKey schemaIdentityKey) {
+    public AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 aKind, String aResource, Object aContent,
+            String aRootName, String aSourceVersion, String aSemanticFolderPath) {
+        this(aKind, aResource, aContent, aRootName, aSourceVersion, aSemanticFolderPath, null);
+    }
     public AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind, String resource, Object content, String rootName, String sourceVersion) {
         this(kind, resource, content, rootName, sourceVersion, "");
     }
@@ -37,6 +42,12 @@ public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
      */
     public AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind, String resource, Object content) {
         this(kind, resource, content, "", "");
+    }
+
+    /** Use the explicit identity convention result, or the standard profile by default. */
+    public AIcDefsCodegenCanonicalIdentityIndex.SchemaKey effectiveSchemaIdentity() {
+        return schemaIdentityKey != null ? schemaIdentityKey
+                : AIcDefsCodegenSchemaIdentity.extract(kind, content, resource, null, null);
     }
 
     /**

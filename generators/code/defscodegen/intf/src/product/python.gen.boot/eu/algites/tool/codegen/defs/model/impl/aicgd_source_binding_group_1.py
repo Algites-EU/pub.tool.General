@@ -1,5 +1,7 @@
 """Generated SmartDataObject implementation for AIigSourceBindingGroup_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.model.aiig_source_binding_1 import AIigSourceBinding_1
+from eu.algites.tool.codegen.defs.model.aing_source_input_kind_1 import AIngSourceInputKind_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -23,19 +25,19 @@ from eu.algites.tool.codegen.defs.model.aiig_source_binding_group_1 import AIigS
 class AIcgdSourceBindingGroup_1(AIcTypedSmartDataObject, AIigdSourceBindingGroup_1['AIigdSourceBinding_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getInputKind(self):
+    def getInputKind(self) -> AIngSourceInputKind_1:
         return self.get_EffectiveField('InputKind')
 
-    def setInputKind(self, a_value):
+    def setInputKind(self, a_value: object) -> None:
         self.set_RawField('InputKind', a_value)
 
-    def _getRaw_InputKind(self):
+    def _getRaw_InputKind(self) -> object:
         return self.get_RawField('InputKind')
 
-    def _isPresent_InputKind(self):
+    def _isPresent_InputKind(self) -> bool:
         return self.isPresent_Field('InputKind')
 
-    def _unset_InputKind(self):
+    def _unset_InputKind(self) -> None:
         self.unset_Field('InputKind')
 
     def getBindingList(self) -> AIiBoundedList[AIigdSourceBinding_1]:
@@ -44,10 +46,10 @@ class AIcgdSourceBindingGroup_1(AIcTypedSmartDataObject, AIigdSourceBindingGroup
     def _getRaw_BindingList(self) -> AIiBoundedList[AIigdSourceBinding_1]:
         return self.get_RawField('BindingList')
 
-    def _isPresent_BindingList(self):
+    def _isPresent_BindingList(self) -> bool:
         return self.isPresent_Field('BindingList')
 
-    def _unset_BindingList(self):
+    def _unset_BindingList(self) -> None:
         self.unset_Field('BindingList')
 
     def __init__(self, aMapping=None):
@@ -65,10 +67,10 @@ class AIcgdSourceBindingGroup_1(AIcTypedSmartDataObject, AIigdSourceBindingGroup
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getInputKind(self):
+        def getInputKind(self) -> AIngSourceInputKind_1:
             """Return a non-mutating read-only view of InputKind."""
             return self._getReadOnlyEffectiveField('InputKind')
 
-        def getBindingList(self):
+        def getBindingList(self) -> AIiBoundedList[AIigSourceBinding_1]:
             """Return a non-mutating read-only view of BindingList."""
             return self._getReadOnlyCollectionField('BindingList', False)

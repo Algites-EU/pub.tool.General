@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigSourceBinding_1."""
 from __future__ import annotations
+from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
@@ -18,79 +19,79 @@ from eu.algites.tool.codegen.defs.model.aiig_source_binding_1 import AIigSourceB
 class AIcgdSourceBinding_1(AIcTypedSmartDataObject, AIigdSourceBinding_1):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getSourceResource(self):
+    def getSourceResource(self) -> str:
         return self.get_EffectiveField('SourceResource')
 
-    def setSourceResource(self, a_value):
+    def setSourceResource(self, a_value: object) -> None:
         self.set_RawField('SourceResource', a_value)
 
-    def _getRaw_SourceResource(self):
+    def _getRaw_SourceResource(self) -> object:
         return self.get_RawField('SourceResource')
 
-    def _isPresent_SourceResource(self):
+    def _isPresent_SourceResource(self) -> bool:
         return self.isPresent_Field('SourceResource')
 
-    def _unset_SourceResource(self):
+    def _unset_SourceResource(self) -> None:
         self.unset_Field('SourceResource')
 
-    def _setEmpty_SourceResource(self):
+    def _setEmpty_SourceResource(self) -> None:
         self.set_EmptyField('SourceResource')
 
-    def _isEmpty_SourceResource(self):
+    def _isEmpty_SourceResource(self) -> bool:
         return self.isEmpty_Field('SourceResource')
 
-    def getSourcePointer(self):
+    def getSourcePointer(self) -> str:
         return self.get_EffectiveField('SourcePointer')
 
-    def setSourcePointer(self, a_value):
+    def setSourcePointer(self, a_value: object) -> None:
         self.set_RawField('SourcePointer', a_value)
 
-    def _getRaw_SourcePointer(self):
+    def _getRaw_SourcePointer(self) -> object:
         return self.get_RawField('SourcePointer')
 
-    def _isPresent_SourcePointer(self):
+    def _isPresent_SourcePointer(self) -> bool:
         return self.isPresent_Field('SourcePointer')
 
-    def _unset_SourcePointer(self):
+    def _unset_SourcePointer(self) -> None:
         self.unset_Field('SourcePointer')
 
-    def _setEmpty_SourcePointer(self):
+    def _setEmpty_SourcePointer(self) -> None:
         self.set_EmptyField('SourcePointer')
 
-    def _isEmpty_SourcePointer(self):
+    def _isEmpty_SourcePointer(self) -> bool:
         return self.isEmpty_Field('SourcePointer')
 
-    def getRepresentationKind(self):
+    def getRepresentationKind(self) -> str:
         return self.get_EffectiveField('RepresentationKind')
 
-    def setRepresentationKind(self, a_value):
+    def setRepresentationKind(self, a_value: object) -> None:
         self.set_RawField('RepresentationKind', a_value)
 
-    def _getRaw_RepresentationKind(self):
+    def _getRaw_RepresentationKind(self) -> object:
         return self.get_RawField('RepresentationKind')
 
-    def _isPresent_RepresentationKind(self):
+    def _isPresent_RepresentationKind(self) -> bool:
         return self.isPresent_Field('RepresentationKind')
 
-    def _unset_RepresentationKind(self):
+    def _unset_RepresentationKind(self) -> None:
         self.unset_Field('RepresentationKind')
 
-    def _setEmpty_RepresentationKind(self):
+    def _setEmpty_RepresentationKind(self) -> None:
         self.set_EmptyField('RepresentationKind')
 
-    def _isEmpty_RepresentationKind(self):
+    def _isEmpty_RepresentationKind(self) -> bool:
         return self.isEmpty_Field('RepresentationKind')
 
-    def getReferenceIdentitiesList(self):
+    def getReferenceIdentitiesList(self) -> AIiBoundedList[str]:
         return self.get_OrCreateCollectionField('ReferenceIdentitiesList', False)
 
-    def _getRaw_ReferenceIdentitiesList(self):
+    def _getRaw_ReferenceIdentitiesList(self) -> object:
         return self.get_RawField('ReferenceIdentitiesList')
 
-    def _isPresent_ReferenceIdentitiesList(self):
+    def _isPresent_ReferenceIdentitiesList(self) -> bool:
         return self.isPresent_Field('ReferenceIdentitiesList')
 
-    def _unset_ReferenceIdentitiesList(self):
+    def _unset_ReferenceIdentitiesList(self) -> None:
         self.unset_Field('ReferenceIdentitiesList')
 
     def __init__(self, aMapping=None):
@@ -108,18 +109,18 @@ class AIcgdSourceBinding_1(AIcTypedSmartDataObject, AIigdSourceBinding_1):
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getSourceResource(self):
+        def getSourceResource(self) -> str:
             """Return a non-mutating read-only view of SourceResource."""
             return self._getReadOnlyEffectiveField('SourceResource')
 
-        def getSourcePointer(self):
+        def getSourcePointer(self) -> str:
             """Return a non-mutating read-only view of SourcePointer."""
             return self._getReadOnlyEffectiveField('SourcePointer')
 
-        def getRepresentationKind(self):
+        def getRepresentationKind(self) -> str:
             """Return a non-mutating read-only view of RepresentationKind."""
             return self._getReadOnlyEffectiveField('RepresentationKind')
 
-        def getReferenceIdentitiesList(self):
+        def getReferenceIdentitiesList(self) -> AIiBoundedList[str]:
             """Return a non-mutating read-only view of ReferenceIdentitiesList."""
             return self._getReadOnlyCollectionField('ReferenceIdentitiesList', False)

@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigInputProfileType_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.aing_source_kind_type_1 import AIngSourceKindType_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
@@ -18,70 +19,70 @@ from eu.algites.tool.codegen.defs.aiig_input_profile_type_1 import AIigInputProf
 class AIcgdInputProfileType_1(AIcTypedSmartDataObject, AIigdInputProfileType_1):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getSourceKind(self):
+    def getSourceKind(self) -> AIngSourceKindType_1:
         return self.get_EffectiveField('SourceKind')
 
-    def setSourceKind(self, a_value):
+    def setSourceKind(self, a_value: object) -> None:
         self.set_RawField('SourceKind', a_value)
 
-    def _getRaw_SourceKind(self):
+    def _getRaw_SourceKind(self) -> object:
         return self.get_RawField('SourceKind')
 
-    def _isPresent_SourceKind(self):
+    def _isPresent_SourceKind(self) -> bool:
         return self.isPresent_Field('SourceKind')
 
-    def _unset_SourceKind(self):
+    def _unset_SourceKind(self) -> None:
         self.unset_Field('SourceKind')
 
-    def getNamingProfile(self):
+    def getNamingProfile(self) -> str:
         return self.get_EffectiveField('NamingProfile')
 
-    def setNamingProfile(self, a_value):
+    def setNamingProfile(self, a_value: object) -> None:
         self.set_RawField('NamingProfile', a_value)
 
-    def _getRaw_NamingProfile(self):
+    def _getRaw_NamingProfile(self) -> object:
         return self.get_RawField('NamingProfile')
 
-    def _isPresent_NamingProfile(self):
+    def _isPresent_NamingProfile(self) -> bool:
         return self.isPresent_Field('NamingProfile')
 
-    def _unset_NamingProfile(self):
+    def _unset_NamingProfile(self) -> None:
         self.unset_Field('NamingProfile')
 
-    def _setEmpty_NamingProfile(self):
+    def _setEmpty_NamingProfile(self) -> None:
         self.set_EmptyField('NamingProfile')
 
-    def _isEmpty_NamingProfile(self):
+    def _isEmpty_NamingProfile(self) -> bool:
         return self.isEmpty_Field('NamingProfile')
 
-    def getRequireCanonicalIdentity(self):
+    def getRequireCanonicalIdentity(self) -> bool:
         return self.get_EffectiveField('RequireCanonicalIdentity')
 
-    def setRequireCanonicalIdentity(self, a_value):
+    def setRequireCanonicalIdentity(self, a_value: object) -> None:
         self.set_RawField('RequireCanonicalIdentity', a_value)
 
-    def _getRaw_RequireCanonicalIdentity(self):
+    def _getRaw_RequireCanonicalIdentity(self) -> object:
         return self.get_RawField('RequireCanonicalIdentity')
 
-    def _isPresent_RequireCanonicalIdentity(self):
+    def _isPresent_RequireCanonicalIdentity(self) -> bool:
         return self.isPresent_Field('RequireCanonicalIdentity')
 
-    def _unset_RequireCanonicalIdentity(self):
+    def _unset_RequireCanonicalIdentity(self) -> None:
         self.unset_Field('RequireCanonicalIdentity')
 
-    def getRequireDefinitionVersion(self):
+    def getRequireDefinitionVersion(self) -> bool:
         return self.get_EffectiveField('RequireDefinitionVersion')
 
-    def setRequireDefinitionVersion(self, a_value):
+    def setRequireDefinitionVersion(self, a_value: object) -> None:
         self.set_RawField('RequireDefinitionVersion', a_value)
 
-    def _getRaw_RequireDefinitionVersion(self):
+    def _getRaw_RequireDefinitionVersion(self) -> object:
         return self.get_RawField('RequireDefinitionVersion')
 
-    def _isPresent_RequireDefinitionVersion(self):
+    def _isPresent_RequireDefinitionVersion(self) -> bool:
         return self.isPresent_Field('RequireDefinitionVersion')
 
-    def _unset_RequireDefinitionVersion(self):
+    def _unset_RequireDefinitionVersion(self) -> None:
         self.unset_Field('RequireDefinitionVersion')
 
     def __init__(self, aMapping=None):
@@ -99,18 +100,18 @@ class AIcgdInputProfileType_1(AIcTypedSmartDataObject, AIigdInputProfileType_1):
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getSourceKind(self):
+        def getSourceKind(self) -> AIngSourceKindType_1:
             """Return a non-mutating read-only view of SourceKind."""
             return self._getReadOnlyEffectiveField('SourceKind')
 
-        def getNamingProfile(self):
+        def getNamingProfile(self) -> str:
             """Return a non-mutating read-only view of NamingProfile."""
             return self._getReadOnlyEffectiveField('NamingProfile')
 
-        def getRequireCanonicalIdentity(self):
+        def getRequireCanonicalIdentity(self) -> bool:
             """Return a non-mutating read-only view of RequireCanonicalIdentity."""
             return self._getReadOnlyEffectiveField('RequireCanonicalIdentity')
 
-        def getRequireDefinitionVersion(self):
+        def getRequireDefinitionVersion(self) -> bool:
             """Return a non-mutating read-only view of RequireDefinitionVersion."""
             return self._getReadOnlyEffectiveField('RequireDefinitionVersion')

@@ -1,6 +1,6 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
-  "$id": "urn:parity:yamldefs:parity-root:1",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/parity-root_1.yamldef.schema.json",
   "title": "parity-root",
   "description": "Equivalent cross-format contract covering scalar values and nested structures.",
   "x-algites-schema-version": 1,

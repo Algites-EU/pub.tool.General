@@ -5,7 +5,7 @@ from test_canonical_schema_frontend import frontend
 from test_canonical_source_emitter import _pipeline, _emitter
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIngComposition_1 as Composition, AIngSourceInputKind_1 as Source,
-    AIcgdList_1 as ListNode)
+    AIcgdCollectionNode_1 as CollectionNode)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
     AIcDefsCodegenCanonicalSourceEmitter as Emitter, AIcdDefsCodegenEmissionName as Name)
@@ -24,12 +24,18 @@ def schema(maximum):
 @pytest.mark.parametrize('maximum, bound', [('3', 3), ('unbounded', -1)])
 def test_repeated_alternative_preserves_bounds_and_emits_typed_collection(maximum, bound):
     xsd = schema(maximum)
-    root = next(node for node in frontend().load_xsd(xsd, 'selection.xsd') if node.name == 'Selection')
+    declarations = frontend().load_xsd(xsd, 'selection.xsd')
+    root = next(node for node in declarations if node.name == 'Selection')
+    element = next(node for node in declarations if node.name == 'Root')
+    assert element.structure.composition is Composition.CHOICE
+    assert not element.inherited_from_types
+    assert any(binding.representation_kind == 'xs:element'
+               for binding in element.source_bindings[Source.XMLDEFS])
     assert root.structure.composition is Composition.CHOICE
     selected, other = root.structure.children
     assert (selected.min_item_count, selected.max_item_count) == (0, 1)
     payload, = selected.structure.structure.children
-    assert isinstance(payload, ListNode)
+    assert isinstance(payload, CollectionNode)
     assert (payload.name, payload.min_item_count, payload.max_item_count) == ('TechnologyKindId', 1, bound)
     assert payload.xml_wire.local_name == 'TechnologyKindId'
     assert other.name == 'Other'

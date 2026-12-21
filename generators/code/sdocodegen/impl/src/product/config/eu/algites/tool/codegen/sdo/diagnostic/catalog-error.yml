@@ -453,12 +453,10 @@ Definitions:
   Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
     the SDO sources.
 - Id: ALG-CDG-SDO-ERR-00060
-  SymbolicName: SDO_INPUT_MUST_DECLARE_OR_INHERIT_SCHEMA_NEUTRAL_DATA
+  SymbolicName: SDO_INPUT_MUST_DECLARE_SCHEMA_NEUTRAL_DATA
   LifecycleStatus: ACTIVE
-  Message: 'SDO input must declare or inherit schema-neutral __data_object__ without being a technology-specific projection:
-    {p1}.{p2}'
-  Hint: Pass an annotated read-only DataObject or its neutral descendant; not an XML/JSON/YAML projection or compiler ABI
-    seed.
+  Message: 'SDO input must declare its own schema-neutral @AIcdDataObject: {p1}.{p2}'
+  Hint: Pass a read-only DataObject with its own @AIcdDataObject declaration; inherited metadata alone is insufficient.
   Parameters:
   - Id: p1
     Type: STRING
@@ -1424,12 +1422,10 @@ Definitions:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-SDO-ERR-00175
-  SymbolicName: SDO_INPUT_MUST_DECLARE_OR_INHERIT_SCHEMA_NEUTRAL_AIADATAOBJECT
+  SymbolicName: SDO_INPUT_MUST_DECLARE_SCHEMA_NEUTRAL_AIADATAOBJECT
   LifecycleStatus: ACTIVE
-  Message: 'SDO input must declare or inherit schema-neutral @AIaDataObject without being a technology-specific projection:
-    {p1}'
-  Hint: Pass an annotated read-only DataObject interface or its neutral descendant; do not pass technology-specific projections
-    or compiler ABI seeds.
+  Message: 'SDO input must declare its own schema-neutral @AIaDataObject: {p1}'
+  Hint: Pass a read-only DataObject interface with its own @AIaDataObject declaration; inherited metadata alone is insufficient.
   Parameters:
   - Id: p1
     Type: STRING
@@ -1500,6 +1496,40 @@ Definitions:
     {p1}'
   Hint: Inspect the selected DataObject contract and SDO naming profile; correct the incompatible declaration, then regenerate
     the SDO sources.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00183
+  SymbolicName: CONFIGURED_SDO_BASE_CLASS_NOT_FOUND
+  LifecycleStatus: ACTIVE
+  Message: 'Configured SDO base class {p1} was not found.'
+  Hint: Include the artifact providing the configured base class in the product dependency classpath or Python import path.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00184
+  SymbolicName: REQUIRED_SDO_BASE_CLASS_NOT_FOUND
+  LifecycleStatus: ACTIVE
+  Message: 'Required SDO base class {p1} was not found.'
+  Hint: Include the required SDO runtime and its dependencies in the product environment.
+  Parameters:
+  - Id: p1
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00185
+  SymbolicName: CONFIGURED_SDO_BASE_CLASS_LOADING_FAILED
+  LifecycleStatus: ACTIVE
+  Message: 'Cannot load SDO base class {p1}: {p2}'
+  Hint: Check the base class dependencies and runtime compatibility.
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-SDO-ERR-00186
+  SymbolicName: CONFIGURED_SDO_BASE_IS_NOT_A_CLASS
+  LifecycleStatus: ACTIVE
+  Message: 'Configured SDO base {p1} is not a class.'
+  Hint: Configure a class extending the required SDO base.
   Parameters:
   - Id: p1
     Type: STRING

@@ -18,7 +18,22 @@ import java.util.Objects;
 public record AIcdDefsCodegenCanonicalPipelineResult(List<AIcDefsCanonicalType> types,
         Map<String, Object> payload,
         Map<String,AIcDefsCodegenSemanticIdentity.Description> semanticDescriptions,
-        Map<String,AIcDefsCodegenSemanticIdentity.Assignment> nameAssignments) {
+        Map<String,AIcDefsCodegenSemanticIdentity.Assignment> nameAssignments,
+        AIcDefsCodegenCanonicalDependencyRegistry dependencies,
+        Map<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey> identityKeys) {
+    public AIcdDefsCodegenCanonicalPipelineResult(List<AIcDefsCanonicalType> aTypes,
+            Map<String,Object> aPayload,
+            Map<String,AIcDefsCodegenSemanticIdentity.Description> aSemanticDescriptions,
+            Map<String,AIcDefsCodegenSemanticIdentity.Assignment> aNameAssignments,
+            AIcDefsCodegenCanonicalDependencyRegistry aDependencies) {
+        this(aTypes, aPayload, aSemanticDescriptions, aNameAssignments, aDependencies, Map.of());
+    }
+    public AIcdDefsCodegenCanonicalPipelineResult(List<AIcDefsCanonicalType> types,
+            Map<String,Object> payload,
+            Map<String,AIcDefsCodegenSemanticIdentity.Description> semanticDescriptions,
+            Map<String,AIcDefsCodegenSemanticIdentity.Assignment> nameAssignments) {
+        this(types, payload, semanticDescriptions, nameAssignments, null);
+    }
     /**
      * Requires complete non-null results and copies the outer declaration list.
      *
@@ -29,5 +44,10 @@ public record AIcdDefsCodegenCanonicalPipelineResult(List<AIcDefsCanonicalType> 
         payload = Map.copyOf(Objects.requireNonNull(payload, "payload"));
         semanticDescriptions=Map.copyOf(semanticDescriptions);
         nameAssignments=Map.copyOf(nameAssignments);
+        identityKeys=Map.copyOf(identityKeys);
+    }
+    /** Create a navigation view without modifying the generated payload. */
+    public AIcDefsCodegenCanonicalModelResolver resolver() {
+        return new AIcDefsCodegenCanonicalModelResolver(types, dependencies, identityKeys);
     }
 }

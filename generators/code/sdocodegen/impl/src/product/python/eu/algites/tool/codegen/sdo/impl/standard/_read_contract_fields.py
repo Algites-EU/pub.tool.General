@@ -5,15 +5,63 @@ particular this module never imports the deprecated SmartDataObject metadata
 cache, since the Defs and SDO generators are independent of that runtime.
 """
 from __future__ import annotations
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.aia_data_object_field_list_constraints import AIaDataObjectFieldListConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_numeric_constraints import AIaDataObjectFieldNumericConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_object_constraints import AIaDataObjectFieldObjectConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints import AIaDataObjectFieldStringConstraints
 
 from eu.algites.tool.codegen.sdo.impl.standard.ais_sdo_codegen_diagnostic_ids import AIsSdoCodegenDiagnosticIds
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from dataclasses import replace
+import os
 from typing import Callable
 
 from eu.algites.lib.data.dataobject.aicd_data_object_field import AIcdDataObjectField
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
+from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
+
+
+def _default_setter_inheritance_policy() -> AInFieldSetterInheritancePolicy:
+    return AInFieldSetterInheritancePolicy(os.environ.get(
+        "ALGITES_SDO_CODEGEN_SETTER_INHERITANCE_POLICY",
+        "INHERIT_AS_GENERIC_PARAMETER"))
+
+
+def _effective_setter_policies(cls, identity_provider):
+    """Resolve each direct branch before joining it; MRO alone loses branch policies."""
+    policy = AInFieldSetterInheritancePolicy
+    cache = {}
+
+    def resolve(owner):
+        if owner in cache:
+            return cache[owner]
+        result = {}
+        for parent in owner.__bases__:
+            for name, inherited in resolve(parent).items():
+                if name not in result or inherited is policy.INHERIT_AS_FIXED_PARAMETER:
+                    result[name] = inherited
+        annotation = AIsAnnotationRegistry.getDeclaredAnnotation(owner, AIcdDataObject)
+        default = getattr(annotation, "setter_inheritance_policy", policy.DEFAULT)
+        if default is policy.DEFAULT:
+            default = _default_setter_inheritance_policy()
+        for field in _declared_fields(owner, identity_provider):
+            name = field.semantic_id
+            explicit = field.setter_inheritance_policy
+            if name in result:
+                if explicit is not policy.DEFAULT and explicit is not result[name]:
+                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00050__UNRELATED_INHERITED_CONTRACTS_DISAGREE_ON, (str(name),))
+            else:
+                result[name] = default if explicit is policy.DEFAULT else explicit
+        cache[owner] = result
+        return result
+
+    return resolve(cls)
 
 
 def _declared_fields(owner: type, identity_provider: Callable | None = None):
@@ -29,7 +77,7 @@ def _declared_fields(owner: type, identity_provider: Callable | None = None):
     """
     found = []
     for getter_name, getter in owner.__dict__.items():
-        definition = getattr(getter, '__sdo_new_field_definition__', None)
+        definition = AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectField)
         if definition is None:
             continue
         if not callable(getter):
@@ -54,10 +102,10 @@ def _declared_fields(owner: type, identity_provider: Callable | None = None):
             min_item_count=definition.min_item_count,
             max_item_count=definition.max_item_count,
             is_empty_allowed=definition.is_empty_allowed,
-            string_constraints=getattr(getter, '__data_object_field_string_constraints__', None),
-            numeric_constraints=getattr(getter, '__data_object_field_numeric_constraints__', None),
-            list_constraints=getattr(getter, '__data_object_field_list_constraints__', None),
-            object_constraints=getattr(getter, '__data_object_field_object_constraints__', None),
+            string_constraints=AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectFieldStringConstraints),
+            numeric_constraints=AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectFieldNumericConstraints),
+            list_constraints=AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectFieldListConstraints),
+            object_constraints=AIsAnnotationRegistry.getDeclaredAnnotation(getter, AIaDataObjectFieldObjectConstraints),
         ))
     return tuple(found)
 
@@ -81,8 +129,8 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
     result: dict[str, AIcdDataObjectField] = {}
     owners: dict[str, type] = {}
     for owner in reversed(cls.__mro__):
-        schema = (owner.__dict__.get('__json_schema__') or
-                  owner.__dict__.get('__yaml_schema__'))
+        schema = (AIsAnnotationRegistry.getDeclaredAnnotation(owner, AIaDataObjectJsonSchema) or
+                  AIsAnnotationRegistry.getDeclaredAnnotation(owner, AIaDataObjectYamlSchema))
         reserved = {n for n in (
             getattr(schema, 'data_source_schema_url_field', ''),
             getattr(schema, 'data_source_schema_identifier_field', ''),
@@ -104,7 +152,8 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
                     raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00048__INHERITED_GETTER_WIDENS_FORBIDDEN_PRESENCE, str(name)))
                 if not previous.allows_null and declared.allows_null:
                     raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00049__INHERITED_GETTER_INTRODUCES_NULL, str(name)))
-                if not issubclass(owner, owners[name]) and declared != previous:
+                if (not issubclass(owner, owners[name])
+                        and replace(declared, setter_inheritance_policy=previous.setter_inheritance_policy) != previous):
                     raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00050__UNRELATED_INHERITED_CONTRACTS_DISAGREE_ON, str(name)))
             # An omitted data name on a derived annotated getter inherits its
             # parent's canonical data identity; names never drive semantic IDs.
@@ -123,4 +172,6 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
         owner = data_owners.setdefault(field.field_name, name)
         if owner != name:
             raise ValueError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00042__DUPLICATE_DATAFIELDNAME, str(field.field_name), str(owner), str(name)))
-    return result
+    policies = _effective_setter_policies(cls, identity_provider)
+    return {name: replace(field, setter_inheritance_policy=policies[name])
+            for name, field in result.items()}

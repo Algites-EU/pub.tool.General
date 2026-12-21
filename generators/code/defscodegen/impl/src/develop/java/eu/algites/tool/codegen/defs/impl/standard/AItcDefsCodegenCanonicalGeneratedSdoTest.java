@@ -48,11 +48,15 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         Assert.assertTrue(original.getContent() instanceof AIigTypeContentVariantStructure1_1);
         Assert.assertTrue(((AIigTypeContentVariantStructure1_1) original.getContent())
                 .getStructure() instanceof AIigStructureVariantElementList2_1);
-        Assert.assertEquals(original.getIdentity(), "urn:person");
+        Assert.assertEquals(original.identity(), "urn:person");
         Assert.assertEquals(original.structure(), group);
         Assert.assertEquals(((AIcDefsCanonicalElementList) original.structure()).children(), List.of(element));
-        for (Class<?> view : List.of(AIcDefsCanonicalType.class,
-                AIcDefsCanonicalElement.class, AIcDefsCanonicalResolutionTerminalTypeNode.class)) {
+        // The ABI transition permits compiler-local source aliases only, never
+        // a second persistent canonical SDO field in the convenience view.
+        for (var field : AIcDefsCanonicalType.class.getDeclaredFields()) {
+            Assert.assertTrue(Modifier.isStatic(field.getModifiers()) || Modifier.isTransient(field.getModifiers()));
+        }
+        for (Class<?> view : List.of(AIcDefsCanonicalElement.class, AIcDefsCanonicalResolutionTerminalTypeNode.class)) {
             for (var field : view.getDeclaredFields()) {
                 Assert.assertTrue(Modifier.isStatic(field.getModifiers()));
             }
@@ -90,7 +94,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         var key = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalKeyDefinition(
                 "unique-name", ".", "#/properties/name", List.of("name"), true);
         var member = new AIcDefsCanonicalElement("name", scalar, List.of(key), Map.of());
-        var list = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList(
+        var list = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode(
                 "entries", member, 0, -1, List.of(key));
         var group = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
                 List.of(member, list), 2, 5, 1, 3);

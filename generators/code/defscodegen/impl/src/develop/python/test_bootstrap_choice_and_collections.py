@@ -85,4 +85,4 @@ def test_actual_naming_json_can_create_generated_key_definitions():
     )
     roots = frontend().load_json_or_yaml_types(
         json.loads(source.read_text(encoding='utf-8')), str(source), SourceKind.JSONDEFS)
-    assert any(node.name == 'IdentifierConventions' for node in roots)
+    assert any(node.name == 'VariableConventions' for node in roots)

@@ -130,7 +130,7 @@ def test_canonical_bootstrap_uses_format_local_identity_and_neutral_counts():
     """No legacy schema IDs or occurrence-specific names leak into bootstrap APIs."""
     from importlib.machinery import SourceFileLoader
     normalize = SourceFileLoader('canonical_metadata_adapter', str(
-        BOOTSTRAP / 'normalize-canonical-bootstrap.py')).load_module().normalize
+        Path(__file__).parent / 'normalize-canonical-bootstrap.py')).load_module().normalize
     for language, suffix in (('java', '.java'), ('python', '.py')):
         for artifact in ('intf', 'impl'):
             root = (ROOT / 'generators/code/defscodegen' / artifact / 'src/product'
@@ -152,7 +152,7 @@ def test_canonical_bootstrap_normalizer_is_deterministic():
     """The first-stage adapter preserves schema identity without legacy fields."""
     from importlib.machinery import SourceFileLoader
     normalize = SourceFileLoader('canonical_metadata_adapter_determinism', str(
-        BOOTSTRAP / 'normalize-canonical-bootstrap.py')).load_module().normalize
+        Path(__file__).parent / 'normalize-canonical-bootstrap.py')).load_module().normalize
     source = ("from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n"
               "class A:\n"
               "    __data_object__ = AIcdDataObject(schema_id='canonical#/$defs/Type', "

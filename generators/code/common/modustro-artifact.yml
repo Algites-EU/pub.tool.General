@@ -27,6 +27,9 @@ Dependencies:
         ArtifactId: pub.lib.General_factory.cpdiscovery.intf
         Usages: [product_implementation]
       - GroupId: eu.algites.lib.naming
+        ArtifactId: pub.lib.General_naming.convention.intf
+        Usages: [product_api]
+      - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.impl
         Usages: [develop_implementation]
       - GroupId: eu.algites.tool.codegen

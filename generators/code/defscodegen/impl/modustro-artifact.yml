@@ -13,6 +13,9 @@ Artifact:
 Dependencies:
   - DependencyKind: modustro
     Items:
+      - GroupId: eu.algites.tool.codegen
+        ArtifactId: pub.tool.General_generators.code.testdata
+        Usages: [develop_implementation]
       - GroupId: eu.algites.lib.diagnostic
         ArtifactId: pub.lib.General_diagnostic.catalog.intf
         Usages: [product_implementation]
@@ -54,11 +57,18 @@ Dependencies:
         Usages: [product_implementation]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.naming
+        ArtifactId: pub.lib.General_naming.convention.sourcecode
+        Usages: [product_implementation]
+        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+      - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.intf
         Usages: [product_api]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.profile.algites
+        Usages: [develop_implementation]
+      - GroupId: eu.algites.tool.codegen
+        ArtifactId: pub.tool.General_generators.code.profile.algites
         Usages: [develop_implementation]
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.defscodegen.cli
@@ -68,6 +78,12 @@ Dependencies:
         Usages: [develop_implementation]
       - GroupId: eu.algites.lib.data
         ArtifactId: pub.lib.General_data.smartdataobject.impl.format.xml
+        Usages: [develop_implementation]
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.smartdataobject.impl.format.json
+        Usages: [develop_implementation]
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.smartdataobject.impl.format.yaml
         Usages: [develop_implementation]
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.sdocodegen.cli

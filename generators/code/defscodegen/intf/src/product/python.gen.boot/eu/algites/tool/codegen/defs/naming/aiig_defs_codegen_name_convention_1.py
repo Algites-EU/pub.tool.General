@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -29,7 +30,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.naming.defscodegen-naming-conventions#/$defs/DefsCodegenNameConvention', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd', namespace_local_name='DefsCodegenNameConvention')
-class AIigDefsCodegenNameConvention_1(AIiDataObject):
+class AIigDefsCodegenNameConvention_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Contract for DefsCodegenNameConvention."""
 
 
@@ -38,11 +39,14 @@ class AIigDefsCodegenNameConvention_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___COMMON_NAMING_CONVENTION = 'CommonNamingConvention'
-        FIELD_NAME___STRUCTURE_NAMING = 'StructureNaming'
-        FIELD_NAME___NAME = 'name'
+        DATA_FIELD_NAME___COMMON_NAMING_CONVENTION = 'CommonNamingConvention'
+        SEMANTIC_FIELD_NAME___COMMON_NAMING_CONVENTION = 'CommonNamingConvention'
+        DATA_FIELD_NAME___STRUCTURE_NAMING = 'StructureNaming'
+        SEMANTIC_FIELD_NAME___STRUCTURE_NAMING = 'StructureNaming'
+        DATA_FIELD_NAME___NAME = 'name'
+        SEMANTIC_FIELD_NAME___NAME = 'Name'
         KEY_ID___UNIQUE_STRUCTURE_ROLES = 'UniqueStructureRoles'
-        FIELD_NAME___KIND = 'kind'
+        DATA_FIELD_NAME___KIND = 'kind'
 
     __scoped_key_definitions__ = {
         'StructureNaming': (

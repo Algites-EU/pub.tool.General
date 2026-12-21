@@ -13,15 +13,20 @@ public interface AIigKeyDefinition_1 extends eu.algites.lib.data.dataobject.AIiD
     /** Canonical key IDs and field names for this DataObject. */
     interface CONST {
         /** Source identifier identifier. */
-        String FIELD_NAME___IDENTIFIER = "identifier";
+        String DATA_FIELD_NAME___IDENTIFIER = "identifier";
+        String SEMANTIC_FIELD_NAME___IDENTIFIER = "Identifier";
         /** Source identifier selector. */
-        String FIELD_NAME___SELECTOR = "selector";
+        String DATA_FIELD_NAME___SELECTOR = "selector";
+        String SEMANTIC_FIELD_NAME___SELECTOR = "Selector";
         /** Source identifier source_pointer. */
-        String FIELD_NAME___SOURCE_POINTER = "source_pointer";
+        String DATA_FIELD_NAME___SOURCE_POINTER = "source_pointer";
+        String SEMANTIC_FIELD_NAME___SOURCE_POINTER = "SourcePointer";
         /** Source identifier fields. */
-        String FIELD_NAME___FIELDS = "fields";
+        String DATA_FIELD_NAME___FIELDS = "fields";
+        String SEMANTIC_FIELD_NAME___FIELDS_LIST = "FieldsList";
         /** Source identifier required. */
-        String FIELD_NAME___REQUIRED = "required";
+        String DATA_FIELD_NAME___REQUIRED = "required";
+        String SEMANTIC_FIELD_NAME___REQUIRED = "Required";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "identifier", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)

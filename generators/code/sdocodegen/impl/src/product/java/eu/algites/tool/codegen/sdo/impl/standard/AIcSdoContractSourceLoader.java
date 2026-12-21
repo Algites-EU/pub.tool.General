@@ -58,8 +58,6 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
             var locCompiler = ToolProvider.getSystemJavaCompiler();
             if (locCompiler == null) throw AIsCatalogDiagnostics.fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00005__JAVA_SOURCE_BASED_SDO_CODEGEN_REQUIRES_A_JDK_JAVAX, new String[]{});
             var locClasspath = new ArrayList<String>();
-            String locRuntimePath = System.getProperty("java.class.path", "");
-            if (!locRuntimePath.isBlank()) locClasspath.add(locRuntimePath);
             var locUrls = new ArrayList<URL>();
             for (Path locDependency : aDependencyPaths) {
                 // Gradle may expose unmaterialized output directories on its
@@ -84,10 +82,8 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
                 var locUnits = new ArrayList<JavaFileObject>();
                 for (Path locSource : locSources) locUnits.add(new AIcSourceFile(locSource));
                 var locOptions = new ArrayList<>(List.of("-proc:none", "-encoding", "UTF-8"));
-                if (!locClasspath.isEmpty()) {
-                    locOptions.add("-classpath");
-                    locOptions.add(String.join(java.io.File.pathSeparator, locClasspath));
-                }
+                locStandard.setLocationFromPaths(javax.tools.StandardLocation.CLASS_PATH,
+                        locClasspath.stream().map(Path::of).toList());
                 boolean locSuccess = Boolean.TRUE.equals(locCompiler.getTask(null, locManager,
                         locDiagnostics, locOptions, null, locUnits).call());
                 if (!locSuccess) {
@@ -97,7 +93,7 @@ final class AIcSdoContractSourceLoader implements AutoCloseable {
                 }
             }
             URLClassLoader locDependencies = new URLClassLoader(locUrls.toArray(URL[]::new),
-                    AIcSdoContractSourceLoader.class.getClassLoader());
+                    ClassLoader.getPlatformClassLoader());
             ClassLoader locLoader = new ClassLoader(locDependencies) {
                 @Override
                 protected synchronized Class<?> loadClass(String aName, boolean aResolve) throws ClassNotFoundException {

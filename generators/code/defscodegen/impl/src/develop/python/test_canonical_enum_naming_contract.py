@@ -16,23 +16,25 @@ def test_generated_canonical_symbols_use_declared_source_id_not_prefix(tmp_path,
     (root / '__init__.py').write_text('', encoding='utf-8')
     (root / 'impl/__init__.py').write_text('', encoding='utf-8')
     (root / 'some_arbitrary_filename.py').write_text('''from enum import Enum
-def descriptor(**kw):
-    return kw
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 
 class CompletelyCustomStatus(str, Enum):
     """Generated from canonical definition demo.canonical#/$defs/Status/1. Source: local schema."""
     ENABLED = "enabled"
 
+@AIaDataObjectJsonSchema(schema_id="demo.canonical#/$defs/Structure#/oneOf/0")
 class CompletelyCustomVariant:
-    __json_schema__ = descriptor(schema_id="demo.canonical#/$defs/Structure#/oneOf/0")
+    pass
 
 from dataclasses import dataclass
 @dataclass(frozen=True)
 class ArbitrarySelectedRecord:
     value: CompletelyCustomVariant
 ''', encoding='utf-8')
-    (root / 'impl/random_impl_module.py').write_text('''class ImplementationWithNonAlgitesName:
-    __json_schema__ = descriptor(schema_id="demo.canonical#/$defs/Node")
+    (root / 'impl/random_impl_module.py').write_text('''from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+@AIaDataObjectJsonSchema(schema_id="demo.canonical#/$defs/Node")
+class ImplementationWithNonAlgitesName:
+    pass
 ''', encoding='utf-8')
     monkeypatch.syspath_prepend(str(tmp_path))
     importlib.invalidate_caches()

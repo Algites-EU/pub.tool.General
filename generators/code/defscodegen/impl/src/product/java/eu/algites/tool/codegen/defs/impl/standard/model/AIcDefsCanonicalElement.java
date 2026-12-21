@@ -75,7 +75,7 @@ public final class AIcDefsCanonicalElement extends AIcgdElement_1 implements AIi
         if (Objects.requireNonNull(elementKind, "elementKind") == AIngElementKind_1.EMBEDDED
                 && (xmlWire != null || !defaultKind.isEmpty() || !defaultValue.isEmpty()
                     || emptyAllowed || !(structure instanceof AIcDefsCanonicalType
-                    || structure instanceof AIcDefsCanonicalList))) {
+                    || structure instanceof AIcDefsCanonicalCollectionNode))) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00682__EMBEDDED_REQUIRES_AN_OBJECT_TYPE_WITHOUT_A_WIRE_QNAME));
         }
         Objects.requireNonNull(defaultKind, "defaultKind");

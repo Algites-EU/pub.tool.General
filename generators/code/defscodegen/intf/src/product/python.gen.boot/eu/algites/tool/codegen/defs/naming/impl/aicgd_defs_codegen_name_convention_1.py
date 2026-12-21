@@ -1,5 +1,6 @@
 """Generated SmartDataObject implementation for AIigDefsCodegenNameConvention_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_convention_property_structure_naming_1 import AIigDefsCodegenNameConventionPropertyStructureNaming_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -22,61 +23,61 @@ from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_convention_1 imp
 class AIcgdDefsCodegenNameConvention_1(AIcTypedSmartDataObject, AIigdDefsCodegenNameConvention_1['AIigdDefsCodegenNameConventionPropertyStructureNaming_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getCommonNamingConvention(self):
+    def getCommonNamingConvention(self) -> str:
         return self.get_EffectiveField('CommonNamingConvention')
 
-    def setCommonNamingConvention(self, a_value):
+    def setCommonNamingConvention(self, a_value: object) -> None:
         self.set_RawField('CommonNamingConvention', a_value)
 
-    def _getRaw_CommonNamingConvention(self):
+    def _getRaw_CommonNamingConvention(self) -> object:
         return self.get_RawField('CommonNamingConvention')
 
-    def _isPresent_CommonNamingConvention(self):
+    def _isPresent_CommonNamingConvention(self) -> bool:
         return self.isPresent_Field('CommonNamingConvention')
 
-    def _unset_CommonNamingConvention(self):
+    def _unset_CommonNamingConvention(self) -> None:
         self.unset_Field('CommonNamingConvention')
 
-    def _setEmpty_CommonNamingConvention(self):
+    def _setEmpty_CommonNamingConvention(self) -> None:
         self.set_EmptyField('CommonNamingConvention')
 
-    def _isEmpty_CommonNamingConvention(self):
+    def _isEmpty_CommonNamingConvention(self) -> bool:
         return self.isEmpty_Field('CommonNamingConvention')
 
     def getStructureNaming(self) -> AIigdDefsCodegenNameConventionPropertyStructureNaming_1:
         return self.get_EffectiveField('StructureNaming')
 
-    def setStructureNaming(self, a_value: AIigdDefsCodegenNameConventionPropertyStructureNaming_1):
+    def setStructureNaming(self, a_value: AIigdDefsCodegenNameConventionPropertyStructureNaming_1) -> None:
         self.set_RawField('StructureNaming', a_value)
 
     def _getRaw_StructureNaming(self) -> AIigdDefsCodegenNameConventionPropertyStructureNaming_1:
         return self.get_RawField('StructureNaming')
 
-    def _isPresent_StructureNaming(self):
+    def _isPresent_StructureNaming(self) -> bool:
         return self.isPresent_Field('StructureNaming')
 
-    def _unset_StructureNaming(self):
+    def _unset_StructureNaming(self) -> None:
         self.unset_Field('StructureNaming')
 
-    def getName(self):
+    def getName(self) -> str:
         return self.get_EffectiveField('Name')
 
-    def setName(self, a_value):
+    def setName(self, a_value: object) -> None:
         self.set_RawField('Name', a_value)
 
-    def _getRaw_Name(self):
+    def _getRaw_Name(self) -> object:
         return self.get_RawField('Name')
 
-    def _isPresent_Name(self):
+    def _isPresent_Name(self) -> bool:
         return self.isPresent_Field('Name')
 
-    def _unset_Name(self):
+    def _unset_Name(self) -> None:
         self.unset_Field('Name')
 
-    def _setEmpty_Name(self):
+    def _setEmpty_Name(self) -> None:
         self.set_EmptyField('Name')
 
-    def _isEmpty_Name(self):
+    def _isEmpty_Name(self) -> bool:
         return self.isEmpty_Field('Name')
 
     def __init__(self, aMapping=None):
@@ -94,14 +95,14 @@ class AIcgdDefsCodegenNameConvention_1(AIcTypedSmartDataObject, AIigdDefsCodegen
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getCommonNamingConvention(self):
+        def getCommonNamingConvention(self) -> str:
             """Return a non-mutating read-only view of CommonNamingConvention."""
             return self._getReadOnlyEffectiveField('CommonNamingConvention')
 
-        def getStructureNaming(self):
+        def getStructureNaming(self) -> AIigDefsCodegenNameConventionPropertyStructureNaming_1:
             """Return a non-mutating read-only view of StructureNaming."""
             return self._getReadOnlyEffectiveField('StructureNaming')
 
-        def getName(self):
+        def getName(self) -> str:
             """Return a non-mutating read-only view of Name."""
             return self._getReadOnlyEffectiveField('Name')

@@ -1,5 +1,7 @@
 """Generated SmartDataObject implementation for AIigMap_1."""
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.model.aiig_source_bindings_1 import AIigSourceBindings_1
+from eu.algites.tool.codegen.defs.model.aing_map_kind_1 import AIngMapKind_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -23,85 +25,85 @@ from eu.algites.tool.codegen.defs.model.aiig_map_1 import AIigMap_1
 class AIcgdMap_1(AIcTypedSmartDataObject, AIigdMap_1['AIigdSourceBindings_1']):
     """Generated implementation; inherited fields use parent behavior."""
 
-    def getName(self):
+    def getName(self) -> str:
         return self.get_EffectiveField('Name')
 
-    def setName(self, a_value):
+    def setName(self, a_value: object) -> None:
         self.set_RawField('Name', a_value)
 
-    def _getRaw_Name(self):
+    def _getRaw_Name(self) -> object:
         return self.get_RawField('Name')
 
-    def _isPresent_Name(self):
+    def _isPresent_Name(self) -> bool:
         return self.isPresent_Field('Name')
 
-    def _unset_Name(self):
+    def _unset_Name(self) -> None:
         self.unset_Field('Name')
 
-    def _setEmpty_Name(self):
+    def _setEmpty_Name(self) -> None:
         self.set_EmptyField('Name')
 
-    def _isEmpty_Name(self):
+    def _isEmpty_Name(self) -> bool:
         return self.isEmpty_Field('Name')
 
-    def getMapKind(self):
+    def getMapKind(self) -> AIngMapKind_1:
         return self.get_EffectiveField('MapKind')
 
-    def setMapKind(self, a_value):
+    def setMapKind(self, a_value: object) -> None:
         self.set_RawField('MapKind', a_value)
 
-    def _getRaw_MapKind(self):
+    def _getRaw_MapKind(self) -> object:
         return self.get_RawField('MapKind')
 
-    def _isPresent_MapKind(self):
+    def _isPresent_MapKind(self) -> bool:
         return self.isPresent_Field('MapKind')
 
-    def _unset_MapKind(self):
+    def _unset_MapKind(self) -> None:
         self.unset_Field('MapKind')
 
     def getKeyType(self) -> AIigStructure_1:
         return self.get_EffectiveField('KeyType')
 
-    def setKeyType(self, a_value: AIigStructure_1):
+    def setKeyType(self, a_value: AIigStructure_1) -> None:
         self.set_RawField('KeyType', a_value)
 
     def _getRaw_KeyType(self) -> AIigStructure_1:
         return self.get_RawField('KeyType')
 
-    def _isPresent_KeyType(self):
+    def _isPresent_KeyType(self) -> bool:
         return self.isPresent_Field('KeyType')
 
-    def _unset_KeyType(self):
+    def _unset_KeyType(self) -> None:
         self.unset_Field('KeyType')
 
     def getValueType(self) -> AIigStructure_1:
         return self.get_EffectiveField('ValueType')
 
-    def setValueType(self, a_value: AIigStructure_1):
+    def setValueType(self, a_value: AIigStructure_1) -> None:
         self.set_RawField('ValueType', a_value)
 
     def _getRaw_ValueType(self) -> AIigStructure_1:
         return self.get_RawField('ValueType')
 
-    def _isPresent_ValueType(self):
+    def _isPresent_ValueType(self) -> bool:
         return self.isPresent_Field('ValueType')
 
-    def _unset_ValueType(self):
+    def _unset_ValueType(self) -> None:
         self.unset_Field('ValueType')
 
     def getSourceBindings(self) -> AIigdSourceBindings_1:
         return self.get_EffectiveField('SourceBindings')
 
-    def setSourceBindings(self, a_value: AIigdSourceBindings_1):
+    def setSourceBindings(self, a_value: AIigdSourceBindings_1) -> None:
         self.set_RawField('SourceBindings', a_value)
 
     def _getRaw_SourceBindings(self) -> AIigdSourceBindings_1:
         return self.get_RawField('SourceBindings')
 
-    def _isPresent_SourceBindings(self):
+    def _isPresent_SourceBindings(self) -> bool:
         return self.isPresent_Field('SourceBindings')
 
-    def _unset_SourceBindings(self):
+    def _unset_SourceBindings(self) -> None:
         self.unset_Field('SourceBindings')
 
     def __init__(self, aMapping=None):
@@ -119,22 +121,22 @@ class AIcgdMap_1(AIcTypedSmartDataObject, AIigdMap_1['AIigdSourceBindings_1']):
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getName(self):
+        def getName(self) -> str:
             """Return a non-mutating read-only view of Name."""
             return self._getReadOnlyEffectiveField('Name')
 
-        def getMapKind(self):
+        def getMapKind(self) -> AIngMapKind_1:
             """Return a non-mutating read-only view of MapKind."""
             return self._getReadOnlyEffectiveField('MapKind')
 
-        def getKeyType(self):
+        def getKeyType(self) -> AIigStructure_1:
             """Return a non-mutating read-only view of KeyType."""
             return self._getReadOnlyEffectiveField('KeyType')
 
-        def getValueType(self):
+        def getValueType(self) -> AIigStructure_1:
             """Return a non-mutating read-only view of ValueType."""
             return self._getReadOnlyEffectiveField('ValueType')
 
-        def getSourceBindings(self):
+        def getSourceBindings(self) -> AIigSourceBindings_1:
             """Return a non-mutating read-only view of SourceBindings."""
             return self._getReadOnlyEffectiveField('SourceBindings')

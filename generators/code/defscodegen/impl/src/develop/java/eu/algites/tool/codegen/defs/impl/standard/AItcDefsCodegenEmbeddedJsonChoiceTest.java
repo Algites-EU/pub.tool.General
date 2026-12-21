@@ -20,7 +20,7 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
 
     private static AIcDefsCodegenCanonicalSchemaFrontend frontend() {
         var locSegment = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
-                "Kind", "identifier", "Convention", "upper_camel"));
+                "Kind", "variable", "Name", "identifier", "Convention", "upper_camel"));
         var locComposition = Map.<String, Object>of("Segments", List.of(locSegment));
         return new AIcDefsCodegenCanonicalSchemaFrontend(
                 new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
@@ -151,7 +151,7 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
             Assert.assertEquals(element.maxItemCount(), max);
             assertUnitChoice((AIcDefsCanonicalType) element.structure());
         } else {
-            var list = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalList) field;
+            var list = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) field;
             Assert.assertEquals(list.minItemCount(), min);
             Assert.assertEquals(list.maxItemCount(), max);
             assertUnitChoice((AIcDefsCanonicalType) list.item());

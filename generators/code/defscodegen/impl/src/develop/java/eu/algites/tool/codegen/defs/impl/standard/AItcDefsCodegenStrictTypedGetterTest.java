@@ -58,4 +58,14 @@ public final class AItcDefsCodegenStrictTypedGetterTest {
             Assert.assertEquals(method.invoke(emitter, locScalar, Map.of(), false, "variant"), locContract);
         }
     }
+    @Test
+    public void testExplicitXsdVariantTypes() throws Exception {
+        var locMethod = AIcDefsCodegenCanonicalSchemaFrontend.class.getDeclaredMethod(
+                "resolutionTerminalTypeNodeKindXsd", String.class);
+        locMethod.setAccessible(true);
+        Assert.assertEquals(locMethod.invoke(null, "anyType"), AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE);
+        Assert.assertEquals(locMethod.invoke(null, "anySimpleType"), AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR);
+        Assert.assertEquals(locMethod.invoke(null, "other:anyType"), AIngResolutionTerminalTypeNodeKind_1.UNKNOWN);
+        Assert.assertEquals(locMethod.invoke(null, ""), AIngResolutionTerminalTypeNodeKind_1.UNKNOWN);
+    }
 }

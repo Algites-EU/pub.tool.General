@@ -1,6 +1,5 @@
 package eu.algites.tool.codegen.sdo.impl.cli;
 
-import eu.algites.lib.data.dataobject.AIiDataObject;
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
@@ -11,8 +10,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.net.URLClassLoader;
-import java.util.LinkedHashSet;
+import java.io.File;
+import java.util.regex.Pattern;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -128,22 +127,12 @@ public final class AItcSdoCliInputSelectionTest {
         locArguments.add("--technology-sdoimpl-output-dir:java=artifact/src/product/java.gen");
         locArguments.add("--sdointf-subpackage=impl.intf");
         locArguments.add("--sdoclass-subpackage=impl");
-        // Gradle TestNG worker's java.class.path may contain only the worker launcher.
-        Path locDataObject = Path.of(AIiDataObject.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        var locClasspath = new LinkedHashSet<Path>();
-        locClasspath.add(locDataObject);
-        for (ClassLoader locCurrent = locLoader; locCurrent != null; locCurrent = locCurrent.getParent()) {
-            if (locCurrent instanceof URLClassLoader locUrls) {
-                for (var locUrl : locUrls.getURLs()) {
-                    if (locUrl.getProtocol().equals("file")) {
-                        Path locPath = Path.of(locUrl.toURI());
-                        if (Files.exists(locPath)) locClasspath.add(locPath);
-                    }
-                }
-            }
-        }
+        // Use the product runtime resolved by the build, not the test worker loader.
+        String locRuntime = System.getProperty("modustro.test.runtimeArtifacts");
+        Assert.assertNotNull(locRuntime, "Missing build-provided product runtime classpath");
+        Assert.assertFalse(locRuntime.isBlank(), "Empty product runtime classpath");
         locArguments.add("--sdo-dependency-paths:java=" + String.join(";",
-                locClasspath.stream().map(Path::toString).toList()));
+                locRuntime.split(Pattern.quote(File.pathSeparator))));
         return locArguments;
     }
 

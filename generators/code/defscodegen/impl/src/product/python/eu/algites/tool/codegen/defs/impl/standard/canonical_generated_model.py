@@ -9,6 +9,8 @@ The temporary Python property/constructor bridge allows the native frontend,
 linker and emitters to migrate without reintroducing a parallel DTO hierarchy.
 """
 from __future__ import annotations
+from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
 
@@ -101,7 +103,7 @@ AIngSourceInputKind_1 = _enum('source_input_kind')
 AIcgdType_1 = _impl('type')
 AIcgdElementList_1 = _impl('element_list')
 AIcgdElement_1 = _impl('element')
-AIcgdList_1 = _impl('list')
+AIcgdCollectionNode_1 = _impl('collection_node')
 AIcgdMap_1 = _impl('map')
 AIcgdResolutionTerminalTypeNode_1 = _impl('resolution_terminal_type_node')
 AIcgdEnum_1 = _impl('enum')
@@ -113,8 +115,16 @@ AIcgdSourceBindings_1 = _impl('source_bindings')
 AIcgdSourceBindingGroup_1 = _impl('source_binding_group')
 AIcgdCanonicalModel_1 = _impl('canonical_model')
 
+# Resolve the inline enum by schema provenance, not a forward reference
+# in a getter or a naming-profile-specific Python symbol.
+_XmlWireValueKind = generated_type(
+    _ROOT, role='enum', schema_id=(
+        'generators/code/defscodegen/intf/src/product/jsondefs/'
+        'eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json'
+        '#/$defs/XmlWireName/properties/value_kind#synthetic:synthetic_inline_enum_type'))
+
 _NODES = (AIcgdType_1, AIcgdElementList_1, AIcgdElement_1,
-          AIcgdList_1, AIcgdMap_1, AIcgdResolutionTerminalTypeNode_1,
+          AIcgdCollectionNode_1, AIcgdMap_1, AIcgdResolutionTerminalTypeNode_1,
           AIcgdEnum_1)
 GENERATED_STRUCTURE_NODES = _NODES
 
@@ -137,7 +147,7 @@ _FIELDS = {
          'max_item_count': 1, 'description': '', 'xml_wire': None,
          'default_kind': '', 'default_value': '', 'is_empty_allowed': False,
          'element_kind': AIngElementKind_1.REFERENCED, 'is_null_allowed': False}),
-    AIcgdList_1: (
+    AIcgdCollectionNode_1: (
         ('name', 'item', 'min_item_count', 'max_item_count', 'key_definitions', 'xml_wire', 'unique_items'),
         {'min_item_count': 0, 'max_item_count': -1, 'key_definitions': (), 'xml_wire': None, 'unique_items': False}),
     AIcgdMap_1: (
@@ -150,8 +160,8 @@ _FIELDS = {
                              'exclusive_maximum': False, 'multiple_of': ''}),
     AIcgdEnum_1: (('base_scalar_type', 'values'), {}),
     AIcgdEnumValue_1: (('wire_value', 'display_name', 'description'), {'display_name': '', 'description': ''}),
-    AIcgdSourceBinding_1: (('source_resource', 'source_pointer', 'representation_kind', 'reference_identities'),
-                           {'reference_identities': ()}),
+    AIcgdSourceBinding_1: (('source_resource', 'source_pointer', 'representation_kind', 'reference_identities', 'schema_id'),
+                           {'reference_identities': (), 'schema_id': None}),
     AIcgdKeyDefinition_1: (('identifier', 'selector', 'source_pointer', 'fields', 'required'),
                                   {'fields': (), 'required': True}),
     AIcgdXmlWireName_1: (('namespace_uri', 'local_name', 'value_kind'),
@@ -162,7 +172,7 @@ _KIND_TO_STEM = {
     AIcgdType_1: 'Type',
     AIcgdElementList_1: 'ElementList',
     AIcgdElement_1: 'Element',
-    AIcgdList_1: 'List',
+    AIcgdCollectionNode_1: 'List',
     AIcgdMap_1: 'Map',
     AIcgdResolutionTerminalTypeNode_1: 'ResolutionTerminalTypeNode',
     AIcgdEnum_1: 'Enum',
@@ -291,7 +301,7 @@ def _unselected(value: Any):
         getters = {}
         for contract in type(selected).__mro__:
             for method in vars(contract).values():
-                metadata = getattr(method, '__data_object_field__', None)
+                metadata = AIsAnnotationRegistry.getDeclaredAnnotation(method, AIaDataObjectField)
                 if metadata is not None:
                     getters[metadata.field_name] = method
         if len(getters) == 1:
@@ -437,7 +447,7 @@ def _check_item_count_bounds(minimum, maximum):
 
 
 def _validate(cls, values):
-    if cls in (AIcgdElementList_1, AIcgdElement_1, AIcgdList_1):
+    if cls in (AIcgdElementList_1, AIcgdElement_1, AIcgdCollectionNode_1):
         _check_item_count_bounds(values['min_item_count'], values['max_item_count'])
     if cls == AIcgdElement_1:
         if not isinstance(values['element_kind'], AIngElementKind_1):
@@ -445,7 +455,7 @@ def _validate(cls, values):
         if values['element_kind'] is AIngElementKind_1.EMBEDDED:
             if values['xml_wire'] is not None or values['default_kind'] or values['default_value']:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00122__EMBEDDED_ELEMENT_HAS_NO_SERIALIZED_WIRE_NAME_OR_SCALAR))
-            if not isinstance(values['structure'], (AIcgdType_1, AIcgdList_1)):
+            if not isinstance(values['structure'], (AIcgdType_1, AIcgdCollectionNode_1)):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00123__EMBEDDED_ELEMENT_MUST_REFERENCE_A_TYPE_OR_A_LIST))
             if not values['name']:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00124__EMBEDDED_ELEMENT_REQUIRES_A_LOGICAL_GETTER_NAME))
@@ -466,7 +476,7 @@ def _validate(cls, values):
                 or (values['max_properties'] != -1 and values['min_properties'] > values['max_properties'])):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00127__INVALID_OBJECT_PROPERTY_BOUNDS))
         allowed = (AIcgdElementList_1, AIcgdElement_1,
-                   AIcgdList_1, AIcgdMap_1)
+                   AIcgdCollectionNode_1, AIcgdMap_1)
         if any(not isinstance(child, allowed) for child in values['children']):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00128__ELEMENTLIST_CHILDREN_MUST_BE_ELEMENT_ELEMENTLIST_LIST_OR_MAP))
     elif cls == AIcgdElement_1:
@@ -488,7 +498,7 @@ def _validate(cls, values):
         if wire is not None and wire.value_kind == 'ATTRIBUTE' and (
                 values['min_item_count'] > 1 or values['max_item_count'] != 1):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00136__XML_ATTRIBUTES_CAN_OCCUR_ONLY_ZERO_OR_ONE_TIME))
-    elif cls == AIcgdList_1:
+    elif cls == AIcgdCollectionNode_1:
         if type(values['unique_items']) is not bool:
             raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00137__UNIQUE_ITEMS_MUST_BE_BOOLEAN))
         if not isinstance(values['item'], GENERATED_STRUCTURE_NODES):
@@ -574,6 +584,56 @@ def _validate(cls, values):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00161__DUPLICATE_XML_KEY_FIELD_XPATH))
 
 
+_TYPE_SOURCE_FIELDS = frozenset(('identity', 'name', 'path_segments', 'inherited_from_types',
+                                 'target_identity', 'schema_version'))
+_LEGACY_TYPE_ABI = callable(getattr(AIcgdType_1, 'getName', None))
+
+
+def materialize_type_contract(a_node, a_fields):
+    """Populate the regenerated Type SDO; the original seed lacks these fields."""
+    if _LEGACY_TYPE_ABI:
+        return
+
+    def identity(a_value):
+        schema = _impl('schema_identity')()
+        data = a_value['schema_identity']
+        schema.setSchemaName(data['schema_name'])
+        if 'schema_path_prefix' in data:
+            schema.setSchemaPathPrefix(data['schema_path_prefix'])
+        if 'schema_version' in data:
+            schema.setSchemaVersion(data['schema_version'])
+        _set_collection(schema, 'SchemaPathComponents', data.get('schema_path_components', ()))
+        result = _impl('type_identity')()
+        result.setSchemaIdentity(schema)
+        result.setTypeName(a_value['type_name'])
+        _set_collection(result, 'TypePathComponents', a_value.get('type_path_components', ()))
+        return result
+
+    # Resolve variants by the generated contract's metadata, not variant numbers.
+    reference_contract = generated_type(_ROOT, role='contract',
+        schema_id=_SCHEMA + 'TypeReference', allow_missing=True)
+    if reference_contract is None:
+        reference_contract = _schema_choice_from_field('Type', 'getInheritedFromTypesList')
+    def reference(a_value):
+        if 'type_identity' in a_value:
+            return _choice_variant(reference_contract, 'type_identity', identity(a_value['type_identity']))
+        data = a_value['source_reference']
+        source = _impl('source_type_reference')()
+        source.setSourceKind(AIngSourceInputKind_1(data['source_kind']))
+        source.setSourceResource(data['source_resource'])
+        source.setSourcePointer(data['source_pointer'])
+        source.setReferenceIdentity(data['reference_identity'])
+        return _choice_variant(reference_contract, 'source_reference', source)
+
+    if 'identity' in a_fields:
+        a_node.setIdentity(identity(a_fields['identity']))
+    else:
+        a_node.setContent(_type_content_variant('reference', reference(a_fields['content']['reference'])))
+    parents = _collection(a_node, 'InheritedFromTypes', ensure_live=True)
+    parents.clear()
+    parents.extend(reference(item) for item in a_fields['inherited_from_types'])
+
+
 def _install(cls, fields, defaults):
     original_init = cls.__init__
 
@@ -594,15 +654,21 @@ def _install(cls, fields, defaults):
             raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00024__MISSING_MANDATORY_CANONICAL_FIELDS, (f'{missing}',))
         _validate(cls, values)
         original_init(self)
+        if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI:
+            self._source_processing_fields = {field: values[field] for field in _TYPE_SOURCE_FIELDS}
         content_contract = cls is AIcgdType_1 and callable(getattr(self, 'setContent', None))
         for field in fields:
             value = values[field]
+            if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI and field in _TYPE_SOURCE_FIELDS:
+                continue
             if content_contract and field in ('structure', 'target_identity'):
                 # New generated TYPE persists these exclusively in ``content``.
                 continue
             if value is None or (field == 'target_identity' and value == '') or (field == 'inherit_nongenerated_business_parent_interface' and value is False):
                 continue
-            if field == 'source_bindings':
+            if cls is AIcgdXmlWireName_1 and field == 'value_kind':
+                value = _XmlWireValueKind(value)
+            elif field == 'source_bindings':
                 value = _bindings_object(value)
             elif field in ('structure', 'item', 'key_type', 'value_type'):
                 value = _selected(value)
@@ -615,6 +681,9 @@ def _install(cls, fields, defaults):
                          'inherited_from_types', 'key_definitions', 'reference_identities'):
                 if field != 'reference_identities' or value:
                     _set_collection(self, method_suffix, value)
+            elif cls is AIcgdSourceBinding_1 and field == 'schema_id' and not hasattr(self, 'setSchemaId'):
+                # Transitional support for the pre-SchemaId ABI seed.
+                self._legacy_schema_id = value
             else:
                 # SourceBindings is a nominal SDO value, not a list. Its
                 # generated setter must be used directly.
@@ -622,7 +691,7 @@ def _install(cls, fields, defaults):
         if content_contract:
             if values['structure'] is not None:
                 self.setContent(_type_content_variant('structure', _selected(values['structure'])))
-            elif values['target_identity']:
+            elif values['target_identity'] and _LEGACY_TYPE_ABI:
                 self.setContent(_type_content_variant('target_identity', values['target_identity']))
 
 
@@ -633,6 +702,10 @@ def _install(cls, fields, defaults):
     cls.__hash__ = None
     for field in fields:
         def getter(self, field=field):
+            if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI and field in _TYPE_SOURCE_FIELDS:
+                return self._source_processing_fields[field]
+            if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI and field == 'structure' and self.target_identity:
+                return None
             if (cls is AIcgdType_1 and field in ('structure', 'target_identity')
                     and callable(getattr(self, 'getContent', None))):
                 # The frontend may hold an unresolved symbolic TYPE with
@@ -652,11 +725,16 @@ def _install(cls, fields, defaults):
                     return _unselected(method()) if callable(method) else None
                 method = getattr(selected, 'getTargetIdentity', None)
                 return method() if callable(method) else ''
+            if cls is AIcgdSourceBinding_1 and field == 'schema_id' and not hasattr(self, 'getSchemaId'):
+                return getattr(self, '_legacy_schema_id', None)
             stem = ''.join(p.title() for p in field.split('_'))
             raw = (_collection(self, stem) if field in
                    ('children', 'values', 'fields', 'path_segments',
                     'inherited_from_types', 'key_definitions', 'reference_identities') else
                    getattr(self, 'get' + stem)())
+            if cls is AIcgdXmlWireName_1 and field == 'value_kind':
+                # Preserve the bridge's lexical API for emitters and payloads.
+                return raw.value if raw is not None else defaults.get(field)
             if field == 'source_bindings':
                 return _bindings_mapping(raw)
             if field in ('structure', 'item', 'key_type', 'value_type'):
@@ -712,7 +790,7 @@ def normalize_structure(node: Any):
         return replace(node, children=tuple(children))
     if isinstance(node, AIcgdElement_1):
         return replace(node, structure=normalize_structure(node.structure))
-    if isinstance(node, AIcgdList_1):
+    if isinstance(node, AIcgdCollectionNode_1):
         return replace(node, item=normalize_structure(node.item))
     if isinstance(node, AIcgdMap_1):
         return replace(node, key_type=normalize_structure(node.key_type),

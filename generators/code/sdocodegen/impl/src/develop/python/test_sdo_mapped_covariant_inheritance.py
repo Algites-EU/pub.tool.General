@@ -1,7 +1,7 @@
 """Regression for a generic list refined into a keyed mapped list.
 
 The Python SDO generator must preserve the parent's mutable generic parameter
-when a derived contract narrows a normal list to AIiMultiMappedList. This is the
+when a derived contract narrows an AIiBoundedList to AIiMultiMappedList. This is the
 Python counterpart of AItcSdoMappedCovariantInheritanceTest in Java.
 """
 from __future__ import annotations
@@ -21,23 +21,27 @@ def test_mapped_covariant_getter_keeps_inherited_generic_and_runtime_collection(
     sources = {
         'base_rule': '''from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+@AIcdDataObject()
 class AIigBaseRule_1(AIiDataObject):
-    __data_object__ = AIcdDataObject()
+    pass
 ''',
         'json_rule': '''from .aiig_base_rule_1 import AIigBaseRule_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+@AIcdDataObject()
 class AIigJsonRule_1(AIigBaseRule_1):
-    __data_object__ = AIcdDataObject()
+    pass
 ''',
         'parent': '''from __future__ import annotations
+from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from .aiig_base_rule_1 import AIigBaseRule_1
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+@AIcdDataObject()
 class AIigParent_1(AIiDataObject):
-    __data_object__ = AIcdDataObject()
+    pass
     @AIaDataObjectField(dataFieldName='RuleList')
-    def getRuleList(self) -> list[AIigBaseRule_1]: ...
+    def getRuleList(self) -> AIiBoundedList[AIigBaseRule_1]: ...
 ''',
         'json_child': '''from __future__ import annotations
 from .aiig_parent_1 import AIigParent_1
@@ -45,8 +49,9 @@ from .aiig_json_rule_1 import AIigJsonRule_1
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+@AIcdDataObject()
 class AIigJsonChild_1(AIigParent_1):
-    __data_object__ = AIcdDataObject()
+    pass
     @AIaDataObjectField(dataFieldName='RuleList')
     def getRuleList(self) -> AIiMultiMappedList[AIigJsonRule_1]: ...
 ''',

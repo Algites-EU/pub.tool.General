@@ -1,4 +1,5 @@
 from __future__ import annotations
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
 from typing import Any
 
 from abc import ABC, abstractmethod
@@ -31,7 +32,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Map', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Map', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Map')
-class AIigMap_1(AIiDataObject):
+class AIigMap_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
     """Ordinary or integrated property map"""
 
 
@@ -42,11 +43,16 @@ class AIigMap_1(AIiDataObject):
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
-        FIELD_NAME___NAME = 'name'
-        FIELD_NAME___MAP_KIND = 'map_kind'
-        FIELD_NAME___KEY_TYPE = 'key_type'
-        FIELD_NAME___VALUE_TYPE = 'value_type'
-        FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
+        DATA_FIELD_NAME___NAME = 'name'
+        SEMANTIC_FIELD_NAME___NAME = 'Name'
+        DATA_FIELD_NAME___MAP_KIND = 'map_kind'
+        SEMANTIC_FIELD_NAME___MAP_KIND = 'MapKind'
+        DATA_FIELD_NAME___KEY_TYPE = 'key_type'
+        SEMANTIC_FIELD_NAME___KEY_TYPE = 'KeyType'
+        DATA_FIELD_NAME___VALUE_TYPE = 'value_type'
+        SEMANTIC_FIELD_NAME___VALUE_TYPE = 'ValueType'
+        DATA_FIELD_NAME___SOURCE_BINDINGS = 'source_bindings'
+        SEMANTIC_FIELD_NAME___SOURCE_BINDINGS = 'SourceBindings'
 
     @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='name', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)

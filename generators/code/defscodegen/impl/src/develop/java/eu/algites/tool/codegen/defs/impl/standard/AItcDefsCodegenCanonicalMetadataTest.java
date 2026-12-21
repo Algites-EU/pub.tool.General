@@ -45,7 +45,7 @@ public final class AItcDefsCodegenCanonicalMetadataTest {
             Assert.assertEquals(field.description(), "Legal name");
             @SuppressWarnings("unchecked")
             Map<String, Object> wire = (Map<String, Object>) ((List<?>) result.payload().get("types")).get(0);
-            Assert.assertEquals(wire.get("schema_version"), "1.3");
+            Assert.assertFalse(((Map<?,?>)((Map<?,?>)wire.get("identity")).get("schema_identity")).containsKey("schema_version"));
             Assert.assertEquals(wire.get("description"), "Person record");
         }
     }

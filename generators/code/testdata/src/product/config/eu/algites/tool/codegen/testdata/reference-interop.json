@@ -1,0 +1,62 @@
+{
+  "Name": "Reference example",
+  "Revision": 7,
+  "Ratio": 1.25,
+  "Active": true,
+  "NullableText": null,
+  "Status": "ready",
+  "Tags": [
+    "alpha",
+    "beta"
+  ],
+  "Scores": [
+    3,
+    3,
+    8
+  ],
+  "Component": {
+    "Id": "component-1",
+    "Enabled": false,
+    "Settings": [
+      {
+        "Key": "timeout",
+        "Value": 30
+      },
+      {
+        "Key": "options",
+        "Value": {
+          "retries": 2,
+          "flags": [
+            true,
+            null,
+            "true"
+          ]
+        }
+      }
+    ]
+  },
+  "DefaultValue": {
+    "emptyObject": {},
+    "emptyList": [],
+    "values": [
+      1,
+      "1",
+      true,
+      null,
+      1.25,
+      0,
+      -17,
+      2147483648,
+      1.0,
+      0.125,
+      "",
+      "  Žluťoučký <&>  ",
+      false
+    ]
+  },
+  "ScalarValue": false,
+  "Metadata": {
+    "source": "fixture",
+    "enabled": true
+  }
+}
