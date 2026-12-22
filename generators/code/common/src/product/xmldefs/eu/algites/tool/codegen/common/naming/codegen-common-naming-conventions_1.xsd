@@ -71,6 +71,6 @@
     <xs:sequence>
       <xs:element name="Value" type="xs:string" nillable="true"/>
     </xs:sequence>
-    <xs:attribute name="kind" type="metadata:GeneratedDataobjectSchemaMetadataKind" use="required"/>
+    <xs:attribute name="StructuralRoleId" type="metadata:GeneratedDataobjectSchemaMetadataKind" use="required"/>
   </xs:complexType>
 </xs:schema>

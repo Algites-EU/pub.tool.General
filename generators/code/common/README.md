@@ -32,7 +32,7 @@ The latter imports `pub.lib.General`'s shared
 (`.xsd.meta.yml`) is supplied for both definitions. The JSONDEFS/YAMLDEFS definitions follow the XSD named-list model rather
 than dynamic map keys: `NameConventions: {NameConvention: [{name: ..., ...}]}`;
 `StructureNaming` and `SchemaMetadataNaming` contain `Rule` lists with a
-required `kind` and a `Value`. The `name` / `kind` fields are indexed only
+required `StructuralRoleId` and a `Value`. The `name` / `StructuralRoleId` fields are indexed only
 inside the Java/Python naming resolvers. All profile documents are validated
 against their actual published schemas, and duplicate identifiers are rejected.
 

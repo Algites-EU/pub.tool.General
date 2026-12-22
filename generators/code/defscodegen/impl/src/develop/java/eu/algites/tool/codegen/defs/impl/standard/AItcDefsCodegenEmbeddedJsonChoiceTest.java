@@ -180,7 +180,7 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
         Assert.assertEquals(choice.children().size(), 2);
     }
 
-    private static final String EMBEDDED = "x-algites-defscodegen-embedded";
+    private static final String EMBEDDED = "x-algites-defscodegen-embedded-with-semantic-field-name";
 
     private static Map<String, Object> referenceChoiceSchema() {
         return Map.of("type", "object", "properties", Map.of("Id", Map.of("type", "string")),
@@ -269,7 +269,11 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
         var locOptions = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) locOptionsField.structure();
         Assert.assertEquals(locKind.name(), "ChoiceResolutionKind");
         Assert.assertEquals(locKind.minItemCount(), 0);
+        Assert.assertEquals(locKind.maxItemCount(), 1);
         Assert.assertEquals(locOptionsField.name(), "Choice");
+        Assert.assertEquals(locOptionsField.minItemCount(), 1);
+        Assert.assertEquals(locOptionsField.maxItemCount(), 1);
         Assert.assertEquals(locOptions.minItemCount(), 2);
+        Assert.assertEquals(locOptions.maxItemCount(), -1);
     }
 }

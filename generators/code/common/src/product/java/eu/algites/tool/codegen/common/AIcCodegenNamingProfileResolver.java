@@ -287,7 +287,7 @@ public final class AIcCodegenNamingProfileResolver {
     }
 
     private static Map<String, String> namingRules(Object source, String path) {
-        Map<String, Object> entries = namedEntries(source, "Rule", path.endsWith("/StructureNaming") ? "StructuralRoleId" : "kind", path);
+        Map<String, Object> entries = namedEntries(source, "Rule", "StructuralRoleId", path);
         Map<String, String> result = new LinkedHashMap<>();
         entries.forEach((kind, raw) -> {
             if (raw instanceof String value) result.put(kind, value);

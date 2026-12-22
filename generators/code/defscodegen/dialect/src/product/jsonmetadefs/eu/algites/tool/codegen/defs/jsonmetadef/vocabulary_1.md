@@ -10,7 +10,7 @@ The keyword applies only to a named object schema (not a scalar, array, anonymou
 
 A missing or non-object parent, inheritance cycle, or incompatible inherited methods is an error. The presence or absence of `allOf` or other validation rules does not determine generated inheritance. When no direct validation reference to an explicitly declared parent is found, a tool MAY emit a warning recommending validation of that parent's schema; this is not a semantic equivalence check.
 
-## `x-algites-defscodegen-embedded`
+## `x-algites-defscodegen-embedded-with-semantic-field-name`
 
 A string matching `[A-Za-z_][A-Za-z0-9_]*` names a logical member of the generated
 contract, not a serialized property. It is allowed on a direct `$ref` conjunct
@@ -27,7 +27,7 @@ nominal inheritance. For example:
 {
   "type": "object",
   "properties": {"Name": {"type": "string"}},
-  "allOf": [{"$ref": "#/$defs/Address", "x-algites-defscodegen-embedded": "Address"}]
+  "allOf": [{"$ref": "#/$defs/Address", "x-algites-defscodegen-embedded-with-semantic-field-name": "Address"}]
 }
 ```
 
@@ -43,8 +43,8 @@ exclusive variant, not another embedded field inside that variant:
   "properties": {"NameCompositionId": {"type": "string"}},
   "required": ["NameCompositionId"],
   "oneOf": [
-    {"$ref": "#/$defs/NameCompositionSegments", "x-algites-defscodegen-embedded": "Segments"},
-    {"$ref": "#/$defs/NameCompositionChoice", "x-algites-defscodegen-embedded": "Choice"}
+    {"$ref": "#/$defs/NameCompositionSegments", "x-algites-defscodegen-embedded-with-semantic-field-name": "Segments"},
+    {"$ref": "#/$defs/NameCompositionChoice", "x-algites-defscodegen-embedded-with-semantic-field-name": "Choice"}
   ],
   "x-algites-defscodegen-choice": {
     "Content": {"Alternatives": ["Segments", "Choice"], "MinOccurs": 1}

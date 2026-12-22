@@ -328,11 +328,11 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (aBlocked && locMapping.containsKey("x-algites-defscodegen-choice")) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00286__STRUCTURAL_CHOICE_INSIDE_VALIDATION_ONLY_BRANCH_AT, String.valueOf(aPath)));
             }
-            if (locMapping.containsKey("x-algites-defscodegen-embedded")) {
-                if (!aEmbeddedAllowed || !(locMapping.get("x-algites-defscodegen-embedded") instanceof String locMarker)
+            if (locMapping.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")) {
+                if (!aEmbeddedAllowed || !(locMapping.get("x-algites-defscodegen-embedded-with-semantic-field-name") instanceof String locMarker)
                         || !locMarker.matches("[A-Za-z_][A-Za-z0-9_]*")
                         || !(locMapping.get("$ref") instanceof String locReference) || locReference.isEmpty()
-                        || !Set.of("$ref", "x-algites-defscodegen-embedded", "title", "description", "$comment").containsAll(locMapping.keySet())) {
+                        || !Set.of("$ref", "x-algites-defscodegen-embedded-with-semantic-field-name", "title", "description", "$comment").containsAll(locMapping.keySet())) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, aPath));
                 }
             }
@@ -436,7 +436,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         List<String> inherited = new ArrayList<>();
         for (Object item : list(source.get("allOf"))) {
             if (item instanceof Map<?, ?> map && map.get("$ref") instanceof String reference
-                    && !map.containsKey("x-algites-defscodegen-embedded")
+                    && !map.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")
                     && !inherited.contains(reference)) {
                 inherited.add(reference);
             }
@@ -461,7 +461,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             inherited.clear();
             for (Object locPart : list(locContent.get("allOf"))) {
                 if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
-                        && !locMap.containsKey("x-algites-defscodegen-embedded")
+                        && !locMap.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")
                         && !inherited.contains(locParent)) inherited.add(locParent);
             }
             for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
@@ -558,7 +558,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 List<String> inherited = new ArrayList<>();
                 for (Object part : list(definition.get("allOf"))) {
                     if (part instanceof Map<?, ?> mapping && mapping.get("$ref") instanceof String base
-                            && !mapping.containsKey("x-algites-defscodegen-embedded")
+                            && !mapping.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")
                             && !inherited.contains(base)) {
                         inherited.add(base);
                     }
@@ -583,7 +583,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     inherited.clear();
                     for (Object locPart : list(locContent.get("allOf"))) {
                         if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
-                                && !locMap.containsKey("x-algites-defscodegen-embedded")
+                                && !locMap.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")
                                 && !inherited.contains(locParent)) inherited.add(locParent);
                     }
                     for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
@@ -1449,7 +1449,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     /** Creates a required embedded member from an allOf reference. */
     private AIcDefsCanonicalElement jsonEmbeddedReference(Map<String, Object> aBranch,
             String aOwner, String aPointer, AIngSourceInputKind_1 aKind, String aResource) {
-        String locName = (String) aBranch.get("x-algites-defscodegen-embedded");
+        String locName = (String) aBranch.get("x-algites-defscodegen-embedded-with-semantic-field-name");
         String locReference = (String) aBranch.get("$ref");
         if (locReference.startsWith("#/")) {
             Object locTarget = jsonDocuments.getOrDefault(aResource, Map.of());
@@ -1500,7 +1500,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         locField.defaultKind(), locField.defaultValue(), locField.isEmptyAllowed(), locField.elementKind(), locField.isNullAllowed()));
             } else locFields.add(locMember);
         }
-        String locName = (String) aBranch.get("x-algites-defscodegen-embedded");
+        String locName = (String) aBranch.get("x-algites-defscodegen-embedded-with-semantic-field-name");
         var locVariant = synthetic(aOwner, locName, aPointer, "synthetic_choice_variant_type",
                 new AIcDefsCanonicalElementList(locSequence.composition(), locFields,
                         locSequence.minItemCount(), locSequence.maxItemCount(), locSequence.minProperties(), locSequence.maxProperties()),
@@ -1525,8 +1525,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         }
         var locReferences = new java.util.LinkedHashMap<String, Integer>();
         for (int locIndex = 0; locIndex < aBranches.size(); locIndex++) {
-            if (aBranches.get(locIndex) instanceof Map<?, ?> locBranch && locBranch.containsKey("x-algites-defscodegen-embedded")) {
-                String locName = (String) locBranch.get("x-algites-defscodegen-embedded");
+            if (aBranches.get(locIndex) instanceof Map<?, ?> locBranch && locBranch.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")) {
+                String locName = (String) locBranch.get("x-algites-defscodegen-embedded-with-semantic-field-name");
                 if (aProperties.containsKey(locName) || locFields.containsKey(locName)
                         || locReferences.putIfAbsent(locName, locIndex) != null) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, aPath));
@@ -1921,7 +1921,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         }
         if ("object".equals(type) || schema.containsKey("properties") || schema.containsKey("additionalProperties")
                 || (type.isEmpty() && list(schema.get("allOf")).stream().anyMatch(aPart ->
-                        aPart instanceof Map<?, ?> locPart && locPart.containsKey("x-algites-defscodegen-embedded")))) {
+                        aPart instanceof Map<?, ?> locPart && locPart.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")))) {
             if (schema.containsKey("patternProperties")) {
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00542__PATTERNPROPERTIES_INTENTIONALLY_DEFERRED));
             }
@@ -2038,7 +2038,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             var locConjuncts = list(schema.get("allOf"));
             for (int locIndex = 0; locIndex < locConjuncts.size(); locIndex++) {
-                if (locConjuncts.get(locIndex) instanceof Map<?, ?> locBranch && locBranch.containsKey("x-algites-defscodegen-embedded")) {
+                if (locConjuncts.get(locIndex) instanceof Map<?, ?> locBranch && locBranch.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")) {
                     String locPointer = path + "/allOf/" + locIndex;
                     var locField = jsonEmbeddedReference(map(locBranch, locPointer), owner, locPointer, kind, resource);
                     if (!locMemberNames.add(locField.name())) {

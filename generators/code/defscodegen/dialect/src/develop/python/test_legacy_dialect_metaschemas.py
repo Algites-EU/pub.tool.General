@@ -26,7 +26,7 @@ DRAFTS = {
 KEYS = ('x-algites-defscodegen-extends', 'x-algites-defscodegen-choice',
         'x-algites-defscodegen-key', 'x-algites-defscodegen-root-type-name',
         'x-algites-defscodegen-inherit-nongenerated-business-parent-interface',
-        'x-algites-defscodegen-embedded')
+        'x-algites-defscodegen-embedded-with-semantic-field-name')
 COMMON_KEYS = ('x-algites-schema-id', 'x-algites-schema-version')
 
 
@@ -180,7 +180,7 @@ def test_business_parent_annotation_requires_boolean(draft):
 @pytest.mark.parametrize('draft', DRAFTS)
 def test_legacy_embedded_keyword_shape(draft):
     val = _validation(draft)
-    marker = 'x-algites-defscodegen-embedded'
+    marker = 'x-algites-defscodegen-embedded-with-semantic-field-name'
     assert val.is_valid({'type': 'object', 'properties': {'Nested': {'$ref': '#/definitions/A', marker: 'A'}}})
     for invalid in (True, False, '', 'not a name'):
         assert not val.is_valid({'type': 'object', 'properties': {'Nested': {'$ref': '#/definitions/A', marker: invalid}}})

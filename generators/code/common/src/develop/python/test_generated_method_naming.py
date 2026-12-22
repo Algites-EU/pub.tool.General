@@ -186,8 +186,8 @@ def test_common_profile_rejects_enabled_wire_field_without_schema_source(suffix)
     profile = next(x for x in common['CommonCodegenNameConventions']['NameConventions']
                    ['NameConvention'] if x['name'] == 'algites-python-codegen-common_1')
     rules = profile['SchemaMetadataNaming']['Rule']
-    next(x for x in rules if x['kind'] == f'schema_source_schema_{suffix}')['Value'] = ''
-    next(x for x in rules if x['kind'] == f'data_source_schema_{suffix}')['Value'] = f'$output_{suffix}'
+    next(x for x in rules if x['StructuralRoleId'] == f'schema_source_schema_{suffix}')['Value'] = ''
+    next(x for x in rules if x['StructuralRoleId'] == f'data_source_schema_{suffix}')['Value'] = f'$output_{suffix}'
     with pytest.raises(ValueError, match=f'data_source_schema_{suffix} requires source metadata mapping'):
         resolve_codegen_naming_profiles(common, 'algites-python-codegen-common_1')
 
@@ -199,7 +199,7 @@ def test_default_method_profile_metadata_matches_algites(technology):
     name = f'algites-{technology}-codegen-standard_1'
     method = next(x for x in source['GeneratedDataObjectMethodNameConventions']
                   ['NameConventions']['NameConvention'] if x['name'] == name)
-    values = {rule['kind']: rule['Value'] for rule in method['SchemaMetadataNaming']['Rule']}
+    values = {rule['StructuralRoleId']: rule['Value'] for rule in method['SchemaMetadataNaming']['Rule']}
     assert {key: values[key] for key in ('schema_source_schema_url',
         'schema_source_schema_identifier', 'schema_source_schema_version',
         'data_source_schema_url', 'data_source_schema_identifier',
@@ -224,7 +224,7 @@ def test_common_profile_metadata_roles_require_their_typed_namespace(technology)
                  ['NameConvention'] if x['name'] == name)
     # The generic YAML catalog only parses; the new role resolver checks unknown roles.
     entry['SchemaMetadataNaming']['Rule'].append({
-        'kind': 'unknown_role', 'Value': 'misconfigured'})
+        'StructuralRoleId': 'unknown_role', 'Value': 'misconfigured'})
     with pytest.raises(ValueError, match='Unknown schema metadata role'):
         resolve_codegen_naming_profiles(common, name)
 
@@ -254,10 +254,10 @@ def test_schema_metadata_enum_and_validation_are_consistent(family, suffix):
 
     validator = Draft202012Validator(schema, registry=registry)
     validator.validate(obj)
-    rules.append({'kind': 'nonsense', 'Value': '$bad'})
+    rules.append({'StructuralRoleId': 'nonsense', 'Value': '$bad'})
     assert not validator.is_valid(obj)
     rules.pop()
-    next(x for x in rules if x['kind'] == 'schema_source_schema_url')['Value'] = ''
+    next(x for x in rules if x['StructuralRoleId'] == 'schema_source_schema_url')['Value'] = ''
     # Empty strings satisfy the wire schema. Cross-field semantics are validated
     # by the typed Common resolver, not by the catalog shape alone.
     assert validator.is_valid(obj)
@@ -270,5 +270,5 @@ def test_schema_metadata_enum_and_validation_are_consistent(family, suffix):
                              {'StructuralRoleId': 'standard_setter', 'Value': 'set'},
                              {'StructuralRoleId': 'list_getter', 'Value': 'getList'}]},
                  'SchemaMetadataNaming': {'Rule': rules}}]}}}, 'test-common')
-    next(x for x in rules if x['kind'] == 'data_source_schema_url')['Value'] = ''
+    next(x for x in rules if x['StructuralRoleId'] == 'data_source_schema_url')['Value'] = ''
     assert validator.is_valid(obj)

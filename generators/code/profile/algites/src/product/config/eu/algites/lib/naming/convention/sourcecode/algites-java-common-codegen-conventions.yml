@@ -133,16 +133,16 @@ CommonCodegenNameConventions:
               Value: algites-java-enum_item_code_constant_1
         SchemaMetadataNaming:
           Rule:
-            - kind: schema_source_schema_url
+            - StructuralRoleId: schema_source_schema_url
               Value: $id
-            - kind: schema_source_schema_identifier
+            - StructuralRoleId: schema_source_schema_identifier
               Value: x-algites-schema-id
-            - kind: schema_source_schema_version
+            - StructuralRoleId: schema_source_schema_version
               Value: x-algites-schema-version
-            - kind: data_source_schema_url
+            - StructuralRoleId: data_source_schema_url
               Value: $schema
-            - kind: data_source_schema_identifier
+            - StructuralRoleId: data_source_schema_identifier
               Value: ''
-            - kind: data_source_schema_version
+            - StructuralRoleId: data_source_schema_version
               Value: ''
         IndexesStartingFrom: 1

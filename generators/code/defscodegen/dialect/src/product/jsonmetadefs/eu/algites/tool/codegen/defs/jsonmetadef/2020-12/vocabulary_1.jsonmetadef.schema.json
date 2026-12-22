@@ -29,7 +29,7 @@
       "description": "Nominal direct parents of the generated object interface; does not perform JSON Schema instance validation."
     },
     "x-algites-defscodegen-inherit-nongenerated-business-parent-interface": { "type": "boolean", "default": false },
-    "x-algites-defscodegen-embedded": {
+    "x-algites-defscodegen-embedded-with-semantic-field-name": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
       "description": "Logical member name of a wire-transparent object reference in allOf or an explicitly declared oneOf CHOICE alternative."

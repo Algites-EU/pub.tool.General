@@ -49,6 +49,44 @@ public final class AItcDefsCodegenXsdCollectionWrapperTest {
                 "invalid.xsd"));
     }
     @DataProvider
+    public Object[][] itemForms() {
+        return new Object[][] {{"qualified", "urn:sample"}, {"unqualified", ""}};
+    }
+
+    /** The wrapper and its repeated items retain independent XML names and bounds. */
+    @Test(dataProvider = "itemForms")
+    public void explicitWrapperRetainsBothWireNames(String aForm, String aItemNamespace) {
+        var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(
+                new AIcCodegenNamingProfileResolver.Profile("test", Map.of(), Map.of(), Map.of(), Map.of(), 1, Map.of()));
+        var locXsd = """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                  xmlns:d="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd"
+                  targetNamespace="urn:sample" elementFormDefault="qualified">
+                  <xs:complexType name="Selection"><xs:sequence>
+                    <xs:element name="Ids" minOccurs="0"><xs:complexType>
+                      <xs:annotation><xs:appinfo><d:x-algites-defscodegen-collection-wrapper>true</d:x-algites-defscodegen-collection-wrapper></xs:appinfo></xs:annotation>
+                      <xs:sequence><xs:element name="Item" type="xs:string" form="%s" minOccurs="1" maxOccurs="3"/></xs:sequence>
+                    </xs:complexType></xs:element>
+                  </xs:sequence></xs:complexType>
+                </xs:schema>
+                """.formatted(aForm);
+        var locType = locFrontend.loadXsd(locXsd, "wrapper.xsd").stream()
+                .filter(aType -> aType.name().equals("Selection")).findFirst().orElseThrow();
+        var locGroup = (AIcDefsCanonicalElementList) locType.structure();
+        var locWrapper = (AIcDefsCanonicalElement) locGroup.children().get(0);
+        var locCollection = (AIcDefsCanonicalCollectionNode) locWrapper.structure();
+        Assert.assertEquals(locWrapper.name(), "Ids");
+        Assert.assertEquals(locWrapper.xmlWire().localName(), "Ids");
+        Assert.assertEquals(locWrapper.xmlWire().namespaceUri(), "urn:sample");
+        Assert.assertEquals(locWrapper.minItemCount(), 0);
+        Assert.assertEquals(locWrapper.maxItemCount(), 1);
+        Assert.assertEquals(locCollection.xmlWire().localName(), "Item");
+        Assert.assertEquals(locCollection.xmlWire().namespaceUri(), aItemNamespace);
+        Assert.assertEquals(locCollection.minItemCount(), 1);
+        Assert.assertEquals(locCollection.maxItemCount(), 3);
+    }
+
+    @DataProvider
     public Object[][] uniquenessAnnotations() {
         return new Object[][] {{false}, {true}};
     }

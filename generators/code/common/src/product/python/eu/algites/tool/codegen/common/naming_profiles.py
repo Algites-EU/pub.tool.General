@@ -210,7 +210,7 @@ def _catalog_entries(value: Mapping[str, Any], singular: str, field: str, path: 
 
 
 def _profile_roles(profile: Mapping[str, Any], collection: str, location: str) -> dict[str, str]:
-    named = _catalog_entries(profile.get(collection, {}), 'Rule', 'StructuralRoleId' if collection == 'StructureNaming' else 'kind', location+'/'+collection)
+    named = _catalog_entries(profile.get(collection, {}), 'Rule', 'StructuralRoleId', location+'/'+collection)
     roles = {}
     for kind, item in named.items():
         if isinstance(item, Mapping):

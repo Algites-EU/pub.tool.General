@@ -140,11 +140,11 @@
                     "contains": {
                       "type": "object",
                       "required": [
-                        "kind",
+                        "StructuralRoleId",
                         "Value"
                       ],
                       "properties": {
-                        "kind": {
+                        "StructuralRoleId": {
                           "const": "data_source_schema_url"
                         },
                         "Value": {
@@ -165,11 +165,11 @@
                     "contains": {
                       "type": "object",
                       "required": [
-                        "kind",
+                        "StructuralRoleId",
                         "Value"
                       ],
                       "properties": {
-                        "kind": {
+                        "StructuralRoleId": {
                           "const": "schema_source_schema_url"
                         },
                         "Value": {
@@ -192,11 +192,11 @@
                     "contains": {
                       "type": "object",
                       "required": [
-                        "kind",
+                        "StructuralRoleId",
                         "Value"
                       ],
                       "properties": {
-                        "kind": {
+                        "StructuralRoleId": {
                           "const": "data_source_schema_identifier"
                         },
                         "Value": {
@@ -217,11 +217,11 @@
                     "contains": {
                       "type": "object",
                       "required": [
-                        "kind",
+                        "StructuralRoleId",
                         "Value"
                       ],
                       "properties": {
-                        "kind": {
+                        "StructuralRoleId": {
                           "const": "schema_source_schema_identifier"
                         },
                         "Value": {
@@ -244,11 +244,11 @@
                     "contains": {
                       "type": "object",
                       "required": [
-                        "kind",
+                        "StructuralRoleId",
                         "Value"
                       ],
                       "properties": {
-                        "kind": {
+                        "StructuralRoleId": {
                           "const": "data_source_schema_version"
                         },
                         "Value": {
@@ -269,11 +269,11 @@
                     "contains": {
                       "type": "object",
                       "required": [
-                        "kind",
+                        "StructuralRoleId",
                         "Value"
                       ],
                       "properties": {
-                        "kind": {
+                        "StructuralRoleId": {
                           "const": "schema_source_schema_version"
                         },
                         "Value": {
@@ -553,7 +553,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "kind": {
+        "StructuralRoleId": {
           "$ref": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/common/naming/generated-dataobject-schema-metadata-kind_1.jsondef.schema.json"
         },
         "Value": {
@@ -564,7 +564,7 @@
         }
       },
       "required": [
-        "kind",
+        "StructuralRoleId",
         "Value"
       ]
     }

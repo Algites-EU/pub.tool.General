@@ -6,6 +6,7 @@ from copy import deepcopy
 import pytest
 from test_canonical_schema_frontend import frontend
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
+    AIcgdElement_1 as Element, AIcgdCollectionNode_1 as CollectionNode,
     AIngComposition_1 as Composition, AIngElementKind_1 as ElementKind,
     AIngSourceInputKind_1 as Source)
 
@@ -186,7 +187,7 @@ def test_explicit_choice_group_name_matches_named_xml_group():
         assert group.origin == xml_group.origin
 
 
-EMBEDDED = 'x-algites-defscodegen-embedded'
+EMBEDDED = 'x-algites-defscodegen-embedded-with-semantic-field-name'
 
 
 def _reference_choice_schema():
@@ -276,7 +277,11 @@ def test_xml_named_sequence_choice_has_direct_payload_fields():
     assert [variant.name for variant in variants] == ['Segments', 'Choice']
     fields = variants[1].structure.structure.children
     assert [field.name for field in fields] == ['ChoiceResolutionKind', 'Choice']
-    assert [field.min_item_count for field in fields] == [0, 2]
+    assert all(isinstance(field, Element) for field in fields)
+    assert [(field.min_item_count, field.max_item_count) for field in fields] == [(0, 1), (1, 1)]
+    collection = fields[1].structure
+    assert isinstance(collection, CollectionNode)
+    assert (collection.min_item_count, collection.max_item_count) == (2, -1)
 
 
 def test_generated_embedded_reference_variants_roundtrip(tmp_path, monkeypatch):

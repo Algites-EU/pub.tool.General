@@ -116,7 +116,7 @@
               },
               "x-algites-defscodegen-key": {
                 "id": "UniqueSchemaMetadataKinds",
-                "field-name": "kind"
+                "field-name": "StructuralRoleId"
               }
             }
           }
@@ -213,7 +213,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "kind": {
+        "StructuralRoleId": {
           "$ref": "generated-dataobject-schema-metadata-kind_1.yamldef.schema.json"
         },
         "Value": {
@@ -221,19 +221,19 @@
         }
       },
       "required": [
-        "kind",
+        "StructuralRoleId",
         "Value"
       ],
       "allOf": [
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "schema_source_schema_url"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -249,12 +249,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "schema_source_schema_identifier"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -270,12 +270,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "schema_source_schema_version"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -291,12 +291,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "data_source_schema_url"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -312,12 +312,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "data_source_schema_identifier"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -333,12 +333,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "data_source_schema_version"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {

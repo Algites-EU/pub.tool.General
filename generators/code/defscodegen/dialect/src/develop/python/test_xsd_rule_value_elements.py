@@ -1,7 +1,8 @@
 """Regression coverage for keyed naming Rule items across the XSD vocabularies.
 
-XMLDEFS encodes a keyed map item as a Rule with the `kind` attribute and
-explicit `Value` child, which the Defs frontend can model as two properties.
+XMLDEFS encodes structural naming rules with the `StructuralRoleId` attribute
+and schema metadata naming rules with `kind`. The value is represented by
+an explicit `Value` child or simple content.
 This does not pretend that external schema dependencies are already resolved.
 """
 from pathlib import Path
@@ -38,6 +39,7 @@ def test_keyed_rule_is_an_explicit_value_and_attribute(path):
              if node.get('name') == 'Rule']
     assert rules, path
     for rule in rules:
+        identity_attribute = 'StructuralRoleId'
         complex_type = rule.find(XS + 'complexType')
         if complex_type is None:
             prefix, type_name = rule.get('type').split(':', 1)
@@ -51,14 +53,14 @@ def test_keyed_rule_is_an_explicit_value_and_attribute(path):
             extension = simple_content.find(XS + 'extension')
             assert extension.get('base') == 'xs:string'
             attributes = extension.findall(XS + 'attribute')
-            assert len(attributes) == 1 and attributes[0].get('name') == 'kind'
+            assert len(attributes) == 1 and attributes[0].get('name') == identity_attribute
             assert attributes[0].get('use') == 'required'
             continue
         assert simple_content is None
         names = [n.get('name') for n in complex_type.findall(XS + 'sequence/' + XS + 'element')]
         assert names == ['Value']
         assert complex_type.find(XS + 'sequence/' + XS + 'element').get('type') == 'xs:string'
-        attributes = [n for n in complex_type.findall(XS + 'attribute') if n.get('name') == 'kind']
+        attributes = [n for n in complex_type.findall(XS + 'attribute') if n.get('name') == identity_attribute]
         assert len(attributes) == 1
         assert attributes[0].get('use') == 'required'
     keyed = [element for element in root.iter(XS + 'element')
@@ -67,6 +69,7 @@ def test_keyed_rule_is_an_explicit_value_and_attribute(path):
                     for key in element.findall(XS + 'key'))]
     assert keyed, path
     for element in keyed:
+        identity_attribute = 'StructuralRoleId'
         for key in element.findall(XS + 'key'):
             if key.find(XS + 'selector') is not None and key.find(XS + 'selector').get('xpath') == 'Rule':
-                assert [field.get('xpath') for field in key.findall(XS + 'field')] == ['@kind']
+                assert [field.get('xpath') for field in key.findall(XS + 'field')] == ['@' + identity_attribute]

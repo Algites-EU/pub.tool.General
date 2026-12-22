@@ -86,7 +86,7 @@ def test_split_schema_profile_validation(family, profile, language):
             assert selected['CommonNamingConvention'] == f'{profile}-{language}-codegen-common_1'
         else:
             assert selected['IndexesStartingFrom'] == 1
-            assert next(item['Value'] for item in selected['SchemaMetadataNaming']['Rule'] if item['kind'] == 'data_source_schema_identifier') == ''
+            assert next(item['Value'] for item in selected['SchemaMetadataNaming']['Rule'] if item['StructuralRoleId'] == 'data_source_schema_identifier') == ''
 
 
 @pytest.mark.parametrize('family', FAM_SUFFIX)
@@ -109,8 +109,8 @@ def test_metadata_source_dependency_rejected(family):
     schemas, registry = schema_repository(family)
     doc = copy.deepcopy(profile_docs('algites', 'java')['common'])
     profile = doc['CommonCodegenNameConventions']['NameConventions']['NameConvention'][0]
-    next(item for item in profile['SchemaMetadataNaming']['Rule'] if item['kind'] == 'schema_source_schema_identifier')['Value'] = ''
-    next(item for item in profile['SchemaMetadataNaming']['Rule'] if item['kind'] == 'data_source_schema_identifier')['Value'] = 'schema-id'
+    next(item for item in profile['SchemaMetadataNaming']['Rule'] if item['StructuralRoleId'] == 'schema_source_schema_identifier')['Value'] = ''
+    next(item for item in profile['SchemaMetadataNaming']['Rule'] if item['StructuralRoleId'] == 'data_source_schema_identifier')['Value'] = 'schema-id'
     schema_id = doc['$schema'].replace('/yamldefs/', f'/{family}/').replace(
         '.yamldef.schema.json', f'.{FAM_SUFFIX[family]}')
     with pytest.raises(ValidationError):

@@ -321,12 +321,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if isinstance(node, Mapping):
                 if blocked and 'x-algites-defscodegen-choice' in node:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00286__STRUCTURAL_CHOICE_INSIDE_VALIDATION_ONLY_BRANCH_AT, str(path)))
-                if 'x-algites-defscodegen-embedded' in node:
-                    marker = node['x-algites-defscodegen-embedded']
+                if 'x-algites-defscodegen-embedded-with-semantic-field-name' in node:
+                    marker = node['x-algites-defscodegen-embedded-with-semantic-field-name']
                     if (not embedded_allowed or not isinstance(marker, str)
                             or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', marker)
                             or not isinstance(node.get('$ref'), str) or not node['$ref']
-                            or set(node) - {'$ref', 'x-algites-defscodegen-embedded', 'title', 'description', '$comment'}):
+                            or set(node) - {'$ref', 'x-algites-defscodegen-embedded-with-semantic-field-name', 'title', 'description', '$comment'}):
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path))
                 for name, value in node.items():
                     child_path = path + '/' + _pointer(str(name))
@@ -411,7 +411,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         inherited = tuple(dict.fromkeys(
             [x['$ref'] for x in source.get('allOf', ())
              if isinstance(x, Mapping) and isinstance(x.get('$ref'), str)
-             and 'x-algites-defscodegen-embedded' not in x] +
+             and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in x] +
             list(source.get('x-algites-defscodegen-extends', ()))))
         projection = self._document_metadata_allof_projection(source)
         if projection is source:
@@ -433,7 +433,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             inherited = tuple(dict.fromkeys(
                 [part['$ref'] for part in content.get('allOf', ())
                  if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
-                     and 'x-algites-defscodegen-embedded' not in part] +
+                     and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in part] +
                 list(content.get('x-algites-defscodegen-extends', ()))))
         return TypeNode(identity, name, Origin.DECLARED, (name,),
             inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root', self._json_reference_identities(resource, '#', source)),
@@ -513,7 +513,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 inherited = tuple(dict.fromkeys(
                     [part['$ref'] for part in definition.get('allOf', ())
                      if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
-                     and 'x-algites-defscodegen-embedded' not in part] +
+                     and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in part] +
                     list(definition.get('x-algites-defscodegen-extends', ()))))
                 # An explicitly named closed embedded view shares the actual
                 # business fields, with only wire-level closure separated.
@@ -533,7 +533,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     inherited = tuple(dict.fromkeys(
                         [part['$ref'] for part in content.get('allOf', ())
                          if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
-                         and 'x-algites-defscodegen-embedded' not in part] +
+                         and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in part] +
                         list(content.get('x-algites-defscodegen-extends', ()))))
                 locAliases = self._json_reference_identities(resource, pointer, definition)
                 if direct_local_alias and pointer == root_ref:
@@ -756,7 +756,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
 
     def _json_embedded_reference(self, branch, owner, pointer, kind, resource):
         """An allOf reference is a required, wire-transparent member, not inheritance."""
-        name = branch['x-algites-defscodegen-embedded']
+        name = branch['x-algites-defscodegen-embedded-with-semantic-field-name']
         ref = branch['$ref']
         if ref.startswith('#/'):
             target = self._json_documents.get(resource, {})
@@ -777,7 +777,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # A local named object supplies the variant payload without a second field.
         match = re.fullmatch(r'#/(\$defs|definitions)/([^/]+)', ref)
         root = self._json_documents.get(resource, {})
-        name = branch['x-algites-defscodegen-embedded']
+        name = branch['x-algites-defscodegen-embedded-with-semantic-field-name']
         target = (root.get(match[1], {}).get(match[2].replace('~1', '/').replace('~0', '~'))
                   if match else None)
         if (not isinstance(target, Mapping) or target.get('type') != 'object'
@@ -806,8 +806,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         fields = {field.name: field for field in members if isinstance(field, Element)}
         references = {}
         for index, branch in enumerate(branches):
-            if isinstance(branch, Mapping) and 'x-algites-defscodegen-embedded' in branch:
-                name = branch['x-algites-defscodegen-embedded']
+            if isinstance(branch, Mapping) and 'x-algites-defscodegen-embedded-with-semantic-field-name' in branch:
+                name = branch['x-algites-defscodegen-embedded-with-semantic-field-name']
                 if name in references or name in properties or name in fields:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path))
                 references[name] = (index, branch)
@@ -1142,7 +1142,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                                  '', annotation.get('description', ''))
             return EnumNode(base, tuple(enum_value(item) for item in items))
         if (t == 'object' or 'properties' in obj or 'additionalProperties' in obj
-                or (t is None and any(isinstance(part, Mapping) and 'x-algites-defscodegen-embedded' in part
+                or (t is None and any(isinstance(part, Mapping) and 'x-algites-defscodegen-embedded-with-semantic-field-name' in part
                                      for part in obj.get('allOf', ())))):
             if 'patternProperties' in obj:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00253__PATTERNPROPERTIES_IS_INTENTIONALLY_DEFERRED))
@@ -1236,7 +1236,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00257__MINPROPERTIES_EXCEEDS_MAXPROPERTIES_AT, str(path)))
             names = {member.name for member in members}
             for i, branch in enumerate(obj.get('allOf', ())):
-                if isinstance(branch, Mapping) and 'x-algites-defscodegen-embedded' in branch:
+                if isinstance(branch, Mapping) and 'x-algites-defscodegen-embedded-with-semantic-field-name' in branch:
                     field = self._json_embedded_reference(branch, owner, f'{path}/allOf/{i}', kind, resource)
                     if field.name in names:
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path))

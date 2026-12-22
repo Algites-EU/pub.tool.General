@@ -128,7 +128,7 @@ def test_business_parent_annotation_requires_boolean(draft):
 def test_embedded_reference_keyword_is_string_and_choice_can_use_references(draft):
     cls = VERSIONS[draft]
     val = cls(_load(draft, 'dialect'), registry=_registry(draft))
-    marker = 'x-algites-defscodegen-embedded'
+    marker = 'x-algites-defscodegen-embedded-with-semantic-field-name'
     schema = {'type': 'object', 'properties': {'Id': {'type': 'string'}},
               'oneOf': [{'$ref': '#/$defs/A', marker: 'A'}, {'$ref': '#/$defs/B', marker: 'B'}],
               'x-algites-defscodegen-choice': {'Content': {'Alternatives': ['A', 'B'], 'MinOccurs': 1}}}
