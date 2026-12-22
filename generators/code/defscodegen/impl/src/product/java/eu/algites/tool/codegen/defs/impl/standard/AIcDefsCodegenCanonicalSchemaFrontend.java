@@ -316,22 +316,42 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @param blocked whether an ancestor is already a validation-only keyword
      * @throws IllegalArgumentException when a choice appears under oneOf/anyOf etc.
      */
-    private static void validateChoicePlacements(Object node, String path, boolean blocked) {
-        var validators = java.util.Set.of("oneOf", "anyOf", "allOf", "not", "if", "then",
+    private static void validateChoicePlacements(Object aNode, String aPath, boolean aBlocked) {
+        validateChoicePlacements(aNode, aPath, aBlocked, false);
+    }
+
+    private static void validateChoicePlacements(Object aNode, String aPath, boolean aBlocked,
+            boolean aEmbeddedAllowed) {
+        var locValidators = java.util.Set.of("oneOf", "anyOf", "allOf", "not", "if", "then",
                 "else", "contains", "dependentSchemas", "dependencies", "propertyNames");
-        if (node instanceof Map<?, ?> mapping) {
-            if (blocked && mapping.containsKey("x-algites-defscodegen-choice")) {
-                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00286__STRUCTURAL_CHOICE_INSIDE_VALIDATION_ONLY_BRANCH_AT, String.valueOf(path)));
+        if (aNode instanceof Map<?, ?> locMapping) {
+            if (aBlocked && locMapping.containsKey("x-algites-defscodegen-choice")) {
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00286__STRUCTURAL_CHOICE_INSIDE_VALIDATION_ONLY_BRANCH_AT, String.valueOf(aPath)));
             }
-            for (var entry : mapping.entrySet()) {
-                String key = String.valueOf(entry.getKey());
-                validateChoicePlacements(entry.getValue(),
-                        path + "/" + key.replace("~", "~0").replace("/", "~1"),
-                        blocked || validators.contains(key));
+            if (locMapping.containsKey("x-algites-defscodegen-embedded")) {
+                if (!aEmbeddedAllowed || !(locMapping.get("x-algites-defscodegen-embedded") instanceof String locMarker)
+                        || !locMarker.matches("[A-Za-z_][A-Za-z0-9_]*")
+                        || !(locMapping.get("$ref") instanceof String locReference) || locReference.isEmpty()
+                        || !Set.of("$ref", "x-algites-defscodegen-embedded", "title", "description", "$comment").containsAll(locMapping.keySet())) {
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, aPath));
+                }
             }
-        } else if (node instanceof List<?> items) {
-            for (int index = 0; index < items.size(); index++) {
-                validateChoicePlacements(items.get(index), path + "/" + index, blocked);
+            for (var locEntry : locMapping.entrySet()) {
+                String locKey = String.valueOf(locEntry.getKey());
+                String locPath = aPath + "/" + locKey.replace("~", "~0").replace("/", "~1");
+                if (Set.of("allOf", "oneOf").contains(locKey) && locEntry.getValue() instanceof List<?> locBranches) {
+                    boolean locAllowed = !aBlocked && !locMapping.containsKey("$ref")
+                            && (locMapping.get("type") == null || "object".equals(locMapping.get("type")))
+                            && ("allOf".equals(locKey)
+                            || locMapping.get("x-algites-defscodegen-choice") instanceof Map<?, ?>);
+                    for (int locIndex = 0; locIndex < locBranches.size(); locIndex++) {
+                        validateChoicePlacements(locBranches.get(locIndex), locPath + "/" + locIndex, true, locAllowed);
+                    }
+                } else validateChoicePlacements(locEntry.getValue(), locPath, aBlocked || locValidators.contains(locKey));
+            }
+        } else if (aNode instanceof List<?> locItems) {
+            for (int locIndex = 0; locIndex < locItems.size(); locIndex++) {
+                validateChoicePlacements(locItems.get(locIndex), aPath + "/" + locIndex, aBlocked);
             }
         }
     }
@@ -416,6 +436,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         List<String> inherited = new ArrayList<>();
         for (Object item : list(source.get("allOf"))) {
             if (item instanceof Map<?, ?> map && map.get("$ref") instanceof String reference
+                    && !map.containsKey("x-algites-defscodegen-embedded")
                     && !inherited.contains(reference)) {
                 inherited.add(reference);
             }
@@ -440,6 +461,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             inherited.clear();
             for (Object locPart : list(locContent.get("allOf"))) {
                 if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
+                        && !locMap.containsKey("x-algites-defscodegen-embedded")
                         && !inherited.contains(locParent)) inherited.add(locParent);
             }
             for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
@@ -536,6 +558,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 List<String> inherited = new ArrayList<>();
                 for (Object part : list(definition.get("allOf"))) {
                     if (part instanceof Map<?, ?> mapping && mapping.get("$ref") instanceof String base
+                            && !mapping.containsKey("x-algites-defscodegen-embedded")
                             && !inherited.contains(base)) {
                         inherited.add(base);
                     }
@@ -560,6 +583,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     inherited.clear();
                     for (Object locPart : list(locContent.get("allOf"))) {
                         if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
+                                && !locMap.containsKey("x-algites-defscodegen-embedded")
                                 && !inherited.contains(locParent)) inherited.add(locParent);
                     }
                     for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
@@ -1417,11 +1441,75 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         return aSource;
     }
 
+    /** Creates a required embedded member from an allOf reference. */
+    private AIcDefsCanonicalElement jsonEmbeddedReference(Map<String, Object> aBranch,
+            String aOwner, String aPointer, AIngSourceInputKind_1 aKind, String aResource) {
+        String locName = (String) aBranch.get("x-algites-defscodegen-embedded");
+        String locReference = (String) aBranch.get("$ref");
+        if (locReference.startsWith("#/")) {
+            Object locTarget = jsonDocuments.getOrDefault(aResource, Map.of());
+            for (String locPart : locReference.substring(2).split("/")) {
+                locTarget = locTarget instanceof Map<?, ?> locObject
+                        ? locObject.get(locPart.replace("~1", "/").replace("~0", "~")) : null;
+            }
+            if (!(locTarget instanceof Map<?, ?> locObject) || !("object".equals(locObject.get("type"))
+                    || locObject.containsKey("properties") || locObject.containsKey("allOf"))) {
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, aPointer));
+            }
+        }
+        var locNode = jsonNode(aBranch, aOwner, aPointer, aKind, aResource);
+        if (!(locNode instanceof AIcDefsCanonicalType locType)
+                || locType.resolutionState() != AIngResolutionState_1.REFERENCE) {
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, aPointer));
+        }
+        return new AIcDefsCanonicalElement(locName, locNode, List.of(),
+                binding(aKind, aResource, aPointer, "embedded_group"),
+                1, 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED);
+    }
+
+    /** Projects a local named object directly into a CHOICE variant. */
+    private AIcDefsCanonicalElement jsonEmbeddedVariant(Map<String, Object> aBranch,
+            String aOwner, String aPointer, AIngSourceInputKind_1 aKind, String aResource, int aIndex) {
+        String locRef = (String) aBranch.get("$ref");
+        var locMatch = java.util.regex.Pattern.compile("#/(\\$defs|definitions)/([^/]+)").matcher(locRef);
+        Object locTarget = null;
+        if (locMatch.matches() && jsonDocuments.getOrDefault(aResource, Map.of()).get(locMatch.group(1)) instanceof Map<?, ?> locDefinitions) {
+            locTarget = locDefinitions.get(locMatch.group(2).replace("~1", "/").replace("~0", "~"));
+        }
+        if (!(locTarget instanceof Map<?, ?> locDefinition) || !"object".equals(locDefinition.get("type"))
+                || !java.util.Collections.disjoint(locDefinition.keySet(), Set.of("$ref", "$id", "allOf",
+                        "x-algites-defscodegen-extends", "x-algites-defscodegen-choice"))) {
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00748__EMBEDDED_CHOICE_REQUIRES_LOCAL_SEQUENCE, aPointer));
+        }
+        var locPayload = jsonNode(map(locDefinition, aPointer), aOwner, aPointer, aKind, aResource);
+        if (!(locPayload instanceof AIcDefsCanonicalElementList locSequence)
+                || locSequence.composition() != AIngComposition_1.SEQUENCE) {
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00748__EMBEDDED_CHOICE_REQUIRES_LOCAL_SEQUENCE, aPointer));
+        }
+        List<AIiDefsCanonicalStructure> locFields = new ArrayList<>();
+        for (var locMember : locSequence.children()) {
+            if (locMember instanceof AIcDefsCanonicalElement locField) {
+                locFields.add(new AIcDefsCanonicalElement(locField.name(), locField.structure(), locField.keyDefinitions(),
+                        binding(aKind, aResource, locRef + "/properties/" + locField.name().replace("~", "~0").replace("/", "~1"), "properties"),
+                        locField.minItemCount(), locField.maxItemCount(), locField.description(), locField.xmlWire(),
+                        locField.defaultKind(), locField.defaultValue(), locField.isEmptyAllowed(), locField.elementKind(), locField.isNullAllowed()));
+            } else locFields.add(locMember);
+        }
+        String locName = (String) aBranch.get("x-algites-defscodegen-embedded");
+        var locVariant = synthetic(aOwner, locName, aPointer, "synthetic_choice_variant_type",
+                new AIcDefsCanonicalElementList(locSequence.composition(), locFields,
+                        locSequence.minItemCount(), locSequence.maxItemCount(), locSequence.minProperties(), locSequence.maxProperties()),
+                aKind, aResource, aIndex);
+        return new AIcDefsCanonicalElement(locName, locVariant, List.of(),
+                binding(aKind, aResource, aPointer, "embedded_group"),
+                0, 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED);
+    }
+
     /** Projects sibling alternatives into optional, wire-transparent CHOICE fields. */
     private List<AIiDefsCanonicalStructure> jsonEmbeddedChoices(Map<String, Object> aGroups,
             List<AIiDefsCanonicalStructure> aMembers, Map<String, Object> aProperties,
             List<?> aRequired, String aType, String aOwner, String aPath,
-            AIngSourceInputKind_1 aKind, String aResource) {
+            AIngSourceInputKind_1 aKind, String aResource, List<?> aBranches) {
         String locError = "Invalid x-algites-defscodegen-choice at " + aPath + ": ";
         if (!"object".equals(aType) || aGroups.isEmpty()) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00196__EMBEDDED_GROUPS_REQUIRE_AN_EXPLICIT_OBJECT_AND_NONEMPTY_MAPPING, String.valueOf(locError)));
@@ -1430,12 +1518,22 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         for (var locMember : aMembers) {
             if (locMember instanceof AIcDefsCanonicalElement locField) locFields.put(locField.name(), locField);
         }
+        var locReferences = new java.util.LinkedHashMap<String, Integer>();
+        for (int locIndex = 0; locIndex < aBranches.size(); locIndex++) {
+            if (aBranches.get(locIndex) instanceof Map<?, ?> locBranch && locBranch.containsKey("x-algites-defscodegen-embedded")) {
+                String locName = (String) locBranch.get("x-algites-defscodegen-embedded");
+                if (aProperties.containsKey(locName) || locFields.containsKey(locName)
+                        || locReferences.putIfAbsent(locName, locIndex) != null) {
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, aPath));
+                }
+            }
+        }
         var locClaimed = new java.util.HashMap<String, String>();
         var locEmbedded = new java.util.LinkedHashMap<String, AIcDefsCanonicalElement>();
         for (var locEntry : aGroups.entrySet()) {
             String locGroup = locEntry.getKey();
             if (!locGroup.matches("[A-Za-z_][A-Za-z0-9_]*") || aProperties.containsKey(locGroup)
-                    || locFields.containsKey(locGroup)) {
+                    || locFields.containsKey(locGroup) || locReferences.containsKey(locGroup)) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00237__INVALID_OR_CONFLICTING_EMBEDDED_GROUP_NAME, String.valueOf(locError), String.valueOf(locGroup)));
             }
             int locMinimum = 0;
@@ -1459,6 +1557,14 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             int locIndex = 0;
             for (Object locAlternative : locAlternatives) {
                 String locName = (String) locAlternative;
+                if (locReferences.containsKey(locName) && !locClaimed.containsKey(locName)) {
+                    int locBranchIndex = locReferences.get(locName);
+                    String locPointer = aPath + "/oneOf/" + locBranchIndex;
+                    locVariants.add(jsonEmbeddedVariant(map(aBranches.get(locBranchIndex), locPointer),
+                            locGroupOwner, locPointer, aKind, aResource, locIndex++));
+                    locClaimed.put(locName, locGroup);
+                    continue;
+                }
                 if (!locFields.containsKey(locName) || !aProperties.containsKey(locName)
                         || aRequired.contains(locName) || locClaimed.containsKey(locName)) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00289__UNKNOWN_REQUIRED_UNSUPPORTED_OR_OVERLAPPING_ALTERNATIVE, String.valueOf(locError), String.valueOf(locName)));
@@ -1496,6 +1602,10 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (locGroup == null) locResult.add(locMember);
             else if (locEmitted.add(locGroup)) locResult.add(locEmbedded.get(locGroup));
         }
+        if (!locClaimed.keySet().containsAll(locReferences.keySet())) {
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, aPath));
+        }
+        locEmbedded.forEach((aName, aField) -> { if (!locEmitted.contains(aName)) locResult.add(aField); });
         return locResult;
     }
 
@@ -1804,7 +1914,9 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             if (base == AIngResolutionTerminalTypeNodeKind_1.STRING && Set.of("uri", "uri-reference").contains(string(schema.get("format"), ""))) base = AIngResolutionTerminalTypeNodeKind_1.URI;
             return new AIcDefsCanonicalEnum(base, values);
         }
-        if ("object".equals(type) || schema.containsKey("properties") || schema.containsKey("additionalProperties")) {
+        if ("object".equals(type) || schema.containsKey("properties") || schema.containsKey("additionalProperties")
+                || (type.isEmpty() && list(schema.get("allOf")).stream().anyMatch(aPart ->
+                        aPart instanceof Map<?, ?> locPart && locPart.containsKey("x-algites-defscodegen-embedded")))) {
             if (schema.containsKey("patternProperties")) {
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00542__PATTERNPROPERTIES_INTENTIONALLY_DEFERRED));
             }
@@ -1923,11 +2035,28 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             int maxProperties = nonnegativeFacet(schema, "maxProperties", path);
             if (maxProperties >= 0 && minProperties > maxProperties)
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00257__MINPROPERTIES_EXCEEDS_MAXPROPERTIES_AT, String.valueOf(path)));
+            var locMemberNames = new java.util.HashSet<String>();
+            for (var locMember : members) {
+                if (locMember instanceof AIcDefsCanonicalElement locField) locMemberNames.add(locField.name());
+                else if (locMember instanceof AIcDefsCanonicalCollectionNode locCollection) locMemberNames.add(locCollection.name());
+                else if (locMember instanceof AIcDefsCanonicalMap locMap) locMemberNames.add(locMap.name());
+            }
+            var locConjuncts = list(schema.get("allOf"));
+            for (int locIndex = 0; locIndex < locConjuncts.size(); locIndex++) {
+                if (locConjuncts.get(locIndex) instanceof Map<?, ?> locBranch && locBranch.containsKey("x-algites-defscodegen-embedded")) {
+                    String locPointer = path + "/allOf/" + locIndex;
+                    var locField = jsonEmbeddedReference(map(locBranch, locPointer), owner, locPointer, kind, resource);
+                    if (!locMemberNames.add(locField.name())) {
+                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path));
+                    }
+                    members.add(locField);
+                }
+            }
             Object locChoiceMarker = schema.get("x-algites-defscodegen-choice");
             boolean explicitChoice = Boolean.TRUE.equals(locChoiceMarker);
             if (locChoiceMarker instanceof Map<?, ?> locGroups) {
                 members = jsonEmbeddedChoices(map(locGroups, path), members, properties,
-                        required, type, owner, path, kind, resource);
+                        required, type, owner, path, kind, resource, list(schema.get("oneOf")));
             } else if (schema.containsKey("x-algites-defscodegen-choice")) {
                 if (!Boolean.TRUE.equals(schema.get("x-algites-defscodegen-choice")) ||
                         !"object".equals(type) || properties.size() < 2 || !required.isEmpty() ||
@@ -2314,7 +2443,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 } else {
                     baseReference = xmlTypeIdentity(restriction, restriction.getAttribute("base"), declared);
                     locResolved = baseReference.startsWith("@xs:")
-                        ? new AIcDefsCanonicalResolutionTerminalTypeNode(resolutionTerminalTypeNodeKindXsd(baseReference.substring(4)), "")
+                        ? new AIcDefsCanonicalResolutionTerminalTypeNode(resolutionTerminalTypeNodeKindXsd(baseReference.substring(4)),
+                                baseReference.substring(4).equals("anyURI") ? "uri-reference" : "")
                         : resolveXmlSimple(baseReference, owner, path + "/base", resource, declared, optionalContext, ignoredWildcards);
                 }
                 if (locResolved == null)
@@ -2433,22 +2563,25 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 List<AIiDefsCanonicalStructure> selected = new ArrayList<>();
                 for (int position = 0; position < children.size(); position++) {
                     AIiDefsCanonicalStructure candidate = children.get(position);
-                    if (candidate instanceof AIcDefsCanonicalElementList sequence
-                            && sequence.composition() == AIngComposition_1.SEQUENCE) {
-                        if (sequence.children().isEmpty() || sequence.children().stream()
-                                .anyMatch(part -> !(part instanceof AIcDefsCanonicalElement))) {
-                            throw new UnsupportedOperationException(
-                                    AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00341__NESTED_XML_CHOICE_SEQUENCE_REQUIRES_FIELDS_AT, String.valueOf(resource), String.valueOf(path)));
+                    if (candidate instanceof AIcDefsCanonicalElementList locSequence
+                            && locSequence.composition() == AIngComposition_1.SEQUENCE) {
+                        if (locSequence.children().isEmpty() || locSequence.minItemCount() != 1 || locSequence.maxItemCount() != 1
+                                || locSequence.children().stream().anyMatch(aPart -> !(aPart instanceof AIcDefsCanonicalElement
+                                        || aPart instanceof AIcDefsCanonicalCollectionNode))) {
+                            throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00341__NESTED_XML_CHOICE_SEQUENCE_REQUIRES_FIELDS_AT, resource, path));
                         }
-                        String groupName = sequence.children().stream()
-                                .map(part -> ((AIcDefsCanonicalElement) part).name())
+                        String locGroupName = locSequence.children().stream()
+                                .map(aPart -> aPart instanceof AIcDefsCanonicalElement locField ? locField.name()
+                                        : ((AIcDefsCanonicalCollectionNode) aPart).name())
                                 .collect(java.util.stream.Collectors.joining());
-                        candidate = new AIcDefsCanonicalElement(groupName,
-                                synthetic(owner, groupName, path + "/" + tag + "/" + position,
-                                        "synthetic_group_type", sequence,
-                                        AIngSourceInputKind_1.XMLDEFS, resource, null),
-                                List.of(), binding(AIngSourceInputKind_1.XMLDEFS, resource, path + "/" + tag + "/" + position, "embedded_group"), 1, 1, "", null,
-                                "", "", false, AIngElementKind_1.EMBEDDED);
+                        String locVariantPath = path + "/" + tag + "/" + position;
+                        var locVariant = synthetic(owner, locGroupName, locVariantPath,
+                                "synthetic_choice_variant_type", locSequence,
+                                AIngSourceInputKind_1.XMLDEFS, resource, position);
+                        selected.add(new AIcDefsCanonicalElement(locGroupName, locVariant, List.of(),
+                                binding(AIngSourceInputKind_1.XMLDEFS, resource, locVariantPath, "embedded_group"),
+                                0, 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED));
+                        continue;
                     }
                     if (candidate instanceof AIcDefsCanonicalCollectionNode locList) {
                         // One selected alternative owns the entire repeated particle.
@@ -2466,7 +2599,30 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         throw new UnsupportedOperationException(
                                 AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00327__XML_CHOICE_REQUIRES_SINGLE_VALUED_ELEMENT_ALTERNATIVES_AT, String.valueOf(path)));
                     }
-                    var variant = synthetic(owner, field.name(), path + "/" + tag + "/" + position,
+                    String locVariantPath = path + "/" + tag + "/" + position;
+                    if (field.elementKind() == AIngElementKind_1.EMBEDDED && field.minItemCount() == 1
+                            && field.structure() instanceof AIcDefsCanonicalType locRef
+                            && locRef.resolutionState() == AIngResolutionState_1.REFERENCE
+                            && localXsdGroups.containsKey(locRef.identity())) {
+                        var locParticles = elements(localXsdGroups.get(locRef.identity())).stream()
+                                .filter(aPart -> !is(aPart, "annotation")).toList();
+                        if (locParticles.size() == 1 && is(locParticles.get(0), "sequence")) {
+                            var locPayload = xmlNode(locParticles.get(0), owner, locVariantPath,
+                                    resource, declared, optionalContext, ignoredWildcards);
+                            if (locPayload instanceof AIcDefsCanonicalElementList locSequence
+                                    && locSequence.minItemCount() == 1 && locSequence.maxItemCount() == 1) {
+                                var locVariant = synthetic(owner, field.name(), locVariantPath,
+                                        "synthetic_choice_variant_type", locPayload,
+                                        AIngSourceInputKind_1.XMLDEFS, resource, position);
+                                selected.add(new AIcDefsCanonicalElement(field.name(), locVariant,
+                                        field.keyDefinitions(), field.sourceBindings(), 0, 1,
+                                        field.description(), field.xmlWire(), field.defaultKind(), field.defaultValue(),
+                                        field.isEmptyAllowed(), field.elementKind(), field.isNullAllowed()));
+                                continue;
+                            }
+                        }
+                    }
+                    var variant = synthetic(owner, field.name(), locVariantPath,
                             "synthetic_choice_variant_type",
                             new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(field)),
                             AIngSourceInputKind_1.XMLDEFS, resource, position);
@@ -2576,7 +2732,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     if (scalar == AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) {
                         throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00571__UNSUPPORTED_XML_ATTRIBUTE_TYPE, String.valueOf(reference)));
                     }
-                    value = new AIcDefsCanonicalResolutionTerminalTypeNode(scalar, "");
+                    value = new AIcDefsCanonicalResolutionTerminalTypeNode(scalar, scalar == AIngResolutionTerminalTypeNodeKind_1.URI ? "uri-reference" : "");
                 }
             } else {
                 Element inline = first(element, "simpleType");
@@ -2650,7 +2806,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                             && !List.of("anyType", "anySimpleType").contains(builtinName)) {
                         throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00333__UNSUPPORTED_XSD_BUILT_IN_TYPE_AT, String.valueOf(rawType), String.valueOf(resource), String.valueOf(path)));
                     }
-                    value = new AIcDefsCanonicalResolutionTerminalTypeNode(builtin, "");
+                    value = new AIcDefsCanonicalResolutionTerminalTypeNode(builtin, builtin == AIngResolutionTerminalTypeNodeKind_1.URI ? "uri-reference" : "");
                 } else {
                     AIiDefsCanonicalStructure resolved = resolveXmlSimple(type, owner, path, resource,
                             declared, optionalContext, ignoredWildcards);

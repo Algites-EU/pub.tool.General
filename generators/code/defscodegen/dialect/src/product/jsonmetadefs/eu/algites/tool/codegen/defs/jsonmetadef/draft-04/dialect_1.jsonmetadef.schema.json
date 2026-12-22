@@ -215,6 +215,9 @@
     "x-algites-defscodegen-inherit-nongenerated-business-parent-interface": {
       "$ref": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/draft-04/vocabulary_1.jsonmetadef.schema.json#/properties/x-algites-defscodegen-inherit-nongenerated-business-parent-interface"
     },
+    "x-algites-defscodegen-embedded": {
+      "$ref": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/draft-04/vocabulary_1.jsonmetadef.schema.json#/properties/x-algites-defscodegen-embedded"
+    },
     "x-algites-defscodegen-choice": {
       "$ref": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/draft-04/vocabulary_1.jsonmetadef.schema.json#/properties/x-algites-defscodegen-choice"
     },
@@ -309,8 +312,7 @@
               ]
             },
             "properties": {
-              "type": "object",
-              "minProperties": 2
+              "type": "object"
             }
           }
         }

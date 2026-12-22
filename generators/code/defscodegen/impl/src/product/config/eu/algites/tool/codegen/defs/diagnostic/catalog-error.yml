@@ -5389,3 +5389,21 @@ Definitions:
     Type: STRING
   - Id: p4
     Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00747
+  SymbolicName: INVALID_EMBEDDED_REFERENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid embedded reference at {p1}'
+  Hint: Declare a unique nonempty logical member name on a $ref in allOf or an explicitly mapped oneOf alternative.
+  Parameters:
+  - Id: p1
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00748
+  SymbolicName: EMBEDDED_CHOICE_REQUIRES_LOCAL_SEQUENCE
+  LifecycleStatus: ACTIVE
+  Message: 'Embedded CHOICE alternative requires a local named object sequence at {p1}'
+  Hint: Reference a local object definition without inheritance or a nested structural CHOICE.
+  Parameters:
+  - Id: p1
+    Type: STRING

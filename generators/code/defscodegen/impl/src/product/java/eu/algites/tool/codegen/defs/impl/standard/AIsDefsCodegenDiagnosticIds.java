@@ -818,6 +818,8 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00744__MISSING_OR_UNSAFE_MAPPED_SCHEMA = "ALG-CDG-DEFS-ERR-00744";
         public static final String E00745__CONFLICTING_DEPENDENCY_SOURCE = "ALG-CDG-DEFS-ERR-00745";
         public static final String E00746__INVALID_SCHEMA_IDENTITY = "ALG-CDG-DEFS-ERR-00746";
+        public static final String E00747__INVALID_EMBEDDED_REFERENCE = "ALG-CDG-DEFS-ERR-00747";
+        public static final String E00748__EMBEDDED_CHOICE_REQUIRES_LOCAL_SEQUENCE = "ALG-CDG-DEFS-ERR-00748";
     }
 
     public static final class Warning {

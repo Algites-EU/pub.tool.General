@@ -53,4 +53,37 @@ public final class AItcDefsCodegenXsdChoiceCollectionAlternativeTest {
         Assert.assertEquals(locList.xmlWire().localName(), "TechnologyKindId");
         Assert.assertEquals(((AIcDefsCanonicalElement) locChoice.children().get(1)).name(), "Other");
     }
+
+    @Test
+    public void repeatedParticleInsideSelectedSequence() {
+        var locSegment = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
+                "Kind", "variable", "Name", "identifier", "Convention", "upper_camel"));
+        var locComposition = Map.<String, Object>of("Segments", List.of(locSegment));
+        var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(
+                new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
+                        Map.of("synthetic_choice_variant_type", "compose", "synthetic_group_type", "compose"),
+                        Map.of(), Map.of(), 1, Map.of("compose", locComposition)));
+        var locRoot = locFrontend.loadXsd("""
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                  <xs:complexType name="Selection"><xs:choice>
+                    <xs:element name="Segments" type="xs:string" maxOccurs="unbounded"/>
+                    <xs:sequence><xs:element name="Strategy" type="xs:string" minOccurs="0"/>
+                      <xs:element name="Choice" type="xs:string" minOccurs="2" maxOccurs="unbounded"/>
+                    </xs:sequence>
+                  </xs:choice></xs:complexType>
+                </xs:schema>
+                """, "selection.xsd").stream().filter(aType -> aType.name().equals("Selection")).findFirst().orElseThrow();
+        var locChoice = (AIcDefsCanonicalElementList) locRoot.structure();
+        var locSelected = (AIcDefsCanonicalElement) locChoice.children().get(1);
+        var locPayload = (AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locSelected.structure()).structure();
+        var locFields = locPayload;
+        var locStrategy = (AIcDefsCanonicalElement) locFields.children().get(0);
+        var locItems = (AIcDefsCanonicalCollectionNode) locFields.children().get(1);
+        Assert.assertEquals(locStrategy.name(), "Strategy");
+        Assert.assertEquals(locStrategy.minItemCount(), 0);
+        Assert.assertEquals(locItems.name(), "Choice");
+        Assert.assertEquals(locItems.minItemCount(), 2);
+        Assert.assertEquals(locItems.maxItemCount(), -1);
+        Assert.assertEquals(locItems.xmlWire().localName(), "Choice");
+    }
 }

@@ -243,7 +243,7 @@ def test_xsd_choice_sequence_is_one_atomic_alternative():
     root, = frontend().load_xsd(xml, 'choice-group.xsd')
     choices = root.structure.children
     assert [item.name for item in choices] == ['Literal', 'NameRegexp']
-    group = choices[1].structure.structure.children[0].structure.structure
+    group = choices[1].structure.structure
     assert [item.name for item in group.children] == ['Name', 'Regexp']
 
 
@@ -257,10 +257,58 @@ def test_actual_naming_conventions_xsd_parses_with_keys():
         pytest.skip('pub.lib.General checkpoint unavailable')
     nodes = frontend().load_xsd(source.read_text(), str(source))
     common = next(node for node in nodes if node.name == 'CommonNamingConventions')
-    keys = [member.key_definitions for member in common.structure.children
-            if member.name in ('VariableConventions',
-                               'NameFragments', 'NameCompositions')]
-    assert len(keys) == 4 and all(len(definitions) == 1 for definitions in keys)
+    expected = {'VariableConventions': ('VariableConvention', '@name'),
+                'NameFragments': ('NameFragment', '@name'),
+                'NameCompositions': ('NameComposition', '@NameCompositionId')}
+    for field, (selector, key_field) in expected.items():
+        member = next(member for member in common.structure.children if member.name == field)
+        key, = member.key_definitions
+        assert key.required and key.selector == selector and key.fields == (key_field,)
+
+
+@pytest.mark.parametrize('kind, extension', (
+    (SourceKind.JSONDEFS, 'jsondef.schema.json'),
+    (SourceKind.YAMLDEFS, 'yamldef.schema.json'),
+    (SourceKind.XMLDEFS, 'xsd')))
+def test_actual_naming_choice_variants_have_direct_payloads(kind, extension):
+    """The real naming definitions expose the same exclusive payload fields."""
+    import json
+    library = TOOL.parent / 'pub.lib.General'
+    source = (library / 'naming/convention/intf/src/product' / kind.name.lower() /
+              'eu/algites/lib/naming/convention' / ('common-naming-conventions_1.' + extension))
+    if not source.exists():
+        pytest.skip('pub.lib.General checkpoint unavailable')
+    loader = frontend()
+    if kind is SourceKind.XMLDEFS:
+        nodes = loader.load_xsd(source.read_text(), str(source))
+    else:
+        nodes = loader.load_json_or_yaml_types(json.loads(source.read_text()), str(source), kind)
+    composition = next(node for node in nodes if node.name == 'NameComposition')
+    assert {field.name for field in composition.structure.children} == {'NameCompositionId', 'Content'}
+    content = next(field for field in composition.structure.children if field.name == 'Content')
+    assert content.min_item_count == content.max_item_count == 1
+    group = (next(node for node in nodes if node.name == 'Content')
+             if kind is SourceKind.XMLDEFS else content.structure)
+    assert group.structure.composition is Composition.CHOICE
+    segments, choice = group.structure.children
+    assert [segments.name, choice.name] == ['Segments', 'Choice']
+    for variant, names, bound, item_type in (
+        (segments, ['Segments'], 1, 'NameFragmentsSegmentChoice'),
+        (choice, ['ChoiceResolutionKind', 'Choice'], 2, 'NameCompositionReference')):
+        assert variant.min_item_count == 0 and variant.max_item_count == 1
+        payload = variant.structure.structure
+        assert payload.composition is Composition.SEQUENCE
+        assert [field.name for field in payload.children] == names
+        collection = payload.children[-1]
+        if collection.kind == Kind.ELEMENT:
+            assert collection.min_item_count == collection.max_item_count == 1
+            collection = collection.structure
+        assert collection.kind == Kind.LIST
+        assert (collection.min_item_count, collection.max_item_count) == (bound, -1)
+        assert collection.item.name == item_type
+    policy = choice.structure.structure.children[0]
+    assert policy.min_item_count == 0 and policy.max_item_count == 1
+    assert policy.structure.name == 'ChoiceResolutionKind'
 
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
@@ -609,3 +657,42 @@ def test_xsd_uri_scalar_projection():
         <xs:element name="Target" type="xs:anyURI"/>
       </xs:sequence></xs:complexType></xs:schema>''', 'link.xsd')
     assert root.structure.children[0].structure.resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.URI
+
+
+def test_nested_xsd_choice_sequence_preserves_repeated_particle():
+    """A selected sequence can contain an optional strategy and repeated items."""
+    root, = frontend().load_xsd('''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+        <xs:complexType name="Selection"><xs:choice>
+          <xs:element name="Segments" type="xs:string" maxOccurs="unbounded"/>
+          <xs:sequence><xs:element name="Strategy" type="xs:string" minOccurs="0"/>
+            <xs:element name="Choice" type="xs:string" minOccurs="2" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:choice></xs:complexType></xs:schema>''', 'selection.xsd')
+    choice = root.structure
+    assert choice.composition is Composition.CHOICE
+    payload = choice.children[1].structure.structure
+    strategy, items = payload.children
+    assert strategy.name == 'Strategy' and strategy.min_item_count == 0
+    assert items.name == 'Choice' and items.min_item_count == 2 and items.max_item_count == -1
+    assert items.xml_wire.local_name == 'Choice'
+
+
+def test_xsd_uri_reference_facets_match_json_and_yaml():
+    """Direct, restricted and attribute URI fields have the same canonical format."""
+    root, = frontend().load_xsd('''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <xs:complexType name="Link"><xs:sequence>
+        <xs:element name="Target" type="xs:anyURI"/>
+        <xs:element name="Restricted"><xs:simpleType><xs:restriction base="xs:anyURI">
+          <xs:minLength value="1"/>
+        </xs:restriction></xs:simpleType></xs:element>
+      </xs:sequence><xs:attribute name="Attribute" type="xs:anyURI"/></xs:complexType>
+    </xs:schema>''', 'link.xsd')
+    fields = {child.name: child.structure for child in root.structure.children}
+    for kind in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
+        json_root = frontend().load_json_or_yaml({'title': 'Link', 'type': 'object',
+            'properties': {'Target': {'type': 'string', 'format': 'uri-reference'},
+                           'Restricted': {'type': 'string', 'format': 'uri-reference', 'minLength': 1}}},
+            'link.schema.json', kind)
+        for field in json_root.structure.children:
+            assert fields[field.name] == field.structure
+    assert fields['Attribute'].format == 'uri-reference'

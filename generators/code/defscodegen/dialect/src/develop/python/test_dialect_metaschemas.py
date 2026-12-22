@@ -122,3 +122,18 @@ def test_business_parent_annotation_requires_boolean(draft):
         assert validator.is_valid({'type': 'object', 'properties': {'Nested': {'type': 'object', key: value}}})
     for value in ('true', 1, None, {}):
         assert not validator.is_valid({'type': 'object', 'properties': {'Nested': {'type': 'object', key: value}}})
+
+
+@pytest.mark.parametrize('draft', sorted(VERSIONS))
+def test_embedded_reference_keyword_is_string_and_choice_can_use_references(draft):
+    cls = VERSIONS[draft]
+    val = cls(_load(draft, 'dialect'), registry=_registry(draft))
+    marker = 'x-algites-defscodegen-embedded'
+    schema = {'type': 'object', 'properties': {'Id': {'type': 'string'}},
+              'oneOf': [{'$ref': '#/$defs/A', marker: 'A'}, {'$ref': '#/$defs/B', marker: 'B'}],
+              'x-algites-defscodegen-choice': {'Content': {'Alternatives': ['A', 'B'], 'MinOccurs': 1}}}
+    assert val.is_valid(schema)
+    for invalid in (True, False, '', 'not a name'):
+        bad = json.loads(json.dumps(schema))
+        bad['oneOf'][0][marker] = invalid
+        assert not val.is_valid(bad)

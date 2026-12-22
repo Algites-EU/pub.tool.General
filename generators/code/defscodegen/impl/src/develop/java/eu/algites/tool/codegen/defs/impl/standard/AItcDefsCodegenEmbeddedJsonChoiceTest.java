@@ -166,4 +166,96 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
         Assert.assertEquals(choice.maxItemCount(), 1);
         Assert.assertEquals(choice.children().size(), 2);
     }
+
+    private static final String EMBEDDED = "x-algites-defscodegen-embedded";
+
+    private static Map<String, Object> referenceChoiceSchema() {
+        return Map.of("type", "object", "properties", Map.of("Id", Map.of("type", "string")),
+                "required", List.of("Id"), "$defs", Map.of(
+                        "SegmentsPayload", Map.of("type", "object", "properties", Map.of(
+                                "Segments", Map.of("type", "array", "minItems", 1, "items", Map.of("type", "string"))),
+                                "required", List.of("Segments")),
+                        "ChoicePayload", Map.of("type", "object", "properties", Map.of(
+                                "ChoiceResolutionKind", Map.of("type", "string"),
+                                "Choice", Map.of("type", "array", "minItems", 2, "items", Map.of("type", "string"))),
+                                "required", List.of("Choice"))),
+                "oneOf", List.of(Map.of("$ref", "#/$defs/SegmentsPayload", EMBEDDED, "Segments"),
+                        Map.of("$ref", "#/$defs/ChoicePayload", EMBEDDED, "Choice")),
+                CHOICE, Map.of("Content", Map.of("Alternatives", List.of("Segments", "Choice"), "MinOccurs", 1)));
+    }
+
+    @Test
+    public void embeddedReferenceIsCompositionNotInheritance() {
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locRoot = frontend().loadJsonOrYaml(Map.of("type", "object", "properties", Map.of(
+                    "Name", Map.of("type", "string")), "$defs", Map.of("Address", Map.of("type", "object",
+                    "properties", Map.of("City", Map.of("type", "string")))), "allOf", List.of(
+                    Map.of("$ref", "#/$defs/Address", EMBEDDED, "Location"))), "person.schema.json", locKind);
+            Assert.assertTrue(locRoot.inheritedFromTypes().isEmpty());
+            var locField = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(1);
+            Assert.assertEquals(locField.name(), "Location");
+            Assert.assertEquals(locField.elementKind(), AIngElementKind_1.EMBEDDED);
+            Assert.assertEquals(((AIcDefsCanonicalType) locField.structure()).identity(), "#/$defs/Address");
+            Assert.assertEquals(locField.minItemCount(), 1);
+            Assert.assertEquals(locField.maxItemCount(), 1);
+        }
+    }
+
+    @Test
+    public void embeddedChoiceVariantHasDirectFields() {
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locRoot = frontend().loadJsonOrYaml(referenceChoiceSchema(), "composition.schema.json", locKind);
+            var locGroup = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(1);
+            Assert.assertEquals(locGroup.name(), "Content");
+            Assert.assertEquals(locGroup.minItemCount(), 1);
+            var locChoice = (AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locGroup.structure()).structure();
+            Assert.assertEquals(locChoice.composition(), AIngComposition_1.CHOICE);
+            var locVariant = (AIcDefsCanonicalElement) locChoice.children().get(1);
+            var locPayload = (AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locVariant.structure()).structure();
+            var locFields = locPayload.children().stream().map(aField -> (AIcDefsCanonicalElement) aField)
+                    .collect(java.util.stream.Collectors.toMap(AIcDefsCanonicalElement::name, aField -> aField));
+            Assert.assertEquals(locFields.keySet(), java.util.Set.of("ChoiceResolutionKind", "Choice"));
+            Assert.assertEquals(locFields.get("ChoiceResolutionKind").minItemCount(), 0);
+            Assert.assertEquals(locFields.get("Choice").minItemCount(), 1);
+        }
+    }
+
+    @Test
+    public void embeddedNameMustBeAStringAndStructurallyClaimed() {
+        var locSchema = new LinkedHashMap<>(referenceChoiceSchema());
+        locSchema.put("oneOf", List.of(Map.of("$ref", "#/$defs/SegmentsPayload", EMBEDDED, true),
+                Map.of("$ref", "#/$defs/ChoicePayload", EMBEDDED, "Choice")));
+        Assert.expectThrows(IllegalArgumentException.class, () -> frontend().loadJsonOrYaml(locSchema,
+                "composition.schema.json", AIngSourceInputKind_1.JSONDEFS));
+        var locUnclaimed = new LinkedHashMap<>(referenceChoiceSchema());
+        locUnclaimed.remove(CHOICE);
+        Assert.expectThrows(IllegalArgumentException.class, () -> frontend().loadJsonOrYaml(locUnclaimed,
+                "composition.schema.json", AIngSourceInputKind_1.JSONDEFS));
+    }
+
+    @Test
+    public void namedXmlSequenceChoiceHasDirectFields() {
+        var locNodes = frontend().loadXsd("""
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                  <xs:group name="Choice"><xs:sequence>
+                    <xs:element name="ChoiceResolutionKind" type="xs:string" minOccurs="0"/>
+                    <xs:element name="Choice" type="xs:string" minOccurs="2" maxOccurs="unbounded"/>
+                  </xs:sequence></xs:group>
+                  <xs:group name="Content"><xs:choice>
+                    <xs:element name="Segments" type="xs:string" maxOccurs="unbounded"/>
+                    <xs:group ref="Choice"/>
+                  </xs:choice></xs:group>
+                </xs:schema>
+                """, "choice.xsd");
+        var locRoot = locNodes.stream().filter(aNode -> aNode.name().equals("Content")).findFirst().orElseThrow();
+        var locChoice = (AIcDefsCanonicalElementList) locRoot.structure();
+        var locVariant = (AIcDefsCanonicalElement) locChoice.children().get(1);
+        var locFields = ((AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locVariant.structure()).structure()).children();
+        var locKind = (AIcDefsCanonicalElement) locFields.get(0);
+        var locOptions = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) locFields.get(1);
+        Assert.assertEquals(locKind.name(), "ChoiceResolutionKind");
+        Assert.assertEquals(locKind.minItemCount(), 0);
+        Assert.assertEquals(locOptions.name(), "Choice");
+        Assert.assertEquals(locOptions.minItemCount(), 2);
+    }
 }

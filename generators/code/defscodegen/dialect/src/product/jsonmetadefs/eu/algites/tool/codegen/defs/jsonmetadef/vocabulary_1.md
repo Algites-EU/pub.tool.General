@@ -10,6 +10,59 @@ The keyword applies only to a named object schema (not a scalar, array, anonymou
 
 A missing or non-object parent, inheritance cycle, or incompatible inherited methods is an error. The presence or absence of `allOf` or other validation rules does not determine generated inheritance. When no direct validation reference to an explicitly declared parent is found, a tool MAY emit a warning recommending validation of that parent's schema; this is not a semantic equivalence check.
 
+## `x-algites-defscodegen-embedded`
+
+A string matching `[A-Za-z_][A-Za-z0-9_]*` names a logical member of the generated
+contract, not a serialized property. It is allowed on a direct `$ref` conjunct
+of `allOf`, or on a direct `$ref` branch of `oneOf` selected by an explicit mapped
+`x-algites-defscodegen-choice` declaration. It does not change standard JSON Schema
+validation. Use an open referenced object and apply `unevaluatedProperties: false`
+to the enclosing schema where supported. The marker must not be used in a
+validation-only branch or on an ordinary property schema.
+
+An `allOf` reference creates one required embedded member and is excluded from
+nominal inheritance. For example:
+
+```json
+{
+  "type": "object",
+  "properties": {"Name": {"type": "string"}},
+  "allOf": [{"$ref": "#/$defs/Address", "x-algites-defscodegen-embedded": "Address"}]
+}
+```
+
+The object exposes an Address member but the serialized fields of Address occur
+alongside Name, without an Address wrapper.
+
+An embedded `oneOf` branch supplies the **direct** fields of its generated
+exclusive variant, not another embedded field inside that variant:
+
+```json
+{
+  "type": "object",
+  "properties": {"NameCompositionId": {"type": "string"}},
+  "required": ["NameCompositionId"],
+  "oneOf": [
+    {"$ref": "#/$defs/NameCompositionSegments", "x-algites-defscodegen-embedded": "Segments"},
+    {"$ref": "#/$defs/NameCompositionChoice", "x-algites-defscodegen-embedded": "Choice"}
+  ],
+  "x-algites-defscodegen-choice": {
+    "Content": {"Alternatives": ["Segments", "Choice"], "MinOccurs": 1}
+  },
+  "unevaluatedProperties": false
+}
+```
+
+Here the local definitions are object sequences whose required fields distinguish
+the alternatives. The choice payload currently supports local `#/$defs/...`
+or `#/definitions/...` object definitions without nominal inheritance or a
+nested structural CHOICE. An embedded alternative name must be selected by
+exactly one group and cannot conflict with a sibling property or group. Ordinary
+property alternatives remain supported in the same mapping. No extra wire
+wrapper is generated, and the payload's own required/optional fields are kept.
+For historical drafts, use the standard validation composition supported by
+that draft; in particular draft-03 does not define standard `oneOf` validation.
+
 ## `x-algites-defscodegen-choice`
 
 The value `true` marks a JSON object schema

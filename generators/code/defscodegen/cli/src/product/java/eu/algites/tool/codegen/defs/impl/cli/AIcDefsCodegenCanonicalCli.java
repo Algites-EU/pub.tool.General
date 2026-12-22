@@ -337,6 +337,60 @@ public final class AIcDefsCodegenCanonicalCli {
             aliases.computeIfAbsent(alias, k -> new java.util.LinkedHashSet<>()).add(origin);
         }
 
+        /** Select the reachable invocation documents, not unrelated emission inputs. */
+        List<AIcdDefsCodegenSourceDocument> dependenciesFor(List<AIcdDefsCodegenSourceDocument> aDocuments) throws Exception {
+            var locSeen = new java.util.HashSet<String>();
+            aDocuments.forEach(aDocument -> locSeen.add(aDocument.resource()));
+            var locPending = new java.util.ArrayDeque<>(aDocuments);
+            var locDependencies = new ArrayList<AIcdDefsCodegenSourceDocument>();
+            while (!locPending.isEmpty()) {
+                var locSource = locPending.removeFirst();
+                var locResources = new java.util.TreeSet<String>();
+                if (locSource.kind() == AIngSourceInputKind_1.XMLDEFS) {
+                    var locFactory = DocumentBuilderFactory.newInstance();
+                    locFactory.setNamespaceAware(true);
+                    locFactory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+                    var locRoot = locFactory.newDocumentBuilder().parse(new InputSource(new StringReader((String) locSource.content()))).getDocumentElement();
+                    for (Node locChild = locRoot.getFirstChild(); locChild != null; locChild = locChild.getNextSibling()) {
+                        if (!(locChild instanceof Element locElement) || !XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(locElement.getNamespaceURI())
+                                || !"import".equals(locElement.getLocalName())) continue;
+                        String locLocation = locElement.getAttribute("schemaLocation");
+                        String locNamespace = locElement.getAttribute("namespace");
+                        var locMatches = xmlNamespaces.getOrDefault(locNamespace, List.of());
+                        if (locLocation.equals(locNamespace) && locMatches.size() == 1) {
+                            locResources.add(locMatches.get(0).resource());
+                        } else {
+                            String locResource = java.net.URI.create(locSource.resource()).resolve(locLocation).toString();
+                            if (documents.containsKey(locResource)) locResources.add(locResource);
+                        }
+                    }
+                } else {
+                    var locSchema = mapping(locSource.content(), "schema");
+                    String locBase = String.valueOf(locSchema.getOrDefault("$id", locSource.resource()));
+                    var locReferences = new java.util.LinkedHashSet<String>();
+                    collectJsonContractRefs(locSchema, locReferences);
+                    for (String locReference : locReferences) {
+                        String locQualified = java.net.URI.create(locBase).resolve(locReference).toString();
+                        for (String locAlias : List.of(locQualified, locQualified.split("#", 2)[0])) {
+                            for (var locOrigin : aliases.getOrDefault(locAlias, Set.of())) locResources.add(locOrigin.resource());
+                            if (uris.containsKey(locAlias)) locResources.add(uris.get(locAlias));
+                            if (documents.containsKey(locAlias)) locResources.add(locAlias);
+                        }
+                        if (!aliases.containsKey(locQualified)) {
+                            for (var locOrigin : aliases.getOrDefault(locReference, Set.of())) locResources.add(locOrigin.resource());
+                        }
+                    }
+                }
+                for (String locResource : locResources) {
+                    if (!locSeen.add(locResource)) continue;
+                    var locDocument = documents.get(locResource);
+                    locPending.addLast(locDocument);
+                    locDependencies.add(locDocument);
+                }
+            }
+            return locDependencies;
+        }
+
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> external(List<AIcdDefsCodegenSourceDocument> docs) {
             var local = docs.stream().map(AIcdDefsCodegenSourceDocument::resource).collect(java.util.stream.Collectors.toSet());
             var result = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
@@ -395,7 +449,7 @@ public final class AIcDefsCodegenCanonicalCli {
         var resolver = new AIcDefsCodegenSchemaReferenceResolver(roots, cache,
                 Duration.ofSeconds(20), options.containsKey("schema_locations_property_file")
                         ? absolute(manifest, string(options, "schema_locations_property_file")) : null);
-        var dependencyDocuments = new ArrayList<>(registry.documents.values());
+        var dependencyDocuments = new ArrayList<>(registry.dependenciesFor(documents));
         var required = new java.util.LinkedHashSet<>(requiredExternalContracts(documents));
         var existingRequired = new java.util.LinkedHashSet<>(required);
         existingRequired.removeAll(selectedContracts.keySet());

@@ -27,6 +27,11 @@
       "description": "Ordered nominal direct parents of the generated interface; not a validation assertion."
     },
     "x-algites-defscodegen-inherit-nongenerated-business-parent-interface": { "type": "boolean", "default": false },
+    "x-algites-defscodegen-embedded": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "Logical member name of a wire-transparent object reference in allOf or an explicitly declared oneOf CHOICE alternative."
+    },
     "x-algites-defscodegen-choice": {
       "description": "True declares a whole-object structural CHOICE. A nonempty mapping declares named optional or required embedded CHOICE groups over direct sibling properties, without a serialized wrapper.",
       "anyOf": [

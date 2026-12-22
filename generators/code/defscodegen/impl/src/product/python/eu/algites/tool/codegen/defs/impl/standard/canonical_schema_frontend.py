@@ -317,12 +317,27 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         """
         validation = {'oneOf', 'anyOf', 'allOf', 'not', 'if', 'then', 'else',
                       'contains', 'dependentSchemas', 'dependencies', 'propertyNames'}
-        def visit(node, blocked=False, path='#'):
+        def visit(node, blocked=False, path='#', embedded_allowed=False):
             if isinstance(node, Mapping):
                 if blocked and 'x-algites-defscodegen-choice' in node:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00286__STRUCTURAL_CHOICE_INSIDE_VALIDATION_ONLY_BRANCH_AT, str(path)))
+                if 'x-algites-defscodegen-embedded' in node:
+                    marker = node['x-algites-defscodegen-embedded']
+                    if (not embedded_allowed or not isinstance(marker, str)
+                            or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', marker)
+                            or not isinstance(node.get('$ref'), str) or not node['$ref']
+                            or set(node) - {'$ref', 'x-algites-defscodegen-embedded', 'title', 'description', '$comment'}):
+                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path))
                 for name, value in node.items():
-                    visit(value, blocked or name in validation, path + '/' + _pointer(str(name)))
+                    child_path = path + '/' + _pointer(str(name))
+                    if name in ('allOf', 'oneOf') and isinstance(value, list):
+                        allowed = (not blocked and '$ref' not in node
+                                   and node.get('type') in (None, 'object')
+                                   and (name == 'allOf' or isinstance(node.get('x-algites-defscodegen-choice'), Mapping)))
+                        for index, branch in enumerate(value):
+                            visit(branch, True, child_path + '/' + str(index), allowed)
+                    else:
+                        visit(value, blocked or name in validation, child_path)
             elif isinstance(node, list):
                 for index, item in enumerate(node):
                     visit(item, blocked, path + '/' + str(index))
@@ -395,7 +410,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         identity = str(source.get('x-algites-schema-id') or source.get('$id') or resource)
         inherited = tuple(dict.fromkeys(
             [x['$ref'] for x in source.get('allOf', ())
-             if isinstance(x, Mapping) and isinstance(x.get('$ref'), str)] +
+             if isinstance(x, Mapping) and isinstance(x.get('$ref'), str)
+             and 'x-algites-defscodegen-embedded' not in x] +
             list(source.get('x-algites-defscodegen-extends', ()))))
         projection = self._document_metadata_allof_projection(source)
         if projection is source:
@@ -416,7 +432,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             node = self._json_node(content, owner, content_ref, kind, resource)
             inherited = tuple(dict.fromkeys(
                 [part['$ref'] for part in content.get('allOf', ())
-                 if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
+                 if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
+                     and 'x-algites-defscodegen-embedded' not in part] +
                 list(content.get('x-algites-defscodegen-extends', ()))))
         return TypeNode(identity, name, Origin.DECLARED, (name,),
             inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root', self._json_reference_identities(resource, '#', source)),
@@ -495,7 +512,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                                  else logical_source_id + pointer)
                 inherited = tuple(dict.fromkeys(
                     [part['$ref'] for part in definition.get('allOf', ())
-                     if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
+                     if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
+                     and 'x-algites-defscodegen-embedded' not in part] +
                     list(definition.get('x-algites-defscodegen-extends', ()))))
                 # An explicitly named closed embedded view shares the actual
                 # business fields, with only wire-level closure separated.
@@ -514,7 +532,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     structure = self._json_node(content, content_owner, locContentRef, kind, resource)
                     inherited = tuple(dict.fromkeys(
                         [part['$ref'] for part in content.get('allOf', ())
-                         if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)] +
+                         if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
+                         and 'x-algites-defscodegen-embedded' not in part] +
                         list(content.get('x-algites-defscodegen-extends', ()))))
                 locAliases = self._json_reference_identities(resource, pointer, definition)
                 if direct_local_alias and pointer == root_ref:
@@ -735,13 +754,63 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 merged = cls._intersect_scalar_facets(merged, current, path)
         return merged
 
+    def _json_embedded_reference(self, branch, owner, pointer, kind, resource):
+        """An allOf reference is a required, wire-transparent member, not inheritance."""
+        name = branch['x-algites-defscodegen-embedded']
+        ref = branch['$ref']
+        if ref.startswith('#/'):
+            target = self._json_documents.get(resource, {})
+            for part in ref[2:].split('/'):
+                target = target.get(part.replace('~1', '/').replace('~0', '~')) if isinstance(target, Mapping) else None
+            if not isinstance(target, Mapping) or not (target.get('type') == 'object' or 'properties' in target or 'allOf' in target):
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, pointer))
+        node = self._json_node(branch, owner, pointer, kind, resource)
+        if not isinstance(node, TypeNode) or node.resolution_state is not Resolution.REFERENCE:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, pointer))
+        return Element(name, node, min_item_count=1, max_item_count=1,
+                       element_kind=ElementKind.EMBEDDED,
+                       source_bindings=self._binding(kind, resource, pointer, 'embedded_group'))
+
+    def _json_embedded_variant(self, branch, owner, pointer, kind, resource, index):
+        """Project a referenced local object directly into its exclusive variant."""
+        ref = branch['$ref']
+        # A local named object supplies the variant payload without a second field.
+        match = re.fullmatch(r'#/(\$defs|definitions)/([^/]+)', ref)
+        root = self._json_documents.get(resource, {})
+        name = branch['x-algites-defscodegen-embedded']
+        target = (root.get(match[1], {}).get(match[2].replace('~1', '/').replace('~0', '~'))
+                  if match else None)
+        if (not isinstance(target, Mapping) or target.get('type') != 'object'
+                or '$ref' in target or '$id' in target or 'allOf' in target
+                or 'x-algites-defscodegen-extends' in target
+                or 'x-algites-defscodegen-choice' in target):
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00748__EMBEDDED_CHOICE_REQUIRES_LOCAL_SEQUENCE, pointer))
+        payload = self._json_node(target, owner, pointer, kind, resource)
+        if not isinstance(payload, ElementList) or payload.composition is not Composition.SEQUENCE:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00748__EMBEDDED_CHOICE_REQUIRES_LOCAL_SEQUENCE, pointer))
+        payload = replace(payload, children=tuple(
+            replace(field, source_bindings=self._binding(kind, resource, ref + '/properties/' + _pointer(field.name), 'properties'))
+            if isinstance(field, Element) else field for field in payload.children))
+        variant = self._synthetic(owner, name, pointer, 'synthetic_choice_variant_type',
+                                  payload, kind, resource, index)
+        return Element(name, variant, min_item_count=0, max_item_count=1,
+                       element_kind=ElementKind.EMBEDDED,
+                       source_bindings=self._binding(kind, resource, pointer, 'embedded_group'))
+
     def _json_embedded_choices(self, groups, members, properties, required, declared_type,
-                               owner, path, kind, resource):
+                               owner, path, kind, resource, branches):
         """Project explicit sibling alternatives into optional EMBEDDED CHOICE fields."""
         error = 'Invalid x-algites-defscodegen-choice at ' + path + ': '
         if declared_type != 'object' or not groups:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00196__EMBEDDED_GROUPS_REQUIRE_AN_EXPLICIT_OBJECT_AND_NONEMPTY_MAPPING, str(error)))
         fields = {field.name: field for field in members if isinstance(field, Element)}
+        references = {}
+        for index, branch in enumerate(branches):
+            if isinstance(branch, Mapping) and 'x-algites-defscodegen-embedded' in branch:
+                name = branch['x-algites-defscodegen-embedded']
+                if name in references or name in properties or name in fields:
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path))
+                references[name] = (index, branch)
         claimed = {}
         embedded = {}
         for group, alternatives in groups.items():
@@ -752,7 +821,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 minimum = alternatives['MinOccurs']
                 alternatives = alternatives['Alternatives']
             if (not isinstance(group, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', group)
-                    or group in properties or group in fields):
+                    or group in properties or group in fields or group in references):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00237__INVALID_OR_CONFLICTING_EMBEDDED_GROUP_NAME, str(error), str(str(group))))
             if (not isinstance(alternatives, list) or len(alternatives) < 2
                     or any(not isinstance(name, str) for name in alternatives)
@@ -762,6 +831,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             group_owner = group  # Explicit schema name, not an anonymous synthetic group.
             variants = []
             for i, name in enumerate(alternatives):
+                if name in references and name not in claimed:
+                    branch_index, branch = references[name]
+                    pointer = f'{path}/oneOf/{branch_index}'
+                    variants.append(self._json_embedded_variant(branch, group_owner, pointer, kind, resource, i))
+                    claimed[name] = group
+                    continue
                 if name not in fields or name not in properties or name in required or name in claimed:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00289__UNKNOWN_REQUIRED_UNSUPPORTED_OR_OVERLAPPING_ALTERNATIVE, str(error), str(name)))
                 field = fields[name]
@@ -791,6 +866,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             elif group not in emitted:
                 result.append(embedded[group])
                 emitted.add(group)
+        if set(references) - set(claimed):
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path))
+        result.extend(field for name, field in embedded.items() if name not in emitted)
         return result
 
     @staticmethod
@@ -1063,7 +1141,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 return EnumValue(str(aItem).lower() if isinstance(aItem, bool) else str(aItem),
                                  '', annotation.get('description', ''))
             return EnumNode(base, tuple(enum_value(item) for item in items))
-        if t == 'object' or 'properties' in obj or 'additionalProperties' in obj:
+        if (t == 'object' or 'properties' in obj or 'additionalProperties' in obj
+                or (t is None and any(isinstance(part, Mapping) and 'x-algites-defscodegen-embedded' in part
+                                     for part in obj.get('allOf', ())))):
             if 'patternProperties' in obj:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00253__PATTERNPROPERTIES_IS_INTENTIONALLY_DEFERRED))
             members = []
@@ -1161,10 +1241,18 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             high = self._bound(obj, 'maxProperties', path) if 'maxProperties' in obj else -1
             if high >= 0 and low > high:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00257__MINPROPERTIES_EXCEEDS_MAXPROPERTIES_AT, str(path)))
+            names = {member.name for member in members}
+            for i, branch in enumerate(obj.get('allOf', ())):
+                if isinstance(branch, Mapping) and 'x-algites-defscodegen-embedded' in branch:
+                    field = self._json_embedded_reference(branch, owner, f'{path}/allOf/{i}', kind, resource)
+                    if field.name in names:
+                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00747__INVALID_EMBEDDED_REFERENCE, path))
+                    names.add(field.name)
+                    members.append(field)
             explicit_choice = obj.get('x-algites-defscodegen-choice', None)
             if isinstance(explicit_choice, Mapping):
                 members = self._json_embedded_choices(explicit_choice, members, properties, required,
-                                                      t, owner, path, kind, resource)
+                                                      t, owner, path, kind, resource, obj.get('oneOf', ()))
             elif 'x-algites-defscodegen-choice' in obj:
                 if (explicit_choice is not True or t != 'object'
                         or len(properties) < 2 or required
@@ -2058,7 +2146,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         restriction, restriction.get('base'), declared, namespace, scopes)
                     inherited = (self._xml_resolve_simple(value, owner, pointer + '/base',
                                   resource, declared, namespace, scopes) if source == 'declared'
-                                  else ResolutionTerminalTypeNode(self._xsd_scalar(value)))
+                                  else ResolutionTerminalTypeNode(self._xsd_scalar(value),
+                                      "uri-reference" if value == "anyURI" else ""))
                 if inherited is None:
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00322__XSD_SIMPLETYPE_RESTRICTION_BASE_IS_NOT_A_LOCAL_SCALAR, str(value)))
                 if not isinstance(inherited, ResolutionTerminalTypeNode):
@@ -2161,17 +2250,17 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 selected = []
                 for i, field in enumerate(children):
                     if isinstance(field, ElementList) and field.composition is Composition.SEQUENCE:
-                        # XSD choice can select a sequence of fields as one atomic
-                        # alternative (e.g. Name+Regexp). Preserve the pair.
-                        if not field.children or not all(isinstance(part, Element)
-                                                          for part in field.children):
+                        if (not field.children or (field.min_item_count, field.max_item_count) != (1, 1)
+                                or not all(isinstance(part, (Element, CollectionNode)) for part in field.children)):
                             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00341__NESTED_XML_CHOICE_SEQUENCE_REQUIRES_FIELDS_AT, str(resource), str(pointer)))
                         group_name = ''.join(part.name for part in field.children)
-                        field = Element(group_name, self._synthetic(
-                            owner, group_name, pointer + '/' + tag + '/' + str(i),
-                            'synthetic_group_type', field, kind, resource),
-                            source_bindings=self._binding(kind, resource, pointer + '/' + tag + '/' + str(i), 'embedded_group'),
-                            element_kind=ElementKind.EMBEDDED)
+                        variant_path = pointer + '/' + tag + '/' + str(i)
+                        variant = self._synthetic(owner, group_name, variant_path,
+                            'synthetic_choice_variant_type', field, kind, resource, i)
+                        selected.append(Element(group_name, variant, min_item_count=0,
+                            max_item_count=1, element_kind=ElementKind.EMBEDDED,
+                            source_bindings=self._binding(kind, resource, variant_path, 'embedded_group')))
+                        continue
                     if isinstance(field, CollectionNode):
                         # One selected alternative owns the entire repeated particle.
                         # Keep its item bounds and XML QName on the payload list.
@@ -2185,6 +2274,18 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     if not isinstance(field, Element) or field.max_item_count != 1:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00327__XML_CHOICE_REQUIRES_SINGLE_VALUED_ELEMENT_ALTERNATIVES_AT, str(pointer)))
                     variant_path = pointer + '/' + tag + '/' + str(i)
+                    if (field.element_kind is ElementKind.EMBEDDED and isinstance(field.structure, TypeNode)
+                            and field.structure.resolution_state is Resolution.REFERENCE
+                            and field.structure.identity in self._xml_groups):
+                        definition = self._xml_groups[field.structure.identity]
+                        particle = next((part for part in definition if part.tag != XS + 'annotation'), None)
+                        if particle is not None and particle.tag == XS + 'sequence' and field.min_item_count == 1:
+                            payload = self._xml_node(particle, owner, variant_path, resource, declared, namespace, scopes)
+                            if (payload.min_item_count, payload.max_item_count) == (1, 1):
+                                variant = self._synthetic(owner, field.name, variant_path,
+                                    'synthetic_choice_variant_type', payload, kind, resource, i)
+                                selected.append(replace(field, structure=variant, min_item_count=0))
+                                continue
                     variant = self._synthetic(owner, field.name, variant_path,
                         'synthetic_choice_variant_type',
                         ElementList(Composition.SEQUENCE, (field,)), kind, resource, i)
@@ -2283,7 +2384,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     scalar = self._xsd_scalar(type_name)
                     if scalar is ResolutionTerminalTypeNodeKind.UNKNOWN:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00331__UNSUPPORTED_XSD_ATTRIBUTE_SCALAR_AT, str(type_name), str(pointer)))
-                    value = ResolutionTerminalTypeNode(scalar)
+                    value = ResolutionTerminalTypeNode(scalar, "uri-reference" if scalar is ResolutionTerminalTypeNodeKind.URI else "")
             elif element.find(XS + 'simpleType') is not None:
                 value = self._xml_node(element.find(XS + 'simpleType'), owner, pointer,
                                        resource, declared, namespace, scopes)
@@ -2359,7 +2460,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     if builtin is ResolutionTerminalTypeNodeKind.UNKNOWN and type_name not in ('anyType', 'anySimpleType'):
                         raise NotImplementedError(
                             _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00333__UNSUPPORTED_XSD_BUILT_IN_TYPE_AT, f'{type_name!r}', f'{resource}', f'{pointer}'))
-                    value = ResolutionTerminalTypeNode(builtin)
+                    value = ResolutionTerminalTypeNode(builtin, "uri-reference" if builtin is ResolutionTerminalTypeNodeKind.URI else "")
             else:
                 nested = element.find(XS + 'complexType')
                 if nested is None:

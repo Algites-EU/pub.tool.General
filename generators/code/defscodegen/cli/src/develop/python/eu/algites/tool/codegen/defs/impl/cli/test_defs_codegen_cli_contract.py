@@ -392,3 +392,26 @@ def test_selected_root_registry_across_packages_and_versions(tmp_path, monkeypat
     else:
         raise AssertionError('Duplicate document URI was accepted')
     assert (output / 'aiig_model_1.py').read_text() == model
+
+
+def test_selected_dependency_documents_follow_actual_references():
+    """An alternate representation is not an implicit dependency of each batch."""
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import SchemaRegistry
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument as Doc
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngSourceInputKind_1 as Kind
+
+    def document(kind, resource, uri, reference=None):
+        content = {'$id': uri, 'type': 'object', 'properties': {}}
+        if reference:
+            content['properties']['Dependency'] = {'$ref': reference}
+        return Doc(kind, resource, content)
+
+    registry = SchemaRegistry([])
+    root = document(Kind.YAMLDEFS, 'root.yaml', 'https://example.org/root.yaml', 'dependency.yaml')
+    dependency = document(Kind.YAMLDEFS, 'dependency.yaml', 'https://example.org/dependency.yaml', 'leaf.json')
+    leaf = document(Kind.JSONDEFS, 'leaf.json', 'https://example.org/leaf.json', 'root.yaml')
+    alternate = document(Kind.JSONDEFS, 'root.json', 'https://example.org/root.json')
+    for item in (root, dependency, leaf, alternate):
+        registry.documents[item.resource] = item
+        registry._register(item)
+    assert registry.dependencies_for((root,)) == [dependency, leaf]

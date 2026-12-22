@@ -911,6 +911,50 @@ class SchemaRegistry:
                   or '$ref' in declaration or '$anchor' in declaration):
                 register(aliases, pointer)
 
+    def dependencies_for(self, documents):
+        """Select only the invocation documents reachable from this source batch.
+
+        Other formats of a selected schema are independent emission inputs, not
+        implicit dependencies. Actual references may cross format boundaries.
+        """
+        seen = {doc.resource for doc in documents}
+        pending = list(documents)
+        dependencies = []
+        while pending:
+            source = pending.pop(0)
+            resources = set()
+            if source.kind is AIngSourceInputKind_1.XMLDEFS:
+                root = ET.fromstring(source.content)
+                for child in root:
+                    if child.tag == '{http://www.w3.org/2001/XMLSchema}import':
+                        location = child.get('schemaLocation', '')
+                        namespace = child.get('namespace', '')
+                        matches = self.xml_namespaces.get(namespace, ())
+                        if location == namespace and len(matches) == 1:
+                            resources.add(matches[0].resource)
+                        else:
+                            resource = urljoin(source.resource, location)
+                            if resource in self.documents:
+                                resources.add(resource)
+            else:
+                base = str(source.content.get('$id') or source.resource)
+                for ref in _json_contract_refs(source.content):
+                    qualified = urljoin(base, ref)
+                    for alias in (qualified, qualified.partition('#')[0]):
+                        resources.update(resource for resource, _ in self.aliases.get(alias, ()))
+                        if alias in self.uris:
+                            resources.add(self.uris[alias])
+                        if alias in self.documents:
+                            resources.add(alias)
+                    if not self.aliases.get(qualified) and ref in self.aliases:
+                        resources.update(resource for resource, _ in self.aliases[ref])
+            for resource in sorted(resources - seen):
+                document = self.documents[resource]
+                seen.add(resource)
+                pending.append(document)
+                dependencies.append(document)
+        return dependencies
+
     def external_contracts(self, documents):
         local = {doc.resource for doc in documents}
         return {alias: dict(self.pending) for alias, origins in self.aliases.items()
@@ -1027,7 +1071,7 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
                                                source.resource))
             if urls:
                 schema_urls[(source.kind, source.resource)] = urls[0]
-    dependency_documents = list(registry.documents.values()) if registry else []
+    dependency_documents = list(registry.dependencies_for(documents)) if registry else []
     external, external_xsd_types, external_xsd_documents, external_scalar_schemas = _external_parents(
         manifest, manifest_file, documents, selected_contracts, registry, dependency_documents)
     versions = manifest.get('versions', {})
