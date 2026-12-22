@@ -24,7 +24,7 @@ def test_naming_role_enum_has_identical_name_and_values_in_three_dialects():
     naming_xsd = (base / 'xmldefs' /
                   f'eu/algites/tool/codegen/{domain}/naming/{area}-naming-conventions_1.xsd')
     naming_xml = ET.parse(naming_xsd).getroot()
-    assert any(attr.get('name') == 'kind' and
+    assert any(attr.get('name') == 'StructuralRoleId' and
                attr.get('type') == f'kind:{expected_name}'
                for attr in naming_xml.iter(f'{XS}attribute'))
 
@@ -39,4 +39,4 @@ def test_naming_role_enum_has_identical_name_and_values_in_three_dialects():
         expected_ref = typed_enum['$id']
         assert naming_schema['$defs'][
             'DefsCodegenStructureNamingRule' if area == 'defscodegen'
-            else 'SdoCodegenStructureNamingRule']['properties']['kind']['$ref'] == expected_ref
+            else 'SdoCodegenStructureNamingRule']['properties']['StructuralRoleId']['$ref'] == expected_ref

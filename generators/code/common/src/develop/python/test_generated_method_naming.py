@@ -31,8 +31,8 @@ def test_shared_method_naming_composes_using_existing_catalog(technology):
     selected = catalog.with_generated_method_profile(profile)
     for kind, expected in EXPECTED.items():
         assert selected.format(profile, kind, AIiNameComponentValue.single_values({'identifier': 'Name'}), 'upper_camel_case_1') == expected
-    assert selected.format(f'algites-{technology}-gen-intf-versioned-file-name_1',
-                           'getter_method_name', AIiNameComponentValue.single_values({'identifier':'Name'}),
+    assert selected.format(profile,
+                           'standard_getter', AIiNameComponentValue.single_values({'identifier':'Name'}),
                            'upper_camel_case_1') == 'getName'
     assert selected.generated_method_names == catalog.generated_method_names
     assert selected.names == catalog.names
@@ -43,7 +43,7 @@ def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path
     selected = yaml.safe_load((METHOD_CONFIG / 'algites-python-codegen-method-conventions.yml').read_text())
     # Naming resources use the published XSD-equivalent list representation.
     selected['NameCompositions']['NameComposition'].append({
-        'name': 'custom-presence',
+        'NameCompositionId': 'custom-presence',
         'Segments': [
             {'NameFragmentsSegmentValue': {'Kind': 'constant_string',
                                            'Content': {'Value': 'present'}}},
@@ -55,7 +55,7 @@ def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path
     item = next(x for x in profiles if x['name'] == 'algites-python-codegen-standard_1')
     item['name'] = 'user-profile'
     rule = next(x for x in item['StructureNaming']['Rule']
-                if x['kind'] == 'raw_presence_checker_method')
+                if x['StructuralRoleId'] == 'raw_presence_checker_method')
     rule['Value'] = 'custom-presence'
     override = tmp_path / 'custom.yml'
     override.write_text(yaml.safe_dump(selected))
@@ -64,7 +64,7 @@ def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path
     catalog = catalog.with_generated_method_profile('user-profile')
     assert catalog.format('user-profile', 'raw_presence_checker_method',
                           AIiNameComponentValue.single_values({'identifier': 'Name'}), 'upper_camel_case_1') == 'presentName'
-    assert catalog.format('algites-python-gen-intf-versioned-file-name_1', 'getter_method_name',
+    assert catalog.format('user-profile', 'standard_getter',
                           AIiNameComponentValue.single_values({'identifier':'Name'}), 'upper_camel_case_1') == 'getName'
 
 
@@ -76,7 +76,7 @@ def test_source_profiles_are_nested_without_redefining_filename_patterns():
     profile = next(x for x in methods['GeneratedDataObjectMethodNameConventions']
                    ['NameConventions']['NameConvention']
                    if x['name'] == 'algites-java-codegen-standard_1')
-    roles = {rule['kind'] for rule in profile['StructureNaming']['Rule']}
+    roles = {rule['StructuralRoleId'] for rule in profile['StructureNaming']['Rule']}
     assert roles == set(EXPECTED) | {
         'raw_empty_checker_method', 'raw_empty_setter',
         'multi_mapped_list_key_synthetic_getter',
@@ -128,9 +128,9 @@ def test_both_catalog_families_validate_against_composed_schemas(family, technol
                            ['NameConventions']['NameConvention']
                            if x['name'] == f'algites-{technology}-codegen-standard_1')
             rules = profile['StructureNaming']['Rule']
-            rules[:] = [rule for rule in rules if rule['kind'] != 'raw_unsetter']
+            rules[:] = [rule for rule in rules if rule['StructuralRoleId'] != 'raw_unsetter']
             assert validator.is_valid(instance)  # Optional raw methods remain optional.
-            rules[:] = [rule for rule in rules if rule['kind'] != 'standard_getter']
+            rules[:] = [rule for rule in rules if rule['StructuralRoleId'] != 'standard_getter']
             assert not validator.is_valid(instance)
 
 
@@ -266,9 +266,9 @@ def test_schema_metadata_enum_and_validation_are_consistent(family, suffix):
         resolve_codegen_naming_profiles({
             'CommonCodegenNameConventions': {'NameConventions': {'NameConvention': [
                 {'name': 'test-common', 'StructureNaming': {
-                    'Rule': [{'kind': 'standard_getter', 'Value': 'get'},
-                             {'kind': 'standard_setter', 'Value': 'set'},
-                             {'kind': 'list_getter', 'Value': 'getList'}]},
+                    'Rule': [{'StructuralRoleId': 'standard_getter', 'Value': 'get'},
+                             {'StructuralRoleId': 'standard_setter', 'Value': 'set'},
+                             {'StructuralRoleId': 'list_getter', 'Value': 'getList'}]},
                  'SchemaMetadataNaming': {'Rule': rules}}]}}}, 'test-common')
     next(x for x in rules if x['kind'] == 'data_source_schema_url')['Value'] = ''
     assert validator.is_valid(obj)

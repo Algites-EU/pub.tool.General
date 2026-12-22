@@ -81,7 +81,7 @@ def test_split_schema_profile_validation(family, profile, language):
             'common': 'CommonCodegenNameConventions',
             'defs': 'DefsCodegenNameConventions',
             'sdo': 'SdoCodegenNameConventions'}[scope]]['NameConventions']['NameConvention'][0])
-        assert {item['kind'] for item in selected['StructureNaming']['Rule']} == ROLE_NAMES[scope]
+        assert {item['StructuralRoleId'] for item in selected['StructureNaming']['Rule']} == ROLE_NAMES[scope]
         if scope != 'common':
             assert selected['CommonNamingConvention'] == f'{profile}-{language}-codegen-common_1'
         else:
@@ -97,7 +97,7 @@ def test_foreign_roles_rejected(family, scope):
     key = {'common': 'CommonCodegenNameConventions', 'defs': 'DefsCodegenNameConventions',
            'sdo': 'SdoCodegenNameConventions'}[scope]
     settings = doc[key]['NameConventions']['NameConvention'][0]
-    settings['StructureNaming']['Rule'].append({'kind': 'forbidden_role', 'Value': 'will-never-exist'})
+    settings['StructureNaming']['Rule'].append({'StructuralRoleId': 'forbidden_role', 'Value': 'will-never-exist'})
     schema_id = doc['$schema'].replace('/yamldefs/', f'/{family}/').replace(
         '.yamldef.schema.json', f'.{FAM_SUFFIX[family]}')
     with pytest.raises(ValidationError):
@@ -150,7 +150,7 @@ def test_numbering_can_start_at_zero_and_custom_segments_are_not_hardcoded():
     entry['IndexesStartingFrom'] = 0
     defs = copy.deepcopy(documents['defs'])
     id_ = 'algites-java-synthetic_positional_item_type_1'
-    next(item for item in defs['NameCompositions']['NameComposition'] if item['name'] == id_)['Segments'][1]['NameFragmentsSegmentValue']['Content']['Value'] = 'TuplePart'
+    next(item for item in defs['NameCompositions']['NameComposition'] if item['NameCompositionId'] == id_)['Segments'][1]['NameFragmentsSegmentValue']['Content']['Value'] = 'TuplePart'
     resolved = resolve_codegen_naming_profiles(doc, 'algites-java-codegen-common_1', defs,
                                                  'algites-java-defscodegen-standard_1')
     assert resolved.synthetic_type_name('synthetic_positional_item_type', 'Customer', 'street', 0) == 'CustomerTuplePartStreet0'
@@ -165,7 +165,7 @@ def test_wrong_cross_reference_and_foreign_domain_rejected():
         resolve_codegen_naming_profiles(docs['common'], 'algites-java-codegen-common_1', defs,
                                         'algites-java-defscodegen-standard_1')
     selected['CommonNamingConvention'] = 'algites-java-codegen-common_1'
-    selected['StructureNaming']['Rule'].append({'kind': 'raw_unsetter', 'Value': 'foreign'})
+    selected['StructureNaming']['Rule'].append({'StructuralRoleId': 'raw_unsetter', 'Value': 'foreign'})
     with pytest.raises(ValueError):
         resolve_codegen_naming_profiles(docs['common'], 'algites-java-codegen-common_1', defs,
                                         'algites-java-defscodegen-standard_1')

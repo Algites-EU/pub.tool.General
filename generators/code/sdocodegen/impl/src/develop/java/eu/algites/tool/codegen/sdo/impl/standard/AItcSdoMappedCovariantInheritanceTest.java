@@ -213,32 +213,32 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         @Override public Set<String> names() { return Set.of("regression"); }
 
         /** {@inheritDoc} */
-        @Override public String selectedRole(String aRole) { return "regression"; }
+        @Override public String selectedApplicationRole(String aApplicationRole) { return "regression"; }
 
         /** {@inheritDoc} */
         @Override public String generatedMethodProfile() { return "regression"; }
 
         /** {@inheritDoc} */
-        @Override public String generatedMethodReference(String aRole) {
+        @Override public String generatedMethodReference(String aStructuralRole) {
             return Set.of("read_only_proxy_class", "raw_getter", "raw_presence_checker_method",
                     "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method",
                     "generic_field_type_parameter_name", "generic_list_item_type_parameter_name")
-                    .contains(aRole) ? aRole : null;
+                    .contains(aStructuralRole) ? aStructuralRole : null;
         }
 
         /** {@inheritDoc} */
-        @Override public String identifierConvention(String aProfile, String aRole) {
+        @Override public String identifierConvention(String aProfile, String aStructuralRole) {
             return "upper_camel_case_1";
         }
 
         /** {@inheritDoc} */
-        @Override public boolean matches(String aProfile, String aRole, String aName) { return true; }
+        @Override public boolean matches(String aProfile, String aStructuralRole, String aName) { return true; }
 
         /** {@inheritDoc} */
-        @Override public Map<String, AIiNameComponentValue> parse(String aProfile, String aRole, String aName) {
-            if ("getter_method_name".equals(aRole))
+        @Override public Map<String, AIiNameComponentValue> parse(String aProfile, String aStructuralRole, String aName) {
+            if ("standard_getter".equals(aStructuralRole))
                 return AIiNameComponentValue.singleValues(Map.of("identifier", aName.substring(3)));
-            if ("type_name".equals(aRole)) {
+            if ("type_name".equals(aStructuralRole)) {
                 String locBase = aName;
                 for (String locPrefix : List.of("AIigd", "AIcgd", "AIig")) {
                     if (locBase.startsWith(locPrefix)) {
@@ -253,14 +253,14 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         }
 
         /** {@inheritDoc} */
-        @Override public String format(String aProfile, String aRole,
+        @Override public String format(String aProfile, String aStructuralRole,
                 Map<String, AIiNameComponentValue> aValues, String aSourceConvention) {
             String locName = java.util.Objects.requireNonNullElse(
                     AIiNameComponentValue.singleValueOrNull(aValues, "identifier"), "");
-            return switch (aRole) {
+            return switch (aStructuralRole) {
                 case "type_name", "file_name_stem" -> prefix + locName + "_1";
                 case "file_name_suffix" -> ".java";
-                case "setter_method_name" -> "set" + locName;
+                case "standard_setter" -> "set" + locName;
                 case "method_parameter_name" -> "a" + locName;
                 case "read_only_proxy_class" -> "ROP";
                 case "raw_getter" -> "get_" + locName;

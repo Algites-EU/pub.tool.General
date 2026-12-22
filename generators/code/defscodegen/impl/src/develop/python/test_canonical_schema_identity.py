@@ -30,15 +30,15 @@ def _xsd(a_id):
               'type="xs:string"/></xs:sequence></xs:complexType></xs:schema>')
 
 
-def test_default_identity_never_infers_version_from_filename_or_legacy_attribute():
-    for raw, path, name in (
-            ('https://provider-a.org/a/b/model_2', ('provider-a.org', 'a', 'b'), 'model_2'),
-            ('file:///a/b/model', ('a', 'b'), 'model'),
-            ('urn:a.b:model', ('a', 'b'), 'model'),
-            ('urnicefalus.a.b', (), 'urnicefalus.a.b'),
-            ('aaa', (), 'aaa')):
+def test_default_identity_infers_version_only_from_identifier():
+    for raw, path, name, version in (
+            ('https://provider-a.org/a/b/model_2', ('provider-a.org', 'a', 'b'), 'model', '2'),
+            ('file:///a/b/model', ('a', 'b'), 'model', None),
+            ('urn:a.b:model', ('a', 'b'), 'model', None),
+            ('urnicefalus.a.b', (), 'urnicefalus.a.b', None),
+            ('aaa', (), 'aaa', None)):
         source = {'$id': raw, 'x-algites-schema-version': 2}
-        assert extract_schema_identity(Kind.JSONDEFS, source, 'model_2.json') == SchemaIdentityKey(None, path, name)
+        assert extract_schema_identity(Kind.JSONDEFS, source, 'model_2.json') == SchemaIdentityKey(None, path, name, version)
     assert extract_schema_identity(Kind.JSONDEFS, {}, 'model_2.json') is None
 
 

@@ -15,9 +15,9 @@ public interface AIigDefsCodegenStructureNamingRule_1 extends eu.algites.lib.dat
         /** Source identifier Value. */
         String DATA_FIELD_NAME___VALUE = "Value";
         String SEMANTIC_FIELD_NAME___VALUE = "Value";
-        /** Source identifier kind. */
-        String DATA_FIELD_NAME___KIND = "kind";
-        String SEMANTIC_FIELD_NAME___KIND = "Kind";
+        /** Source identifier StructuralRoleId. */
+        String DATA_FIELD_NAME___STRUCTURAL_ROLE_ID = "StructuralRoleId";
+        String SEMANTIC_FIELD_NAME___STRUCTURAL_ROLE_ID = "StructuralRoleId";
     }
 
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "Value", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
@@ -27,11 +27,11 @@ public interface AIigDefsCodegenStructureNamingRule_1 extends eu.algites.lib.dat
      */
     String getValue();
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "kind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE)
-    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "kind", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
-    /** Value of schema field kind. Field is required; cardinality 1..1.
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StructuralRoleId", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "StructuralRoleId", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
+    /** Value of schema field StructuralRoleId. Field is required; cardinality 1..1.
      * @return field value in its canonical representation
      */
-    AIngDefscodegenStructureKind_1 getKind();
+    AIngDefscodegenStructureKind_1 getStructuralRoleId();
 
 }

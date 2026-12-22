@@ -103,9 +103,9 @@ public final class AItcGeneratedIndexedMapRoundtripTest {
                     Class<?> locContract = locLoader.loadClass(className(locRead, locSource));
                     if (!AIcSdoCodegenService.isSdoInput(locContract)) continue;
                     var locResult = locService.generate(locContract, "d",
-                            locNames.withRoles(Map.of("common", "algites-java-gen-intf-versioned-file-name_1")),
-                            locNames.withRoles(Map.of("common", "algites-java-gen-data-intf-versioned-file-name_1")),
-                            locNames.withRoles(Map.of("common", "algites-java-gen-data-class-versioned-file-name_1")), "", "");
+                            locNames.withApplicationRoles(Map.of("common", "algites-java-gen-intf-versioned-file-name_1")),
+                            locNames.withApplicationRoles(Map.of("common", "algites-java-gen-data-intf-versioned-file-name_1")),
+                            locNames.withApplicationRoles(Map.of("common", "algites-java-gen-data-class-versioned-file-name_1")), "", "");
                     for (var locGenerated : List.of(locResult.mutableInterface(), locResult.implementation())) {
                         Path locTarget = locSdo.resolve(locGenerated.relativePath());
                         Files.createDirectories(locTarget.getParent());

@@ -79,9 +79,9 @@ def test_typed_rule_keys_are_enum_schema_refs():
     root = json.loads(schema.read_text())
     mapping = root['$defs']['DefsCodegenNameConvention']['properties']['StructureNaming']['properties']['Rule']
     assert mapping['x-algites-defscodegen-key'] == {
-        'id': 'UniqueStructureRoles', 'field-name': 'kind'}
+        'id': 'UniqueStructureRoles', 'field-name': 'StructuralRoleId'}
     item = root['$defs'][mapping['items']['$ref'].split('/')[-1]]
-    assert 'kind' in item['required']
-    assert item['properties']['kind']['$ref'].endswith('/defscodegen-structure-kind_1.jsondef.schema.json')
+    assert 'StructuralRoleId' in item['required']
+    assert item['properties']['StructuralRoleId']['$ref'].endswith('/defscodegen-structure-kind_1.jsondef.schema.json')
     enum, = tuple(folder.glob('**/defscodegen-structure-kind_1.jsondef.schema.json'))
     assert json.loads(enum.read_text())['enum']

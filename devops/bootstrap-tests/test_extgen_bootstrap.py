@@ -79,14 +79,14 @@ def test_filename_composition_rejects_duplicate_names_and_kinds(tmp_path):
         return path
 
     entry = {'name': 'example_1', 'StructureNaming': {'Rule': [
-        {'kind': 'file_name_stem', 'Value': 'example-stem'}]}}
+        {'StructuralRoleId': 'file_name_stem', 'Value': 'example-stem'}]}}
     assert filename_composition(write([entry]), 'example_1') == 'example-stem'
     with pytest.raises(ValueError, match='duplicate name'):
         filename_composition(write([entry, entry]), 'example_1')
     duplicate_role = {'name': 'example_1', 'StructureNaming': {'Rule': [
-        {'kind': 'file_name_stem', 'Value': 'first'},
-        {'kind': 'file_name_stem', 'Value': 'second'}]}}
-    with pytest.raises(ValueError, match='duplicate kind'):
+        {'StructuralRoleId': 'file_name_stem', 'Value': 'first'},
+        {'StructuralRoleId': 'file_name_stem', 'Value': 'second'}]}}
+    with pytest.raises(ValueError, match='duplicate StructuralRoleId'):
         filename_composition(write([duplicate_role]), 'example_1')
     with pytest.raises(ValueError, match='missing convention'):
         filename_composition(write([entry]), 'unknown')

@@ -70,7 +70,7 @@
               },
               "x-algites-defscodegen-key": {
                 "id": "UniqueStructureRoles",
-                "field-name": "kind"
+                "field-name": "StructuralRoleId"
               }
             }
           }
@@ -91,7 +91,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "kind": {
+        "StructuralRoleId": {
           "$ref": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/naming/defscodegen-structure-kind_1.jsondef.schema.json"
         },
         "Value": {
@@ -99,19 +99,19 @@
         }
       },
       "required": [
-        "kind",
+        "StructuralRoleId",
         "Value"
       ],
       "allOf": [
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "synthetic_property_type"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -127,12 +127,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "synthetic_inline_enum_type"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -148,12 +148,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "synthetic_collection_item_type"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -169,12 +169,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "synthetic_map_value_type"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -190,12 +190,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "synthetic_positional_item_type"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -211,12 +211,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "synthetic_choice_variant_type"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -232,12 +232,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "synthetic_group_type"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -253,12 +253,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "string_enum_item"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {
@@ -274,12 +274,12 @@
         {
           "if": {
             "properties": {
-              "kind": {
+              "StructuralRoleId": {
                 "const": "non_string_enum_item"
               }
             },
             "required": [
-              "kind"
+              "StructuralRoleId"
             ]
           },
           "then": {

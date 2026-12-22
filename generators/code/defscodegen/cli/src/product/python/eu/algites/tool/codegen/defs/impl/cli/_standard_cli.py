@@ -280,9 +280,9 @@ def _filename_rule(path: Path, identity: str, profiles=None) -> str:
     seen = set()
     stem = None
     for number, rule in enumerate(rules):
-        if not isinstance(rule, dict) or not isinstance(rule.get('kind'), str) or not rule['kind']:
+        if not isinstance(rule, dict) or not isinstance(rule.get('StructuralRoleId'), str) or not rule['StructuralRoleId']:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00044__MISSING_NONEMPTY_KIND, f'{where}', f'{number}'))
-        kind = rule['kind']
+        kind = rule['StructuralRoleId']
         if kind in seen:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00045__DUPLICATE_KIND, f'{where}', f'{number}', f'{kind!r}'))
         seen.add(kind)

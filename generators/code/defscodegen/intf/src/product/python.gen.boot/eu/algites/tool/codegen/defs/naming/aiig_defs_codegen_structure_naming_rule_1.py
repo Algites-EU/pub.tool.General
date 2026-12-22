@@ -37,14 +37,14 @@ class AIigDefsCodegenStructureNamingRule_1(AIiDataObject, metaclass=AIcAbstractI
     __data_object_type_imports__ = {'AIngDefscodegenStructureKind_1': 'eu.algites.tool.codegen.defs.naming.aing_defscodegen_structure_kind_1:AIngDefscodegenStructureKind_1'}
 
 
-    __xml_scalar_type_imports__ = {'kind': 'eu.algites.tool.codegen.defs.naming.aing_defscodegen_structure_kind_1:AIngDefscodegenStructureKind_1'}
+    __xml_scalar_type_imports__ = {'StructuralRoleId': 'eu.algites.tool.codegen.defs.naming.aing_defscodegen_structure_kind_1:AIngDefscodegenStructureKind_1'}
 
     class CONST:
         """Stable key IDs and field names for this DataObject."""
         DATA_FIELD_NAME___VALUE = 'Value'
         SEMANTIC_FIELD_NAME___VALUE = 'Value'
-        DATA_FIELD_NAME___KIND = 'kind'
-        SEMANTIC_FIELD_NAME___KIND = 'Kind'
+        DATA_FIELD_NAME___STRUCTURAL_ROLE_ID = 'StructuralRoleId'
+        SEMANTIC_FIELD_NAME___STRUCTURAL_ROLE_ID = 'StructuralRoleId'
 
     @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='Value', value_kind=AInXmlValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='Value', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
@@ -53,10 +53,10 @@ class AIigDefsCodegenStructureNamingRule_1(AIiDataObject, metaclass=AIcAbstractI
         """Return Canonical field Value. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='kind', value_kind=AInXmlValueKind.ATTRIBUTE)
-    @AIaDataObjectField(dataFieldName='kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=1, min_item_count=1, max_item_count=1, is_empty_allowed=False)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='StructuralRoleId', value_kind=AInXmlValueKind.ATTRIBUTE)
+    @AIaDataObjectField(dataFieldName='StructuralRoleId', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=1, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
-    def getKind(self) -> AIngDefscodegenStructureKind_1:
-        """Return Canonical field kind. (required, cardinality 1..1)."""
+    def getStructuralRoleId(self) -> AIngDefscodegenStructureKind_1:
+        """Return Canonical field StructuralRoleId. (required, cardinality 1..1)."""
         raise NotImplementedError
 

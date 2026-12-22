@@ -381,7 +381,7 @@ public final class AIcDefsCodegenStandardCli {
         java.util.Set<String> seenKinds = new java.util.HashSet<>();
         for (Object raw : rules) {
             if (!(raw instanceof Map<?, ?> rule)
-                    || !(rule.get("kind") instanceof String kind) || kind.isBlank())
+                    || !(rule.get("StructuralRoleId") instanceof String kind) || kind.isBlank())
                 throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00725__INVALID_STRUCTURENAMING_RULE_FOR, String.valueOf(catalog), String.valueOf(identity)));
             if (!seenKinds.add(kind))
                 throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00726__DUPLICATE_STRUCTURENAMING_KIND, String.valueOf(catalog), String.valueOf(kind)));

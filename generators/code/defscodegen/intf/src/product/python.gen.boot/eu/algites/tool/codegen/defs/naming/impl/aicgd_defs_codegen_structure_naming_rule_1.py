@@ -40,20 +40,20 @@ class AIcgdDefsCodegenStructureNamingRule_1(AIcTypedSmartDataObject, AIigdDefsCo
     def _isEmpty_Value(self) -> bool:
         return self.isEmpty_Field('Value')
 
-    def getKind(self) -> AIngDefscodegenStructureKind_1:
-        return self.get_EffectiveField('Kind')
+    def getStructuralRoleId(self) -> AIngDefscodegenStructureKind_1:
+        return self.get_EffectiveField('StructuralRoleId')
 
-    def setKind(self, a_value: object) -> None:
-        self.set_RawField('Kind', a_value)
+    def setStructuralRoleId(self, a_value: object) -> None:
+        self.set_RawField('StructuralRoleId', a_value)
 
-    def _getRaw_Kind(self) -> object:
-        return self.get_RawField('Kind')
+    def _getRaw_StructuralRoleId(self) -> object:
+        return self.get_RawField('StructuralRoleId')
 
-    def _isPresent_Kind(self) -> bool:
-        return self.isPresent_Field('Kind')
+    def _isPresent_StructuralRoleId(self) -> bool:
+        return self.isPresent_Field('StructuralRoleId')
 
-    def _unset_Kind(self) -> None:
-        self.unset_Field('Kind')
+    def _unset_StructuralRoleId(self) -> None:
+        self.unset_Field('StructuralRoleId')
 
     def __init__(self, aMapping=None):
         """Initialize writable semantic fields and one stable read-only proxy."""
@@ -74,6 +74,6 @@ class AIcgdDefsCodegenStructureNamingRule_1(AIcTypedSmartDataObject, AIigdDefsCo
             """Return a non-mutating read-only view of Value."""
             return self._getReadOnlyEffectiveField('Value')
 
-        def getKind(self) -> AIngDefscodegenStructureKind_1:
-            """Return a non-mutating read-only view of Kind."""
-            return self._getReadOnlyEffectiveField('Kind')
+        def getStructuralRoleId(self) -> AIngDefscodegenStructureKind_1:
+            """Return a non-mutating read-only view of StructuralRoleId."""
+            return self._getReadOnlyEffectiveField('StructuralRoleId')

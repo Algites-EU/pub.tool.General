@@ -43,7 +43,7 @@
         </xs:complexType>
         <xs:key name="UniqueMethodKinds">
           <xs:selector xpath="Rule"/>
-          <xs:field xpath="@kind"/>
+          <xs:field xpath="@StructuralRoleId"/>
         </xs:key>
       </xs:element>
       <xs:element name="SchemaMetadataNaming">
@@ -70,7 +70,7 @@
     <xs:sequence>
       <xs:element name="Value" type="xs:string"/>
     </xs:sequence>
-    <xs:attribute name="kind" type="kind:GeneratedDataobjectStructureKind" use="required"/>
+    <xs:attribute name="StructuralRoleId" type="kind:GeneratedDataobjectStructureKind" use="required"/>
   </xs:complexType>
   <xs:complexType name="GeneratedDataObjectMethodSchemaMetadataNamingRule">
     <xs:sequence>

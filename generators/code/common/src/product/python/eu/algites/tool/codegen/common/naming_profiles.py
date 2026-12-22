@@ -210,7 +210,7 @@ def _catalog_entries(value: Mapping[str, Any], singular: str, field: str, path: 
 
 
 def _profile_roles(profile: Mapping[str, Any], collection: str, location: str) -> dict[str, str]:
-    named = _catalog_entries(profile.get(collection, {}), 'Rule', 'kind', location+'/'+collection)
+    named = _catalog_entries(profile.get(collection, {}), 'Rule', 'StructuralRoleId' if collection == 'StructureNaming' else 'kind', location+'/'+collection)
     roles = {}
     for kind, item in named.items():
         if isinstance(item, Mapping):
@@ -266,7 +266,7 @@ def resolve_codegen_naming_profiles(common_doc: Mapping, common_id: str,
             starting_from = profile.get('IndexesStartingFrom', 1)
             if isinstance(starting_from, bool) or not isinstance(starting_from, int) or starting_from < 0:
                 raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00037__INDEXESSTARTINGFROM_MUST_BE_A_NON_NEGATIVE_INTEGER))
-        for name, composition in _catalog_entries(doc.get('NameCompositions', {}), 'NameComposition', 'name', domain+'/NameCompositions').items():
+        for name, composition in _catalog_entries(doc.get('NameCompositions', {}), 'NameComposition', 'NameCompositionId', domain+'/NameCompositions').items():
             if name in compositions and compositions[name] != composition:
                 raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00038__CONFLICTING_COMPOSITION, f'{name!r}'))
             compositions[name] = composition
@@ -299,7 +299,7 @@ def with_external_sourcecode_conventions(
     from dataclasses import replace
     compositions = dict(profile.name_compositions)
     for domain in ('NameFragments', 'NameCompositions'):
-        group = _catalog_entries(source_document.get(domain, {}), 'NameFragment' if domain == 'NameFragments' else 'NameComposition', 'name', domain)
+        group = _catalog_entries(source_document.get(domain, {}), 'NameFragment' if domain == 'NameFragments' else 'NameComposition', 'name' if domain == 'NameFragments' else 'NameCompositionId', domain)
         if not isinstance(group, Mapping):
             raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00032__INVALID_SOURCE_CODE_NAMING_CATALOG, f'{domain}'))
         for identifier, definition in group.items():

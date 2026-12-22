@@ -3,7 +3,7 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json
 NameCompositions:
   NameComposition:
-    - name: standardpostfix-java-list-getter_1
+    - NameCompositionId: standardpostfix-java-list-getter_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
@@ -19,7 +19,7 @@ NameCompositions:
             Kind: constant_string
             Content:
               Value: List
-    - name: standardpostfix-java-set-getter_1
+    - NameCompositionId: standardpostfix-java-set-getter_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
@@ -35,7 +35,7 @@ NameCompositions:
             Kind: constant_string
             Content:
               Value: Set
-    - name: standardpostfix-java-positional-getter_1
+    - NameCompositionId: standardpostfix-java-positional-getter_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
@@ -47,13 +47,13 @@ NameCompositions:
               NameRegexp:
                 Name: position
                 Regexp: '[0-9]+'
-    - name: standardpostfix-java-const_container_interface_1
+    - NameCompositionId: standardpostfix-java-const_container_interface_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
               Value: CONST
-    - name: standardpostfix-java-data_field_name_constant_1
+    - NameCompositionId: standardpostfix-java-data_field_name_constant_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
@@ -65,7 +65,7 @@ NameCompositions:
               NameConvention:
                 Name: identifier
                 Convention: upper_snake_case_1
-    - name: standardpostfix-java-semantic_field_name_constant_1
+    - NameCompositionId: standardpostfix-java-semantic_field_name_constant_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
@@ -77,7 +77,7 @@ NameCompositions:
               NameConvention:
                 Name: identifier
                 Convention: upper_snake_case_1
-    - name: standardpostfix-java-key_id_constant_1
+    - NameCompositionId: standardpostfix-java-key_id_constant_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
@@ -89,7 +89,7 @@ NameCompositions:
               NameConvention:
                 Name: identifier
                 Convention: upper_snake_case_1
-    - name: standardpostfix-java-enum_item_code_constant_1
+    - NameCompositionId: standardpostfix-java-enum_item_code_constant_1
       Segments:
         - NameFragmentsSegmentValue:
             Kind: constant_string
@@ -107,29 +107,29 @@ CommonCodegenNameConventions:
       - name: standardpostfix-java-codegen-common_1
         StructureNaming:
           Rule:
-            - kind: standard_getter
+            - StructuralRoleId: standard_getter
               Value: java-getter-method-name_1
-            - kind: list_getter
+            - StructuralRoleId: list_getter
               Value: standardpostfix-java-list-getter_1
-            - kind: set_getter
+            - StructuralRoleId: set_getter
               Value: standardpostfix-java-set-getter_1
-            - kind: standard_setter
+            - StructuralRoleId: standard_setter
               Value: java-setter-method-name_1
-            - kind: multi_mapped_list_key_synthetic_getter
+            - StructuralRoleId: multi_mapped_list_key_synthetic_getter
               Value: _getKey
-            - kind: multi_mapped_list_value_synthetic_getter
+            - StructuralRoleId: multi_mapped_list_value_synthetic_getter
               Value: _getValue
-            - kind: positional_item_synthetic_getter
+            - StructuralRoleId: positional_item_synthetic_getter
               Value: standardpostfix-java-positional-getter_1
-            - kind: const_container_interface
+            - StructuralRoleId: const_container_interface
               Value: standardpostfix-java-const_container_interface_1
-            - kind: data_field_name_constant
+            - StructuralRoleId: data_field_name_constant
               Value: standardpostfix-java-data_field_name_constant_1
-            - kind: semantic_field_name_constant
+            - StructuralRoleId: semantic_field_name_constant
               Value: standardpostfix-java-semantic_field_name_constant_1
-            - kind: key_id_constant
+            - StructuralRoleId: key_id_constant
               Value: standardpostfix-java-key_id_constant_1
-            - kind: enum_item_code_constant
+            - StructuralRoleId: enum_item_code_constant
               Value: standardpostfix-java-enum_item_code_constant_1
         SchemaMetadataNaming:
           Rule:

@@ -38,10 +38,10 @@ def test_all_explicit_sdo_profiles_define_distinct_generic_field_and_item_names(
     assert len(files) == 6
     for path in files:
         document = yaml.safe_load(path.read_text())
-        names = {entry['name']: entry['Segments']
+        names = {entry['NameCompositionId']: entry['Segments']
                  for entry in document['NameCompositions']['NameComposition']}
         rules = document['SdoCodegenNameConventions']['NameConventions']['NameConvention'][0]['StructureNaming']['Rule']
-        values = {entry['kind']: entry['Value'] for entry in rules}
+        values = {entry['StructuralRoleId']: entry['Value'] for entry in rules}
         scalar = names[values['generic_field_type_parameter_name']]
         item = names[values['generic_list_item_type_parameter_name']]
         assert [x['NameFragmentsSegmentValue']['Kind'] for x in scalar] == ['constant_string', 'identifier']

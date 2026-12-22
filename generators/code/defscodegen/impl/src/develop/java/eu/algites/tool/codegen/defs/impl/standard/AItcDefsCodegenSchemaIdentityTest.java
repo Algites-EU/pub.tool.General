@@ -12,14 +12,14 @@ import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentit
 /** Identity extraction and unchanged source provenance for all schema formats. */
 public final class AItcDefsCodegenSchemaIdentityTest {
     @Test
-    public void defaultIdentityDoesNotInferVersion() {
+    public void defaultIdentityInfersVersionOnlyFromIdentifier() {
         var locKind = AIngSourceInputKind_1.JSONDEFS;
         Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind,
                 Map.of("$id", "https://provider-a.org/a/b/model_2", "x-algites-schema-version", 2),
                 "model_2.json", null, null),
-                new SchemaKey(null, List.of("provider-a.org", "a", "b"), "model_2", null));
+                new SchemaKey(null, List.of("provider-a.org", "a", "b"), "model", "2"));
         for (String locId : List.of("aaa", "urnicefalus.a.b"))
-            Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind, Map.of("$id", locId), "model.json", null, null),
+            Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind, Map.of("$id", locId, "x-algites-schema-version", 2), "model_2.json", null, null),
                     new SchemaKey(null, List.of(), locId, null));
         Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind, Map.of("$id", "urn:a.b:model"), "model.json", null, null),
                 new SchemaKey(null, List.of("a", "b"), "model", null));

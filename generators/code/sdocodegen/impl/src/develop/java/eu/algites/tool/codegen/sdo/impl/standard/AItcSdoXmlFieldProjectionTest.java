@@ -62,45 +62,45 @@ public final class AItcSdoXmlFieldProjectionTest {
     /** @param mode generated name family */
     Names(String mode) { this.mode=mode; }
     public Set<String> names() {return Set.of("common","xmldefs");}
-    public String selectedRole(String role) {return role.startsWith("xmldefs") ? "xmldefs" : role.startsWith("common") ? "common" : role;}
+    public String selectedApplicationRole(String aApplicationRole) {return aApplicationRole.startsWith("xmldefs") ? "xmldefs" : aApplicationRole.startsWith("common") ? "common" : aApplicationRole;}
     public String generatedMethodProfile() {return "smoke";}
-    public String generatedMethodReference(String role) {
-      return switch (role) {
+    public String generatedMethodReference(String aStructuralRole) {
+      return switch (aStructuralRole) {
         case "read_only_proxy_class", "generic_field_type_parameter_name",
              "generic_list_item_type_parameter_name", "raw_getter", "raw_presence_checker_method",
-             "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method" -> role;
+             "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method" -> aStructuralRole;
         default -> null;
       };
     }
-    public String generatedMethodLiteral(String role) {return switch(role) {
+    public String generatedMethodLiteral(String aStructuralRole) {return switch(aStructuralRole) {
       case "multi_mapped_list_key_synthetic_getter" -> "_getKey";
       case "multi_mapped_list_value_synthetic_getter" -> "_getValue";
       default -> "";};}
-    public String identifierConvention(String role,String structure) {return "upper_camel_case_1";}
-    public boolean matches(String role,String structure,String value) {return true;}
-    public Map<String,AIiNameComponentValue> parse(String role,String structure,String source) {
-      if (structure.equals("getter_method_name"))
+    public String identifierConvention(String aProfile,String aStructuralRole) {return "upper_camel_case_1";}
+    public boolean matches(String aProfile,String aStructuralRole,String value) {return true;}
+    public Map<String,AIiNameComponentValue> parse(String aProfile,String aStructuralRole,String source) {
+      if (aStructuralRole.equals("standard_getter"))
         return AIiNameComponentValue.singleValues(Map.of("identifier",source.replaceFirst("^(get|is)",""),"version","1"));
-      if (!structure.equals("type_name")) throw new IllegalArgumentException("parse "+structure);
+      if (!aStructuralRole.equals("type_name")) throw new IllegalArgumentException("parse "+aStructuralRole);
       String locPrefix = switch (mode) {
         case "mutable" -> "AIigd";
         case "concrete" -> "AIcgd";
         default -> "AIig";
       };
       Matcher m=Pattern.compile(Pattern.quote(locPrefix)+"([A-Za-z0-9]+)_([0-9]+)").matcher(source);
-      if (!m.matches()) throw new IllegalArgumentException("bad name: "+source+" / "+role);
+      if (!m.matches()) throw new IllegalArgumentException("bad name: "+source+" / "+aProfile);
       return AIiNameComponentValue.singleValues(Map.of("identifier",m.group(1),"version",m.group(2)));
     }
-    public String format(String role,String structure,Map<String,AIiNameComponentValue> vars,String from) {
+    public String format(String aProfile,String aStructuralRole,Map<String,AIiNameComponentValue> vars,String from) {
       String id=AIiNameComponentValue.singleValueOrNull(vars, "identifier"),
           version=Objects.requireNonNullElse(AIiNameComponentValue.singleValueOrNull(vars, "version"), "1");
       String prefix="";
-      return switch(structure){
+      return switch(aStructuralRole){
         case "type_name" -> (mode.equals("mutable")?"AIigd":"AIcgd")+prefix+id+"_"+version;
         case "file_name_stem" -> (mode.equals("mutable")?"AIigd":"AIcgd")+prefix+id+"_"+version;
         case "file_name_suffix" -> ".java";
-        case "getter_method_name" -> "get"+id;
-        case "setter_method_name" -> "set"+id;
+        case "standard_getter" -> "get"+id;
+        case "standard_setter" -> "set"+id;
         case "method_parameter_name" -> "a"+id;
         case "read_only_proxy_class" -> id + "ReadOnlyProxy";
         case "generic_field_type_parameter_name" -> "T" + id;
@@ -110,7 +110,7 @@ public final class AItcSdoXmlFieldProjectionTest {
         case "raw_unsetter" -> "_unset_"+id;
         case "raw_empty_setter" -> "_setEmpty_"+id;
         case "raw_empty_checker_method" -> "_isEmpty_"+id;
-        default -> throw new IllegalArgumentException("format "+structure);
+        default -> throw new IllegalArgumentException("format "+aStructuralRole);
       };
     }
   }

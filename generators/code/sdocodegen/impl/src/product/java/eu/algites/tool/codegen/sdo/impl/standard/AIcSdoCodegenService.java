@@ -197,14 +197,14 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      * @param aConcreteNames naming catalog for SDO implementations
      * @param aMutableSubpackage generated interface package suffix
      * @param aConcreteSubpackage generated implementation package suffix
-     * @param aEnabledRoles permitted semantic roles, or null to require every candidate
+     * @param aEnabledApplicationRoles permitted semantic roles, or null to require every candidate
      * @return generated pairs indexed by their canonical source paths
      */
     public Map<Path, AIcdSdoGenerationResult> generateFromSources(Path aSourceRoot,
             List<Path> aContractSources, String aImplementationMarker, List<Path> aDependencyClassPath,
             AIiNameConventionCatalog aInputNames, AIiNameConventionCatalog aMutableNames,
             AIiNameConventionCatalog aConcreteNames,
-            String aMutableSubpackage, String aConcreteSubpackage, Set<String> aEnabledRoles) {
+            String aMutableSubpackage, String aConcreteSubpackage, Set<String> aEnabledApplicationRoles) {
         Objects.requireNonNull(aContractSources, "contract sources");
         if (aContractSources.isEmpty()) return Map.of();
         try (var locCompiled = AIcSdoContractSourceLoader.compile(aSourceRoot, aDependencyClassPath)) {
@@ -217,8 +217,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 // marker interfaces and schema-only projections do not
                 // become independent writable SDO inputs.
                 if (!isSdoInput(locClass)
-                        || (aEnabledRoles != null
-                            && !aEnabledRoles.contains(dataObjectRole(locClass)))) continue;
+                        || (aEnabledApplicationRoles != null
+                            && !aEnabledApplicationRoles.contains(dataObjectApplicationRole(locClass)))) continue;
                 if (locResults.putIfAbsent(locCanonical, generate(locClass, aImplementationMarker,
                         aInputNames, aMutableNames, aConcreteNames,
                         aMutableSubpackage, aConcreteSubpackage)) != null)
@@ -296,9 +296,9 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         String locPackage = aReadContract.getPackageName();
         String locMutablePackage = appendedPackage(locPackage, aMutableSubpackage);
         String locConcretePackage = appendedPackage(locPackage, aConcreteSubpackage);
-        String locContractRole = dataObjectRole(aReadContract);
-        String locMutableConvention = aMutableNames == null ? "" : aMutableNames.selectedRole(locContractRole);
-        String locConcreteConvention = aConcreteNames == null ? "" : aConcreteNames.selectedRole(locContractRole);
+        String locContractApplicationRole = dataObjectApplicationRole(aReadContract);
+        String locMutableConvention = aMutableNames == null ? "" : aMutableNames.selectedApplicationRole(locContractApplicationRole);
+        String locConcreteConvention = aConcreteNames == null ? "" : aConcreteNames.selectedApplicationRole(locContractApplicationRole);
         AIaDataObject locSourceAnnotation = commonDataObjectMetadata(aReadContract);
         var locJsonAnnotation = getDeclaredAnnotation(aReadContract, eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
         var locYamlAnnotation = getDeclaredAnnotation(aReadContract, eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
@@ -306,9 +306,9 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                 : locYamlAnnotation != null ? locYamlAnnotation.schemaId() : "";
         int locSchemaVersion = locJsonAnnotation != null ? locJsonAnnotation.schemaVersion()
                 : locYamlAnnotation != null ? locYamlAnnotation.schemaVersion() : -1;
-        String locSourceConvention = aInputNames.selectedRole(locContractRole);
+        String locSourceConvention = aInputNames.selectedApplicationRole(locContractApplicationRole);
         if (locSourceConvention == null || locSourceConvention.isBlank())
-            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00131__MISSING_EXPLICIT_INPUT_NAMING_CONVENTION_FOR, new String[]{String.valueOf(locContractRole)});
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00131__MISSING_EXPLICIT_INPUT_NAMING_CONVENTION_FOR, new String[]{String.valueOf(locContractApplicationRole)});
         Map<String, AIiNameComponentValue> locParsedNames = aInputNames.parse(locSourceConvention,
                 "type_name", aReadContract.getSimpleName());
         if (locSchemaId.isBlank()) {
@@ -554,7 +554,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog locAccessorCatalog = Objects.requireNonNull(aMutableNames, "mutable naming profile");
             String locSetterProfile = locMutableConvention;
             String locIdentifierConvention = "upper_camel_case_1";
-            String locSetterName = locAccessorCatalog.format(locSetterProfile, "setter_method_name",
+            String locSetterName = locAccessorCatalog.format(locAccessorCatalog.generatedMethodProfile(), "standard_setter",
                     AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
             String locMethodProfile = locAccessorCatalog.generatedMethodProfile();
             String locRawGetter = locMethodProfile == null ? "get_" + locSuffix
@@ -595,7 +595,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                     || locGeneratedNames.contains(locGetter.getName()))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00143__CONFLICTING_GENERATED_FIELD_METHODS_FOR, new String[]{String.valueOf(locName)});
             if (aConcreteNames != null && !aConcreteNames.matches(
-                    locConcreteConvention, "setter_method_name", locSetterName))
+                    aConcreteNames.generatedMethodProfile(), "standard_setter", locSetterName))
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00082__SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, new String[]{String.valueOf(locSetterName)});
             String locParameter = locAccessorCatalog.format(locSetterProfile, "method_parameter_name",
                     AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
@@ -681,10 +681,8 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
                         && supportsGenericSetterValue(locAncestorGetter)) continue;
                 String locInheritedType = mutableValueType(locAncestorGetter, locMarker,
                         aInputNames, aMutableNames, aConcreteNames, aMutableSubpackage);
-                String locInheritedRole = dataObjectRole(locAncestorGetter.getDeclaringClass());
-                String locInheritedConvention = aMutableNames.selectedRole(locInheritedRole);
-                String locInheritedSetter = locAccessorCatalog.format(locInheritedConvention,
-                        "setter_method_name", AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
+                String locInheritedSetter = locAccessorCatalog.format(locAccessorCatalog.generatedMethodProfile(),
+                        "standard_setter", AIiNameComponentValue.singleValues(Map.of("identifier", locName)), locIdentifierConvention);
                 String locSignature = locInheritedSetter + "(" + locInheritedType + ")";
                 if (!locEmittedSignatures.add(locSignature)) continue;
                 locImplementation.append("    /** Implement the non-generic setter inherited from ")
@@ -799,11 +797,11 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         Integer locSourceVersion = locSchemaVersion;
         return new AIcdSdoGenerationResult(
                 new AIcdGeneratedSdoSource(locMutable, locMutablePath
-                        + fileName(locMutable, true, aMutableNames, aConcreteNames, locContractRole), locInterface.toString(),
+                        + fileName(locMutable, true, aMutableNames, aConcreteNames, locContractApplicationRole), locInterface.toString(),
                         locMutablePackage, locMutablePackage, locMutablePackage + "." + locMutable,
                         "MUTABLE_INTERFACE_TYPE", locSourceId, locSourceVersion),
                 new AIcdGeneratedSdoSource(locConcrete, locConcretePath
-                        + fileName(locConcrete, false, aMutableNames, aConcreteNames, locContractRole), locImplementation.toString(),
+                        + fileName(locConcrete, false, aMutableNames, aConcreteNames, locContractApplicationRole), locImplementation.toString(),
                         locConcretePackage, locConcretePackage, locConcretePackage + "." + locConcrete,
                         "SMART_DATA_OBJECT_TYPE", locSourceId, locSourceVersion));
     }
@@ -1184,7 +1182,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
     }
 
     /** Every read-only DataObject uses the same technology-independent naming role. */
-    private static String dataObjectRole(Class<?> aContract) {
+    private static String dataObjectApplicationRole(Class<?> aContract) {
         return "common";
     }
 
@@ -1381,17 +1379,17 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
      */
     private static String semanticFieldId(Method aGetter, AIiNameConventionCatalog aInputNames) {
         Class<?> locOwner = aGetter.getDeclaringClass();
-        String locRole = dataObjectRole(locOwner);
+        String locApplicationRole = dataObjectApplicationRole(locOwner);
         AIaDataObject locMetadata = getDeclaredAnnotation(locOwner, AIaDataObject.class);
         AIiNameConventionCatalog locCatalog = Objects.requireNonNull(aInputNames, "input naming profile");
-        String locProfile = locCatalog.selectedRole(locRole);
+        String locProfile = locCatalog.selectedApplicationRole(locApplicationRole);
         if (locProfile == null || locProfile.isBlank())
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00155__MISSING_INPUT_GETTER_NAMING_PROFILE_FOR, new String[]{String.valueOf(locOwner.getName())});
         String locIdentifier = AIiNameComponentValue.singleValueOrNull(
-                locCatalog.parse(locProfile, "getter_method_name", aGetter.getName()), "identifier");
+                locCatalog.parse(locCatalog.generatedMethodProfile(), "standard_getter", aGetter.getName()), "identifier");
         if (locIdentifier == null || locIdentifier.isBlank())
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00156__GETTER_NAMING_CONVENTION_HAS_NO_SEMANTIC_IDENTIFIER, new String[]{String.valueOf(aGetter)});
-        String locSourceConvention = locCatalog.variableConvention(locProfile, "getter_method_name", "identifier");
+        String locSourceConvention = locCatalog.variableConvention(locCatalog.generatedMethodProfile(), "standard_getter", "identifier");
         String locCanonical = "upper_camel_case_1".equals(locSourceConvention)
                 ? locIdentifier : locCatalog.convertVariableByDeclaredStyle(
                         locIdentifier, locSourceConvention, "upper_camel_case_1");
@@ -1442,26 +1440,26 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
             AIiNameConventionCatalog aConcreteCatalog) {
         if (aInput == null || aMutableCatalog == null || aConcreteCatalog == null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00163__MISSING_REQUIRED_INPUT_MUTABLE_CONCRETE_SDO_NAMING_PROFILES, new String[]{});
-        String locSemanticRole = dataObjectRole(aContract);
+        String locApplicationRole = dataObjectApplicationRole(aContract);
         AIaDataObject locMetadata = getDeclaredAnnotation(aContract, AIaDataObject.class);
-        String locSourceRole = aInput.selectedRole(locSemanticRole);
-        var locVars = aInput.parse(locSourceRole, "type_name", aContract.getSimpleName());
+        String locSourceConventionId = aInput.selectedApplicationRole(locApplicationRole);
+        var locVars = aInput.parse(locSourceConventionId, "type_name", aContract.getSimpleName());
         AIiNameConventionCatalog locTarget = aMutable ? aMutableCatalog : aConcreteCatalog;
-        String locTargetRole = locTarget.selectedRole(locSemanticRole);
-        return locTarget.format(locTargetRole, "type_name", locVars,
-                aInput.variableConvention(locSourceRole, "type_name", "identifier"));
+        String locTargetConventionId = locTarget.selectedApplicationRole(locApplicationRole);
+        return locTarget.format(locTargetConventionId, "type_name", locVars,
+                aInput.variableConvention(locSourceConventionId, "type_name", "identifier"));
     }
 
     private static String fileName(String aType, boolean aMutable,
             AIiNameConventionCatalog aMutableCatalog, AIiNameConventionCatalog aConcreteCatalog,
-            String aContractRole) {
+            String aContractApplicationRole) {
         AIiNameConventionCatalog locTarget = aMutable ? aMutableCatalog : aConcreteCatalog;
         if (locTarget == null) throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00164__MISSING_SDO_OUTPUT_NAMING_PROFILE, new String[]{});
-        String locRole = locTarget.selectedRole(aContractRole);
-        var locVars = locTarget.parse(locRole, "type_name", aType);
-        String locConvention = locTarget.variableConvention(locRole, "type_name", "identifier");
-        return locTarget.format(locRole, "file_name_stem", locVars, locConvention)
-                + locTarget.format(locRole, "file_name_suffix", locVars, locConvention);
+        String locConventionId = locTarget.selectedApplicationRole(aContractApplicationRole);
+        var locVars = locTarget.parse(locConventionId, "type_name", aType);
+        String locConvention = locTarget.variableConvention(locConventionId, "type_name", "identifier");
+        return locTarget.format(locConventionId, "file_name_stem", locVars, locConvention)
+                + locTarget.format(locConventionId, "file_name_suffix", locVars, locConvention);
     }
 
     /** Determine the effective published setter inheritance policy of a reflected field. */

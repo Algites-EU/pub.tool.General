@@ -248,12 +248,12 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             profile = role_profile
             if not profile:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00071__MISSING_SOURCE_GETTER_NAMING_CONVENTION_FOR, (str(owner.__name__),))
-            parsed = name_catalog.parse(profile, 'getter_method_name', getter_name)
+            parsed = name_catalog.parse(name_catalog.generated_method_profile, 'standard_getter', getter_name)
             identifier = AIiNameComponentValue.single_value_or_none(parsed, 'identifier')
             if not identifier:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00072__GETTER_NAMING_CONVENTION_LACKS_AN_IDENTIFIER, (str(getter_name),))
             return name_catalog.convert_identifier(identifier,
-                name_catalog.variable_convention(profile, 'getter_method_name', "identifier"), 'upper_camel_case_1')
+                name_catalog.variable_convention(name_catalog.generated_method_profile, 'standard_getter', "identifier"), 'upper_camel_case_1')
 
         all_fields = _data_object_fields(read_contract, resolve_identity)
         owned_identifiers = {resolve_identity(read_contract, field.getter_name)
@@ -304,7 +304,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         def accessor_name(contract, field, structure, index):
             profile_catalog, profile_name = accessor_profile(contract, index)
             identifier, source_convention = semantic_identifier(field.name)
-            return profile_catalog.format(profile_name, structure,
+            return profile_catalog.format(profile_catalog.generated_method_profile, structure,
                                           {'identifier': AIcdSingleNameComponentValue(identifier)}, source_convention)
 
         def names_for(contract):
@@ -399,7 +399,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         generic_fields = {}
         type_variables = {}
         for field in all_fields.values():
-            getter = field.getter_name or accessor_name(read_contract, field, 'getter_method_name', 0)
+            getter = field.getter_name or accessor_name(read_contract, field, 'standard_getter', 0)
             nested = _nested_contract(read_contract, getter, field.name)
             if nested is not None and field.setter_inheritance_policy is AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER:
                 type_variables[field.name] = generic_parameter_name(field, nested)
@@ -410,10 +410,10 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         for ancestor in parents:
             entries = []
             for field in _data_object_fields(ancestor, resolve_identity).values():
-                getter = field.getter_name or accessor_name(ancestor, field, 'getter_method_name', 0)
+                getter = field.getter_name or accessor_name(ancestor, field, 'standard_getter', 0)
                 ancestor_nested = _nested_contract(ancestor, getter, field.name)
                 current = all_fields[field.name]
-                child_getter = current.getter_name or accessor_name(read_contract, current, 'getter_method_name', 0)
+                child_getter = current.getter_name or accessor_name(read_contract, current, 'standard_getter', 0)
                 child_nested = _nested_contract(read_contract, child_getter, current.name)
                 if field.setter_inheritance_policy is AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER:
                     if ancestor_nested is not None and (child_nested is None
@@ -488,7 +488,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         mutable_lines.insert(6, 'from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy')
         labels = {}
         for field in fields:
-            getter = field.getter_name or accessor_name(read_contract, field, 'getter_method_name', 0)
+            getter = field.getter_name or accessor_name(read_contract, field, 'standard_getter', 0)
             method = getattr(read_contract, getter, None)
             explicit = getattr(method, '__field_label__', None)
             if explicit is None:
@@ -670,7 +670,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             concrete_lines.append('    pass')
         for descriptor in fields:
             name = descriptor.name
-            getter = descriptor.getter_name or accessor_name(read_contract, descriptor, 'getter_method_name', 0)
+            getter = descriptor.getter_name or accessor_name(read_contract, descriptor, 'standard_getter', 0)
             suffix = name[:1].upper() + name[1:]
             method_catalog = catalog() if naming is not None else None
             if method_catalog is not None and method_catalog.generated_method_profile:
@@ -699,9 +699,9 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     or not all(item.isidentifier() for item in active_methods)):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00081__CONFLICTING_OR_INVALID_SDO_METHOD_NAMES_FOR, (str(name),))
             # A setter is named independently from its read getter and from the raw SDO API.
-            setter = accessor_name(read_contract, descriptor, 'setter_method_name', 1)
+            setter = accessor_name(read_contract, descriptor, 'standard_setter', 1)
             if naming is not None and not (catalog() or naming[2]).matches(
-                    concrete_role, 'setter_method_name', setter):
+                    (catalog() or naming[2]).generated_method_profile, 'standard_setter', setter):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00082__SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, (str(setter),))
             if not getter.isidentifier() or not suffix.isidentifier():
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00083__INVALID_FIELD_GETTER, (str(getter),))

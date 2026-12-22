@@ -287,7 +287,7 @@ public final class AIcCodegenNamingProfileResolver {
     }
 
     private static Map<String, String> namingRules(Object source, String path) {
-        Map<String, Object> entries = namedEntries(source, "Rule", "kind", path);
+        Map<String, Object> entries = namedEntries(source, "Rule", path.endsWith("/StructureNaming") ? "StructuralRoleId" : "kind", path);
         Map<String, String> result = new LinkedHashMap<>();
         entries.forEach((kind, raw) -> {
             if (raw instanceof String value) result.put(kind, value);
@@ -337,7 +337,7 @@ public final class AIcCodegenNamingProfileResolver {
     }
 
     private static void collectCompositions(Map<String, Object> doc, Map<String, Map<String, Object>> result) {
-        Map<String, Object> values = namedEntries(doc.getOrDefault("NameCompositions", Map.of()), "NameComposition", "name", "NameCompositions");
+        Map<String, Object> values = namedEntries(doc.getOrDefault("NameCompositions", Map.of()), "NameComposition", "NameCompositionId", "NameCompositions");
         for (var entry : values.entrySet()) {
             var value = asMap(entry.getValue(), entry.getKey());
             var old = result.putIfAbsent(entry.getKey(), value);
@@ -365,7 +365,7 @@ public final class AIcCodegenNamingProfileResolver {
         Map<String, Map<String, Object>> merged = new LinkedHashMap<>(profile.nameCompositions());
         for (String collection : List.of("NameFragments", "NameCompositions")) {
             Map<String, Object> definitions = namedEntries(sourceCatalog.getOrDefault(collection, Map.of()),
-                    collection.equals("NameFragments") ? "NameFragment" : "NameComposition", "name", collection);
+                    collection.equals("NameFragments") ? "NameFragment" : "NameComposition", collection.equals("NameFragments") ? "name" : "NameCompositionId", collection);
             for (var entry : definitions.entrySet()) {
                 Map<String, Object> definition = asMap(entry.getValue(), entry.getKey());
                 Object rawSegments = definition.get("Segments");

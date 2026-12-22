@@ -17,11 +17,11 @@ public class AIcgdDefsCodegenStructureNamingRule_1 extends eu.algites.lib.data.s
     public AIcgdDefsCodegenStructureNamingRule_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdDefsCodegenStructureNamingRule_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
-    @Override public eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 getKind() { return (eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1) get_EffectiveField("Kind"); }
-    @Override public void setKind(eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 aKind) { set_RawField("Kind", aKind); }
-    @Override public eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 _getRaw_Kind() { return (eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1) get_RawField("Kind"); }
-    @Override public boolean _isPresent_Kind() { return isPresent_Field("Kind"); }
-    @Override public void _unset_Kind() { unset_Field("Kind"); }
+    @Override public eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 getStructuralRoleId() { return (eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1) get_EffectiveField("StructuralRoleId"); }
+    @Override public void setStructuralRoleId(eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 aStructuralRoleId) { set_RawField("StructuralRoleId", aStructuralRoleId); }
+    @Override public eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 _getRaw_StructuralRoleId() { return (eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1) get_RawField("StructuralRoleId"); }
+    @Override public boolean _isPresent_StructuralRoleId() { return isPresent_Field("StructuralRoleId"); }
+    @Override public void _unset_StructuralRoleId() { unset_Field("StructuralRoleId"); }
     @Override public java.lang.String getValue() { return (java.lang.String) get_EffectiveField("Value"); }
     @Override public void setValue(java.lang.String aValue) { set_RawField("Value", aValue); }
     @Override public java.lang.String _getRaw_Value() { return (java.lang.String) get_RawField("Value"); }
@@ -35,10 +35,10 @@ public class AIcgdDefsCodegenStructureNamingRule_1 extends eu.algites.lib.data.s
          * @param aOwner non-null mutable SDO owning this proxy
          */
         private ROP(AIcgdDefsCodegenStructureNamingRule_1 aOwner) { super(aOwner); }
-        /** Read Kind without exposing mutable SDOs or materializing unset fields.
+        /** Read StructuralRoleId without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 getKind() { return (eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1) getReadOnlyEffectiveField("Kind"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1 getStructuralRoleId() { return (eu.algites.tool.codegen.defs.naming.AIngDefscodegenStructureKind_1) getReadOnlyEffectiveField("StructuralRoleId"); }
         /** Read Value without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

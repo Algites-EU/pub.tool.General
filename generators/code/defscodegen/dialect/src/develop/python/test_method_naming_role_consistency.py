@@ -57,10 +57,10 @@ def test_role_enum_and_structural_naming_key_reference(domain: str, source_kind:
     spec = naming['$defs'][collection['items']['$ref'].split('/')[-1]]
     structure = spec['properties']['StructureNaming']['properties']['Rule']
     item = naming['$defs'][structure['items']['$ref'].split('/')[-1]]
-    assert structure['x-algites-defscodegen-key']['field-name'] == 'kind'
-    assert {'kind', 'Value'} <= set(item['required'])
-    assert item['properties']['kind']['$ref'].endswith(f'/{prefix}-structure-kind_1.{suffix}')
-    required_roles = {c['contains']['properties']['kind']['const'] for c in structure.get('allOf', [])}
+    assert structure['x-algites-defscodegen-key']['field-name'] == 'StructuralRoleId'
+    assert {'StructuralRoleId', 'Value'} <= set(item['required'])
+    assert item['properties']['StructuralRoleId']['$ref'].endswith(f'/{prefix}-structure-kind_1.{suffix}')
+    required_roles = {c['contains']['properties']['StructuralRoleId']['const'] for c in structure.get('allOf', [])}
     assert required_roles == ({'standard_getter', 'standard_setter', 'list_getter'} if domain == 'common' else set())
 
 
@@ -89,7 +89,7 @@ def test_profiles_only_use_known_method_roles(profile: str, language: str):
         assert entries
         for spec in entries:
             rules_list = spec['StructureNaming']['Rule']
-            actual = {rule['kind'] for rule in rules_list}
+            actual = {rule['StructuralRoleId'] for rule in rules_list}
             assert len(actual) == len(rules_list)
             assert actual <= roles, (profile, language, domain, actual - roles)
             if domain == 'common':
@@ -119,7 +119,7 @@ class TestLanguageProfileEquivalence:
             entries = document[root]['NameConventions']['NameConvention']
             assert len(entries) == 1
             specs[language] = entries[0]
-        assert {r['kind'] for r in specs['java']['StructureNaming']['Rule']} == {r['kind'] for r in specs['python']['StructureNaming']['Rule']}
+        assert {r['StructuralRoleId'] for r in specs['java']['StructureNaming']['Rule']} == {r['StructuralRoleId'] for r in specs['python']['StructureNaming']['Rule']}
         if domain == 'common':
             assert specs['java']['SchemaMetadataNaming'] == specs['python']['SchemaMetadataNaming']
             assert specs['java']['IndexesStartingFrom'] == specs['python']['IndexesStartingFrom']
