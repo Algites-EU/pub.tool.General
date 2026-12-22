@@ -19,6 +19,8 @@ public enum AIngResolutionTerminalTypeNodeKind_1 implements eu.algites.lib.commo
     VARIANT_VALUE(CONST.ENUM_ITEM_CODE___VARIANT_VALUE),
     /** Exact wire value STRING. */
     STRING(CONST.ENUM_ITEM_CODE___STRING),
+    /** Exact wire value URI. */
+    URI(CONST.ENUM_ITEM_CODE___URI),
     /** Exact wire value INTEGER. */
     INTEGER(CONST.ENUM_ITEM_CODE___INTEGER),
     /** Exact wire value NUMBER. */
@@ -35,6 +37,7 @@ public enum AIngResolutionTerminalTypeNodeKind_1 implements eu.algites.lib.commo
         String ENUM_ITEM_CODE___VARIANT_SCALAR = "VARIANT_SCALAR";
         String ENUM_ITEM_CODE___VARIANT_VALUE = "VARIANT_VALUE";
         String ENUM_ITEM_CODE___STRING = "STRING";
+        String ENUM_ITEM_CODE___URI = "URI";
         String ENUM_ITEM_CODE___INTEGER = "INTEGER";
         String ENUM_ITEM_CODE___NUMBER = "NUMBER";
         String ENUM_ITEM_CODE___BOOLEAN = "BOOLEAN";

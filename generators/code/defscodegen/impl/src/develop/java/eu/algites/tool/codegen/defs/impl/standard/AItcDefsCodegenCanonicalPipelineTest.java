@@ -357,4 +357,34 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
             Assert.assertEquals(((AIcDefsCanonicalType) locField.structure()).targetIdentity(), locNested.identity());
         }
     }
+
+    /** Select the URI scalar in JSONDEFS, YAMLDEFS and XMLDEFS. */
+    @Test
+    public void uriScalarProjection() {
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            for (String locFormat : List.of("uri", "uri-reference")) {
+                Map<String, Object> locSchema = Map.of("title", "Link", "type", "object",
+                        "properties", Map.of("target", Map.of("type", "string", "format", locFormat, "minLength", 1)));
+                var locPipeline = new AIcDefsCodegenCanonicalPipeline(profile(), aPayload -> {});
+                var locResult = locPipeline.process(List.of(new AIcdDefsCodegenSourceDocument(locKind, "link.schema.json", locSchema)));
+                var locGroup = (AIcDefsCanonicalElementList) locResult.types().get(0).structure();
+                var locScalar = (AIcDefsCanonicalResolutionTerminalTypeNode) ((AIcDefsCanonicalElement) locGroup.children().get(0)).structure();
+                Assert.assertEquals(locScalar.resolutionTerminalTypeNodeKind(), AIngResolutionTerminalTypeNodeKind_1.URI);
+                Assert.assertEquals(locScalar.format(), locFormat);
+                Assert.assertEquals(locScalar.minLength(), 1);
+            }
+        }
+        String locXsd = """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                <xs:complexType name="Link"><xs:sequence>
+                  <xs:element name="Target" type="xs:anyURI"/>
+                </xs:sequence></xs:complexType></xs:schema>
+                """;
+        var locPipeline = new AIcDefsCodegenCanonicalPipeline(profile(), aPayload -> {});
+        var locResult = locPipeline.process(List.of(new AIcdDefsCodegenSourceDocument(
+                AIngSourceInputKind_1.XMLDEFS, "link.xsd", locXsd)));
+        var locGroup = (AIcDefsCanonicalElementList) locResult.types().get(0).structure();
+        var locScalar = (AIcDefsCanonicalResolutionTerminalTypeNode) ((AIcDefsCanonicalElement) locGroup.children().get(0)).structure();
+        Assert.assertEquals(locScalar.resolutionTerminalTypeNodeKind(), AIngResolutionTerminalTypeNodeKind_1.URI);
+    }
 }

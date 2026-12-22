@@ -548,7 +548,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             // a generated DataObject that inherits AIiMultiMappedList.
             if (type.structure() instanceof AIcDefsCanonicalCollectionNode ||
                     type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode locScalar
-                    && java.util.Set.of(AIngResolutionTerminalTypeNodeKind_1.STRING, AIngResolutionTerminalTypeNodeKind_1.INTEGER,
+                    && java.util.Set.of(AIngResolutionTerminalTypeNodeKind_1.STRING, AIngResolutionTerminalTypeNodeKind_1.URI, AIngResolutionTerminalTypeNodeKind_1.INTEGER,
                             AIngResolutionTerminalTypeNodeKind_1.NUMBER, AIngResolutionTerminalTypeNodeKind_1.BOOLEAN, AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT, AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR, AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE).contains(locScalar.resolutionTerminalTypeNodeKind())
                     && !choiceParents.containsKey(type.identity())) {
                 if (!type.inheritedFromTypes().isEmpty())
@@ -1277,12 +1277,14 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         }
         if (node instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar) {
             if (!scalar.format().isEmpty() && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.STRING
+                    && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.URI
                     && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.INTEGER
                     && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.NUMBER && scalar.resolutionTerminalTypeNodeKind() != AIngResolutionTerminalTypeNodeKind_1.VARIANT_OBJECT) {
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00636__UNSUPPORTED_SCALAR_FORMAT_AT, String.valueOf(scalar.format()), String.valueOf(context)));
             }
             return switch (scalar.resolutionTerminalTypeNodeKind()) {
                 case STRING -> javaTarget ? "String" : "str";
+                case URI -> javaTarget ? "java.net.URI" : "AIcUri";
                 case INTEGER -> javaTarget ? "Long" : "int";
                 case NUMBER -> javaTarget ? "Double" : "float";
                 case BOOLEAN -> javaTarget ? "Boolean" : "bool";
@@ -1374,7 +1376,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (locType != null && locType.structure() instanceof AIcDefsCanonicalEnum locEnum) {
             if (locEnum.values().stream().noneMatch(aItem -> aItem.wireValue().equals(aWire)))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00393__INVALID_ENUM_DEFAULT_AT, String.valueOf(aWire), String.valueOf(locType.identity())));
-            String locRole = locEnum.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING ? "string_enum_item" : "non_string_enum_item";
+            String locRole = (locEnum.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING || locEnum.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.URI) ? "string_enum_item" : "non_string_enum_item";
             String locSymbol = identifier(naming.render(locRole, aWire, Map.of()), aJava);
             String locContainer = identifier(naming.render("const_container_interface", locType.name(), Map.of()), aJava);
             return aTypeName + "." + locContainer + "." + identifier(naming.render("enum_item_code_constant", locSymbol, Map.of()), aJava);
@@ -1453,7 +1455,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         String category = "";
         var values = new LinkedHashMap<String, Object>();
         if (value instanceof AIcDefsCanonicalResolutionTerminalTypeNode scalar) {
-            if (scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.STRING) {
+            if (scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.STRING || scalar.resolutionTerminalTypeNodeKind() == AIngResolutionTerminalTypeNodeKind_1.URI) {
                 category = "String";
                 if (scalar.minLength() >= 0) values.put("minLength", scalar.minLength());
                 if (scalar.maxLength() >= 0) values.put("maxLength", scalar.maxLength());
@@ -1632,6 +1634,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             }
             String codeType = switch (enumeration.baseScalarType()) {
                 case STRING -> "String";
+                case URI -> "java.net.URI";
                 case INTEGER -> "java.math.BigInteger";
                 case BOOLEAN -> "Boolean";
                 default -> throw new UnsupportedOperationException(
@@ -1650,7 +1653,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00646__DUPLICATE_ENUM_WIRE_CODE_AT, String.valueOf(type.identity())));
                 }
                 if (index > 0) result.append(",\n");
-                String role = enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING
+                String role = (enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING || enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.URI)
                         ? "string_enum_item" : "non_string_enum_item";
                 String symbol = identifier(naming.render(role, value.wireValue(), Map.of()), true);
                 if (!identifiers.add(symbol)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00647__ENUM_SYMBOL_COLLISION, String.valueOf(symbol)));
@@ -1666,6 +1669,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 String locReference = constContainer + "." + locConstant;
                 result.append(switch (enumeration.baseScalarType()) {
                     case STRING -> locReference;
+                    case URI -> "java.net.URI.create(" + locReference + ")";
                     case INTEGER -> "new java.math.BigInteger(" + locReference + ")";
                     case BOOLEAN -> "Boolean.valueOf(" + locReference + ")";
                     default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00649__UNSUPPORTED_ENUM_TYPE));
@@ -1936,6 +1940,8 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             locImports += "from eu.algites.lib.data.dataobject.aii_variant_data_object import AIiVariantDataObject\n";
         if (locSource.contains("AIiVariantValue"))
             locImports += "from eu.algites.lib.data.dataobject.aii_variant_value import AIiVariantValue\n";
+        if (locSource.contains("AIcUri"))
+            locImports += "from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri\n";
         if (locSource.contains("AIiVariantScalar"))
             locImports += "from eu.algites.lib.common.scalar.aii_variant_scalar import AIiVariantScalar\n";
         return locSource.replace("from __future__ import annotations\n", "from __future__ import annotations\n" + locImports);
@@ -2070,6 +2076,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             }
             String base = switch (enumeration.baseScalarType()) {
                 case STRING -> "str, Enum";
+                case URI -> "Enum";
                 case INTEGER -> "int, Enum";
                 case BOOLEAN -> "Enum";
                 default -> throw new UnsupportedOperationException(
@@ -2077,6 +2084,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             };
             String returnType = switch (enumeration.baseScalarType()) {
                 case STRING -> "str";
+                case URI -> "AIcUri";
                 case INTEGER -> "int";
                 case BOOLEAN -> "bool";
                 default -> throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00653__UNREPRESENTABLE_ENUM));
@@ -2100,7 +2108,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             int index = 0;
             for (var value : enumeration.values()) {
                 if (!values.add(value.wireValue())) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00646__DUPLICATE_ENUM_WIRE_CODE_AT, String.valueOf(type.identity())));
-                String role = enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING
+                String role = (enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.STRING || enumeration.baseScalarType() == AIngResolutionTerminalTypeNodeKind_1.URI)
                         ? "string_enum_item" : "non_string_enum_item";
                 String symbol = identifier(naming.render(role, value.wireValue(), Map.of()), false);
                 if (!identifiers.add(symbol)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00647__ENUM_SYMBOL_COLLISION, String.valueOf(symbol)));
@@ -2113,6 +2121,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 String locReference = constContainer + "." + locConstant;
                 result.append("    ").append(symbol).append(" = ").append(switch (enumeration.baseScalarType()) {
                     case STRING -> locReference;
+                    case URI -> "AIcUri(" + locReference + ")";
                     case INTEGER -> "int(" + locReference + ")";
                     case BOOLEAN -> "(" + locReference + " == 'true')";
                     default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00649__UNSUPPORTED_ENUM_TYPE));
@@ -2528,6 +2537,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
     private static String enumLiteral(String wire, AIngResolutionTerminalTypeNodeKind_1 kind, boolean javaTarget) {
         return switch (kind) {
             case STRING -> javaTarget ? javaString(wire) : pyString(wire);
+            case URI -> { java.net.URI.create(wire); yield javaTarget ? "java.net.URI.create(" + javaString(wire) + ")" : "AIcUri(" + pyString(wire) + ")"; }
             case INTEGER -> {
                 if (!wire.matches("0|-?[1-9][0-9]*")) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00655__INVALID_INTEGER_ENUM_CODE, String.valueOf(wire)));

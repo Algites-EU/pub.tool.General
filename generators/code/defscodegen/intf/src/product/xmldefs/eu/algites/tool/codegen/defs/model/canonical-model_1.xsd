@@ -153,6 +153,7 @@
           <xs:documentation>STRING</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
+      <xs:enumeration value="URI"/>
       <xs:enumeration value="INTEGER">
         <xs:annotation>
           <xs:documentation>INTEGER</xs:documentation>

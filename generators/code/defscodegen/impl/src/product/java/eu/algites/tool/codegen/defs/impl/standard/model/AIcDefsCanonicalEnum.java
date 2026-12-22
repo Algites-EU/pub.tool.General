@@ -22,6 +22,7 @@ public final class AIcDefsCanonicalEnum extends AIcgdEnum_1 implements AIiDefsCa
         var seen=new HashSet<Object>();
         for(var v:list){ Object semantic;String wire=v.wireValue();
             try { semantic=switch(baseScalarType){
+                case URI -> java.net.URI.create(wire);
                 case INTEGER -> new BigInteger(wire);
                 case NUMBER -> new BigDecimal(wire).stripTrailingZeros();
                 case BOOLEAN -> switch(wire){case "true","1" -> Boolean.TRUE;case "false","0" -> Boolean.FALSE;default -> throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00687__INVALID_BOOLEAN_ENUM_VALUE, String.valueOf(wire)));};

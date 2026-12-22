@@ -720,7 +720,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if 'format' in outer or any('format' in part for part in parts):
             if final_type not in ('string', 'number', 'integer'):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00200__FORMAT_ON_AN_UNTYPED_OR_NON_SCALAR_SCHEMA_AT, str(path)))
-        kind = SCALAR_TYPES[final_type]
+        kind = ResolutionTerminalTypeNodeKind.URI if final_type == "string" and any(part.get("format") in ("uri", "uri-reference") for part in sources) else SCALAR_TYPES[final_type]
         merged = None
         for part in sources:
             fmt = part.get('format', '')
@@ -1000,6 +1000,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             # projecting to the canonical ENUM; never silently lose a facet.
             conjuncts = {'minItems', 'maxItems', 'uniqueItems',
                          'minProperties', 'maxProperties', 'format'} & obj.keys()
+            if obj.get('format') in ('uri', 'uri-reference'):
+                conjuncts.discard('format')
             if conjuncts:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00243__SCALAR_CONST_WITH_ADDITIONAL_CONSTRAINTS_NEEDS_CANONICAL_INTERSECTION_AT, str(path), str(', '.join(sorted(conjuncts)))))
             value = obj['const']
@@ -1025,6 +1027,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             # precisely one integer. Preserve that exact type for emission.
             if base is ResolutionTerminalTypeNodeKind.NUMBER and actual is ResolutionTerminalTypeNodeKind.INTEGER:
                 base = ResolutionTerminalTypeNodeKind.INTEGER
+            if base is ResolutionTerminalTypeNodeKind.STRING and obj.get("format") in ("uri", "uri-reference"):
+                base = ResolutionTerminalTypeNodeKind.URI
             self._assert_literal_facets(obj, base, value, path)
             if base is ResolutionTerminalTypeNodeKind.NULL:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00247__NULL_CONST_NEEDS_A_NULLABLE_LITERAL_REPRESENTATION_AT, str(path)))
@@ -1035,7 +1039,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if isinstance(obj.get('items'), bool):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00201__BOOLEAN_ITEMS_CONSTRAINTS_ARE_NOT_YET_CANONICALIZED_AT, str(path)))
         if 'enum' in obj:
-            if 'format' in obj:
+            if 'format' in obj and obj.get('format') not in ('uri', 'uri-reference'):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00249__ENUM_FORMAT_ASSERTIONS_REQUIRE_FORMAT_AWARE_VALIDATION_AT, str(path)))
             items = obj['enum']
             if not isinstance(items, list) or not items:
@@ -1050,7 +1054,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 actual = self._infer_scalar(item)
                 if actual is not base and not (base is ResolutionTerminalTypeNodeKind.NUMBER and actual is ResolutionTerminalTypeNodeKind.INTEGER):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00295__MIXED_OR_INCOMPATIBLE_ENUM_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_AT_VERSUS, f'{path}', f'{base.value}', f'{actual.value}'))
-                self._assert_literal_facets(obj, base, item, path)
+                self._assert_literal_facets(obj, ResolutionTerminalTypeNodeKind.URI if base is ResolutionTerminalTypeNodeKind.STRING and obj.get("format") in ("uri", "uri-reference") else base, item, path)
+            if base is ResolutionTerminalTypeNodeKind.STRING and obj.get("format") in ("uri", "uri-reference"):
+                base = ResolutionTerminalTypeNodeKind.URI
             annotations = [branch for branch in obj.get('oneOf', []) if isinstance(branch, dict) and 'const' in branch]
             def enum_value(aItem):
                 annotation = next((branch for branch in annotations if type(branch['const']) is type(aItem) and branch['const'] == aItem), {})
@@ -1267,7 +1273,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if all(isinstance(part, Mapping) and '$ref' in part for part in obj['allOf']) and any(
                     object_reference(part['$ref']) for part in obj['allOf']):
                 return ElementList(Composition.SEQUENCE, ())
-        resolution_terminal_type_node_kind = SCALAR_TYPES.get(t, ResolutionTerminalTypeNodeKind.UNKNOWN)
+        resolution_terminal_type_node_kind = ResolutionTerminalTypeNodeKind.URI if t == "string" and obj.get("format") in ("uri", "uri-reference") else SCALAR_TYPES.get(t, ResolutionTerminalTypeNodeKind.UNKNOWN)
         return ResolutionTerminalTypeNode(resolution_terminal_type_node_kind, str(obj.get('format') or ''),
                       **self._scalar_facets(obj, resolution_terminal_type_node_kind, path))
 
@@ -1286,7 +1292,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         string_keys = {'minLength', 'maxLength', 'pattern'}
         numeric_keys = {'minimum', 'maximum', 'exclusiveMinimum',
                         'exclusiveMaximum', 'multipleOf'}
-        if string_keys.intersection(obj) and resolution_terminal_type_node_kind is not ResolutionTerminalTypeNodeKind.STRING:
+        if string_keys.intersection(obj) and resolution_terminal_type_node_kind not in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00207__STRING_CONSTRAINTS_REQUIRE_A_STRING_SCHEMA_AT, str(path)))
         if numeric_keys.intersection(obj) and resolution_terminal_type_node_kind not in (ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.NUMBER):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00208__NUMERIC_CONSTRAINTS_REQUIRE_A_NUMERIC_SCHEMA_AT, str(path)))
@@ -1444,8 +1450,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         from decimal import Decimal, InvalidOperation
         bounds = cls._scalar_facets(facets, resolution_terminal_type_node_kind, path,
                                      xml_lexical=xml_lexical)
-        if resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.STRING:
+        if resolution_terminal_type_node_kind in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI):
             text = str(literal)
+            if resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.URI:
+                from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
+                locUri = AIcUri(text)
+                if facets.get("format") == "uri" and not locUri.isAbsolute():
+                    raise ValueError(f"Expected absolute URI at {path}")
             if (bounds['min_length'] >= 0 and len(text) < bounds['min_length'] or
                     bounds['max_length'] >= 0 and len(text) > bounds['max_length']):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00265__ENUM_CONST_LITERAL_VIOLATES_LENGTH_CONSTRAINT_AT, str(path)))
@@ -1943,7 +1954,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             locKind = (locMember.base_scalar_type if isinstance(locMember, EnumNode)
                        else locMember.resolution_terminal_type_node_kind
                        if isinstance(locMember, ResolutionTerminalTypeNode) else None)
-            if locKind not in {ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.INTEGER,
+            if locKind not in {ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI, ResolutionTerminalTypeNodeKind.INTEGER,
                                ResolutionTerminalTypeNodeKind.NUMBER, ResolutionTerminalTypeNodeKind.BOOLEAN,
                                ResolutionTerminalTypeNodeKind.VARIANT_SCALAR}:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, aPointer + '/union'))
@@ -2524,7 +2535,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
     def _xsd_scalar(name):
         # Only a local name already resolved to the XML Schema namespace.
         t = name or ''
-        if t in ('string', 'normalizedString', 'token', 'anyURI', 'date', 'dateTime'):
+        if t == 'anyURI':
+            return ResolutionTerminalTypeNodeKind.URI
+        if t in ('string', 'normalizedString', 'token', 'date', 'dateTime'):
             return ResolutionTerminalTypeNodeKind.STRING
         if t in ('int', 'integer', 'long', 'short', 'positiveInteger', 'nonNegativeInteger'):
             return ResolutionTerminalTypeNodeKind.INTEGER

@@ -1061,3 +1061,16 @@ def test_generated_enum_nominal_textual_contract(aType, aValues, aTexts):
     assert [item.code() for item in locEnum] == aValues
     assert [item.to_serialized_text() for item in locEnum] == aTexts
     assert [AIsTextualSerializationUtils.to_serialized_text(item) for item in locEnum] == aTexts
+
+
+def test_uri_scalar_emits_nominal_types():
+    """Both target languages emit URI rather than a string field."""
+    schema = {'$id': 'urn:test:uri', 'title': 'Link', 'type': 'object',
+              'properties': {'target': {'type': 'string', 'format': 'uri'}}}
+    result = _pipeline().process((AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'link.json', schema),))
+    names = {node.identity: AIcdDefsCodegenEmissionName('AIigLink_1', 'AIigLink_1', 'aiig_link_1')
+             for node in result.types}
+    output = _emitter(result.types, names).render(result.types)
+    assert any('java.net.URI' in entry.content for entry in output)
+    assert any('from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri' in entry.content
+               for entry in output)

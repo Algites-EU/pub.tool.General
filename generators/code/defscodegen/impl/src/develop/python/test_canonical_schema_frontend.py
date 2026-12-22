@@ -586,3 +586,26 @@ def test_indexed_map_inline_values_have_distinct_nominal_types(kind):
     assert locFirst.structure.children[0].structure == locSecond.structure.children[0].structure
     assert locStates.structure.kind == Kind.ENUM
     assert locStates.path_segments[1] == 'synthetic_inline_enum_type'
+
+
+@pytest.mark.parametrize('source_kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+@pytest.mark.parametrize('fmt', ('uri', 'uri-reference'))
+def test_uri_scalar_projection(source_kind, fmt):
+    """URI format selects a distinct canonical scalar, never plain STRING."""
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind
+    root = frontend().load_json_or_yaml({'title': 'Link', 'type': 'object',
+        'properties': {'target': {'type': 'string', 'format': fmt, 'minLength': 1}}},
+        'link.schema.json', source_kind)
+    scalar = root.structure.children[0].structure
+    assert scalar.resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.URI
+    assert scalar.format == fmt
+    assert scalar.min_length == 1
+
+
+def test_xsd_uri_scalar_projection():
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind
+    root, = frontend().load_xsd('''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+      <xs:complexType name="Link"><xs:sequence>
+        <xs:element name="Target" type="xs:anyURI"/>
+      </xs:sequence></xs:complexType></xs:schema>''', 'link.xsd')
+    assert root.structure.children[0].structure.resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.URI

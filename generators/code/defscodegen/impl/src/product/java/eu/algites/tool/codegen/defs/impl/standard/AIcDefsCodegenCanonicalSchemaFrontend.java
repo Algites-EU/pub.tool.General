@@ -1139,7 +1139,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         boolean string = List.of("minLength", "maxLength", "pattern").stream().anyMatch(schema::containsKey);
         boolean numeric = List.of("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf")
                 .stream().anyMatch(schema::containsKey);
-        if (string && scalar != AIngResolutionTerminalTypeNodeKind_1.STRING)
+        if (string && scalar != AIngResolutionTerminalTypeNodeKind_1.STRING && scalar != AIngResolutionTerminalTypeNodeKind_1.URI)
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00207__STRING_CONSTRAINTS_REQUIRE_A_STRING_SCHEMA_AT, String.valueOf(path)));
         if (numeric && scalar != AIngResolutionTerminalTypeNodeKind_1.INTEGER && scalar != AIngResolutionTerminalTypeNodeKind_1.NUMBER)
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00536__NUMERIC_CONSTRAINTS_REQUIRE_NUMERIC_SCHEMA_AT, String.valueOf(path)));
@@ -1268,8 +1268,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     private static void validateEnumFacets(Map<String, Object> facets, AIngResolutionTerminalTypeNodeKind_1 kind,
             Object literal, String path, boolean xmlLexical) {
         AIcDefsCanonicalResolutionTerminalTypeNode limits = scalarFacets(facets, kind, "", path);
-        if (kind == AIngResolutionTerminalTypeNodeKind_1.STRING) {
+        if (kind == AIngResolutionTerminalTypeNodeKind_1.STRING || kind == AIngResolutionTerminalTypeNodeKind_1.URI) {
             String value = Objects.toString(literal, "");
+            if (kind == AIngResolutionTerminalTypeNodeKind_1.URI) {
+                var locUri = java.net.URI.create(value);
+                if ("uri".equals(facets.get("format")) && !locUri.isAbsolute())
+                    throw new IllegalArgumentException("Expected absolute URI at " + path);
+            }
             if (limits.minLength() >= 0 && value.codePointCount(0, value.length()) < limits.minLength()
                     || limits.maxLength() >= 0 && value.codePointCount(0, value.length()) > limits.maxLength())
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00265__ENUM_CONST_LITERAL_VIOLATES_LENGTH_CONSTRAINT_AT, String.valueOf(path)));
@@ -1351,7 +1356,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         if (sources.stream().anyMatch(part -> part.containsKey("format")) &&
                 !List.of("string", "number", "integer").contains(type))
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00200__FORMAT_ON_AN_UNTYPED_OR_NON_SCALAR_SCHEMA_AT, String.valueOf(path)));
-        AIngResolutionTerminalTypeNodeKind_1 kind = resolutionTerminalTypeNodeKind(type);
+        AIngResolutionTerminalTypeNodeKind_1 kind = "string".equals(type) && sources.stream().anyMatch(part -> Set.of("uri", "uri-reference").contains(string(part.get("format"), ""))) ? AIngResolutionTerminalTypeNodeKind_1.URI : resolutionTerminalTypeNodeKind(type);
         AIcDefsCanonicalResolutionTerminalTypeNode merged = null;
         for (var part : sources) {
             if (part.containsKey("format") && !(part.get("format") instanceof String))
@@ -1720,7 +1725,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             // only member. Validate scalar facets before reducing to ENUM.
             for (String keyword : List.of("format", "minItems", "maxItems", "uniqueItems",
                     "minProperties", "maxProperties")) {
-                if (schema.containsKey(keyword)) throw new UnsupportedOperationException(
+                if (schema.containsKey(keyword) && !(keyword.equals("format") && Set.of("uri", "uri-reference").contains(string(schema.get("format"), "")))) throw new UnsupportedOperationException(
                         AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00243__SCALAR_CONST_WITH_ADDITIONAL_CONSTRAINTS_NEEDS_CANONICAL_INTERSECTION_AT, String.valueOf(path), String.valueOf(keyword)));
             }
             Object value = schema.get("const");
@@ -1752,6 +1757,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             if (base == AIngResolutionTerminalTypeNodeKind_1.NUMBER && actual == AIngResolutionTerminalTypeNodeKind_1.INTEGER)
                 base = AIngResolutionTerminalTypeNodeKind_1.INTEGER;
+            if (base == AIngResolutionTerminalTypeNodeKind_1.STRING && Set.of("uri", "uri-reference").contains(string(schema.get("format"), ""))) base = AIngResolutionTerminalTypeNodeKind_1.URI;
             validateEnumFacets(schema, base, value, path, false);
             if (base == AIngResolutionTerminalTypeNodeKind_1.NULL)
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00247__NULL_CONST_NEEDS_A_NULLABLE_LITERAL_REPRESENTATION_AT, String.valueOf(path)));
@@ -1764,7 +1770,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00201__BOOLEAN_ITEMS_CONSTRAINTS_ARE_NOT_YET_CANONICALIZED_AT, String.valueOf(path)));
         }
         if (schema.containsKey("enum")) {
-            if (schema.containsKey("format")) throw new UnsupportedOperationException(
+            if (schema.containsKey("format") && !Set.of("uri", "uri-reference").contains(string(schema.get("format"), ""))) throw new UnsupportedOperationException(
                     AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00249__ENUM_FORMAT_ASSERTIONS_REQUIRE_FORMAT_AWARE_VALIDATION_AT, String.valueOf(path)));
             var raw = list(schema.get("enum"));
             if (raw.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00541__EMPTY_ENUM_AT, String.valueOf(path)));
@@ -1781,7 +1787,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         && actual == AIngResolutionTerminalTypeNodeKind_1.INTEGER)) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00295__MIXED_OR_INCOMPATIBLE_ENUM_RESOLUTION_TERMINAL_TYPE_NODE_KINDS_AT_VERSUS, String.valueOf(path), String.valueOf(base), String.valueOf(actual)));
                 }
-                validateEnumFacets(schema, base, item, path, false);
+                validateEnumFacets(schema, base == AIngResolutionTerminalTypeNodeKind_1.STRING && Set.of("uri", "uri-reference").contains(string(schema.get("format"), "")) ? AIngResolutionTerminalTypeNodeKind_1.URI : base, item, path, false);
             }
             List<AIcDefsCanonicalEnumValue> values = new ArrayList<>();
             for (var item : raw) {
@@ -1795,6 +1801,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 }
                 values.add(new AIcDefsCanonicalEnumValue(String.valueOf(item), "", locDescription));
             }
+            if (base == AIngResolutionTerminalTypeNodeKind_1.STRING && Set.of("uri", "uri-reference").contains(string(schema.get("format"), ""))) base = AIngResolutionTerminalTypeNodeKind_1.URI;
             return new AIcDefsCanonicalEnum(base, values);
         }
         if ("object".equals(type) || schema.containsKey("properties") || schema.containsKey("additionalProperties")) {
@@ -2031,7 +2038,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 && parts.stream().allMatch(part->part instanceof Map<?,?> m && m.containsKey("$ref"))
                 && parts.stream().anyMatch(part->objectReference(((Map<?,?>)part).get("$ref"),resource,new java.util.HashSet<>())))
             return new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,List.of());
-        return scalarFacets(schema, resolutionTerminalTypeNodeKind(type), string(schema.get("format"), ""), path);
+        return scalarFacets(schema, "string".equals(type) && Set.of("uri", "uri-reference").contains(string(schema.get("format"), "")) ? AIngResolutionTerminalTypeNodeKind_1.URI : resolutionTerminalTypeNodeKind(type), string(schema.get("format"), ""), path);
     }
 
     private boolean objectReference(Object raw, String resource, java.util.Set<String> active) {
@@ -3098,7 +3105,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             var locKind = locMember instanceof AIcDefsCanonicalEnum locEnum ? locEnum.baseScalarType()
                     : locMember instanceof AIcDefsCanonicalResolutionTerminalTypeNode locScalar
                         ? locScalar.resolutionTerminalTypeNodeKind() : null;
-            if (locKind == null || !Set.of(AIngResolutionTerminalTypeNodeKind_1.STRING,
+            if (locKind == null || !Set.of(AIngResolutionTerminalTypeNodeKind_1.STRING, AIngResolutionTerminalTypeNodeKind_1.URI,
                     AIngResolutionTerminalTypeNodeKind_1.INTEGER, AIngResolutionTerminalTypeNodeKind_1.NUMBER,
                     AIngResolutionTerminalTypeNodeKind_1.BOOLEAN, AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR).contains(locKind))
                 throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, aPath + "/union"));
@@ -3243,7 +3250,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     private static AIngResolutionTerminalTypeNodeKind_1 resolutionTerminalTypeNodeKindXsd(String aBuiltinName) {
         // The QName must have been resolved to the XML Schema namespace.
         return switch (aBuiltinName) {
-            case "string", "normalizedString", "token", "anyURI", "date", "dateTime" -> AIngResolutionTerminalTypeNodeKind_1.STRING;
+            case "anyURI" -> AIngResolutionTerminalTypeNodeKind_1.URI;
+            case "string", "normalizedString", "token", "date", "dateTime" -> AIngResolutionTerminalTypeNodeKind_1.STRING;
             case "int", "integer", "long", "short", "positiveInteger", "nonNegativeInteger" -> AIngResolutionTerminalTypeNodeKind_1.INTEGER;
             case "decimal", "float", "double" -> AIngResolutionTerminalTypeNodeKind_1.NUMBER;
             case "anyType" -> AIngResolutionTerminalTypeNodeKind_1.VARIANT_VALUE;

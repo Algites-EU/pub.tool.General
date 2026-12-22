@@ -47,12 +47,12 @@ _JAVA_IDENTIFIER = re.compile(r'[A-Za-z_$][A-Za-z0-9_$]*\Z')
 _PY_IDENTIFIER = re.compile(r'[A-Za-z_][A-Za-z0-9_]*\Z')
 _JAVA_RESERVED = frozenset('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null record sealed permits var yield'.split())
 _PY_RESERVED = frozenset(keyword.kwlist)
-_JAVA_SCALAR = {ResolutionTerminalTypeNodeKind.STRING: 'String', ResolutionTerminalTypeNodeKind.INTEGER: 'Long',
+_JAVA_SCALAR = {ResolutionTerminalTypeNodeKind.URI: 'java.net.URI', ResolutionTerminalTypeNodeKind.STRING: 'String', ResolutionTerminalTypeNodeKind.INTEGER: 'Long',
                 ResolutionTerminalTypeNodeKind.NUMBER: 'Double', ResolutionTerminalTypeNodeKind.BOOLEAN: 'Boolean',
                 ResolutionTerminalTypeNodeKind.VARIANT_OBJECT: 'eu.algites.lib.data.dataobject.AIiVariantDataObject',
                 ResolutionTerminalTypeNodeKind.VARIANT_SCALAR: 'eu.algites.lib.common.scalar.AIiVariantScalar',
                 ResolutionTerminalTypeNodeKind.VARIANT_VALUE: 'eu.algites.lib.data.dataobject.AIiVariantValue'}
-_PY_SCALAR = {ResolutionTerminalTypeNodeKind.STRING: 'str', ResolutionTerminalTypeNodeKind.INTEGER: 'int',
+_PY_SCALAR = {ResolutionTerminalTypeNodeKind.URI: 'AIcUri', ResolutionTerminalTypeNodeKind.STRING: 'str', ResolutionTerminalTypeNodeKind.INTEGER: 'int',
               ResolutionTerminalTypeNodeKind.NUMBER: 'float', ResolutionTerminalTypeNodeKind.BOOLEAN: 'bool',
               ResolutionTerminalTypeNodeKind.VARIANT_OBJECT: 'AIiVariantDataObject', ResolutionTerminalTypeNodeKind.VARIANT_SCALAR: 'AIiVariantScalar', ResolutionTerminalTypeNodeKind.VARIANT_VALUE: 'AIiVariantValue'}
 
@@ -85,6 +85,10 @@ def _enum_literal(wire: str, kind: ResolutionTerminalTypeNodeKind, target: str) 
     Floating enum values remain unsupported until exact decimal parsing is
     available throughout both source frontends.
     """
+    if kind is ResolutionTerminalTypeNodeKind.URI:
+        from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
+        AIcUri(wire)
+        return f"java.net.URI.create({_java_string(wire)})" if target == "java" else f"AIcUri({wire!r})"
     if kind is ResolutionTerminalTypeNodeKind.STRING:
         return _java_string(wire) if target == 'java' else repr(wire)
     if kind is ResolutionTerminalTypeNodeKind.INTEGER:
@@ -690,7 +694,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             enumeration = enum_type.structure
             if not any(item.wire_value == wire for item in enumeration.values):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00393__INVALID_ENUM_DEFAULT_AT, f'{wire!r}', f'{enum_type.identity}'))
-            role = 'string_enum_item' if enumeration.base_scalar_type is ResolutionTerminalTypeNodeKind.STRING else 'non_string_enum_item'
+            role = 'string_enum_item' if enumeration.base_scalar_type in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI) else 'non_string_enum_item'
             symbol = _identifier(self.naming.method_name(role, wire), target)
             container = _identifier(self.naming.method_name('const_container_interface', enum_type.name), target)
             constant = _identifier(self.naming.method_name('enum_item_code_constant', symbol), target)
@@ -748,7 +752,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 value = value.structure
         result = []
         if isinstance(value, ResolutionTerminalTypeNode):
-            if value.resolution_terminal_type_node_kind is ResolutionTerminalTypeNodeKind.STRING:
+            if value.resolution_terminal_type_node_kind in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI):
                 arguments = []
                 if value.min_length >= 0: arguments.append(('minLength', 'min_length', value.min_length))
                 if value.max_length >= 0: arguments.append(('maxLength', 'max_length', value.max_length))
@@ -836,7 +840,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             mapping = _JAVA_SCALAR if target == 'java' else _PY_SCALAR
             if node.resolution_terminal_type_node_kind not in mapping:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00396__NO_LOSSLESS_SCALAR_FOR_INSIDE, f'{target}', f'{node.resolution_terminal_type_node_kind.value}', f'{containing}'))
-            if node.format and node.resolution_terminal_type_node_kind not in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.NUMBER, ResolutionTerminalTypeNodeKind.VARIANT_OBJECT):
+            if node.format and node.resolution_terminal_type_node_kind not in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI, ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.NUMBER, ResolutionTerminalTypeNodeKind.VARIANT_OBJECT):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00397__UNSUPPORTED_SCALAR_FORMAT_INSIDE, f'{target}', f'{node.format!r}', f'{containing}'))
             return mapping[node.resolution_terminal_type_node_kind]
         if isinstance(node, CollectionNode):
@@ -1122,7 +1126,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00404__EXACT_DECIMAL_ENUM_PARSING_IS_UNSUPPORTED, f'{node.identity}'))
             if node.inherited_from_types:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00405__ENUM_INHERITANCE_IS_UNSUPPORTED, f'{node.identity}'))
-            code_type = {ResolutionTerminalTypeNodeKind.STRING: 'String', ResolutionTerminalTypeNodeKind.INTEGER: 'java.math.BigInteger',
+            code_type = {ResolutionTerminalTypeNodeKind.URI: 'java.net.URI', ResolutionTerminalTypeNodeKind.STRING: 'String', ResolutionTerminalTypeNodeKind.INTEGER: 'java.math.BigInteger',
                          ResolutionTerminalTypeNodeKind.BOOLEAN: 'Boolean'}.get(kind)
             if code_type is None:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00406__NO_WIRE_VALUE_TYPE_FOR_ENUM, f'{node.identity}'))
@@ -1140,7 +1144,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 if wire in seen:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00426__DUPLICATE_ENUM_WIRE_CODE_IN, f'{node.identity}', f'{wire!r}'))
                 seen.add(wire)
-                role = 'string_enum_item' if kind is ResolutionTerminalTypeNodeKind.STRING else 'non_string_enum_item'
+                role = 'string_enum_item' if kind in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI) else 'non_string_enum_item'
                 member = _identifier(self.naming.method_name(role, wire), 'java')
                 if member in used_identifiers:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00427__ENUM_NAME_COLLISION_AT, f'{member!r}', f'{node.identity}'))
@@ -1156,6 +1160,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 constants.append(f'        String {constant} = {_java_string(wire)};\n')
                 reference = container + '.' + constant
                 expression = {ResolutionTerminalTypeNodeKind.STRING: reference,
+                              ResolutionTerminalTypeNodeKind.URI: f'java.net.URI.create({reference})',
                               ResolutionTerminalTypeNodeKind.INTEGER: f'new java.math.BigInteger({reference})',
                               ResolutionTerminalTypeNodeKind.BOOLEAN: f'Boolean.valueOf({reference})'}[kind]
                 members.append(f'    /** {doc + " " if doc else ""}Exact wire value {_java_doc(wire)}. */\n'
@@ -1418,6 +1423,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             imports += 'from eu.algites.lib.data.dataobject.aii_variant_data_object import AIiVariantDataObject\n'
         if 'AIiVariantValue' in source:
             imports += 'from eu.algites.lib.data.dataobject.aii_variant_value import AIiVariantValue\n'
+        if 'AIcUri' in source:
+            imports += 'from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri\n'
         if 'AIiVariantScalar' in source:
             imports += 'from eu.algites.lib.common.scalar.aii_variant_scalar import AIiVariantScalar\n'
         return source.replace('from __future__ import annotations\n', 'from __future__ import annotations\n' + imports, 1)
@@ -1544,7 +1551,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00404__EXACT_DECIMAL_ENUM_PARSING_IS_UNSUPPORTED, f'{node.identity}'))
             if node.inherited_from_types:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00405__ENUM_INHERITANCE_IS_UNSUPPORTED, f'{node.identity}'))
-            if kind not in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.BOOLEAN):
+            if kind not in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI, ResolutionTerminalTypeNodeKind.INTEGER, ResolutionTerminalTypeNodeKind.BOOLEAN):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00406__NO_WIRE_VALUE_TYPE_FOR_ENUM, f'{node.identity}'))
             container = _identifier(self.naming.method_name('const_container_interface', node.name), 'python')
             if container == name:
@@ -1555,7 +1562,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             constants = [f'class {container}:\n',
                          '    """Exact schema wire codes."""\n']
             bases = 'str, Enum' if kind is ResolutionTerminalTypeNodeKind.STRING else 'int, Enum' if kind is ResolutionTerminalTypeNodeKind.INTEGER else 'Enum'
-            code_type = {ResolutionTerminalTypeNodeKind.STRING: 'str', ResolutionTerminalTypeNodeKind.INTEGER: 'int', ResolutionTerminalTypeNodeKind.BOOLEAN: 'bool'}[kind]
+            code_type = {ResolutionTerminalTypeNodeKind.URI: 'AIcUri', ResolutionTerminalTypeNodeKind.STRING: 'str', ResolutionTerminalTypeNodeKind.INTEGER: 'int', ResolutionTerminalTypeNodeKind.BOOLEAN: 'bool'}[kind]
             body = [f'class {name}(AIiEnumItem, {bases}, metaclass=AIcAbstractEnumMeta):\n',
                     f'    """{_py_doc(node.description or "Schema enum")}\n\n'
                     f'    Canonical identity: {_py_doc(logical_identity(node.identity))}; '
@@ -1572,7 +1579,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 if val.wire_value in seen:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00426__DUPLICATE_ENUM_WIRE_CODE_IN, f'{node.identity}', f'{val.wire_value!r}'))
                 seen.add(val.wire_value)
-                role = 'string_enum_item' if kind is ResolutionTerminalTypeNodeKind.STRING else 'non_string_enum_item'
+                role = 'string_enum_item' if kind in (ResolutionTerminalTypeNodeKind.STRING, ResolutionTerminalTypeNodeKind.URI) else 'non_string_enum_item'
                 member = _identifier(self.naming.method_name(role, val.wire_value), 'python')
                 if member in used_identifiers:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00427__ENUM_NAME_COLLISION_AT, f'{member!r}', f'{node.identity}'))
@@ -1589,6 +1596,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 constants.append(f'    {constant} = {val.wire_value!r}\n')
                 reference = container + '.' + constant
                 expression = {ResolutionTerminalTypeNodeKind.STRING: reference,
+                              ResolutionTerminalTypeNodeKind.URI: f'AIcUri({reference})',
                               ResolutionTerminalTypeNodeKind.INTEGER: f'int({reference})',
                               ResolutionTerminalTypeNodeKind.BOOLEAN: f"({reference} == 'true')"}[kind]
                 body.append(f'    {member} = {expression}\n')

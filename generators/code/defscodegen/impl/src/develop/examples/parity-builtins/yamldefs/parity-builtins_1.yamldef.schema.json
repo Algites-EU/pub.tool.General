@@ -135,6 +135,7 @@
     "anyURI": {
       "description": "Canonical projection of XSD anyURI.",
       "x-modustro-datatype": "anyURI",
+      "format": "uri-reference",
       "type": "string",
       "title": "Any URI"
     },

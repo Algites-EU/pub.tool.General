@@ -522,7 +522,10 @@ def _validate(cls, values):
         for value in entries:
             lexical = value.wire_value
             scalar = values['base_scalar_type']
-            if scalar == AIngResolutionTerminalTypeNodeKind_1.INTEGER:
+            if scalar == AIngResolutionTerminalTypeNodeKind_1.URI:
+                from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
+                semantic = AIcUri(lexical)
+            elif scalar == AIngResolutionTerminalTypeNodeKind_1.INTEGER:
                 if not lexical or not lexical.lstrip('+-').isdigit():
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00149__INVALID_INTEGER_ENUM_WIRE_VALUE, f'{lexical!r}'))
                 semantic = int(lexical)
@@ -557,7 +560,7 @@ def _validate(cls, values):
         if (values['minimum'] and values['maximum']
                 and Decimal(values['minimum']) > Decimal(values['maximum'])):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00146__INVALID_SCALAR_NUMERIC_RANGE))
-        if values['resolution_terminal_type_node_kind'] not in (AIngResolutionTerminalTypeNodeKind_1.STRING, AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) and (
+        if values['resolution_terminal_type_node_kind'] not in (AIngResolutionTerminalTypeNodeKind_1.STRING, AIngResolutionTerminalTypeNodeKind_1.URI, AIngResolutionTerminalTypeNodeKind_1.UNKNOWN) and (
                 values['min_length'] != -1 or values['max_length'] != -1 or values['pattern']):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00147__STRING_FACETS_REQUIRE_STRING_SCALAR))
         if values['resolution_terminal_type_node_kind'] not in (AIngResolutionTerminalTypeNodeKind_1.INTEGER, AIngResolutionTerminalTypeNodeKind_1.NUMBER) and any(

@@ -82,6 +82,7 @@
         "VARIANT_SCALAR",
         "VARIANT_VALUE",
         "STRING",
+        "URI",
         "INTEGER",
         "NUMBER",
         "BOOLEAN",
