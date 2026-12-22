@@ -59,8 +59,13 @@ def test_choice_bounds_and_emission(kind, minimum, maximum):
     declarations, _, outputs = generate(kind, minimum, maximum)
     parent = next(node for node in declarations if node.name == 'Test')
     field, = parent.structure.children
-    assert (field.min_item_count, field.max_item_count) == (minimum, maximum)
-    assert isinstance(field, CollectionNode) == (maximum != 1)
+    if maximum != 1:
+        assert (field.min_item_count, field.max_item_count) == (int(minimum > 0), 1)
+        assert isinstance(field.structure, CollectionNode)
+        assert (field.structure.min_item_count, field.structure.max_item_count) == (minimum, maximum)
+    else:
+        assert (field.min_item_count, field.max_item_count) == (minimum, maximum)
+        assert not isinstance(field.structure, CollectionNode)
     group = next(node for node in declarations if node.name == 'Choice1')
     assert group.structure.composition is Composition.CHOICE
     assert (group.structure.min_item_count, group.structure.max_item_count) == (1, 1)
@@ -71,6 +76,19 @@ def test_choice_bounds_and_emission(kind, minimum, maximum):
     for item in outputs:
         if item.language == 'python':
             compile(item.content, item.relative_path, 'exec')
+
+
+
+@pytest.mark.parametrize('kind', (Source.JSONDEFS, Source.YAMLDEFS))
+def test_optional_choice_collection_can_require_items_when_present(kind):
+    source = document(kind, 2, 5)
+    source.content.pop('required')
+    result = _pipeline().process((source,))
+    parent = next(node for node in result.types if node.name == 'Test')
+    field, = parent.structure.children
+    assert (field.min_item_count, field.max_item_count) == (0, 1)
+    assert isinstance(field.structure, CollectionNode)
+    assert (field.structure.min_item_count, field.structure.max_item_count) == (2, 5)
 
 
 def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):

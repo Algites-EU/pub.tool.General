@@ -24,7 +24,7 @@ def test_credentials_xsd_roots_and_keys():
         linked = _pipeline().process((doc,))
         root = next(node for node in linked.types if node.name == root_name)
         assert next(iter(root.source_bindings[Kind.XMLDEFS])).representation_kind == 'xs:element'
-        profiles = next(field for field in root.structure.children if field.name == 'Profile')
+        profiles = next(field for field in root.structure.children if field.name == 'Profile').structure
         assert isinstance(profiles, CollectionNode)
         assert [(key.identifier, key.fields) for key in profiles.key_definitions] == [
             ('UniqueProfileId', ('@Id',))]

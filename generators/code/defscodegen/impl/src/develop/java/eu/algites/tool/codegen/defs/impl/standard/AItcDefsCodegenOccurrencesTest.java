@@ -77,8 +77,15 @@ public final class AItcDefsCodegenOccurrencesTest {
                         "person.xsd", xml)));
         var group = (AIcDefsCanonicalElementList) result.types().get(0).structure();
         var name = (AIcDefsCanonicalElement) group.children().get(0);
-        var tags = (AIcDefsCanonicalCollectionNode) group.children().get(1);
-        var choice = (AIcDefsCanonicalCollectionNode) group.children().get(2);
+        var locTagsField = (AIcDefsCanonicalElement) group.children().get(1);
+        var tags = (AIcDefsCanonicalCollectionNode) locTagsField.structure();
+        Assert.assertEquals(locTagsField.minItemCount(), 1);
+        Assert.assertEquals(locTagsField.xmlWire().localName(), "Tags");
+        Assert.assertNull(tags.xmlWire());
+        var locChoiceField = (AIcDefsCanonicalElement) group.children().get(2);
+        var choice = (AIcDefsCanonicalCollectionNode) locChoiceField.structure();
+        Assert.assertEquals(locChoiceField.minItemCount(), 0);
+        Assert.assertEquals(locChoiceField.maxItemCount(), 1);
         Assert.assertEquals(name.minItemCount(), 0);
         Assert.assertEquals(tags.minItemCount(), 2);
         Assert.assertEquals(tags.maxItemCount(), -1);

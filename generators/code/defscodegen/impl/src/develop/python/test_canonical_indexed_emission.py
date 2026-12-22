@@ -210,7 +210,7 @@ def test_qualified_global_key_and_set_getter():
       </xs:key></xs:element>
     </xs:schema>'''
     types, emitted, _ = _emit(xml)
-    collection = types[0].structure.children[0]
+    collection = types[0].structure.children[0].structure
     assert collection.unique_items
     assert collection.key_definitions[0].fields == ('Reason',)
     assert 'Entries' in collection.item.name

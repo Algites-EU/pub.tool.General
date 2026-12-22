@@ -223,11 +223,13 @@ def _scoped_index_paths(element: Element, types: Mapping[str, TypeNode], resolve
     entries = []
     for key in element.key_definitions:
         selector = key.selector.removeprefix('./')
-        candidates = [c for c in group.children if isinstance(c, CollectionNode)
+        candidates = [c.structure if isinstance(c, Element) else c for c in group.children
+                      if (isinstance(c, CollectionNode) or
+                          isinstance(c, Element) and isinstance(c.structure, CollectionNode))
                       and c.name == selector]
         if len(candidates) != 1:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00372__UNRESOLVED_SCOPED_XSD_KEY_SELECTOR_IN, str(key.selector), str(identity)))
-        candidate = replace(candidates[0], key_definitions=(key,))
+        candidate = replace(candidates[0], name=selector, key_definitions=(key,))
         for name, fields, required in _indexed_paths(candidate, types, resolver):
             entries.append((selector, name, fields, required))
     return tuple(entries)
@@ -878,7 +880,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                            for b in node.source_bindings[SourceKind.XMLDEFS])):
             return False
         return not any(isinstance(c, (Element, CollectionNode)) and c.name == name
-                       and c.key_definitions for c in node.structure.children)
+                       and (c.key_definitions or isinstance(c, Element)
+                            and isinstance(c.structure, CollectionNode) and c.structure.key_definitions)
+                       for c in node.structure.children)
 
     def _fields(self, node: TypeNode, types: Mapping[str, TypeNode], target: str):
         """Lower a SEQUENCE/ALL into read-only typed getter contracts, preserving CHOICE."""
@@ -898,11 +902,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 name, value, minimum, maximum, description = (child.name, child.structure,
                     child.min_item_count, child.max_item_count, child.description)
             elif isinstance(child, CollectionNode):
-                # XSD maxOccurs=unbounded produces a LIST directly in the
-                # ELEMENTLIST, not an ELEMENT wrapping a LIST. Preserve the
-                # collection type and its exact occurrence bounds. Only the
-                # unconstrained 0..unbounded case is currently representable;
-                # _typed() fails closed for all other bounds.
+                # Direct collection members can still occur in existing canonical input.
+                # Frontends emit collection-valued Elements.
                 if not child.name:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00435__UNNAMED_DIRECT_LIST_INSIDE, f'{node.identity}'))
                 name, value, minimum, maximum, description = (
@@ -1262,8 +1263,9 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                             f'namespaceLocalName = {_java_string(wire.local_name)}, '
                             f'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.{wire.value_kind}'
                             + self._xml_collection_arguments(xml_member, types, 'java') + ')\n')
-            member = next((child for child in node.structure.children
-                           if isinstance(child, CollectionNode) and child.name == original), None)
+            member = xml_member.structure if isinstance(xml_member, Element) else xml_member
+            if not isinstance(member, CollectionNode):
+                member = None
             for key_name, paths, required_key in _indexed_paths(member, types, self.resolver) if member else ():
                 path_literals = ', '.join(const_container + '.' + key_constants[('__data_field__', path)] for path in paths)
                 rows.append('    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition('
@@ -1756,7 +1758,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if embedded_read_types:
                 rows.append(f'    __xml_embedded_read_types__ = {embedded_read_types!r}\n\n')
         # Python's XML SDO parser cannot infer repeated fields from the
-        # AIiMultiMappedList generic alone. Preserve direct XSD LIST members
+        # AIiMultiMappedList generic alone. Preserve unwrapped XML repetitions
         # in the generated read contract so the runtime can materialize each
         # collection (including empty and indexed collections) correctly.
         # JSONDEFS/YAMLDEFS contracts must not gain XML-specific metadata.
@@ -1764,7 +1766,10 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 not self.common_projection or self.source_representations):
             xml_repeated = tuple(semantic_by_member.get(child.name, child.name)
                                  for child in node.structure.children
-                                 if isinstance(child, CollectionNode))
+                                 if isinstance(child, CollectionNode) or
+                                 isinstance(child, Element) and isinstance(child.structure, CollectionNode)
+                                 and child.structure.xml_wire is None
+                                 and SourceKind.XMLDEFS in child.source_bindings)
             if xml_repeated:
                 rows.append(f'    __xml_repeated_fields__ = {xml_repeated!r}\n\n')
         const_container, key_constants = self._key_constants(node, types, 'python')

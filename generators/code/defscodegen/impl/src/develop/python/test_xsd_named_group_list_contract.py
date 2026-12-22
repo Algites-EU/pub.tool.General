@@ -39,9 +39,12 @@ def test_named_outer_group_is_list_not_extra_item_or_xml_wire():
     points = next(node for node in result if node.name == 'Points')
     fields = points.structure.children
     assert len(fields) == 1
-    item = fields[0]
+    member = fields[0]
+    item = member.structure
     assert isinstance(item, CollectionNode)
-    assert item.name == 'CoordinatesGroupList'
+    assert member.name == 'CoordinatesGroupList'
+    assert member.element_kind.name == 'EMBEDDED'
+    assert member.xml_wire is None
     assert (item.min_item_count, item.max_item_count) == (0, -1)
     assert item.xml_wire is None  # Neither xs:group declares a wrapper element.
     assert isinstance(item.item, TypeNode)

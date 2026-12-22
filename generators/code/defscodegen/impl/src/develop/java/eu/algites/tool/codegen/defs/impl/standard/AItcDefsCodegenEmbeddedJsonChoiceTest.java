@@ -139,6 +139,16 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
                     if (min > 0) schema.put("required", List.of("Choice1"));
                 }
                 assertChoiceBounds(frontend().loadJsonOrYaml(schema, "test.schema.json", kind), min, max);
+                if (max != 1 && min > 0) {
+                    schema.remove("required");
+                    var locOptional = frontend().loadJsonOrYaml(schema, "test.schema.json", kind);
+                    var locField = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locOptional.structure()).children().get(0);
+                    Assert.assertEquals(locField.minItemCount(), 0);
+                    Assert.assertEquals(locField.maxItemCount(), 1);
+                    var locCollection = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) locField.structure();
+                    Assert.assertEquals(locCollection.minItemCount(), min);
+                    Assert.assertEquals(locCollection.maxItemCount(), max);
+                }
             }
         }
     }
@@ -151,7 +161,10 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
             Assert.assertEquals(element.maxItemCount(), max);
             assertUnitChoice((AIcDefsCanonicalType) element.structure());
         } else {
-            var list = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) field;
+            var locElement = (AIcDefsCanonicalElement) field;
+            Assert.assertEquals(locElement.minItemCount(), min > 0 ? 1 : 0);
+            Assert.assertEquals(locElement.maxItemCount(), 1);
+            var list = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) locElement.structure();
             Assert.assertEquals(list.minItemCount(), min);
             Assert.assertEquals(list.maxItemCount(), max);
             assertUnitChoice((AIcDefsCanonicalType) list.item());
@@ -252,10 +265,11 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
         var locVariant = (AIcDefsCanonicalElement) locChoice.children().get(1);
         var locFields = ((AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locVariant.structure()).structure()).children();
         var locKind = (AIcDefsCanonicalElement) locFields.get(0);
-        var locOptions = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) locFields.get(1);
+        var locOptionsField = (AIcDefsCanonicalElement) locFields.get(1);
+        var locOptions = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalCollectionNode) locOptionsField.structure();
         Assert.assertEquals(locKind.name(), "ChoiceResolutionKind");
         Assert.assertEquals(locKind.minItemCount(), 0);
-        Assert.assertEquals(locOptions.name(), "Choice");
+        Assert.assertEquals(locOptionsField.name(), "Choice");
         Assert.assertEquals(locOptions.minItemCount(), 2);
     }
 }

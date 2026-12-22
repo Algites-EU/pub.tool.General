@@ -764,7 +764,9 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             boolean emptyAllowed = values.stream().anyMatch(AIcDefsCanonicalElement::isEmptyAllowed);
             var xml = values.stream().map(AIcDefsCanonicalElement::xmlWire)
                     .filter(Objects::nonNull).findFirst().orElse(null);
-            return new AIcDefsCanonicalElement(first.name(), commonScalar(structures), first.keyDefinitions(),
+            var locStructure = structures.stream().allMatch(aStructure -> aStructure instanceof AIcDefsCanonicalCollectionNode)
+                    ? commonMember(first.structure(), structures) : commonScalar(structures);
+            return new AIcDefsCanonicalElement(first.name(), locStructure, first.keyDefinitions(),
                     Map.of(), min, max, first.description(), xml,
                     sameDefault ? first.defaultKind() : "", sameDefault ? first.defaultValue() : "",
                     emptyAllowed, first.elementKind(), values.stream().anyMatch(AIcDefsCanonicalElement::isNullAllowed));
@@ -916,14 +918,21 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             String selector = key.selector().startsWith("./") ? key.selector().substring(2) : key.selector();
             AIcDefsCanonicalCollectionNode matched = null;
             for (var child : group.children()) {
-                if (child instanceof AIcDefsCanonicalCollectionNode list && list.name().equals(selector)) {
+                AIcDefsCanonicalCollectionNode locList = null;
+                if (child instanceof AIcDefsCanonicalElement locField && locField.name().equals(selector)
+                        && locField.structure() instanceof AIcDefsCanonicalCollectionNode locCollection) {
+                    locList = locCollection;
+                } else if (child instanceof AIcDefsCanonicalCollectionNode locCollection && locCollection.name().equals(selector)) {
+                    locList = locCollection;
+                }
+                if (locList != null) {
                     if (matched != null) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00612__AMBIGUOUS_XSD_KEY_SELECTOR, String.valueOf(selector)));
-                    matched = list;
+                    matched = locList;
                 }
             }
             if (matched == null) throw new IllegalArgumentException(
                     AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00613__MISSING_REPEATED_MEMBER_IN_NAMED_TYPE, String.valueOf(selector), String.valueOf(identity)));
-            var view = new AIcDefsCanonicalCollectionNode(matched.name(), matched.item(),
+            var view = new AIcDefsCanonicalCollectionNode(selector, matched.item(),
                     matched.minItemCount(), matched.maxItemCount(), List.of(key), matched.xmlWire());
             for (var index : indexKeys(view, types)) result.add(new ScopedKey(selector, index));
         }
@@ -1158,7 +1167,9 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .noneMatch(b -> b.representationKind().equals("xs:element"))
                 || !(aType.structure() instanceof AIcDefsCanonicalElementList locGroup)) return false;
         return locGroup.children().stream().noneMatch(c ->
-                c instanceof AIcDefsCanonicalElement e && e.name().equals(aName) && !e.keyDefinitions().isEmpty()
+                c instanceof AIcDefsCanonicalElement e && e.name().equals(aName)
+                    && (!e.keyDefinitions().isEmpty() || e.structure() instanceof AIcDefsCanonicalCollectionNode locCollection
+                        && !locCollection.keyDefinitions().isEmpty())
                 || c instanceof AIcDefsCanonicalCollectionNode l && l.name().equals(aName) && !l.keyDefinitions().isEmpty());
     }
 
@@ -2299,10 +2310,17 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                         .append(pyString(declaration.location())).append(")\n\n");
             }
         }
-        if (hasXmlWires && (!commonProjection || !representations.isEmpty()) && type.structure() instanceof AIcDefsCanonicalElementList group) {
+        if (type.sourceBindings().containsKey(AIngSourceInputKind_1.XMLDEFS)
+                && (!commonProjection || !representations.isEmpty())
+                && type.structure() instanceof AIcDefsCanonicalElementList group) {
             result.append("    __xml_repeated_fields__ = (");
             for (var child : group.children()) {
                 if (child instanceof AIcDefsCanonicalCollectionNode list) result.append(pyString(list.name())).append(", ");
+                else if (child instanceof AIcDefsCanonicalElement locField
+                        && locField.structure() instanceof AIcDefsCanonicalCollectionNode locCollection
+                        && locCollection.xmlWire() == null
+                        && locField.sourceBindings().containsKey(AIngSourceInputKind_1.XMLDEFS))
+                    result.append(pyString(locField.name())).append(", ");
             }
             result.append(")\n\n");
         }

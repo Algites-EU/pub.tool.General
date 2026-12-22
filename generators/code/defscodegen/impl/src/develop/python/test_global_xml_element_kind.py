@@ -47,7 +47,7 @@ def test_root_element_is_typed_indexed_object_in_both_languages():
     linked, outputs = _render(_xml())
     root = next(node for node in linked.types if node.name == 'Persons')
     assert root.source_bindings[Kind.XMLDEFS][0].representation_kind == 'xs:element'
-    indexed = root.structure.children[0]
+    indexed = root.structure.children[0].structure
     assert isinstance(indexed, CollectionNode)
     assert indexed.key_definitions[0].identifier == 'UniquePersonId'
     assert indexed.key_definitions[0].selector == 'Person'

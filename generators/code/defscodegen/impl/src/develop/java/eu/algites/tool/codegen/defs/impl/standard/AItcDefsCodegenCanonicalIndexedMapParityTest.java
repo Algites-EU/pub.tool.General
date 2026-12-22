@@ -69,9 +69,34 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
             altered.put("properties", wrapper);
             Assert.assertEquals(frontend.loadJsonOrYaml(altered, "schema.json", kind), withProperties);
             var group = (AIcDefsCanonicalElementList) withProperties.structure();
-            var indexedList = (AIcDefsCanonicalCollectionNode) group.children().get(0);
+            var indexedList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElement) group.children().get(0)).structure();
             Assert.assertEquals(indexedList.keyDefinitions().get(0).identifier(), "UniqueStructureRoles");
             Assert.assertEquals(indexedList.keyDefinitions().get(0).fields(), List.of("kind"));
+        }
+    }
+
+    /** A required keyed array may be empty without losing its field metadata. */
+    @Test
+    public void requiredKeyedArrayPreservesFieldMetadata() {
+        var locArray = Map.of("type", "array", "minItems", 0, "description", "Indexed entries",
+                "x-algites-defscodegen-key", Map.of("id", "ById", "field-name", "id"),
+                "items", Map.of("type", "object", "required", List.of("id"),
+                        "properties", Map.of("id", Map.of("type", "string"))));
+        Map<String, Object> locSchema = Map.of("type", "object", "required", List.of("entries"),
+                "properties", Map.of("entries", locArray));
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locRoot = new AIcDefsCodegenCanonicalSchemaFrontend(profile())
+                    .loadJsonOrYaml(locSchema, "schema.json", locKind);
+            var locField = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(0);
+            Assert.assertEquals(locField.minItemCount(), 1);
+            Assert.assertEquals(locField.maxItemCount(), 1);
+            Assert.assertEquals(locField.description(), "Indexed entries");
+            Assert.assertFalse(locField.isNullAllowed());
+            Assert.assertTrue(locField.sourceBindings().containsKey(locKind));
+            var locCollection = (AIcDefsCanonicalCollectionNode) locField.structure();
+            Assert.assertEquals(locCollection.minItemCount(), 0);
+            Assert.assertEquals(locCollection.maxItemCount(), -1);
+            Assert.assertEquals(locCollection.keyDefinitions().get(0).fields(), List.of("id"));
         }
     }
 
@@ -149,7 +174,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
             var locRoot = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(
                     Map.of("title", "Root", "type", "object", "properties", locProperties), "root.json", locKind);
             var locValues = ((AIcDefsCanonicalElementList) locRoot.structure()).children().stream()
-                    .map(aChild -> (AIcDefsCanonicalCollectionNode) aChild)
+                    .map(aChild -> (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElement) aChild).structure())
                     .map(aList -> (AIcDefsCanonicalType) aList.item())
                     .map(aItem -> (AIcDefsCanonicalElementList) aItem.structure())
                     .map(aFields -> (AIcDefsCanonicalElement) aFields.children().get(1))

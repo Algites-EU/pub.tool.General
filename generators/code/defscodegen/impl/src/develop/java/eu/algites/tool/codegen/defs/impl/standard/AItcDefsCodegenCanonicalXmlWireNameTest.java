@@ -57,7 +57,7 @@ public final class AItcDefsCodegenCanonicalXmlWireNameTest {
         Assert.assertEquals(fields.size(), 5);
         Assert.assertEquals(((AIcDefsCanonicalElement) fields.get(0)).xmlWire(),
                 new AIcDefsCanonicalXmlWireName("urn:doc", "Name", AIngXmlWireNameValueKind_1.ELEMENT));
-        Assert.assertEquals(((AIcDefsCanonicalCollectionNode) fields.get(1)).xmlWire(),
+        Assert.assertEquals(((AIcDefsCanonicalElement) fields.get(1)).xmlWire(),
                 new AIcDefsCanonicalXmlWireName("urn:doc", "Line", AIngXmlWireNameValueKind_1.ELEMENT));
         Assert.assertEquals(((AIcDefsCanonicalElement) fields.get(2)).xmlWire(),
                 new AIcDefsCanonicalXmlWireName("", "Unqualified", AIngXmlWireNameValueKind_1.ELEMENT));

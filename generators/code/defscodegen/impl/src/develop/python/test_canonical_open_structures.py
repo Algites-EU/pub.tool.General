@@ -26,7 +26,7 @@ def test_real_array_key_is_not_interpreted_as_object_map(kind, tmp_path):
                                            'code': {'type': 'string'}},
                             'required': ['name']}}}}
     root = frontend().load_json_or_yaml(schema, 'reg.schema.json', kind)
-    indexed = root.structure.children[0]
+    indexed = root.structure.children[0].structure
     assert indexed.kind == StructureKind.LIST
     assert indexed.key_definitions[0].identifier == 'ByName'
     assert indexed.key_definitions[0].fields == ('name',)

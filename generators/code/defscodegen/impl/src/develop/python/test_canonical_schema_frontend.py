@@ -66,7 +66,7 @@ class TestSchemaFrontendSemantics:
         assert [first.name, second.name] == [f'getItem{start}', f'getItem{start+1}']
         assert first.structure.name == f'tuplePositionItem{start}'
         assert first.structure.origin == Origin.SYNTHETIC
-        assert rest.kind == Kind.LIST and rest.item.kind == Kind.SCALAR
+        assert rest.structure.kind == Kind.LIST and rest.structure.item.kind == Kind.SCALAR
 
     @staticmethod
     def test_oneof_reference_and_no_implicit_choice_for_array():
@@ -133,7 +133,7 @@ class TestSchemaFrontendSemantics:
             {'type': 'array', 'prefixItems': [{'type': 'string'}]},
             'tuple.schema.json', kind)
         assert result.structure.kind == Kind.ELEMENTLIST
-        assert result.structure.children[-1].kind == Kind.LIST
+        assert result.structure.children[-1].structure.kind == Kind.LIST
 
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
@@ -300,9 +300,9 @@ def test_actual_naming_choice_variants_have_direct_payloads(kind, extension):
         assert payload.composition is Composition.SEQUENCE
         assert [field.name for field in payload.children] == names
         collection = payload.children[-1]
-        if collection.kind == Kind.ELEMENT:
-            assert collection.min_item_count == collection.max_item_count == 1
-            collection = collection.structure
+        assert collection.kind == Kind.ELEMENT
+        assert collection.min_item_count == collection.max_item_count == 1
+        collection = collection.structure
         assert collection.kind == Kind.LIST
         assert (collection.min_item_count, collection.max_item_count) == (bound, -1)
         assert collection.item.name == item_type
@@ -380,7 +380,7 @@ def test_inline_object_key_enum_uses_inline_enum_role(kind):
                     'propertyNames': {'type': 'string', 'enum': ['A', 'B']},
                     'additionalProperties': {'type': 'string'}}}}
     root = frontend().load_json_or_yaml(source, 'keyed.schema.json', kind, root_name='Person')
-    indexed = root.structure.children[0]
+    indexed = root.structure.children[0].structure
     assert indexed.kind == Kind.LIST
     key = indexed.item.structure.children[0].structure
     assert key.name == 'PersonCode'

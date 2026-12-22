@@ -858,16 +858,21 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     }
                     List<AIiDefsCanonicalStructure> children = new ArrayList<>();
                     for (var member : group.children()) {
-                        if (member instanceof AIcDefsCanonicalCollectionNode list
-                                && keyed.containsKey(list.name())) {
+                        if (member instanceof AIcDefsCanonicalElement locField
+                                && locField.structure() instanceof AIcDefsCanonicalCollectionNode list
+                                && keyed.containsKey(locField.name())) {
                             if (!list.keyDefinitions().isEmpty()) {
                                 throw new IllegalArgumentException(
-                                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00339__CONFLICTING_KEY_DEFINITIONS_FOR, String.valueOf(list.name())));
+                                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00339__CONFLICTING_KEY_DEFINITIONS_FOR, String.valueOf(locField.name())));
                             }
-                            var key = keyed.remove(list.name());
-                            member = new AIcDefsCanonicalCollectionNode(list.name(), list.item(),
-                                    list.minItemCount(), list.maxItemCount(), List.of(key),
+                            var locKey = keyed.remove(locField.name());
+                            var locCollection = new AIcDefsCanonicalCollectionNode(locField.name(), list.item(),
+                                    list.minItemCount(), list.maxItemCount(), List.of(locKey),
                                     list.xmlWire(), list.uniqueItems());
+                            member = new AIcDefsCanonicalElement(locField.name(), locCollection, locField.keyDefinitions(),
+                                    locField.sourceBindings(), locField.minItemCount(), locField.maxItemCount(),
+                                    locField.description(), locField.xmlWire(), locField.defaultKind(), locField.defaultValue(),
+                                    locField.isEmptyAllowed(), locField.elementKind(), locField.isNullAllowed());
                         }
                         children.add(member);
                     }
@@ -1945,24 +1950,14 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 if (reserved.contains(name)) continue;
                 String pointer = path + "/properties/" + name.replace("~", "~0").replace("/", "~1");
                 var node = jsonNode(map(entry.getValue(), pointer), owner, pointer, kind, resource);
-                if (node instanceof AIcDefsCanonicalCollectionNode locChoiceList
-                        && map(entry.getValue(), pointer).get("items") instanceof Map<?, ?> locItems
-                        && Boolean.TRUE.equals(locItems.get("x-algites-defscodegen-choice"))) {
-                    if (!required.contains(name) && locChoiceList.minItemCount() > 0)
-                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00313__POSITIVE_CHOICE_COLLECTION_MINIMUM_REQUIRES_A_REQUIRED_PROPERTY_AT, String.valueOf(pointer)));
-                    members.add(new AIcDefsCanonicalCollectionNode(name, locChoiceList.item(),
-                            locChoiceList.minItemCount(), locChoiceList.maxItemCount()));
-                    continue;
-                }
                 if (node instanceof AIcDefsCanonicalCollectionNode indexed && !indexed.keyDefinitions().isEmpty()) {
                     List<AIcDefsCanonicalKeyDefinition> keys = new ArrayList<>();
                     for (var key : indexed.keyDefinitions()) {
                         keys.add(new AIcDefsCanonicalKeyDefinition(key.identifier(), name,
                                 key.sourcePointer(), key.fields(), key.required()));
                     }
-                    members.add(new AIcDefsCanonicalCollectionNode(name, indexed.item(),
-                            indexed.minItemCount(), indexed.maxItemCount(), keys, indexed.xmlWire(), indexed.uniqueItems()));
-                    continue;
+                    node = new AIcDefsCanonicalCollectionNode(name, indexed.item(),
+                            indexed.minItemCount(), indexed.maxItemCount(), keys, indexed.xmlWire(), indexed.uniqueItems());
                 }
                 if (!Boolean.TRUE.equals(schema.get("x-algites-defscodegen-choice")) &&
                         (node instanceof AIcDefsCanonicalElementList || node instanceof AIcDefsCanonicalEnum)) {
@@ -2146,7 +2141,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 }
                 var listNode = new AIcDefsCanonicalCollectionNode("items", node, minItems, maxItems, List.of(), null, uniqueItems);
                 if (items.isEmpty()) return listNode;
-                items.add(listNode);
+                items.add(new AIcDefsCanonicalElement("items", listNode, List.of(), binding(kind, resource, pointer, "items"),
+                        minItems > 0 ? 1 : 0, 1, "", null));
             }
             if (items.isEmpty()) {
                 /* A bare array is unconstrained, not an empty fixed-length tuple. */
@@ -2154,7 +2150,9 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             if (!schema.containsKey("items")) {
                 /* prefixItems by itself still permits additional unconstrained entries. */
-                items.add(new AIcDefsCanonicalCollectionNode("items", new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "")));
+                items.add(new AIcDefsCanonicalElement("items",
+                        new AIcDefsCanonicalCollectionNode("items", new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "")),
+                        List.of(), Map.of(), 0, 1, "", null));
             }
             return new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, items);
         }
@@ -2341,17 +2339,31 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "xs:group/@ref"));
             int innerMin = xmlOccurs(inner.getAttribute("minOccurs"), 1, false, path);
             int innerMax = xmlOccurs(inner.getAttribute("maxOccurs"), 1, true, path);
-            return new AIcDefsCanonicalCollectionNode(label, item, minimum == 0 ? 0 : innerMin, innerMax);
+            return xmlCollectionMember(label, item, minimum == 0 ? 0 : innerMin, innerMax, resource, path,
+                    "embedded_group", null, xmlDescription(group), false);
         }
         var item = new AIcDefsCanonicalType(identity, label, AIngTypeOrigin_1.DECLARED,
                 List.of(owner, label), List.of(), null, AIngResolutionState_1.REFERENCE,
                 binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "xs:group/@ref"));
         if (maximum != 1) {
-            return new AIcDefsCanonicalCollectionNode(label, item, minimum, maximum);
+            return xmlCollectionMember(label, item, minimum, maximum, resource, path,
+                    "embedded_group", null, xmlDescription(group), false);
         }
         return new AIcDefsCanonicalElement(label, item, List.of(),
                 binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "embedded_group"),
                 minimum, maximum, "", null, "", "", false, AIngElementKind_1.EMBEDDED);
+    }
+
+    /** Represent a repeated particle as a field without introducing an XML wrapper. */
+    private AIcDefsCanonicalElement xmlCollectionMember(String aName, AIiDefsCanonicalStructure aItem,
+            int aMinimum, int aMaximum, String aResource, String aPath, String aRepresentation,
+            AIcDefsCanonicalXmlWireName aWire, String aDescription, boolean aUnique) {
+        var locCollection = new AIcDefsCanonicalCollectionNode("items", aItem, aMinimum, aMaximum,
+                List.of(), null, aUnique);
+        return new AIcDefsCanonicalElement(aName, locCollection, List.of(),
+                binding(AIngSourceInputKind_1.XMLDEFS, aResource, aPath, aRepresentation),
+                aMinimum > 0 ? 1 : 0, 1, aDescription, aWire, "", "", false,
+                "embedded_group".equals(aRepresentation) ? AIngElementKind_1.EMBEDDED : AIngElementKind_1.REFERENCED, false);
     }
 
     /** Preserve independent occurrence bounds on a use of one nominal CHOICE. */
@@ -2376,7 +2388,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "embedded_group"),
                 "", sourceVersions.getOrDefault(resource, ""), "");
         if (group.maxItemCount() != 1)
-            return new AIcDefsCanonicalCollectionNode(name, choice, group.minItemCount(), group.maxItemCount());
+            return xmlCollectionMember(name, choice, group.minItemCount(), group.maxItemCount(), resource, path,
+                    "embedded_group", null, "", false);
         return new AIcDefsCanonicalElement(name, choice, List.of(),
                 binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "embedded_group"),
                 group.minItemCount(), 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED);
@@ -2583,17 +2596,6 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                                 0, 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED));
                         continue;
                     }
-                    if (candidate instanceof AIcDefsCanonicalCollectionNode locList) {
-                        // One selected alternative owns the entire repeated particle.
-                        // Keep its item bounds and XML QName on the payload list.
-                        var locVariant = synthetic(owner, locList.name(), path + "/" + tag + "/" + position,
-                                "synthetic_choice_variant_type",
-                                new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(locList)),
-                                AIngSourceInputKind_1.XMLDEFS, resource, position);
-                        selected.add(new AIcDefsCanonicalElement(locList.name(), locVariant,
-                                List.of(), Map.of(), 0, 1, "", locList.xmlWire()));
-                        continue;
-                    }
                     if (!(candidate instanceof AIcDefsCanonicalElement field)
                             || field.maxItemCount() != 1) {
                         throw new UnsupportedOperationException(
@@ -2650,10 +2652,10 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00329__COLLECTION_WRAPPER_REQUIRES_EXACTLY_ONE_ITEM_ELEMENT_AT, String.valueOf(path)));
                 var locItem = xmlNode(locItems.get(0), owner, path + "/collection-item", resource,
                         declared, optionalContext, ignoredWildcards);
-                if (locItem instanceof AIcDefsCanonicalCollectionNode locList)
-                    return new AIcDefsCanonicalCollectionNode("items", locList.item(), locList.minItemCount(),
-                            locList.maxItemCount(), locList.keyDefinitions(), locList.xmlWire(), locList.uniqueItems() || xmlUniqueItems(element));
                 var locField = (AIcDefsCanonicalElement) locItem;
+                if (locField.structure() instanceof AIcDefsCanonicalCollectionNode locList && locList.xmlWire() == null)
+                    return new AIcDefsCanonicalCollectionNode("items", locList.item(), locList.minItemCount(),
+                            locList.maxItemCount(), locList.keyDefinitions(), locField.xmlWire(), locList.uniqueItems() || xmlUniqueItems(element));
                 if (locField.isNullAllowed() || !locField.defaultKind().isEmpty() || !locField.keyDefinitions().isEmpty())
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00330__UNSUPPORTED_COLLECTION_ITEM_METADATA_AT, String.valueOf(path)));
                 return new AIcDefsCanonicalCollectionNode("items", locField.structure(), locField.minItemCount(),
@@ -2788,7 +2790,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 if (locMax == -1 || locMax > 1) {
                     if (Boolean.TRUE.equals(xsdNullable.get(locIdentity)))
                         throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00310__NILLABLE_REPEATED_XSD_ITEMS_REQUIRE_PER_ITEM_NULLABILITY_AT, String.valueOf(path)));
-                    return new AIcDefsCanonicalCollectionNode(locName, locValue, locMin, locMax, List.of(), locWire, xmlUniqueItems(element));
+                    return xmlCollectionMember(locName, locValue, locMin, locMax, resource, path,
+                            "xs:element/@ref", locWire, xmlDescription(element), xmlUniqueItems(element));
                 }
                 return new AIcDefsCanonicalElement(locName, locValue, List.of(), locBinding,
                         locMin, locMax, xmlDescription(element), locWire, "", "", false, AIngElementKind_1.REFERENCED, nullable);
@@ -2905,16 +2908,25 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     var collectionCandidates = inspected instanceof AIcDefsCanonicalCollectionNode direct
                             ? List.<AIiDefsCanonicalStructure>of(direct)
                             : ((AIcDefsCanonicalElementList) inspected).children();
-                    final boolean directCollection = inspected instanceof AIcDefsCanonicalCollectionNode;
                     var matches = collectionCandidates.stream().filter(member -> {
-                        if (!(member instanceof AIcDefsCanonicalCollectionNode list)) return false;
-                        var wire = list.xmlWire();
-                        return (directCollection && wire != null ? wire.localName() : list.name()).equals(targetLocal)
-                                && (wire == null ? "" : wire.namespaceUri()).equals(targetNamespace);
+                        AIcDefsCanonicalXmlWireName locWire;
+                        String locName;
+                        if (member instanceof AIcDefsCanonicalCollectionNode locList) {
+                            locWire = locList.xmlWire();
+                            locName = locList.name();
+                        } else if (member instanceof AIcDefsCanonicalElement locField
+                                && locField.structure() instanceof AIcDefsCanonicalCollectionNode locList
+                                && locList.xmlWire() == null) {
+                            locWire = locField.xmlWire();
+                            locName = locField.name();
+                        } else return false;
+                        return (locWire != null ? locWire.localName() : locName).equals(targetLocal)
+                                && (locWire == null ? "" : locWire.namespaceUri()).equals(targetNamespace);
                     }).toList();
                     if (matches.size() != 1)
                         throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00337__XSD_KEY_SELECTOR_MUST_TARGET_EXACTLY_ONE_DIRECTLY_REPEATED, String.valueOf(selector), String.valueOf(resource), String.valueOf(path)));
-                    var selectedList = (AIcDefsCanonicalCollectionNode) matches.get(0);
+                    var locSelected = matches.get(0);
+                    var selectedList = (AIcDefsCanonicalCollectionNode) (locSelected instanceof AIcDefsCanonicalElement locField ? locField.structure() : locSelected);
                     if (is(constraint, "unique") && paths.size() == 1 && paths.get(0).equals(".")) {
                         if (!(selectedList.item() instanceof AIcDefsCanonicalResolutionTerminalTypeNode)
                                 && !(selectedList.item() instanceof AIcDefsCanonicalEnum))
@@ -2954,7 +2966,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         }
                         resolvedPaths.add(String.join("/", canonicalPath));
                     }
-                    scopedKeys.add(new AIcDefsCanonicalKeyDefinition(keyName, value instanceof AIcDefsCanonicalCollectionNode ? selectedList.name() : targetLocal,
+                    scopedKeys.add(new AIcDefsCanonicalKeyDefinition(keyName, value instanceof AIcDefsCanonicalCollectionNode ? selectedList.name() : ((AIcDefsCanonicalElement) locSelected).name(),
                             path + "/" + constraint.getLocalName() + "/" + keyIndex++, resolvedPaths,
                             is(constraint, "key")));
                 }
@@ -2987,7 +2999,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new UnsupportedOperationException(
                             AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00578__REPEATED_XML_ELEMENT_DEFAULTS_FIXED_REQUIRE_PER_ITEM_METADATA, String.valueOf(path)));
                 }
-                return new AIcDefsCanonicalCollectionNode(name, value, minimum, maximum, List.of(), wire, xmlUniqueItems(element));
+                return xmlCollectionMember(name, value, minimum, maximum, resource, path,
+                        "xs:element", wire, xmlDescription(element), xmlUniqueItems(element));
             }
             var defaults = xmlDefault(element, value, false, path);
             return new AIcDefsCanonicalElement(name, value, scopedKeys,

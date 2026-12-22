@@ -34,10 +34,12 @@ def test_repeated_alternative_preserves_bounds_and_emits_typed_collection(maximu
     assert root.structure.composition is Composition.CHOICE
     selected, other = root.structure.children
     assert (selected.min_item_count, selected.max_item_count) == (0, 1)
-    payload, = selected.structure.structure.children
+    member, = selected.structure.structure.children
+    payload = member.structure
     assert isinstance(payload, CollectionNode)
-    assert (payload.name, payload.min_item_count, payload.max_item_count) == ('TechnologyKindId', 1, bound)
-    assert payload.xml_wire.local_name == 'TechnologyKindId'
+    assert (member.name, payload.min_item_count, payload.max_item_count) == ('TechnologyKindId', 1, bound)
+    assert payload.xml_wire is None
+    assert member.xml_wire.local_name == 'TechnologyKindId'
     assert other.name == 'Other'
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.XMLDEFS, 'selection.xsd', xsd),))
     names = {node.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}')

@@ -46,11 +46,12 @@ public final class AItcDefsCodegenXsdChoiceCollectionAlternativeTest {
         Assert.assertEquals(locSelected.maxItemCount(), 1);
         var locPayload = (AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locSelected.structure()).structure();
         Assert.assertEquals(locPayload.children().size(), 1);
-        var locList = (AIcDefsCanonicalCollectionNode) locPayload.children().get(0);
-        Assert.assertEquals(locList.name(), "TechnologyKindId");
+        var locField = (AIcDefsCanonicalElement) locPayload.children().get(0);
+        var locList = (AIcDefsCanonicalCollectionNode) locField.structure();
+        Assert.assertEquals(locField.name(), "TechnologyKindId");
         Assert.assertEquals(locList.minItemCount(), 1);
         Assert.assertEquals(locList.maxItemCount(), aBound);
-        Assert.assertEquals(locList.xmlWire().localName(), "TechnologyKindId");
+        Assert.assertEquals(locField.xmlWire().localName(), "TechnologyKindId");
         Assert.assertEquals(((AIcDefsCanonicalElement) locChoice.children().get(1)).name(), "Other");
     }
 
@@ -78,12 +79,13 @@ public final class AItcDefsCodegenXsdChoiceCollectionAlternativeTest {
         var locPayload = (AIcDefsCanonicalElementList) ((AIcDefsCanonicalType) locSelected.structure()).structure();
         var locFields = locPayload;
         var locStrategy = (AIcDefsCanonicalElement) locFields.children().get(0);
-        var locItems = (AIcDefsCanonicalCollectionNode) locFields.children().get(1);
+        var locItemsField = (AIcDefsCanonicalElement) locFields.children().get(1);
+        var locItems = (AIcDefsCanonicalCollectionNode) locItemsField.structure();
         Assert.assertEquals(locStrategy.name(), "Strategy");
         Assert.assertEquals(locStrategy.minItemCount(), 0);
-        Assert.assertEquals(locItems.name(), "Choice");
+        Assert.assertEquals(locItemsField.name(), "Choice");
         Assert.assertEquals(locItems.minItemCount(), 2);
         Assert.assertEquals(locItems.maxItemCount(), -1);
-        Assert.assertEquals(locItems.xmlWire().localName(), "Choice");
+        Assert.assertEquals(locItemsField.xmlWire().localName(), "Choice");
     }
 }

@@ -1167,20 +1167,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     continue
                 pointer = path + '/properties/' + _pointer(str(name))
                 node = self._json_node(child, owner, pointer, kind, resource)
-                if (isinstance(node, CollectionNode) and isinstance(child.get('items'), Mapping)
-                        and child['items'].get('x-algites-defscodegen-choice') is True):
-                    if name not in required and node.min_item_count > 0:
-                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00313__POSITIVE_CHOICE_COLLECTION_MINIMUM_REQUIRES_A_REQUIRED_PROPERTY_AT, str(pointer)))
-                    members.append(replace(node, name=str(name)))
-                    continue
                 if isinstance(node, CollectionNode) and node.key_definitions:
                     # An explicitly keyed JSON object is a logical LIST member
                     # with its own synthetic key/value item; no Map<String,V>
                     # accessor is permitted for this representation.
-                    members.append(replace(node, name=str(name),
+                    node = replace(node, name=str(name),
                         key_definitions=tuple(replace(key, selector=str(name))
-                                              for key in node.key_definitions)))
-                    continue
+                                              for key in node.key_definitions))
                 if isinstance(node, (ElementList, EnumNode)) and obj.get('x-algites-defscodegen-choice') is not True:
                     # Only inline enums use the enum-specific naming role;
                     # anonymous objects still use synthetic_property_type.
@@ -1329,13 +1322,15 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 rest = CollectionNode('items', node, minimum, maximum, unique_items=unique)
                 if not items:
                     return rest
-                items.append(rest)
+                items.append(Element('items', rest, min_item_count=int(minimum > 0), max_item_count=1,
+                                     source_bindings=self._binding(kind, resource, pointer, 'items')))
             if not items:
                 # In Draft 2020-12 an unconstrained array still allows items.
                 return CollectionNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN), minimum, maximum, unique_items=unique)
             if 'items' not in obj:
                 # Prefix items do not close the tuple; additional items are allowed.
-                items.append(CollectionNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN)))
+                items.append(Element('items', CollectionNode('items', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.UNKNOWN)),
+                                     min_item_count=0, max_item_count=1))
             return ElementList(Composition.SEQUENCE, tuple(items))
         if 'required' in obj:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00203__REQUIRED_IS_VALID_ONLY_FOR_OBJECT_SCHEMAS_AT, str(path)))
@@ -1776,10 +1771,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     keyed[definition.selector] = definition
                 children = []
                 for child in structure.children:
-                    if isinstance(child, CollectionNode) and child.name in keyed:
-                        if child.key_definitions:
+                    if (isinstance(child, Element) and isinstance(child.structure, CollectionNode)
+                            and child.name in keyed):
+                        if child.structure.key_definitions:
                             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00339__CONFLICTING_KEY_DEFINITIONS_FOR, str(child.name)))
-                        child = replace(child, key_definitions=(keyed.pop(child.name),))
+                        child = replace(child, structure=replace(child.structure, name=child.name,
+                                        key_definitions=(keyed.pop(child.name),)))
                     children.append(child)
                 if keyed:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00302__UNBOUND_GLOBAL_XML_KEY_SELECTORS_AT, str(pointer), str(', '.join(sorted(keyed)))))
@@ -1837,6 +1834,17 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00219__UNSUPPORTED_OR_UNRESOLVED_XS_GROUP_REF, f'{resource}', f'{pointer}', f'{raw_name!r}'))
         return identity
 
+    def _xml_collection_member(self, name, item, minimum, maximum, resource, pointer,
+                               representation, *, wire=None, description='', unique=False):
+        # The XML QName identifies repeated particles, not an enclosing wrapper.
+        # A compositor has no QName of its own.
+        return Element(name, CollectionNode('items', item, minimum, maximum, unique_items=unique),
+                       source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, representation),
+                       min_item_count=int(minimum > 0), max_item_count=1,
+                       description=description, xml_wire=wire, is_null_allowed=False,
+                       element_kind=ElementKind.EMBEDDED if representation == 'embedded_group'
+                       else ElementKind.REFERENCED)
+
     def _xml_choice_use(self, group, owner, name, pointer, resource, index):
         """Keep occurrence bounds on the use, not on the nominal CHOICE."""
         minimum, maximum = group.min_item_count, group.max_item_count
@@ -1852,7 +1860,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'),
             schema_version=self._source_versions.get(resource, ""))
         if maximum != 1:
-            return CollectionNode(name, choice, minimum, maximum)
+            return self._xml_collection_member(name, choice, minimum, maximum, resource, pointer, 'embedded_group')
         return Element(name, choice, element_kind=ElementKind.EMBEDDED,
                        min_item_count=minimum, max_item_count=1,
                        source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'))
@@ -1879,13 +1887,14 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:group/@ref'))
             inner_minimum = self._xml_occurs(inner.get('minOccurs', '1'), pointer, False)
             inner_maximum = self._xml_occurs(inner.get('maxOccurs', '1'), pointer, True)
-            return CollectionNode(label, item, 0 if minimum == 0 else inner_minimum,
-                            inner_maximum)
+            return self._xml_collection_member(label, item, 0 if minimum == 0 else inner_minimum,
+                                               inner_maximum, resource, pointer, 'embedded_group',
+                                               description=self._xsd_description(element))
         item = TypeNode(identity, label, Origin.DECLARED, (owner, label), (), None,
                         Resolution.REFERENCE,
                         self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:group/@ref'))
         if maximum != 1:
-            return CollectionNode(label, item, minimum, maximum)
+            return self._xml_collection_member(label, item, minimum, maximum, resource, pointer, 'embedded_group', description=self._xsd_description(element))
         return Element(label, item,
                        source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'),
                        min_item_count=minimum, max_item_count=maximum,
@@ -2261,16 +2270,6 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             max_item_count=1, element_kind=ElementKind.EMBEDDED,
                             source_bindings=self._binding(kind, resource, variant_path, 'embedded_group')))
                         continue
-                    if isinstance(field, CollectionNode):
-                        # One selected alternative owns the entire repeated particle.
-                        # Keep its item bounds and XML QName on the payload list.
-                        variant_path = pointer + '/' + tag + '/' + str(i)
-                        variant = self._synthetic(owner, field.name, variant_path,
-                            'synthetic_choice_variant_type',
-                            ElementList(Composition.SEQUENCE, (field,)), kind, resource, i)
-                        selected.append(Element(field.name, variant, min_item_count=0,
-                            max_item_count=1, xml_wire=field.xml_wire))
-                        continue
                     if not isinstance(field, Element) or field.max_item_count != 1:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00327__XML_CHOICE_REQUIRES_SINGLE_VALUED_ELEMENT_ALTERNATIVES_AT, str(pointer)))
                     variant_path = pointer + '/' + tag + '/' + str(i)
@@ -2308,8 +2307,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00329__COLLECTION_WRAPPER_REQUIRES_EXACTLY_ONE_ITEM_ELEMENT_AT, str(pointer)))
                     item = self._xml_node(items[0], owner, pointer + '/collection-item', resource,
                                           declared, namespace, scopes)
-                    if isinstance(item, CollectionNode):
-                        return replace(item, name='items', unique_items=item.unique_items or self._xml_unique_items(element))
+                    if isinstance(item, Element) and isinstance(item.structure, CollectionNode) and item.structure.xml_wire is None:
+                        return replace(item.structure, name='items', xml_wire=item.xml_wire,
+                                       unique_items=item.structure.unique_items or self._xml_unique_items(element))
                     if item.is_null_allowed or item.default_kind or item.key_definitions:
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00330__UNSUPPORTED_COLLECTION_ITEM_METADATA_AT, str(pointer)))
                     return CollectionNode('items', item.structure, item.min_item_count,
@@ -2430,7 +2430,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if maximum == -1 or maximum > 1:
                     if nullable and identity in self._xsd_nullable:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00310__NILLABLE_REPEATED_XSD_ITEMS_REQUIRE_PER_ITEM_NULLABILITY_AT, str(pointer)))
-                    return CollectionNode(local, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
+                    return self._xml_collection_member(local, value, minimum, maximum, resource, pointer, 'xs:element/@ref', wire=wire, description=self._xsd_description(element), unique=self._xml_unique_items(element))
                 return Element(local, value, source_bindings=binding, min_item_count=minimum,
                                max_item_count=maximum, description=self._xsd_description(element),
                                xml_wire=wire, is_null_allowed=nullable)
@@ -2522,13 +2522,17 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         local, uri = selected, ''
                     candidates = (validation_group,) if isinstance(validation_group, CollectionNode) else validation_group.children
                     matches = [child for child in candidates
-                               if isinstance(child, CollectionNode) and (child.xml_wire.local_name if isinstance(validation_group, CollectionNode) and child.xml_wire else child.name) == local
+                               if (isinstance(child, CollectionNode) or
+                                   isinstance(child, Element) and isinstance(child.structure, CollectionNode)
+                                   and child.structure.xml_wire is None)
+                               and (child.xml_wire.local_name if child.xml_wire else child.name) == local
                                and (child.xml_wire.namespace_uri if child.xml_wire else '') == uri]
                     if len(matches) != 1:
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00337__XSD_KEY_SELECTOR_MUST_TARGET_EXACTLY_ONE_DIRECTLY_REPEATED, str(selector), str(resource), str(pointer)))
+                    selected_member = matches[0]
+                    selected_collection = selected_member.structure if isinstance(selected_member, Element) else selected_member
                     if (constraint.tag == XS + 'unique' and len(fields) == 1
                             and fields[0].get('xpath') == '.'):
-                        selected_collection = matches[0]
                         if not isinstance(selected_collection.item, (ResolutionTerminalTypeNode, EnumNode)):
                             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00346__UNSUPPORTED_XSD_KEY_FIELD_XPATH, '.'))
                         if isinstance(value, CollectionNode):
@@ -2536,7 +2540,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             validation_group = value
                         elif isinstance(value, ElementList):
                             value = replace(value, children=tuple(
-                                replace(child, unique_items=True) if child is selected_collection else child
+                                replace(child, structure=replace(selected_collection, unique_items=True)) if child is selected_member else child
                                 for child in value.children))
                             validation_group = value
                         elif not selected_collection.unique_items:
@@ -2546,7 +2550,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     resolved_fields = []
                     for field in fields:
                         xpath = field.get('xpath')
-                        current = matches[0].item
+                        current = selected_collection.item
                         canonical_path = []
                         for index, step in enumerate(xpath.removeprefix('./').split('/')):
                             attribute = step.startswith('@')
@@ -2569,7 +2573,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             current = child.structure
                         resolved_fields.append('/'.join(canonical_path))
                     scoped_keys.append(KeyDefinition(
-                        identifier, matches[0].name if isinstance(value, CollectionNode) else local,
+                        identifier, selected_collection.name if isinstance(value, CollectionNode) else selected_member.name,
                         pointer + '/' + constraint.tag[len(XS):] + '/' + str(key_index),
                         tuple(resolved_fields),
                         constraint.tag == XS + 'key'))
@@ -2593,7 +2597,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00311__CONTEXTUAL_XSD_KEYS_ON_A_REPEATED_OWNER_ELEMENT_REQUIRE, str(resource), str(pointer)))
                 if 'default' in element.attrib or 'fixed' in element.attrib:
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00312__XML_REPEATED_ELEMENT_DEFAULTS_FIXED_REQUIRE_PER_ITEM_METADATA, str(pointer)))
-                return CollectionNode(name, value, minimum, maximum, xml_wire=wire, unique_items=self._xml_unique_items(element))
+                return self._xml_collection_member(name, value, minimum, maximum, resource, pointer, 'xs:element', wire=wire, description=self._xsd_description(element), unique=self._xml_unique_items(element))
             return Element(name, value, key_definitions=tuple(scoped_keys),
                            source_bindings=self._binding(kind, resource, pointer, 'xs:element'),
                            min_item_count=minimum, max_item_count=maximum, description=self._xsd_description(element),

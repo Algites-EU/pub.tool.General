@@ -1394,7 +1394,9 @@ def _common_member(member, counterparts):
         return -1 if -1 in bounds else max(bounds)
     if isinstance(member, AIcgdElement_1) and all(isinstance(v, AIcgdElement_1) for v in values):
         structures = [v.structure for v in values]
-        common_structure = _combine_common_scalar(structures)
+        common_structure = (_common_member(structures[0], structures[1:])
+                            if all(isinstance(v, AIcgdCollectionNode_1) for v in structures)
+                            else _combine_common_scalar(structures))
         return model_replace(member, structure=common_structure,
                              min_item_count=minimum_bound('min_item_count'),
                              max_item_count=maximum_bound('max_item_count'),

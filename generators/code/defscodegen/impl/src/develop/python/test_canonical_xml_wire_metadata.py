@@ -74,14 +74,15 @@ def test_xml_qname_and_attribute_forms_survive_canonical_contract_and_normalizat
     assert fields[3].xml_wire.getValueKind().name == "ATTRIBUTE"
     assert type(fields[0].xml_wire.getValueKind()) is not str
     assert type(fields[3].xml_wire.getValueKind()) is type(fields[0].xml_wire.getValueKind())
-    assert isinstance(fields[1], CollectionNode)
-    assert all(isinstance(node, Element) for node in (fields[0], *fields[2:]))
+    assert isinstance(fields[1].structure, CollectionNode)
+    assert fields[1].structure.xml_wire is None
+    assert all(isinstance(node, Element) for node in fields)
     payload = Payload.emit(result.types)
     schema = (TOOL / 'generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool'
               '/codegen/defs/model/canonical-model_1.jsondef.schema.json')
     jsonschema.Draft202012Validator(json.loads(schema.read_text())).validate(payload)
     members = payload['types'][0]['content']['structure']['ElementList']['children']
-    assert members[1]['List']['xml_wire']['namespace_uri'] == 'urn:doc'
+    assert members[1]['Element']['xml_wire']['namespace_uri'] == 'urn:doc'
     assert members[3]['Element']['xml_wire']['value_kind'] == 'ATTRIBUTE'
     merged = Merger.merge((result.types[0], result.types[0]))[0].structure.children
     assert [item.xml_wire for item in merged] == [item.xml_wire for item in fields]

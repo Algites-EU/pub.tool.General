@@ -74,7 +74,8 @@ def test_scalar_unique_constraint_projects_to_bounded_set(annotated):
       </xs:sequence></xs:complexType><xs:unique name="UniqueItems"><xs:selector xpath="t:Item"/><xs:field xpath="."/></xs:unique></xs:element></xs:sequence></xs:complexType></xs:schema>'''
     nodes = frontend().load_xsd(xsd, 'unique.xsd')
     owner = next(n.structure for n in nodes if n.name == 'Selection')
-    collections = [c for c in owner.children[0].structure.structure.children if isinstance(c, CollectionNode)]
+    collections = [c.structure for c in owner.children[0].structure.structure.children
+                   if isinstance(c.structure, CollectionNode)]
     assert len(collections) == 1
     assert collections[0].unique_items
     assert not collections[0].key_definitions

@@ -48,6 +48,26 @@ def test_required_and_array_occurrences_survive_link_and_schema_validation(kind)
     assert data[0]['Element']['structure']['List']['max_item_count'] == 5
 
 
+
+@pytest.mark.parametrize('kind', (Kind.JSONDEFS, Kind.YAMLDEFS))
+def test_required_keyed_collection_preserves_field_metadata(kind):
+    schema = {'type': 'object', 'required': ['entries'], 'properties': {
+        'entries': {'type': 'array', 'minItems': 0, 'description': 'Indexed entries',
+                    'x-algites-defscodegen-key': {'id': 'ById', 'field-name': 'id'},
+                    'items': {'type': 'object', 'required': ['id'],
+                              'properties': {'id': {'type': 'string'}}}}}}
+    result = _pipeline().process([AIcdDefsCodegenSourceDocument(kind, 'sample.schema.json', schema)])
+    field, = result.types[0].structure.children
+    assert isinstance(field, AIcgdElement_1)
+    assert (field.min_item_count, field.max_item_count) == (1, 1)
+    assert field.description == 'Indexed entries'
+    assert not field.is_null_allowed
+    assert kind in field.source_bindings
+    assert isinstance(field.structure, AIcgdCollectionNode_1)
+    assert (field.structure.min_item_count, field.structure.max_item_count) == (0, -1)
+    assert field.structure.key_definitions[0].fields == ('id',)
+
+
 def test_xsd_optional_repeated_and_optional_choice_occurrences():
     xsd = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
       <xs:complexType name="Person"><xs:sequence>
@@ -59,15 +79,22 @@ def test_xsd_optional_repeated_and_optional_choice_occurrences():
     result = _pipeline().process([AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'person.xsd', xsd)])
     name, tags, choice = result.types[0].structure.children
     assert isinstance(name, AIcgdElement_1) and (name.min_item_count, name.max_item_count) == (0, 1)
-    assert isinstance(tags, AIcgdCollectionNode_1) and (tags.min_item_count, tags.max_item_count) == (2, -1)
+    assert isinstance(tags, AIcgdElement_1) and (tags.min_item_count, tags.max_item_count) == (1, 1)
+    assert tags.xml_wire.local_name == 'Tags'
+    assert isinstance(tags.structure, AIcgdCollectionNode_1)
+    assert tags.structure.xml_wire is None
+    assert (tags.structure.min_item_count, tags.structure.max_item_count) == (2, -1)
     # Repeated CHOICE is an ordered list of nominal single-choice items.
+    assert isinstance(choice, AIcgdElement_1) and (choice.min_item_count, choice.max_item_count) == (0, 1)
+    assert choice.element_kind.name == 'EMBEDDED'
+    choice = choice.structure
     assert isinstance(choice, AIcgdCollectionNode_1)
     assert (choice.min_item_count, choice.max_item_count) == (0, 3)
     assert isinstance(choice.item.structure, AIcgdElementList_1)
     assert (choice.item.structure.min_item_count, choice.item.structure.max_item_count) == (1, 1)
     assert [branch.name for branch in choice.item.structure.children] == ['Yes']
     wire = result.payload['types'][0]['content']['structure']['ElementList']['children'][2]
-    assert wire['List']['max_item_count'] == 3
+    assert wire['Element']['structure']['List']['max_item_count'] == 3
 
 
 def test_cardinality_disagreement_is_not_merged():

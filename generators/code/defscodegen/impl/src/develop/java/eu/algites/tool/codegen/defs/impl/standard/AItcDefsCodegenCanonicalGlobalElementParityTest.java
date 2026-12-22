@@ -46,7 +46,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
                         "<xs:sequence><xs:element name=\"Id\" type=\"xs:string\"/></xs:sequence>")
                 .replace("xpath=\"@Id\"", "xpath=\"alias:Id\"");
         var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locSchema, "profiles.xsd", "1");
-        var locList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0);
+        var locList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0)).structure();
         Assert.assertEquals(locList.keyDefinitions().get(0).fields(), List.of("Id"));
         Assert.expectThrows(IllegalArgumentException.class, () -> new AIcDefsCodegenCanonicalSchemaFrontend(profile())
                 .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", "1"));
@@ -62,10 +62,10 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         Assert.assertEquals(root.name(), "CredentialProfiles");
         Assert.assertEquals(root.sourceBindings().get(AIngSourceInputKind_1.XMLDEFS)
                 .get(0).representationKind(), "xs:element");
-        var rootList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElementList)
-                root.structure()).children().get(0);
-        var namedList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElementList)
-                named.structure()).children().get(0);
+        var locRootField = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) root.structure()).children().get(0);
+        var rootList = (AIcDefsCanonicalCollectionNode) locRootField.structure();
+        var namedList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList)
+                named.structure()).children().get(0)).structure();
         Assert.assertEquals(rootList.name(), "Profile");
         Assert.assertTrue(namedList.keyDefinitions().isEmpty(),
                 "A global-element key must not mutate the reused named TYPE");
@@ -73,7 +73,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         Assert.assertEquals(rootList.keyDefinitions().get(0).identifier(), "UniqueProfileId");
         Assert.assertEquals(rootList.keyDefinitions().get(0).selector(), "Profile");
         Assert.assertEquals(rootList.keyDefinitions().get(0).fields(), List.of("@Id"));
-        Assert.assertEquals(rootList.xmlWire().namespaceUri(), "urn:profiles");
+        Assert.assertEquals(locRootField.xmlWire().namespaceUri(), "urn:profiles");
     }
 
     @Test
