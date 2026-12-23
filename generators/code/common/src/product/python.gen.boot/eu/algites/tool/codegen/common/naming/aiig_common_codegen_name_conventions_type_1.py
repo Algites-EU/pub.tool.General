@@ -1,0 +1,45 @@
+from __future__ import annotations
+from typing import Any
+
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.naming.convention.aiig_common_naming_conventions_1 import AIigCommonNamingConventions_1
+
+if TYPE_CHECKING:
+    from .aiig_common_codegen_name_conventions_type_property_common_codegen_name_conventions_1 import AIigCommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions_1
+
+
+from eu.algites.lib.data.dataobject.aia_data_object_field_object_constraints import AIaDataObjectFieldObjectConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_list_constraints import AIaDataObjectFieldListConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_numeric_constraints import AIaDataObjectFieldNumericConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints import AIaDataObjectFieldStringConstraints
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+@AIcdDataObject(description='CommonCodegenNameConventionsType')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenNameConventionsType')
+class AIigCommonCodegenNameConventionsType_1(AIigCommonNamingConventions_1):
+    """Contract for CommonCodegenNameConventionsType."""
+
+
+    __data_object_type_imports__ = {'AIigCommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions_1': 'eu.algites.tool.codegen.common.naming.aiig_common_codegen_name_conventions_type_property_common_codegen_name_conventions_1:AIigCommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions_1'}
+
+
+    class CONST:
+        """Stable key IDs and field names for this DataObject."""
+        FIELD_NAME___COMMON_CODEGEN_NAME_CONVENTIONS = 'CommonCodegenNameConventions'
+
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='CommonCodegenNameConventions', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectField(dataFieldName='CommonCodegenNameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
+    @abstractmethod
+    def getCommonCodegenNameConventions(self) -> AIigCommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions_1:
+        """Return Canonical field CommonCodegenNameConventions. (required, cardinality 1..1)."""
+        raise NotImplementedError
+
