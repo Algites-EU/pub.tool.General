@@ -56,7 +56,7 @@ public final class AIcDefsCodegenSchemaIdentity {
         if (locRaw == null) return null;
         String locProfile = aProfile == null ? STANDARD_PROFILE : aProfile;
         try {
-            var locValues = (aCatalog == null ? standardCatalog() : aCatalog).parse(locProfile, "schema_identity", locRaw);
+            var locValues = (aCatalog == null ? standardCatalog() : aCatalog).extractVariableValues(locProfile, "schema_identity", locRaw);
             var locPath = locValues.get("schemaPath");
             if (locPath != null && !(locPath instanceof AIcdMultipleNameComponentValue))
                 throw new IllegalArgumentException("schemaPath must be a multiple name component value");

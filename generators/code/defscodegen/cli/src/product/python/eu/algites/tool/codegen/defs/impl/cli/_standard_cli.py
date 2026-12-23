@@ -25,13 +25,10 @@ from typing import Mapping
 import uuid
 from zipfile import ZipFile
 
-import yaml
-
 from eu.algites.tool.codegen.common.artifact_resolver import parse_artifacts, resolve_artifacts
 from eu.algites.tool.codegen.common.workspace import (
     artifact_root, invocation_workspace, publish_sources, cleanup_inactive_workspaces)
 from ._layered_settings import expand as expand_settings
-from eu.algites.tool.codegen.defs.impl.standard._catalog_sources import expand_naming_catalogs
 
 _KINDS = {'xmldefs': '.xsd', 'jsondefs': '.jsondef.schema.json',
           'yamldefs': '.yamldef.schema.json'}
@@ -222,86 +219,14 @@ def _canonical_schema(repository: Path) -> Path:
     raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00002__MISSING_PACKAGED_CANONICAL_MODEL_JSONDEF_SCHEMA_JSON_INSTALL_THE, ())
 
 
-def _catalogs(options: Mapping[str, str], stack: ExitStack) -> dict[str, Path]:
-    sources = {key.partition(':')[2]: value for key, value in options.items()
-               if key.startswith('naming-conventions-file:')}
-    if not sources:
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00023__MISSING_NAMING_CONVENTIONS_FILE_ENTRY_CATALOGS))
-    expanded = stack.enter_context(expand_naming_catalogs(sources.values()))
-    # Some package roots ship duplicate catalogs: only the exact matching
-    # catalogue identifier is selected and conflicting duplicates fail closed.
-    result = {}
-    for entry, location in sources.items():
-        requested = Path(location.partition(':')[2] if location.startswith(('classpath:', 'resource:'))
-                         else location).name
-        matches = [Path(path) for path in expanded if Path(path).name == requested]
-        if not matches:
-            raise FileNotFoundError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00038__NAMING_CATALOG_SELECTED_BY, f'{location!r}', f'{entry}'))
-        bodies = {p.read_bytes() for p in matches}
-        if len(bodies) != 1:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00039__AMBIGUOUS_DIFFERENT_NAMING_CATALOG_RESOURCES_FOR, f'{location}'))
-        result[entry] = matches[0]
-    return result
-
-
-def _filename_profiles(path: Path):
-    """Index the named profiles once per catalog for this CLI invocation."""
-    document = yaml.safe_load(path.read_text(encoding='utf-8'))
-    where = f'{path}: SourceStructureNameConventions/NameConventions/NameConvention'
-    try:
-        entries = document['SourceStructureNameConventions']['NameConventions']['NameConvention']
-    except (KeyError, TypeError) as exc:
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00040__EXPECTED_NAMED_PROFILE_LIST, f'{where}')) from exc
-    if not isinstance(entries, list):
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00024__EXPECTED_ARRAY, f'{where}'))
-    seen = {}
-    for number, entry in enumerate(entries):
-        if not isinstance(entry, dict) or not isinstance(entry.get('name'), str) or not entry['name']:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00041__MISSING_NONEMPTY_NAME, f'{where}', f'{number}'))
-        name = entry['name']
-        if name in seen:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00042__DUPLICATE_NAME, f'{where}', f'{number}', f'{name!r}'))
-        seen[name] = entry
-    return seen
-
-
-def _filename_rule(path: Path, identity: str, profiles=None) -> str:
-    where = f'{path}: SourceStructureNameConventions/NameConventions/NameConvention'
-    found = (_filename_profiles(path) if profiles is None else profiles).get(identity)
-    if found is None:
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00025__MISSING_NAMING_PROFILE, f'{where}', f'{identity!r}'))
-    where = f'{where}/{identity}/StructureNaming/Rule'
-    try:
-        rules = found['StructureNaming']['Rule']
-    except (KeyError, TypeError) as exc:
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00043__EXPECTED_RULES_LIST, f'{where}')) from exc
-    if not isinstance(rules, list):
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00024__EXPECTED_ARRAY, f'{where}'))
-    seen = set()
-    stem = None
-    for number, rule in enumerate(rules):
-        if not isinstance(rule, dict) or not isinstance(rule.get('StructuralRoleId'), str) or not rule['StructuralRoleId']:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00044__MISSING_NONEMPTY_KIND, f'{where}', f'{number}'))
-        kind = rule['StructuralRoleId']
-        if kind in seen:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00045__DUPLICATE_KIND, f'{where}', f'{number}', f'{kind!r}'))
-        seen.add(kind)
-        if kind == 'file_name_stem':
-            stem = rule.get('Value')
-    if not isinstance(stem, str) or not stem:
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00026__MISSING_NONEMPTY_FILE_NAME_STEM_FOR, f'{where}', f'{identity!r}'))
-    return stem
-
-
 def _configurations(options: Mapping[str, str], repository: Path, selected: list[tuple[str, Path, str]],
-                    dependencies: list[Path], catalogs: Mapping[str, Path], run: Path):
+                    dependencies: list[Path], catalogs: Mapping[str, str], run: Path):
     languages = {key.split(':')[1] for key in options
                  if key.startswith('technology-dointf-output-dir:')}
     if not languages:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00027__MISSING_TECHNOLOGY_DOINTF_OUTPUT_DIR_JAVA_PYTHON))
     profiles = {}
     compositions = {}
-    indexes = {}
     for lang in sorted(languages):
         for key in (f'common-codegen-naming-convention:{lang}',
                     f'defs-codegen-naming-convention:{lang}',
@@ -309,38 +234,32 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
                     f'output-enum-technology-naming-convention:{lang}'):
             if key not in options:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00051__MISSING_DEFS_CODEGEN_NAMING_OPTION, f'{key}'))
-        if not ({lang} <= catalogs.keys() and
-                ('codegen_common' in catalogs or f'codegen_common_{lang}' in catalogs) and
-                ('codegen_defs' in catalogs or f'codegen_defs_{lang}' in catalogs)):
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00046__MISSING_DEFS_NAMING_CATALOGS_FOR_CODEGEN_COMMON_CODEGEN_DEFS, f'{lang}', f'{lang}'))
-        profiles[lang] = {'common_file': str(catalogs.get(f'codegen_common_{lang}', catalogs.get('codegen_common'))),
-                          'common_id': options[f'common-codegen-naming-convention:{lang}'],
-                          'defs_file': str(catalogs.get(f'codegen_defs_{lang}', catalogs.get('codegen_defs'))),
-                          'defs_id': options[f'defs-codegen-naming-convention:{lang}'],
-                          'sourcecode_catalog': str(catalogs[lang])}
-        path = catalogs[lang]
-        if path not in indexes:
-            indexes[path] = _filename_profiles(path)
-        # Output composition is selected entirely from catalog data.
+        profiles[lang] = {'common_id': options[f'common-codegen-naming-convention:{lang}'],
+                          'defs_id': options[f'defs-codegen-naming-convention:{lang}']}
+        for key, source in (
+            ('common_file', catalogs.get(f'codegen_common_{lang}', catalogs.get('codegen_common'))),
+            ('defs_file', catalogs.get(f'codegen_defs_{lang}', catalogs.get('codegen_defs'))),
+            ('sourcecode_catalog', catalogs.get(lang)),
+        ):
+            if source is not None:
+                profiles[lang][key] = source
         common_id = options[f'dointf-naming-convention:{lang}']
         enum_id = options[f'output-enum-technology-naming-convention:{lang}']
-        compositions[lang] = {
-            'common_interface': common_id,
-            'common_interface_file': _filename_rule(path, common_id, indexes[path]),
-            'enum': enum_id,
-            'enum_file': _filename_rule(path, enum_id, indexes[path])}
+        compositions[lang] = {'common_interface': common_id, 'common_interface_file': common_id,
+                              'enum': enum_id, 'enum_file': enum_id}
         parent = options.get(f'nongenerated-business-parent-intf-naming-convention:{lang}')
         if parent is not None:
-            compositions[lang].update(business_parent=parent,
-                business_parent_file=_filename_rule(path, parent, indexes[path]))
+            compositions[lang].update(business_parent=parent, business_parent_file=parent)
     catalog_input = {}
     selected_kinds = {kind for kind, _, _ in selected}
     for kind in sorted(selected_kinds | {kind for kind in ("jsondefs", "yamldefs", "xmldefs")
                                         if f"input-schema-naming-convention:{kind}" in options}):
         key = f'input-schema-naming-convention:{kind}'
-        if key not in options or kind not in catalogs:
+        if key not in options:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00047__MISSING_SOURCE_NAMING_CATALOG_PROFILE_FOR, f'{kind}'))
-        catalog_input[kind] = {'catalog': str(catalogs[kind]), 'profile': options[key]}
+        catalog_input[kind] = {'profile': options[key]}
+        if kind in catalogs:
+            catalog_input[kind]['catalog'] = catalogs[kind]
         identity_key = f'input-schema-identity-naming-convention:{kind}'
         if identity_key in options:
             catalog_input[kind]['identity_profile'] = options[identity_key]
@@ -445,7 +364,9 @@ def _execute_effective(options: dict[str, str]) -> int:
                             dependencies.append(path)
             if not selected and options.get('clean-only') != 'true':
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00052__NO_DEFS_INPUT_SCHEMAS_SELECTED_BY_DEFS_INPUT))
-            catalogs = _catalogs(options, stack)
+            catalogs = {key.partition(':')[2]: (value if value.startswith(('classpath:', 'resource:', 'file:', 'http:', 'https:'))
+                                                   else str(Path(value).resolve()))
+                        for key, value in options.items() if key.startswith('naming-conventions-file:')}
             configurations = _configurations(options, repository, list(selected.values()),
                                              dependencies, catalogs, run)
             manifest_paths = []

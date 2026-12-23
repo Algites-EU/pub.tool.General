@@ -68,7 +68,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     /** Verify scalar and list-item naming remain separate without a list setter. */
     @Test
     public void testGenericFieldParameterNaming() {
-        var result = new AIcSdoCodegenService().generate(
+        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression").generate(
                 AIigObjectHolder_1.class, "g", new Names("AIig"),
                 new Names("AIigd"), new Names("AIcgd"), "impl.intf", "impl");
         String source = result.mutableInterface().source();
@@ -97,7 +97,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testBoundedGetterAndSchemaMetadataSurviveSdoGeneration() {
-        var result = new AIcSdoCodegenService().generate(
+        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression").generate(
                 AIigBoundedHolder_1.class, "g", new Names("AIig"),
                 new Names("AIigd"), new Names("AIcgd"), "impl.intf", "impl");
         String writable = result.mutableInterface().source();
@@ -143,7 +143,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testAuxiliaryChoiceTypesKeepReadOnlyReferences() throws IOException {
-        var locService = new AIcSdoCodegenService();
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
         Assert.assertFalse(AIcSdoCodegenService.isSdoInput(AIigNameFragmentsSegmentChoice_1.class));
         Assert.assertFalse(AIcSdoCodegenService.isSdoInput(AIigNameFragmentsSegmentValueContent_1.class));
         var locResult = locService.generate(AIigChoiceContainer_1.class, "g",
@@ -196,7 +196,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      * It is intentionally independent of deployed naming resources.
      */
     private static final class Names implements AIiNameConventionCatalog {
-        @Override public String convertIdentifierByDeclaredStyle(String aValue, String aSource, String aTarget) {
+        @Override public String convertVariableValueBetweenConventions(String aValue, String aSource, String aTarget) {
             if (aSource.equals(aTarget)) return aValue;
             if (!"upper_camel_case_1".equals(aSource) || !"lower_kebab_case_1".equals(aTarget))
                 throw new IllegalArgumentException("Unsupported test identifier conversion: " + aSource + " -> " + aTarget);
@@ -210,32 +210,25 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         private Names(String aPrefix) { prefix = aPrefix; }
 
         /** {@inheritDoc} */
-        @Override public Set<String> names() { return Set.of("regression"); }
+        @Override public Set<String> getNameConventionIds() { return Set.of("regression"); }
+        @Override public boolean hasStructuralRole(String aNameConventionId, String aStructuralRoleId) { return !aStructuralRoleId.startsWith("multi_mapped_list_"); }
 
         /** {@inheritDoc} */
-        @Override public String selectedApplicationRole(String aApplicationRole) { return "regression"; }
 
         /** {@inheritDoc} */
-        @Override public String generatedMethodProfile() { return "regression"; }
 
         /** {@inheritDoc} */
-        @Override public String generatedMethodReference(String aStructuralRole) {
-            return Set.of("read_only_proxy_class", "raw_getter", "raw_presence_checker_method",
-                    "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method",
-                    "generic_field_type_parameter_name", "generic_list_item_type_parameter_name")
-                    .contains(aStructuralRole) ? aStructuralRole : null;
-        }
 
         /** {@inheritDoc} */
-        @Override public String identifierConvention(String aProfile, String aStructuralRole) {
+        @Override public String resolveVariableConventionId(String aProfile, String aStructuralRole, String aVariableName) {
             return "upper_camel_case_1";
         }
 
         /** {@inheritDoc} */
-        @Override public boolean matches(String aProfile, String aStructuralRole, String aName) { return true; }
+        @Override public boolean isNameValueMatchingConvention(String aProfile, String aStructuralRole, String aName) { return true; }
 
         /** {@inheritDoc} */
-        @Override public Map<String, AIiNameComponentValue> parse(String aProfile, String aStructuralRole, String aName) {
+        @Override public Map<String, AIiNameComponentValue> extractVariableValues(String aProfile, String aStructuralRole, String aName) {
             if ("standard_getter".equals(aStructuralRole))
                 return AIiNameComponentValue.singleValues(Map.of("identifier", aName.substring(3)));
             if ("type_name".equals(aStructuralRole)) {
@@ -253,8 +246,8 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         }
 
         /** {@inheritDoc} */
-        @Override public String format(String aProfile, String aStructuralRole,
-                Map<String, AIiNameComponentValue> aValues, String aSourceConvention) {
+        @Override public String composeNameValue(String aProfile, String aStructuralRole,
+                Map<String, AIiNameComponentValue> aValues, Map<String,String> aSourceConvention) {
             String locName = java.util.Objects.requireNonNullElse(
                     AIiNameComponentValue.singleValueOrNull(aValues, "identifier"), "");
             return switch (aStructuralRole) {
@@ -308,7 +301,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testUnifiedReadContractWithModernFormatMetadata() {
-        var result = new AIcSdoCodegenService().generate(
+        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression").generate(
                 AIigUnifiedDerived_1.class, "g", new Names("AIig"),
                 new Names("AIigd"), new Names("AIcgd"), "impl.intf", "impl");
         String concrete = result.implementation().source();
@@ -328,7 +321,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testMappedCovariantGetterAndGenericParentCompile() throws IOException {
-        var locService = new AIcSdoCodegenService();
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
         var locInput = new Names("AIig");
         var locMutable = new Names("AIigd");
         var locConcrete = new Names("AIcgd");
@@ -513,7 +506,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testFixedCollectionsAndSettersCompileWithMutableCalls() throws IOException {
-        var locService = new AIcSdoCodegenService();
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
         var locInput = new Names("AIig");
         var locMutable = new Names("AIigd");
         var locConcrete = new Names("AIcgd");
@@ -635,7 +628,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     /** A child cannot use a narrower nested SDO type with a fixed inherited setter. */
     @Test
     public void testFixedInheritedFieldRejectsNarrowing() {
-        var locService = new AIcSdoCodegenService();
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
         Assert.expectThrows(AIxCodegenValidationException.class, () ->
                 locService.generate(AIigFixedInvalidChild_1.class, "g",
                         new Names("AIig"), new Names("AIigd"), new Names("AIcgd"),

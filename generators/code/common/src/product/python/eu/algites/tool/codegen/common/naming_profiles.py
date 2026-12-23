@@ -6,6 +6,8 @@ and preserve configurable helper segments, including tuple position numbering.
 """
 from __future__ import annotations
 
+from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
+
 from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
 
 from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameComponentValue
@@ -84,6 +86,8 @@ class AIcdCodegenNamingProfile:
     schema_metadata: Mapping[str, str]
     indexes_starting_from: int
     name_compositions: Mapping[str, Mapping[str, Any]]
+    catalog: AIcNameConventionCatalog | None = None
+    defs_profile_id: str | None = None
 
     def positional_number(self, zero_based_index: int) -> int:
         """Convert a zero-based position to the configurable display suffix."""
@@ -92,11 +96,14 @@ class AIcdCodegenNamingProfile:
         return zero_based_index + self.indexes_starting_from
 
     def method_name(self, role: str, identifier: str = '', **variables: AIiNameComponentValue) -> str:
-        """Render a supported role through its configured composition or literal getter.
+        """Render a supported role through its configured composition.
 
         Roles whose compositions belong to a standard external catalog require
         that catalog to supply them; no implicit prefix or suffix is invented.
         """
+        if self.catalog is not None:
+            return self._compose_catalog_role(self.common_profile_id if role in COMMON_ROLES else self.defs_profile_id,
+                                              role, identifier, variables)
         if role in COMMON_ROLES:
             target = self.common_roles.get(role)
         elif role in DEFS_ROLES:
@@ -107,12 +114,34 @@ class AIcdCodegenNamingProfile:
             raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00041__UNKNOWN_NAMING_ROLE, f'{role!r}'))
         if not target:
             raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00023__ROLE_IS_NOT_CONFIGURED, f'{role!r}'))
-        if role in ('multi_mapped_list_key_synthetic_getter', 'multi_mapped_list_value_synthetic_getter'):
-            return target
         composition = self.name_compositions.get(target)
         if composition is None:
             raise KeyError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00024__COMPOSITION_IS_EXTERNAL_OR_ABSENT_FROM_THE_LOADED_PROFILE, f'{target!r}'))
         return self._render_segments(composition['Segments'], identifier, variables, frozenset((target,)))
+
+    def output_name(self, name_convention_id: str, structural_role_id: str,
+                    composition_id: str, identifier: str, **variables: AIiNameComponentValue) -> str:
+        """Compose a selected output convention role through the effective catalog."""
+        if self.catalog is None:
+            return self.composed_name(composition_id, identifier, **variables)
+        return self._compose_catalog_role(name_convention_id, structural_role_id, identifier, variables)
+
+    def _compose_catalog_role(self, name_convention_id, structural_role_id, identifier, variables):
+        values = dict(variables)
+        value = AIiNameComponentValue.require_single_value(values, 'identifier') if 'identifier' in values else identifier
+        target = self.catalog.resolve_variable_convention_id(name_convention_id, structural_role_id, 'identifier')
+        origins = {}
+        if target is not None:
+            if re.fullmatch(r'[A-Z][A-Z0-9]*(?:_{1,3}[A-Z][A-Z0-9]*)*', value):
+                source = 'upper_snake_case_1'
+            elif re.fullmatch(r'[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*(?::[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*)+', value):
+                source = 'optionally_qualified_lower_snake_case_1'
+            else:
+                value = _format_identifier(value, 'lower_snake_case_1')
+                source = 'lower_snake_case_1'
+            origins['identifier'] = source
+        values['identifier'] = AIcdSingleNameComponentValue(value)
+        return self.catalog.compose_name_value(name_convention_id, structural_role_id, values, origins)
 
     def _render_segments(self, segments: list[dict], identifier: str,
                          variables: Mapping[str, AIiNameComponentValue], visited: frozenset[str]) -> str:
@@ -222,6 +251,25 @@ def _profile_roles(profile: Mapping[str, Any], collection: str, location: str) -
         else:
             raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00034__INVALID_VALUE, f'{location}', f'{collection}', f'{kind}'))
     return roles
+
+def resolve_catalog_codegen_naming_profile(catalog: AIcNameConventionCatalog, common_id: str,
+                                           defs_id: str) -> AIcdCodegenNamingProfile:
+    """Select codegen roles and metadata from the effective naming catalog."""
+    catalog.with_codegen_naming_profiles(common_id, defs_id, 'defs')
+    common = {role: catalog.composition_reference(common_id, role) for role in COMMON_ROLES
+              if catalog.has_structural_role(common_id, role)}
+    defs = {role: catalog.composition_reference(defs_id, role) for role in DEFS_ROLES
+            if catalog.has_structural_role(defs_id, role)}
+    metadata = {role: value for role in METADATA_ROLES
+                if (value := catalog.profile_value(common_id, 'SchemaMetadataNaming', role))}
+    if not {'standard_getter', 'standard_setter', 'list_getter'} <= common.keys():
+        raise ValueError('Required common codegen naming roles are missing')
+    start = catalog.profile_value(common_id, '', 'IndexesStartingFrom')
+    start = 1 if start == '' else start
+    if isinstance(start, bool) or not isinstance(start, int) or start < 0:
+        raise ValueError('IndexesStartingFrom must be a non-negative integer')
+    return AIcdCodegenNamingProfile(common_id, common, defs, {}, metadata, start, {}, catalog, defs_id)
+
 
 def resolve_codegen_naming_profiles(common_doc: Mapping, common_id: str,
                                     defs_doc: Mapping | None = None, defs_id: str | None = None,

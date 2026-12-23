@@ -11,7 +11,7 @@ def test_unannotated_choice_marker_is_not_an_implicit_sdo_input(tmp_path: Path):
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text('class AIigChoiceMarker_1:\n    pass\n', encoding='utf-8')
     actual = AIcSdoCodegenService().generate_from_sources(
-        tmp_path, {rel: 'AIigChoiceMarker_1'}, enabled_roles={'common'})
+        tmp_path, {rel: 'AIigChoiceMarker_1'})
     assert actual == {}
 
 
@@ -30,7 +30,7 @@ def test_direct_annotated_dataobject_remains_an_input(tmp_path: Path, monkeypatc
     service = AIcSdoCodegenService()
     monkeypatch.setattr(service, 'generate', lambda *_args, **_kwargs: value)
     actual = service.generate_from_sources(
-        tmp_path, {rel: 'AIigAnnotatedProbe_1'}, enabled_roles={'common'})
+        tmp_path, {rel: 'AIigAnnotatedProbe_1'})
     assert actual == {file: value}
 
 

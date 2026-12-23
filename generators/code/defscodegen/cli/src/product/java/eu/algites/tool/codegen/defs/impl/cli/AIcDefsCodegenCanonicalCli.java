@@ -8,6 +8,7 @@ import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
+import eu.algites.tool.codegen.common.AIcCodegenNamingCatalogResolver;
 import eu.algites.tool.codegen.common.AIcCodegenWorkspace;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
@@ -194,20 +195,21 @@ public final class AIcDefsCodegenCanonicalCli {
                     ? Files.readString(file) : read(file);
             String family = kind.toLowerCase(java.util.Locale.ROOT);
             Map<String, Object> selected = mapping(inputNaming.get(family), "input_naming/" + family);
-            String catalogPath = string(selected, "catalog");
+            String catalogPath = (String) selected.get("catalog");
             String sourceProfile = string(selected, "profile");
-            var catalog = inputCatalogs.get(catalogPath);
+            String locCatalogKey = family + ":" + catalogPath;
+            var catalog = inputCatalogs.get(locCatalogKey);
             if (catalog == null) {
-                catalog = AIcNameConventionCatalog.load(absolute(manifest, catalogPath));
-                inputCatalogs.put(catalogPath, catalog);
+                catalog = AIcCodegenNamingCatalogResolver.resolve(family, catalogPath == null ? List.of() : List.of(catalogPath), manifest.toAbsolutePath().getParent());
+                inputCatalogs.put(locCatalogKey, catalog);
             }
             var matched = catalog.recognizeFilename(file.getFileName().toString(), Set.of(sourceProfile));
             if (matched == null || !matched.variables().containsKey("identifier")
                     || !matched.variables().containsKey("version")) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00711__FILENAME_DOES_NOT_MATCH_WITH_IDENTIFIER_AND_VERSION, String.valueOf(file), String.valueOf(sourceProfile)));
             }
-            String identifierRule = catalog.variableConvention(sourceProfile, "file_name_stem", "identifier");
-            String rootName = catalog.format(sourceProfile, "type_name", matched.variables(), identifierRule);
+            String identifierRule = catalog.resolveVariableConventionId(sourceProfile, "file_name_stem", "identifier");
+            String rootName = catalog.composeNameValue(sourceProfile, "type_name", matched.variables(), java.util.Collections.singletonMap("identifier", identifierRule));
             String sourceVersion = AIiNameComponentValue.requireSingleValue(matched.variables(), "version");
             if (content instanceof Map<?, ?> source && source.get("x-algites-schema-version") != null
                     && !sourceVersion.equals(String.valueOf(source.get("x-algites-schema-version")))) {
@@ -413,9 +415,9 @@ public final class AIcDefsCodegenCanonicalCli {
         }
         Map<String, Object> profiles = mapping(options.get("profiles"), "profiles");
         Map<String, Object> compositions = mapping(options.get("output_compositions"), "output compositions");
-        var javaNaming = profile(manifest, mapping(profiles.containsKey("java")
+        var javaNaming = profile(manifest, profiles.containsKey("java") ? "java" : "python", mapping(profiles.containsKey("java")
                 ? profiles.get("java") : profiles.get("python"), "java profile"));
-        var pythonNaming = profile(manifest, mapping(profiles.containsKey("python")
+        var pythonNaming = profile(manifest, profiles.containsKey("python") ? "python" : "java", mapping(profiles.containsKey("python")
                 ? profiles.get("python") : profiles.get("java"), "python profile"));
         Map<String, String> versions = stringMap(options.getOrDefault("versions", Map.of()), "versions");
         String packageName = string(options, "package_name");
@@ -560,7 +562,8 @@ public final class AIcDefsCodegenCanonicalCli {
         var locSelected = mapping(locSettings.getOrDefault(aKind.name().toLowerCase(java.util.Locale.ROOT), Map.of()), "dependency naming");
         String locProfile = (String) locSelected.get("identity_profile");
         var locCatalog = locProfile != null && !locProfile.equals(AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE)
-                ? AIcNameConventionCatalog.load(absolute(aManifest, string(locSelected, "catalog"))) : null;
+                ? AIcCodegenNamingCatalogResolver.resolve(aKind.name().toLowerCase(java.util.Locale.ROOT),
+                        locSelected.get("catalog") instanceof String locPath ? List.of(locPath) : List.of(), aManifest.toAbsolutePath().getParent()) : null;
         return new AIcdDefsCodegenSourceDocument(aKind, aResource, aContent, "", "", "",
                 AIcDefsCodegenSchemaIdentity.extract(aKind, aContent, aResource, locCatalog, locProfile));
     }
@@ -774,14 +777,15 @@ public final class AIcDefsCodegenCanonicalCli {
      * @return fully resolved catalog without hardcoded Algites naming prefixes
      * @throws IOException on unreadable catalog
      */
-    private static AIcCodegenNamingProfileResolver.Profile profile(Path manifest,
-            Map<String, Object> settings) throws IOException {
-        var common = read(absolute(manifest, string(settings, "common_file")));
-        var defs = read(absolute(manifest, string(settings, "defs_file")));
-        var catalog = read(absolute(manifest, string(settings, "sourcecode_catalog")));
-        return AIcCodegenNamingProfileResolver.withExternalSourcecodeConventions(
-                AIcCodegenNamingProfileResolver.resolve(common, string(settings, "common_id"),
-                        defs, string(settings, "defs_id"), null, null), catalog);
+    private static AIcCodegenNamingProfileResolver.Profile profile(Path aManifest, String aLanguage,
+            Map<String, Object> aSettings) throws IOException {
+        List<String> locSources = new ArrayList<>();
+        for (String locKey : List.of("sourcecode_catalog", "common_file", "defs_file"))
+            if (aSettings.get(locKey) instanceof String locSource && !locSource.isBlank()) locSources.add(locSource);
+        var locCatalog = AIcCodegenNamingCatalogResolver.resolve(aLanguage + ":defscodegen",
+                locSources, aManifest.toAbsolutePath().getParent());
+        return AIcCodegenNamingProfileResolver.resolveCatalog(locCatalog,
+                string(aSettings, "common_id"), string(aSettings, "defs_id"));
     }
 
     /**

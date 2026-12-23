@@ -1,5 +1,4 @@
 """Native Python CLI explicit input selection and qualifier validation."""
-from contextlib import contextmanager
 from pathlib import Path
 import pytest
 from eu.algites.tool.codegen.sdo.impl.cli import aic_sdo_codegen_cli as cli
@@ -14,24 +13,17 @@ def test_python_cli_single_file_is_not_parent_directory(monkeypatch, tmp_path, s
     (tmp_path / 'module/modustro-artifact.yml').write_text('Artifact: {}\n')
     seen = []
     class FakeCatalog:
-        @staticmethod
-        def load_many(_paths):
-            return FakeCatalog()
         def with_codegen_naming_profiles(self, *_args):
             return self
         def profile(self, _name):
             return None
-    @contextmanager
-    def fake_catalog(_paths):
-        yield [Path('fake.yml')]
     class FakeService:
         def __init__(self, *_args):
             pass
         def generate_from_sources(self, root, selection, **_kwargs):
             seen.extend((root, tuple(selection.items())))
             return {}
-    monkeypatch.setattr(cli, 'AIcNameConventionCatalog', FakeCatalog)
-    monkeypatch.setattr(cli, 'expand_naming_catalogs', fake_catalog)
+    monkeypatch.setattr(cli, 'resolve_naming_catalog', lambda *_args: FakeCatalog())
     monkeypatch.setattr(cli, 'AIcSdoCodegenService', FakeService)
     chosen = source / 'selected.py' if single_file else source.parent
     options = [

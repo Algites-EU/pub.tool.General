@@ -15,7 +15,7 @@ class AIcNamingValidatorCli:
         if len(arguments) != 4:
             raise SystemExit('Usage: <catalog.yml> <name-convention> <source-structure-kind> <name>')
         catalog = AIcNameConventionCatalog.load(Path(arguments[0]))
-        if catalog.matches(arguments[1], arguments[2], arguments[3]):
+        if catalog.is_name_value_matching_convention(arguments[1], arguments[2], arguments[3]):
             return 0
         print(f'ERROR: Invalid name for {arguments[1]}/{arguments[2]}: {arguments[3]}', file=sys.stderr)
         return 2

@@ -8,6 +8,7 @@ import eu.algites.tool.codegen.common.AIxCodegenValidationException;
 import eu.algites.tool.codegen.common.AIcCodegenDiagnostics;
 import eu.algites.tool.codegen.common.AIcCodegenWorkspace;
 import eu.algites.tool.codegen.common.AIcCodegenRunLog;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.common.AIcCodegenArtifactResolver;
 import eu.algites.tool.codegen.sdo.AIcdGeneratedSdoSource;
@@ -37,7 +38,6 @@ import java.util.jar.JarFile;
  */
 public final class AIcSdoCodegenCli {
     /** All SDO types use one schema-neutral naming role. */
-    private static final String SDO_APPLICATION_ROLE = "common";
 
     private AIcSdoCodegenCli() { }
 
@@ -75,9 +75,9 @@ public final class AIcSdoCodegenCli {
     private static void batch(String[] aArgs) throws Exception {
         Path locRepository = Path.of(".").toAbsolutePath().normalize();
         Map<String, String> locDirectories = new LinkedHashMap<>();
-        Map<String, String> locInputApplicationRoles = new LinkedHashMap<>();
-        Map<String, String> locMutableApplicationRoles = new LinkedHashMap<>();
-        Map<String, String> locConcreteApplicationRoles = new LinkedHashMap<>();
+        String locInputNameConventionId = null;
+        String locMutableNameConventionId = null;
+        String locConcreteNameConventionId = null;
         List<String> locCatalogSources = new ArrayList<>();
         List<String> locArtifacts = new ArrayList<>();
         List<String> locResolvedArtifacts = new ArrayList<>();
@@ -91,7 +91,6 @@ public final class AIcSdoCodegenCli {
         String locSdoCodegenProfile = null;
         String locDefaultSdoImpl = "eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject";
         String locDefaultSdoRop = "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy";
-        Set<String> locCatalogKinds = new LinkedHashSet<>();
         boolean locCheck = false;
         boolean locClean = false;
         boolean locCleanup = false;
@@ -141,7 +140,6 @@ public final class AIcSdoCodegenCli {
                 case "naming-conventions-file" -> {
                     if (locQualified.length != 2 || locQualified[1].isBlank())
                         throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00110__CATALOG_OPTION_NEEDS_A_UNIQUE_QUALIFIER, new String[]{String.valueOf(locOption)});
-                    locCatalogKinds.add(locQualified[1]);
                     locCatalogSources.add(locValue);
                 }
                 case "codegen-validate-one-input-at-a-time-only" -> {
@@ -189,15 +187,15 @@ public final class AIcSdoCodegenCli {
                 }
                 case "dointf-naming-convention" -> {
                     requireQualifiers(locQualified, "java");
-                    locInputApplicationRoles.put(SDO_APPLICATION_ROLE, locValue);
+                    locInputNameConventionId = locValue;
                 }
                 case "sdointf-naming-convention" -> {
                     requireQualifiers(locQualified, "java");
-                    locMutableApplicationRoles.put(SDO_APPLICATION_ROLE, locValue);
+                    locMutableNameConventionId = locValue;
                 }
                 case "sdoimpl-naming-convention" -> {
                     requireQualifiers(locQualified, "java");
-                    locConcreteApplicationRoles.put(SDO_APPLICATION_ROLE, locValue);
+                    locConcreteNameConventionId = locValue;
                 }
                 default -> throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00112__UNKNOWN_SDO_CLI_ARGUMENT, new String[]{String.valueOf(locOption)});
             }
@@ -209,29 +207,20 @@ public final class AIcSdoCodegenCli {
         if (locMutableRoot == null || locConcreteRoot == null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00115__CONFIGURE_BOTH_JAVA_SDO_OUTPUT_ROOTS, new String[]{});
         var locValidation = new eu.algites.tool.codegen.common.AIcCodegenValidationBatch(locOneAtATime);
-        List<String> locSources = new ArrayList<>();
-        for (String locItem : locCatalogSources) {
-            String locResolved = AIcNamingCatalogSource.normalize(locItem);
-            locSources.add(locResolved.startsWith("resource:")
-                    ? locResolved : root(locRepository, locResolved).toString());
-        }
-        AIcNameConventionCatalog locNames = AIcNamingCatalogCollector.load(locSources);
+        AIcNameConventionCatalog locNames = eu.algites.tool.codegen.common.AIcCodegenNamingCatalogResolver.resolve(
+                "java:sdocodegen", locCatalogSources, locRepository);
         if (locCommonCodegenProfile != null || locSdoCodegenProfile != null) {
             if (locCommonCodegenProfile == null || locSdoCodegenProfile == null
-                    || locGeneratedMethodsProfile != null
-                    || !locCatalogKinds.contains("codegen_common")
-                    || !locCatalogKinds.contains("codegen_sdo"))
+                    || locGeneratedMethodsProfile != null)
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00116__SDO_NEEDS_BOTH_COMMON_AND_SDO_NAMING_PROFILES_AND, new String[]{});
             locNames = locNames.withCodegenNamingProfiles(locCommonCodegenProfile, locSdoCodegenProfile, "sdo");
-        } else if (locGeneratedMethodsProfile != null) {
-            locNames = locNames.withGeneratedMethodProfile(locGeneratedMethodsProfile);
         }
-        if (!locInputApplicationRoles.containsKey(SDO_APPLICATION_ROLE) || !locMutableApplicationRoles.containsKey(SDO_APPLICATION_ROLE)
-                || !locConcreteApplicationRoles.containsKey(SDO_APPLICATION_ROLE))
+        if (locInputNameConventionId == null || locMutableNameConventionId == null
+                || locConcreteNameConventionId == null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00117__SELECT_DOINTF_NAMING_CONVENTION_JAVA_SDOINTF_NAMING_CONVENTION_JAVA, new String[]{});
-        AIcNameConventionCatalog locInputNames = locNames.withApplicationRoles(locInputApplicationRoles);
-        AIcNameConventionCatalog locMutableNames = locNames.withApplicationRoles(locMutableApplicationRoles);
-        AIcNameConventionCatalog locConcreteNames = locNames.withApplicationRoles(locConcreteApplicationRoles);
+        AIiNameConventionCatalog locInputNames = locNames;
+        AIiNameConventionCatalog locMutableNames = locNames;
+        AIiNameConventionCatalog locConcreteNames = locNames;
         Path locArtifact = AIcCodegenWorkspace.artifactRoot(locRepository, locMutableRoot);
         if (!locArtifact.equals(AIcCodegenWorkspace.artifactRoot(locRepository, locConcreteRoot)))
             throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00118__SDO_OUTPUT_ROOTS_MUST_BELONG_TO_ONE_ARTIFACT));
@@ -242,7 +231,10 @@ public final class AIcSdoCodegenCli {
             AIcCodegenWorkspace.cleanupInactive(locRepository, locArtifact, "sdocodegen");
             return;
         }
-        var locService = new AIcSdoCodegenService(locDefaultSdoImpl, locDefaultSdoRop);
+        String locMethodNameConventionId = locSdoCodegenProfile != null ? locSdoCodegenProfile : locGeneratedMethodsProfile;
+        if (locMethodNameConventionId == null || !locNames.hasStructuralRole(locMethodNameConventionId, "standard_getter"))
+            throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00116__SDO_NEEDS_BOTH_COMMON_AND_SDO_NAMING_PROFILES_AND, new String[]{});
+        var locService = new AIcSdoCodegenService(locInputNameConventionId, locMutableNameConventionId, locConcreteNameConventionId, locMethodNameConventionId, locDefaultSdoImpl, locDefaultSdoRop);
         Map<String, AIcdSdoGenerationResult> locResults = new LinkedHashMap<>();
         List<Path> locDependencies = new ArrayList<>();
         for (String locPart : locClassPathParts) locDependencies.add(root(locRepository, locPart));
@@ -304,10 +296,7 @@ public final class AIcSdoCodegenCli {
                     try {
                         Map<Path, AIcdSdoGenerationResult> locGenerated = locService.generateFromSources(
                                 locSourceRoot, locGroup, "d", locDependencies, locInputNames,
-                                locMutableNames, locConcreteNames, locMutableSubpackage, locConcreteSubpackage,
-                                locInputApplicationRoles.keySet().stream().filter(locMutableApplicationRoles::containsKey)
-                                        .filter(locConcreteApplicationRoles::containsKey)
-                                        .collect(java.util.stream.Collectors.toSet()));
+                                locMutableNames, locConcreteNames, locMutableSubpackage, locConcreteSubpackage);
                         locGenerated.forEach((aPath, aOutput) -> locResults.put(aPath.toString(), aOutput));
                     } catch (AIxCodegenValidationException error) {
                         locValidation.add(error, locGroup.iterator().next().toString());
@@ -334,9 +323,6 @@ public final class AIcSdoCodegenCli {
                 // namespace marker interfaces extend AIiDataObject indirectly
                 // but must not be sent to SDO generation as independent inputs.
                 if (!AIcSdoCodegenService.isSdoInput(locClass)) continue;
-                String locApplicationRole = SDO_APPLICATION_ROLE;
-                if (!locInputApplicationRoles.containsKey(locApplicationRole) || !locMutableApplicationRoles.containsKey(locApplicationRole)
-                        || !locConcreteApplicationRoles.containsKey(locApplicationRole)) continue;
                 locResults.put(locClassName, locService.generate(locClass, "d", locInputNames,
                         locMutableNames, locConcreteNames, locMutableSubpackage, locConcreteSubpackage));
                 } catch (AIxCodegenValidationException error) {
@@ -370,29 +356,6 @@ public final class AIcSdoCodegenCli {
         locPending.keySet().forEach(System.out::println);
     }
 
-    /**
-     * Removes stale generated output files without reintroducing a blanket
-     * restriction on separate roles sharing a physical source directory.
-     *
-     * @param aMutableRoot generated mutable interface output root
-     * @param aConcreteRoot generated implementation output root
-     * @param aCatalog merged catalog containing both output role families
-     * @param aMutableApplicationRoles configured mutable output convention identifiers
-     * @param aConcreteApplicationRoles configured implementation convention identifiers
-     * @throws IOException if an existing generated output cannot be removed
-     */
-    private static void cleanOutputs(Path aMutableRoot, Path aConcreteRoot,
-            AIcNameConventionCatalog aCatalog, Map<String, String> aMutableApplicationRoles,
-            Map<String, String> aConcreteApplicationRoles) throws IOException {
-        if (aMutableRoot.equals(aConcreteRoot)) {
-            Set<String> locConventions = new LinkedHashSet<>(aMutableApplicationRoles.values());
-            locConventions.addAll(aConcreteApplicationRoles.values());
-            aCatalog.clean(aMutableRoot, locConventions);
-        } else {
-            aCatalog.clean(aMutableRoot, Set.copyOf(aMutableApplicationRoles.values()));
-            aCatalog.clean(aConcreteRoot, Set.copyOf(aConcreteApplicationRoles.values()));
-        }
-    }
 
     private static Set<String> scanClassNames(Path aRoot) throws IOException {
         if (!Files.exists(aRoot)) throw new IOException(AIsCatalogDiagnostics.text(AIsSdoCodegenDiagnosticIds.Error.E00123__MISSING_BINARY_DATAOBJECT_INPUT, String.valueOf(aRoot)));

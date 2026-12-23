@@ -395,7 +395,7 @@
               "Value": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Literal synthetic getter for a JSON/YAML map entry key; no serialized field."
+                "description": "Naming composition for a synthetic getter for a JSON/YAML map entry key; no serialized field."
               }
             }
           }
@@ -416,7 +416,7 @@
               "Value": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Literal synthetic getter for a JSON/YAML map entry value; no serialized field."
+                "description": "Naming composition for a synthetic getter for a JSON/YAML map entry value; no serialized field."
               }
             }
           }

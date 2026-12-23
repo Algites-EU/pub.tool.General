@@ -87,7 +87,15 @@ public final class AIcDefsCodegenStandardCli {
             Path batch = workspace.workDir().resolve("tmp/standard");
             Files.createDirectories(batch);
             try {
-                Map<String, Path> catalogs = catalogs(options, batch);
+                Map<String, String> locCatalogSources = new LinkedHashMap<>();
+                options.forEach((locKey, locValue) -> {
+                    if (locKey.startsWith("naming-conventions-file:")) {
+                        String locSource = locValue.startsWith("classpath:") || locValue.startsWith("resource:")
+                                || locValue.startsWith("file:") || locValue.startsWith("http:") || locValue.startsWith("https:")
+                                ? locValue : Path.of(locValue).toAbsolutePath().normalize().toString();
+                        locCatalogSources.put(locKey.substring("naming-conventions-file:".length()), locSource);
+                    }
+                });
                 Map<String, Map<String, Object>> profiles = new LinkedHashMap<>();
                 Map<String, Map<String, String>> compositions = new LinkedHashMap<>();
                 for (String language : outputs.keySet()) {
@@ -95,24 +103,25 @@ public final class AIcDefsCodegenStandardCli {
                     String defs = require(options, "defs-codegen-naming-convention:" + language);
                     String commonInterface = require(options, "dointf-naming-convention:" + language);
                     String enumProfile = require(options, "output-enum-technology-naming-convention:" + language);
-                    Path sourcecode = catalog(catalogs, language);
-                    profiles.put(language, Map.of(
-                            "common_file", catalog(catalogs, "codegen_common_" + language,
-                                    "codegen_common").toString(),
-                            "common_id", common,
-                            "defs_file", catalog(catalogs, "codegen_defs_" + language,
-                                    "codegen_defs").toString(),
-                            "defs_id", defs,
-                            "sourcecode_catalog", sourcecode.toString()));
+                    Map<String, Object> locProfile = new LinkedHashMap<>();
+                    locProfile.put("common_id", common);
+                    locProfile.put("defs_id", defs);
+                    if (locCatalogSources.containsKey(language))
+                        locProfile.put("sourcecode_catalog", locCatalogSources.get(language));
+                    String locCommon = locCatalogSources.getOrDefault("codegen_common_" + language, locCatalogSources.get("codegen_common"));
+                    String locDefs = locCatalogSources.getOrDefault("codegen_defs_" + language, locCatalogSources.get("codegen_defs"));
+                    if (locCommon != null) locProfile.put("common_file", locCommon);
+                    if (locDefs != null) locProfile.put("defs_file", locDefs);
+                    profiles.put(language, locProfile);
                     var locComposition = new LinkedHashMap<String,String>(Map.of(
                             "common_interface", commonInterface,
-                            "common_interface_file", filenameRule(sourcecode, commonInterface),
+                            "common_interface_file", commonInterface,
                             "enum", enumProfile,
-                            "enum_file", filenameRule(sourcecode, enumProfile)));
+                            "enum_file", enumProfile));
                     String locParent = options.get("nongenerated-business-parent-intf-naming-convention:" + language);
                     if (locParent != null) {
                         locComposition.put("business_parent", locParent);
-                        locComposition.put("business_parent_file", filenameRule(sourcecode, locParent));
+                        locComposition.put("business_parent_file", locParent);
                     }
                     compositions.put(language, locComposition);
                 }
@@ -178,7 +187,7 @@ public final class AIcDefsCodegenStandardCli {
                         String filenameProfile = options.get("input-schema-naming-convention:" + family);
                         if (filenameProfile == null && !family.equals(kind)) continue;
                         var locSetting = new LinkedHashMap<String, String>();
-                        locSetting.put("catalog", catalog(catalogs, family).toString());
+                        if (locCatalogSources.containsKey(family)) locSetting.put("catalog", locCatalogSources.get(family));
                         locSetting.put("profile", require(options, "input-schema-naming-convention:" + family));
                         String identityProfile = options.get("input-schema-identity-naming-convention:" + family);
                         if (identityProfile != null) locSetting.put("identity_profile", identityProfile);
@@ -201,7 +210,7 @@ public final class AIcDefsCodegenStandardCli {
                         String name = require(options, "dointf-naming-convention:" + language);
                         var settings = new LinkedHashMap<>(compositions.get(language));
                         settings.put("interface", name);
-                        settings.put("interface_file", filenameRule(catalog(catalogs, language), name));
+                        settings.put("interface_file", name);
                         roleCompositions.put(language, settings);
                     }
                     configs.put("output_compositions", roleCompositions);

@@ -33,8 +33,8 @@ from collections import defaultdict
 
 import yaml
 
-from eu.algites.tool.codegen.common.naming_profiles import (
-    resolve_codegen_naming_profiles, with_external_sourcecode_conventions)
+from eu.algites.tool.codegen.common.naming_profiles import resolve_catalog_codegen_naming_profile
+from eu.algites.tool.codegen.common.naming_catalog_resolver import resolve_naming_catalog
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdEnum_1, AIngSourceInputKind_1,
     AIcgdElementList_1, AIcgdElement_1, AIcgdCollectionNode_1, AIcgdMap_1,
@@ -84,24 +84,20 @@ def _inside(root: Path, configured: str, *, generated: bool = False) -> Path:
     return path
 
 
-def _profile(manifest_file: Path, setting: Mapping[str, str]):
+def _profile(manifest_file: Path, language: str, setting: Mapping[str, str]):
     """Resolve one target's Common/Defs profile plus explicit source-code catalog."""
     if 'sdo_file' in setting or 'sdo_id' in setting:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00058__SDO_NAMING_BELONGS_TO_THE_INDEPENDENT_SDO_CODEGEN_NOT))
-    common = _read_document(_selected_file(manifest_file, setting['common_file']))
-    defs = _read_document(_selected_file(manifest_file, setting['defs_file']))
-    external = _read_document(_selected_file(manifest_file, setting['sourcecode_catalog']))
-    profile = resolve_codegen_naming_profiles(common, setting['common_id'],
-                                               defs, setting['defs_id'])
-    return with_external_sourcecode_conventions(profile, external)
+    sources = [setting[key] for key in ('sourcecode_catalog', 'common_file', 'defs_file') if setting.get(key)]
+    catalog = resolve_naming_catalog(language + ':defscodegen', sources, manifest_file.parent)
+    return resolve_catalog_codegen_naming_profile(catalog, setting['common_id'], setting['defs_id'])
 
 
 def _dependency_document(kind, resource, content, manifest, manifest_file):
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
     from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import extract_schema_identity, STANDARD_PROFILE
     setting = manifest.get('input_naming', {}).get(kind.value.lower(), {})
     profile = setting.get('identity_profile')
-    catalog = (AIcNameConventionCatalog.load(_selected_file(manifest_file, setting['catalog']))
+    catalog = (resolve_naming_catalog(kind.value.lower(), [setting['catalog']] if setting.get('catalog') else [], manifest_file.parent)
                if profile and profile != STANDARD_PROFILE else None)
     key = extract_schema_identity(kind, content, resource, catalog, profile)
     return AIcdDefsCodegenSourceDocument(kind, resource, content, schema_identity_key=key)
@@ -110,18 +106,16 @@ def _dependency_document(kind, resource, content, manifest, manifest_file):
 def _documents(repository: Path, inputs: list[dict[str, str]],
                manifest_file: Path, input_naming: Mapping[str, Any], package_name: str = "", *, catalog_cache=None):
     """Read typed source schemas with exact repository-relative provenance."""
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import (
-        AIcNameConventionCatalog)
     if catalog_cache is None:
         catalog_cache = {}
     catalogs = {}
     for kind in {entry['kind'].lower() for entry in inputs}:
         setting = input_naming.get(kind)
-        if not isinstance(setting, Mapping) or not {'catalog', 'profile'} <= set(setting) or set(setting) - {'catalog', 'profile', 'identity_profile'}:
+        if not isinstance(setting, Mapping) or not {'profile'} <= set(setting) or set(setting) - {'catalog', 'profile', 'identity_profile'}:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00069__MISSING_EXPLICIT_SOURCE_FILENAME_NAMING_CATALOG_PROFILE_FOR, f'{kind}'))
-        catalog_file = _selected_file(manifest_file, setting['catalog'])
+        catalog_file = (manifest_file.parent.resolve(), kind, setting.get('catalog'))
         if catalog_file not in catalog_cache:
-            catalog_cache[catalog_file] = AIcNameConventionCatalog.load(catalog_file)
+            catalog_cache[catalog_file] = resolve_naming_catalog(kind, [setting['catalog']] if setting.get('catalog') else [], manifest_file.parent)
         catalogs[kind] = (catalog_cache[catalog_file], setting['profile'])
     documents = []
     for entry in inputs:
@@ -141,9 +135,9 @@ def _documents(repository: Path, inputs: list[dict[str, str]],
         if parsed is None or not AIiNameComponentValue.single_value_or_none(parsed.variables, 'identifier') or not AIiNameComponentValue.single_value_or_none(parsed.variables, 'version'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00072__FILENAME_DOES_NOT_MATCH_CONFIGURED_PROFILE_WITH_IDENTIFIER_AND, f'{file}', f'{kind}', f'{selected!r}'))
         variables = parsed.variables
-        source_identifier_convention = catalog.variable_convention(selected, 'file_name_stem', "identifier")
-        root_name = catalog.format(selected, 'type_name', variables,
-                                   source_identifier_convention)
+        source_identifier_convention = catalog.resolve_variable_convention_id(selected, 'file_name_stem', "identifier")
+        root_name = catalog.compose_name_value(selected, 'type_name', variables,
+                                   {'identifier': source_identifier_convention})
         version = AIiNameComponentValue.require_single_value(variables, 'version')
         if kind == 'xmldefs':
             declared_version = ET.fromstring(content).attrib.get('x-algites-schema-version')
@@ -195,8 +189,8 @@ def _names(declarations, versions: Mapping[str, str], profile, compositions: Map
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00075__MISSING_SOURCE_VERSION_AND_EXPLICIT_DEFAULT_FOR, f'{declaration.identity}'))
         postfix = (assignments or {}).get(declaration.identity, Assignment()).postfix
         semantic_name = declaration.name + postfix
-        typename = profile.composed_name(compositions[role], semantic_name, version=AIcdSingleNameComponentValue(str(version)))
-        module = (profile.composed_name(compositions[role + '_file'], semantic_name,
+        typename = profile.output_name(compositions[role], 'type_name', compositions[role], semantic_name, version=AIcdSingleNameComponentValue(str(version)))
+        module = (profile.output_name(compositions[role], 'file_name_stem', compositions.get(role + '_file', compositions[role]), semantic_name,
                                         version=AIcdSingleNameComponentValue(str(version))) if language == 'python' else typename)
         result[declaration.identity] = (typename, module)
     return result
@@ -1083,7 +1077,7 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
         profiles = registry.naming_profiles if registry else {}
         key = (manifest_file.parent, language, json.dumps(settings, sort_keys=True))
         if key not in profiles:
-            profiles[key] = _profile(manifest_file, settings)
+            profiles[key] = _profile(manifest_file, language, settings)
         naming = profiles[key]
         compiled = AIcDefsCodegenCanonicalPipeline(
             naming, schema, external_xsd_types=external_xsd_types,

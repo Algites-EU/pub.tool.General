@@ -50,7 +50,7 @@ public final class AItcSdoXmlFieldProjectionTest {
   }
   /** Deterministic naming adapter isolating XML wire semantics from catalogs. */
   static final class Names implements AIiNameConventionCatalog {
-        @Override public String convertIdentifierByDeclaredStyle(String aValue, String aSource, String aTarget) {
+        @Override public String convertVariableValueBetweenConventions(String aValue, String aSource, String aTarget) {
             if (aSource.equals(aTarget)) return aValue;
             if (!"upper_camel_case_1".equals(aSource) || !"lower_kebab_case_1".equals(aTarget))
                 throw new IllegalArgumentException("Unsupported test identifier conversion: " + aSource + " -> " + aTarget);
@@ -61,24 +61,11 @@ public final class AItcSdoXmlFieldProjectionTest {
     private final String mode;
     /** @param mode generated name family */
     Names(String mode) { this.mode=mode; }
-    public Set<String> names() {return Set.of("common","xmldefs");}
-    public String selectedApplicationRole(String aApplicationRole) {return aApplicationRole.startsWith("xmldefs") ? "xmldefs" : aApplicationRole.startsWith("common") ? "common" : aApplicationRole;}
-    public String generatedMethodProfile() {return "smoke";}
-    public String generatedMethodReference(String aStructuralRole) {
-      return switch (aStructuralRole) {
-        case "read_only_proxy_class", "generic_field_type_parameter_name",
-             "generic_list_item_type_parameter_name", "raw_getter", "raw_presence_checker_method",
-             "raw_unsetter", "raw_empty_setter", "raw_empty_checker_method" -> aStructuralRole;
-        default -> null;
-      };
-    }
-    public String generatedMethodLiteral(String aStructuralRole) {return switch(aStructuralRole) {
-      case "multi_mapped_list_key_synthetic_getter" -> "_getKey";
-      case "multi_mapped_list_value_synthetic_getter" -> "_getValue";
-      default -> "";};}
-    public String identifierConvention(String aProfile,String aStructuralRole) {return "upper_camel_case_1";}
-    public boolean matches(String aProfile,String aStructuralRole,String value) {return true;}
-    public Map<String,AIiNameComponentValue> parse(String aProfile,String aStructuralRole,String source) {
+    public Set<String> getNameConventionIds() {return Set.of("common","xmldefs");}
+    @Override public boolean hasStructuralRole(String aNameConventionId, String aStructuralRoleId) { return true; }
+    public String resolveVariableConventionId(String aProfile,String aStructuralRole, String aVariableName) {return "upper_camel_case_1";}
+    public boolean isNameValueMatchingConvention(String aProfile,String aStructuralRole,String value) {return true;}
+    public Map<String,AIiNameComponentValue> extractVariableValues(String aProfile,String aStructuralRole,String source) {
       if (aStructuralRole.equals("standard_getter"))
         return AIiNameComponentValue.singleValues(Map.of("identifier",source.replaceFirst("^(get|is)",""),"version","1"));
       if (!aStructuralRole.equals("type_name")) throw new IllegalArgumentException("parse "+aStructuralRole);
@@ -91,7 +78,7 @@ public final class AItcSdoXmlFieldProjectionTest {
       if (!m.matches()) throw new IllegalArgumentException("bad name: "+source+" / "+aProfile);
       return AIiNameComponentValue.singleValues(Map.of("identifier",m.group(1),"version",m.group(2)));
     }
-    public String format(String aProfile,String aStructuralRole,Map<String,AIiNameComponentValue> vars,String from) {
+    public String composeNameValue(String aProfile,String aStructuralRole,Map<String,AIiNameComponentValue> vars,Map<String,String> from) {
       String id=AIiNameComponentValue.singleValueOrNull(vars, "identifier"),
           version=Objects.requireNonNullElse(AIiNameComponentValue.singleValueOrNull(vars, "version"), "1");
       String prefix="";
@@ -99,6 +86,8 @@ public final class AItcSdoXmlFieldProjectionTest {
         case "type_name" -> (mode.equals("mutable")?"AIigd":"AIcgd")+prefix+id+"_"+version;
         case "file_name_stem" -> (mode.equals("mutable")?"AIigd":"AIcgd")+prefix+id+"_"+version;
         case "file_name_suffix" -> ".java";
+        case "multi_mapped_list_key_synthetic_getter" -> "_getKey";
+        case "multi_mapped_list_value_synthetic_getter" -> "_getValue";
         case "standard_getter" -> "get"+id;
         case "standard_setter" -> "set"+id;
         case "method_parameter_name" -> "a"+id;
@@ -117,7 +106,7 @@ public final class AItcSdoXmlFieldProjectionTest {
   /** Check independently annotated XML wire metadata on neutral Java contracts. */
   @Test
   public void explicitXmlFieldsOnly() throws Exception {
-    var locGenerator = new AIcSdoCodegenService();
+    var locGenerator = new AIcSdoCodegenService("common", "common", "common", "smoke");
     Path locTemp = Files.createTempDirectory("sdo-xml-projection-");
     try {
       Path locClasses = Files.createDirectory(locTemp.resolve("classes"));

@@ -12,7 +12,7 @@ import yaml
 ARTIFACT = Path(os.environ.get('MODUSTRO_ARTIFACT_DIRECTORY',
                               Path(__file__).resolve().parents[3]))
 DESCRIPTOR = ARTIFACT / 'modustro-artifact.yml'
-REQUIRED = {'pub.lib.General_data.smartdataobject.intf': 'product_implementation', 'pub.lib.General_naming.convention.intf': 'product_api', 'pub.lib.General_naming.convention.impl': 'product_api', 'pub.lib.General_factory.cpdiscovery.intf': 'product_implementation'}
+REQUIRED = {'pub.lib.General_data.smartdataobject.intf': 'product_implementation', 'pub.lib.General_naming.convention.intf': 'product_api', 'pub.lib.General_factory.cpdiscovery.intf': 'product_implementation'}
 DISTRIBUTION = 'eu-algites-pub-tool-general-generators-code-sdocodegen-impl'
 
 
@@ -46,6 +46,12 @@ def test_direct_product_dependencies_have_required_usage():
 def test_direct_product_dependencies_are_in_installed_distribution_metadata():
     actual = _requirement_names()
     assert {_distribution_name(dep) for dep in REQUIRED} <= actual
+
+
+def test_naming_catalog_implementation_is_development_only():
+    identifier = 'pub.lib.General_naming.convention.impl'
+    assert _declared().get(identifier) == {'develop_implementation'}
+    assert _distribution_name(identifier) not in _requirement_names()
 
 
 def test_profile_neutral_product_does_not_depend_on_algites_profile():

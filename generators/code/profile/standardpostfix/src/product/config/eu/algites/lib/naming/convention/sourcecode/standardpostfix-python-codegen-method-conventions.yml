@@ -3,6 +3,18 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.yamldef.schema.json
 NameCompositions:
   NameComposition:
+    - NameCompositionId: standardpostfix-python-synthetic-map-value-getter_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: _getValue
+    - NameCompositionId: standardpostfix-python-synthetic-map-key-getter_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: _getKey
     - NameCompositionId: standard-postfix-python-sdo-raw-getter_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -84,9 +96,9 @@ GeneratedDataObjectMethodNameConventions:
             - StructuralRoleId: raw_empty_setter
               Value: standardpostfix-python-raw_empty_setter_1
             - StructuralRoleId: multi_mapped_list_key_synthetic_getter
-              Value: _getKey
+              Value: standardpostfix-python-synthetic-map-key-getter_1
             - StructuralRoleId: multi_mapped_list_value_synthetic_getter
-              Value: _getValue
+              Value: standardpostfix-python-synthetic-map-value-getter_1
         SchemaMetadataNaming:
           Rule:
             - StructuralRoleId: schema_source_schema_url

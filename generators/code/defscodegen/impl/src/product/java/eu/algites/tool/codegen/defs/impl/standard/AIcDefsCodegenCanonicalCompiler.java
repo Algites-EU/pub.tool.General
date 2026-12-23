@@ -290,9 +290,9 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 String semanticName = type.name() + suffix;
                 String version = typeVersions.get(type.identity());
                 String kind = type.structure() instanceof AIcDefsCanonicalEnum ? "enum" : "common_interface";
-                String typeName = naming.composedName(composition.get(kind), semanticName,
+                String typeName = naming.outputName(composition.get(kind), "type_name", composition.get(kind), semanticName,
                         AIiNameComponentValue.singleValues(Map.of("version", version)));
-                String moduleName = naming.composedName(composition.get(kind + "_file"), semanticName,
+                String moduleName = naming.outputName(composition.get(kind), "file_name_stem", composition.get(kind + "_file"), semanticName,
                         AIiNameComponentValue.singleValues(Map.of("version", version)));
                 int ordinal = ordinals.get(type.identity());
                 return new AIcDefsCodegenCanonicalSourceEmitter.Names(
@@ -305,8 +305,8 @@ public final class AIcDefsCodegenCanonicalCompiler {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00094__MISSING_NONGENERATED_BUSINESS_PARENT_INTF_NAMING_CONVENTION, String.valueOf(target)));
                 String locSemantic = type.name() + suffix;
                 var locVariables = AIiNameComponentValue.singleValues(Map.of("version", typeVersions.get(type.identity())));
-                String locName = naming.composedName(composition.get("business_parent"), locSemantic, locVariables);
-                String locModule = naming.composedName(composition.get("business_parent_file"), locSemantic, locVariables);
+                String locName = naming.outputName(composition.get("business_parent"), "type_name", composition.get("business_parent"), locSemantic, locVariables);
+                String locModule = naming.outputName(composition.get("business_parent"), "file_name_stem", composition.get("business_parent_file"), locSemantic, locVariables);
                 return new AIcDefsCodegenCanonicalSourceEmitter.Names(locName, locName, locModule);
             }));
         }

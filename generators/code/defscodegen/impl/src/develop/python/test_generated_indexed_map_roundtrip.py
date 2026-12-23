@@ -44,9 +44,9 @@ def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, 
         locTool / 'algites-python-common-codegen-conventions.yml',
         locTool / 'algites-python-sdo-codegen-conventions.yml',
     ]).with_codegen_naming_profiles('algites-python-codegen-common_1', 'algites-python-sdocodegen-standard_1', 'sdo')
-    locNaming = ({'common': 'algites-python-gen-intf-versioned-file-name_1'},
-                 {'common': 'algites-python-gen-data-intf-versioned-file-name_1'},
-                 {'common': 'algites-python-gen-data-class-versioned-file-name_1'}, locCatalog)
+    locNaming = ('algites-python-gen-intf-versioned-file-name_1',
+                 'algites-python-gen-data-intf-versioned-file-name_1',
+                 'algites-python-gen-data-class-versioned-file-name_1', locCatalog, 'algites-python-sdocodegen-standard_1')
     def load_type(aFile, aPrefix):
         locModule = importlib.import_module('.'.join(aFile.relative_to(locOutput).with_suffix('').parts))
         return next(v for k, v in vars(locModule).items() if k.startswith(aPrefix)

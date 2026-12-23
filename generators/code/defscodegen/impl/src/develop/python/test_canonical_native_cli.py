@@ -208,8 +208,8 @@ def test_existing_common_naming_schemas_have_one_catalog_derived_root():
         chosen = f'algites-{stem}-schema-versioned-file-name_1'
         parsed = catalog.recognize_filename(filepath.name, {chosen})
         assert parsed and parsed.variables == AIiNameComponentValue.single_values({'identifier': 'common-naming-conventions', 'version': '1'})
-        derived = catalog.format(chosen, 'type_name', parsed.variables,
-                                 catalog.identifier_convention(chosen, 'file_name_stem'))
+        derived = catalog.compose_name_value(chosen, 'type_name', parsed.variables,
+                                 {'identifier': catalog.resolve_variable_convention_id(chosen, 'file_name_stem', 'identifier')})
         assert derived == 'CommonNamingConventions'
 
 
@@ -1162,32 +1162,3 @@ def test_parallel_targets_match_serial_and_publish_only_on_success(tmp_path, mon
     with pytest.raises(FileNotFoundError):
         _execute_manifests([manifest])
     assert not list(root.rglob('*.java'))
-
-
-def test_filename_catalog_is_indexed_once_per_run(tmp_path):
-    from unittest.mock import patch
-    from eu.algites.tool.codegen.defs.impl.cli import _standard_cli as cli
-
-    manifest, root = _manifest(tmp_path)
-    data = json.loads(manifest.read_text())
-    profile = data['profiles']['python']
-    roles = data['output_compositions']['python']
-    options = {
-        'technology-dointf-output-dir:python': data['output_dirs']['python'],
-        'common-codegen-naming-convention:python': profile['common_id'],
-        'defs-codegen-naming-convention:python': profile['defs_id'],
-        'dointf-naming-convention:python': roles['interface'],
-        'output-enum-technology-naming-convention:python': roles['enum'],
-        'input-schema-naming-convention:jsondefs': data['input_naming']['jsondefs']['profile']}
-    catalogs = {'python': Path(profile['sourcecode_catalog']),
-                'codegen_common': Path(profile['common_file']),
-                'codegen_defs': Path(profile['defs_file']),
-                'jsondefs': Path(data['input_naming']['jsondefs']['catalog'])}
-    selected = [('jsondefs', root / name, name) for name in ('one', 'two')]
-    with patch.object(cli, '_canonical_schema', return_value=data['canonical_schema']), \
-            patch.object(cli, '_filename_profiles', wraps=cli._filename_profiles) as load:
-        for count in (1, 2):
-            configs = cli._configurations(options, root, selected, [], catalogs, tmp_path)
-            assert load.call_count == count
-            assert len(configs) == 2
-            assert all(item['output_compositions']['python'] == roles for item in configs)

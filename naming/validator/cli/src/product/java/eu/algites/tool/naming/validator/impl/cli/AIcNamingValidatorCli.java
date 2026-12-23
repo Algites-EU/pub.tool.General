@@ -17,7 +17,7 @@ public final class AIcNamingValidatorCli {
         if (aArguments.length != 4)
             throw new IllegalArgumentException("Usage: <catalog.yml> <name-convention> <source-structure-kind> <name>");
         AIcNameConventionCatalog locCatalog = AIcNameConventionCatalog.load(Path.of(aArguments[0]));
-        if (!locCatalog.matches(aArguments[1], aArguments[2], aArguments[3])) {
+        if (!locCatalog.isNameValueMatchingConvention(aArguments[1], aArguments[2], aArguments[3])) {
             System.err.println("ERROR: Invalid name for " + aArguments[1] + "/" + aArguments[2] + ": " + aArguments[3]);
             System.exit(2);
         }

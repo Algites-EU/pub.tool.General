@@ -29,7 +29,7 @@ def test_sdo_codegen_rejects_collection_as_dataobject():
     """The generator may only accept fields containing lists, not list SDOs."""
     service = AIcSdoCodegenService()
     with pytest.raises(AIxCodegenValidationException, match='A collection is not a DataObject'):
-        service.generate(AIiMultiMappedList, naming=({}, {}, {}))
+        service.generate(AIiMultiMappedList, naming=('', '', '', None, ''))
 
 
 def test_no_active_java_forwarding_type_or_generator_reference():

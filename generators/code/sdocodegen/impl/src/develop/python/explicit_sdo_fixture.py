@@ -31,13 +31,12 @@ class AItcConfiguredSdoGenerator:
             ]).with_codegen_naming_profiles('algites-python-codegen-common_1',
                                              'algites-python-sdocodegen-standard_1', 'sdo')
         else:
-            catalog = configured[-1]
+            catalog = configured[3]
         # SDO consumes the common read-only contract regardless of the
         # source schema technology. XML/JSON/YAML wire projections are not
         # naming roles in the independent SDO generator.
-        role = 'common'
         versioned = bool(__import__('re').search(r'_[1-9][0-9]*$', read_contract.__name__))
-        suffix = '-versioned_1' if versioned else '_1'
+        suffix = '-versioned-file-name_1' if versioned else '-file-name_1'
         input_kind = 'intf'
         source_name = read_contract.__name__
         if source_name.startswith('AIi') and not source_name.startswith('AIig'):
@@ -52,13 +51,11 @@ class AItcConfiguredSdoGenerator:
         mutable_profile = 'algites-python-gen-data-intf' + suffix
         concrete_profile = 'algites-python-gen-data-class' + suffix
         if configured is not None:
-            selected_catalog = configured[0]
+            selected_catalog = configured[3]
         else:
             selected_catalog = catalog
-        input_roles = {role: input_profile}
-        mutable_roles = {role: mutable_profile}
-        concrete_roles = {role: concrete_profile}
-        return (input_roles, mutable_roles, concrete_roles, selected_catalog)
+        return (input_profile, mutable_profile, concrete_profile, selected_catalog,
+                configured[4] if configured is not None else 'algites-python-sdocodegen-standard_1')
 
     def generate(self, read_contract, marker='d', naming=None,
                  mutable_subpackage='', concrete_subpackage=''):
@@ -67,7 +64,7 @@ class AItcConfiguredSdoGenerator:
 
     def generate_from_sources(self, source_root, contract_sources, marker='d',
                               dependency_classpath=(), naming=None, mutable_subpackage='',
-                              concrete_subpackage='', enabled_roles=None):
+                              concrete_subpackage=''):
         if naming is None:
             # The source API accepts one profile for a set of contracts, and
             # handwritten test source trees use the unversioned naming family.
@@ -76,7 +73,7 @@ class AItcConfiguredSdoGenerator:
                 pass
             naming = self._naming(AIigTest)
         return self.service.generate_from_sources(source_root, contract_sources,
-            marker, naming, mutable_subpackage, concrete_subpackage, enabled_roles)
+            marker, naming, mutable_subpackage, concrete_subpackage)
 
 
 def configured_service():

@@ -17,6 +17,9 @@ Dependencies:
     - product_api
     VersionRequirement:
       Exact: 1.1-SNAPSHOT
+  - GroupId: eu.algites.lib.common
+    ArtifactId: pub.lib.General_factory.cpdiscovery.impl
+    Usages: [develop_implementation]
 - DependencyKind: java
   Items:
   - GroupId: org.testng

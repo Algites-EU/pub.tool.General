@@ -3,6 +3,18 @@
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json
 NameCompositions:
   NameComposition:
+    - NameCompositionId: standardprefix-python-synthetic-map-value-getter_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: _getValue
+    - NameCompositionId: standardprefix-python-synthetic-map-key-getter_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: _getKey
     - NameCompositionId: standardprefix-python-list-getter_1
       Segments:
         - NameFragmentsSegmentValue:
@@ -116,9 +128,9 @@ CommonCodegenNameConventions:
             - StructuralRoleId: standard_setter
               Value: python-setter-method-name_1
             - StructuralRoleId: multi_mapped_list_key_synthetic_getter
-              Value: _getKey
+              Value: standardprefix-python-synthetic-map-key-getter_1
             - StructuralRoleId: multi_mapped_list_value_synthetic_getter
-              Value: _getValue
+              Value: standardprefix-python-synthetic-map-value-getter_1
             - StructuralRoleId: positional_item_synthetic_getter
               Value: standardprefix-python-positional-getter_1
             - StructuralRoleId: const_container_interface

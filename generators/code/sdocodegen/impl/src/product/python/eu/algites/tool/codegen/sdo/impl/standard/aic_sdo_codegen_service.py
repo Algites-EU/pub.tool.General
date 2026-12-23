@@ -146,8 +146,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         return module, class_name
 
     def generate_from_sources(self, source_root: Path, contracts: Mapping[Path, str],
-                              marker: str = 'd', naming: object = None, mutable_subpackage: str = '', concrete_subpackage: str = '',
-                              enabled_roles: set[str] | None = None) -> dict[Path, AIcdSdoGenerationResult]:
+                              marker: str = 'd', naming: object = None, mutable_subpackage: str = '', concrete_subpackage: str = '') -> dict[Path, AIcdSdoGenerationResult]:
         """Import read-only contract modules from source roots and reuse the reflection-based generator.
 
         No separate packaging or Python build step is needed. Relative imports from
@@ -207,8 +206,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 # Every annotated read-only DataObject belongs to the one
                 # format-neutral 'common' contract family.  XML/JSON/YAML
                 # metadata are interpreted later by format binding providers.
-                if (not _is_sdo_input(contract)
-                        or (enabled_roles is not None and 'common' not in enabled_roles)):
+                if not _is_sdo_input(contract):
                     continue
                 results[source] = self.generate(contract, marker, naming, mutable_subpackage, concrete_subpackage)
             return results
@@ -222,7 +220,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
 
     def generate(self, read_contract: type, marker: str = 'd', naming: object = None, mutable_subpackage: str = '', concrete_subpackage: str = '') -> AIcdSdoGenerationResult:
         """Generate native SDO types while preserving inherited field and label annotations."""
-        if naming is None or len(naming) not in (3, 4):
+        if naming is None or len(naming) != 5:
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00057__MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES, ())
         if isclass(read_contract) and issubclass(read_contract, (AIiBoundedList, AIiBoundedSet)):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00058__A_COLLECTION_IS_NOT_A_DATAOBJECT, (str(read_contract.__name__),))
@@ -235,25 +233,22 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00061__INVALID_MUTABLE_IMPLEMENTATION_MARKER, (f'{marker!r}',))
         if '.' not in read_contract.__module__:
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00062__READ_CONTRACT_MUST_LIVE_IN_AN_IMPORTABLE_PACKAGE, ())
-        def role_for_identity(contract):
-            """Contract naming is independent of its original source schema."""
-            return 'common'
+        input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id, name_catalog, method_name_convention_id = naming
+        if not isinstance(name_catalog, AIiNameConventionCatalog):
+            raise TypeError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00073__SDO_NAMING_CATALOG_MUST_IMPLEMENT_AIINAMECONVENTIONCATALOG))
+        if not all(isinstance(item, str) and item for item in
+                   (input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id, method_name_convention_id)):
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00057__MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES, ())
 
         def resolve_identity(owner, getter_name):
-            name_catalog = naming[3] if len(naming) == 4 else naming[0]
-            role = role_for_identity(owner)
-            roles = naming[0]
-            role_profile = roles.get(role) if isinstance(roles, dict) else None
-            source_metadata = AIsAnnotationRegistry.getDeclaredAnnotation(owner, AIcdDataObject)
-            profile = role_profile
-            if not profile:
+            if not input_name_convention_id:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00071__MISSING_SOURCE_GETTER_NAMING_CONVENTION_FOR, (str(owner.__name__),))
-            parsed = name_catalog.parse(name_catalog.generated_method_profile, 'standard_getter', getter_name)
+            parsed = name_catalog.extract_variable_values(method_name_convention_id, 'standard_getter', getter_name)
             identifier = AIiNameComponentValue.single_value_or_none(parsed, 'identifier')
             if not identifier:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00072__GETTER_NAMING_CONVENTION_LACKS_AN_IDENTIFIER, (str(getter_name),))
-            return name_catalog.convert_identifier(identifier,
-                name_catalog.variable_convention(name_catalog.generated_method_profile, 'standard_getter', "identifier"), 'upper_camel_case_1')
+            return name_catalog.convert_variable_value_between_conventions(identifier,
+                name_catalog.resolve_variable_convention_id(method_name_convention_id, 'standard_getter', "identifier"), 'upper_camel_case_1')
 
         all_fields = _data_object_fields(read_contract, resolve_identity)
         owned_identifiers = {resolve_identity(read_contract, field.getter_name)
@@ -268,34 +263,17 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         # never from a parent's concrete class. They must therefore implement
         # every inherited semantic field, including format-only projections.
         fields = tuple(all_fields.values())
-        def role_for(contract):
-            """One naming convention per read/mutable/implementation role."""
-            return 'common'
-
         def selected(contract, index):
-            role = role_for(contract)
-            if naming is None:
-                return None
-            profiles = naming[index]
-            if isinstance(profiles, dict):
-                result = profiles.get(role)
-                if not result:
-                    raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00085__NO_CONFIGURED_SDO_NAMING_CONVENTION_FOR, (f'{role}', f'{index}'))
-                return result
-            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00063__SDO_NAMING_PROFILE_FOR_ROLE_MUST_BE_EXPLICITLY_SELECTED, (f'{role}', f'{index}'))
+            return (input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id)[index]
 
-        def catalog() -> AIiNameConventionCatalog | None:
-            """Return the naming catalog through its public contract."""
-            chosen = naming[3] if naming is not None and len(naming) == 4 else None
-            if chosen is not None and not isinstance(chosen, AIiNameConventionCatalog):
-                raise TypeError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00073__SDO_NAMING_CATALOG_MUST_IMPLEMENT_AIINAMECONVENTIONCATALOG))
-            return chosen
+        def catalog() -> AIiNameConventionCatalog:
+            return name_catalog
 
         def accessor_profile(contract, index):
             """Require configured naming catalogs and roles for every generated accessor."""
             if naming is None:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00074__MISSING_REQUIRED_SDO_GENERATOR_NAMING_PROFILE, ())
-            return (catalog() or naming[index]), selected(contract, index)
+            return (catalog()), selected(contract, index)
 
         def semantic_identifier(name):
             """Use the canonical ID already resolved through the input getter catalog."""
@@ -304,42 +282,42 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         def accessor_name(contract, field, structure, index):
             profile_catalog, profile_name = accessor_profile(contract, index)
             identifier, source_convention = semantic_identifier(field.name)
-            return profile_catalog.format(profile_catalog.generated_method_profile, structure,
-                                          {'identifier': AIcdSingleNameComponentValue(identifier)}, source_convention)
+            return profile_catalog.compose_name_value(method_name_convention_id, structure,
+                                          {'identifier': AIcdSingleNameComponentValue(identifier)}, {'identifier': source_convention})
 
         def names_for(contract):
-            input_catalog = catalog() or naming[0]
+            input_catalog = catalog()
             source = AIsAnnotationRegistry.getDeclaredAnnotation(contract, AIcdDataObject)
             source_profile = selected(contract, 0)
-            values = input_catalog.parse(source_profile, 'type_name', contract.__name__)
-            return (input_catalog.format(selected(contract, 1), 'type_name', values,
-                                          input_catalog.variable_convention(source_profile, 'type_name', "identifier")),
-                    input_catalog.format(selected(contract, 2), 'type_name', values,
-                                          input_catalog.variable_convention(source_profile, 'type_name', "identifier")))
+            values = input_catalog.extract_variable_values(source_profile, 'type_name', contract.__name__)
+            return (input_catalog.compose_name_value(selected(contract, 1), 'type_name', values,
+                                          {'identifier': input_catalog.resolve_variable_convention_id(source_profile, 'type_name', "identifier")}),
+                    input_catalog.compose_name_value(selected(contract, 2), 'type_name', values,
+                                          {'identifier': input_catalog.resolve_variable_convention_id(source_profile, 'type_name', "identifier")}))
 
         def stem_for(type_name, is_mutable, contract=None):
             target = contract or read_contract
             profile = selected(target, 1 if is_mutable else 2)
-            all_catalog = catalog() or naming[1 if is_mutable else 2]
-            values = all_catalog.parse(profile, 'type_name', type_name)
-            return all_catalog.format(profile, 'file_name_stem', values,
-                                      all_catalog.variable_convention(profile, 'type_name', "identifier"))
+            all_catalog = catalog()
+            values = all_catalog.extract_variable_values(profile, 'type_name', type_name)
+            return all_catalog.compose_name_value(profile, 'file_name_stem', values,
+                                      {'identifier': all_catalog.resolve_variable_convention_id(profile, 'type_name', "identifier")})
 
         def extension_for(is_mutable):
             profile = selected(read_contract, 1 if is_mutable else 2)
-            all_catalog = catalog() or naming[1 if is_mutable else 2]
-            return all_catalog.format(profile, 'file_name_suffix', {})
+            all_catalog = catalog()
+            return all_catalog.compose_name_value(profile, 'file_name_suffix', {})
 
         mutable_name, concrete_name = names_for(read_contract)
         input_role = selected(read_contract, 0)
         mutable_role = selected(read_contract, 1)
         concrete_role = selected(read_contract, 2)
-        proxy_catalog = catalog() or naming[2]
-        proxy_profile = proxy_catalog.generated_method_profile
-        if not proxy_profile or proxy_catalog.generated_method_reference('read_only_proxy_class') is None:
+        proxy_catalog = catalog()
+        proxy_profile = method_name_convention_id
+        if not proxy_profile or not proxy_catalog.has_structural_role(method_name_convention_id, 'read_only_proxy_class'):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00064__MISSING_READ_ONLY_PROXY_CLASS_SDO_NAMING_ROLE, ())
-        proxy_name = proxy_catalog.format(proxy_profile, 'read_only_proxy_class',
-                                          {'identifier': AIcdSingleNameComponentValue(concrete_name)}, 'upper_camel_case_1')
+        proxy_name = proxy_catalog.compose_name_value(proxy_profile, 'read_only_proxy_class',
+                                          {'identifier': AIcdSingleNameComponentValue(concrete_name)}, {'identifier': 'upper_camel_case_1'})
         if not proxy_name.isidentifier() or __import__('keyword').iskeyword(proxy_name):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00065__INVALID_READ_ONLY_PROXY_CLASS_IDENTIFIER, (str(repr(proxy_name)),))
         proxy_methods = []
@@ -350,9 +328,9 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         concrete_technology = self._custom_sdo_base[1]
         # The selected YAML profiles also own names of generated method parameters.
         parameter_catalog, parameter_profile = accessor_profile(read_contract, 1)
-        parameter_name = parameter_catalog.format(parameter_profile, 'method_parameter_name',
-                                                  {'identifier': AIcdSingleNameComponentValue('value')}, 'lower_snake_case_1')
-        if naming is not None and not (catalog() or naming[2]).matches(
+        parameter_name = parameter_catalog.compose_name_value(parameter_profile, 'method_parameter_name',
+                                                  {'identifier': AIcdSingleNameComponentValue('value')}, {'identifier': 'lower_snake_case_1'})
+        if naming is not None and not (catalog()).is_name_value_matching_convention(
                 concrete_role, 'method_parameter_name', parameter_name):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00066__SDO_PARAMETER_NAME_DOES_NOT_MATCH_THE_IMPLEMENTATION_NAMING, ())
         package = read_contract.__module__.rsplit('.', 1)[0]
@@ -381,15 +359,15 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             f'from {read_contract.__module__} import {read_contract.__name__}']
         def generic_parameter_name(field, nested):
             """Resolve the field/item naming role from the selected SDO profile."""
-            naming_catalog = catalog() or naming[1]
-            naming_profile = naming_catalog.generated_method_profile
+            naming_catalog = catalog()
+            naming_profile = method_name_convention_id
             role = ('generic_list_item_type_parameter_name' if nested[2]
                     else 'generic_field_type_parameter_name')
-            if not naming_profile or naming_catalog.generated_method_reference(role) is None:
+            if not naming_profile or not naming_catalog.has_structural_role(method_name_convention_id, role):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00076__MISSING_SDO_GENERIC_NAMING_ROLE_FOR, (f'{role}', f'{field.name}'))
             try:
-                value = naming_catalog.format(naming_profile, role,
-                                              {'identifier': AIcdSingleNameComponentValue(field.name)}, 'upper_camel_case_1')
+                value = naming_catalog.compose_name_value(naming_profile, role,
+                                              {'identifier': AIcdSingleNameComponentValue(field.name)}, {'identifier': 'upper_camel_case_1'})
             except (KeyError, ValueError) as exc:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00086__MISSING_SDO_NAMING_COMPOSITION_FOR, (f'{role}', f'{field.name}', f'{exc}')) from exc
             if not value.isidentifier() or __import__('keyword').iskeyword(value):
@@ -458,16 +436,16 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                             or AIsAnnotationRegistry.getDeclaredAnnotation(read_contract, AIaDataObjectYamlSchema))
         schema_id = getattr(inherited_format, 'schema_id', '') if inherited_format else ''
         schema_version = getattr(inherited_format, 'schema_version', -1) if inherited_format else -1
-        input_catalog = catalog() or naming[0]
+        input_catalog = catalog()
         selected_source_profile = input_role
-        details = input_catalog.parse(selected_source_profile, 'type_name',
+        details = input_catalog.extract_variable_values(selected_source_profile, 'type_name',
                                       read_contract.__name__)
         if not schema_id:
             identifier = AIiNameComponentValue.single_value_or_none(details, 'identifier')
             if not identifier:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00078__INPUT_NAMING_CONVENTION_DOES_NOT_IDENTIFY_THE_CONTRACT, (str(selected_source_profile),))
-            lexical = input_catalog.variable_convention(selected_source_profile, 'type_name', "identifier")
-            logical = input_catalog.convert_identifier(identifier, lexical, 'lower_kebab_case_1')
+            lexical = input_catalog.resolve_variable_convention_id(selected_source_profile, 'type_name', "identifier")
+            logical = input_catalog.convert_variable_value_between_conventions(identifier, lexical, 'lower_kebab_case_1')
             schema_id = read_contract.__module__.rsplit('.', 1)[0] + '.' + logical
         if schema_version < 0:
             version = AIiNameComponentValue.single_value_or_none(details, 'version')
@@ -562,13 +540,9 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         method_catalog = catalog()
         synthetic_key_method = None
         synthetic_value_method = None
-        if method_catalog is not None and method_catalog.generated_method_profile:
-            composition = method_catalog.generated_method_reference(
-                'multi_mapped_list_key_synthetic_getter')
-            if composition is not None:
-                # Synthetic getter role stores its literal identifier directly.
-                # Unlike accessor method roles, this is not a composition ID.
-                candidate = composition
+        if method_catalog is not None and method_name_convention_id:
+            if method_catalog.has_structural_role(method_name_convention_id, 'multi_mapped_list_key_synthetic_getter'):
+                candidate = method_catalog.compose_name_value(method_name_convention_id, 'multi_mapped_list_key_synthetic_getter', {})
                 if not candidate.isidentifier():
                     raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00088__INVALID_SYNTHETIC_KEY_GETTER_IDENTIFIER, (str(repr(candidate)),))
                 if callable(getattr(read_contract, candidate, None)):
@@ -577,9 +551,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     if candidate in all_fields:
                         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00093__VIRTUAL_PARENT_PROPERTY_KEY_CANNOT_BE_A_SERIALIZED_FIELD, ())
                     synthetic_key_method = candidate
-            value_getter = method_catalog.generated_method_reference(
-                'multi_mapped_list_value_synthetic_getter')
-            if value_getter is not None:
+            if method_catalog.has_structural_role(method_name_convention_id, 'multi_mapped_list_value_synthetic_getter'):
+                value_getter = method_catalog.compose_name_value(method_name_convention_id, 'multi_mapped_list_value_synthetic_getter', {})
                 if not value_getter.isidentifier():
                     raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00089__INVALID_SYNTHETIC_VALUE_GETTER_IDENTIFIER, (str(repr(value_getter)),))
                 method = getattr(read_contract, value_getter, None)
@@ -673,14 +646,14 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             getter = descriptor.getter_name or accessor_name(read_contract, descriptor, 'standard_getter', 0)
             suffix = name[:1].upper() + name[1:]
             method_catalog = catalog() if naming is not None else None
-            if method_catalog is not None and method_catalog.generated_method_profile:
-                method_profile = method_catalog.generated_method_profile
+            if method_catalog is not None and method_name_convention_id:
+                method_profile = method_name_convention_id
                 identifier, source_convention = semantic_identifier(name)
                 def method_name(kind):
-                    if method_catalog.generated_method_reference(kind) is None:
+                    if not method_catalog.has_structural_role(method_name_convention_id, kind):
                         return None
-                    return method_catalog.format(method_profile, kind,
-                                                 {'identifier': AIcdSingleNameComponentValue(identifier)}, source_convention)
+                    return method_catalog.compose_name_value(method_profile, kind,
+                                                 {'identifier': AIcdSingleNameComponentValue(identifier)}, {'identifier': source_convention})
                 raw_getter = method_name('raw_getter')
                 presence_checker = method_name('raw_presence_checker_method')
                 unsetter = method_name('raw_unsetter')
@@ -700,8 +673,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00081__CONFLICTING_OR_INVALID_SDO_METHOD_NAMES_FOR, (str(name),))
             # A setter is named independently from its read getter and from the raw SDO API.
             setter = accessor_name(read_contract, descriptor, 'standard_setter', 1)
-            if naming is not None and not (catalog() or naming[2]).matches(
-                    (catalog() or naming[2]).generated_method_profile, 'standard_setter', setter):
+            if naming is not None and not (catalog()).is_name_value_matching_convention(
+                    method_name_convention_id, 'standard_setter', setter):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00082__SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, (str(setter),))
             if not getter.isidentifier() or not suffix.isidentifier():
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00083__INVALID_FIELD_GETTER, (str(getter),))

@@ -9,19 +9,16 @@ from eu.algites.tool.codegen.common.validation_batch import (
     AIcCodegenValidationBatch, selected_policy, parse_boolean)
 
 
-import argparse
 import ast
-import importlib.resources
 import os
 from pathlib import Path
 import sys
 
-from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
 from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
 from eu.algites.tool.codegen.common.workspace import (
     artifact_root, invocation_workspace, publish_sources, cleanup_inactive_workspaces)
 from ._layered_settings import expand as expand_layered_settings
-from ._catalog_sources import expand_naming_catalogs
+from eu.algites.tool.codegen.common.naming_catalog_resolver import resolve_naming_catalog
 
 
 
@@ -42,16 +39,6 @@ def _write(root: Path, item, check: bool):
         if not output.is_file() or output.read_text(encoding='utf-8') != item.source:
             output.write_text(item.source, encoding='utf-8')
     print(output)
-
-
-def _clean_sdo_outputs(catalog, mutable_root: Path, concrete_root: Path,
-                       profiles: list[dict[str, str]]) -> None:
-    """Clean both output families together when they share a physical root."""
-    if mutable_root == concrete_root:
-        catalog.clean(mutable_root, set(profiles[1].values()) | set(profiles[2].values()))
-    else:
-        catalog.clean(mutable_root, set(profiles[1].values()))
-        catalog.clean(concrete_root, set(profiles[2].values()))
 
 
 def _declared_dataobject_candidates(tree):
@@ -79,16 +66,15 @@ def _main(arguments: list[str]):
     restrict selection rather than adding unwanted transitive contracts.
     """
     from contextlib import ExitStack
-    from tempfile import TemporaryDirectory
     from zipfile import ZipFile
     from eu.algites.tool.codegen.common.artifact_resolver import (
         parse_artifacts, resolve_artifacts)
 
     root = Path('.')
     directories: dict[str, str] = {}
-    input_roles: dict[str, str] = {}
-    mutable_roles: dict[str, str] = {}
-    concrete_roles: dict[str, str] = {}
+    input_convention_id: str | None = None
+    mutable_convention_id: str | None = None
+    concrete_convention_id: str | None = None
     naming_sources: list[str] = []
     default_sdo_impl = None
     default_sdo_rop = None
@@ -99,7 +85,6 @@ def _main(arguments: list[str]):
     input_paths: list[str] = []
     method_profile = None
     common_profile = sdo_profile = None
-    catalog_kinds: set[str] = set()
     mutable_package = concrete_package = ''
     setter_policy = None
     validation_policy = selected_policy(arguments)
@@ -136,7 +121,6 @@ def _main(arguments: list[str]):
             elif name == 'setter-inheritance-policy': setter_policy = value
             else: validation_policy = parse_boolean(value)
         elif name == 'naming-conventions-file' and len(qualifiers) == 1:
-            catalog_kinds.add(qualifiers[0])
             naming_sources.append(value)
         elif name in {'technology-sdointf-output-dir',
                       'technology-sdoimpl-output-dir'} and qualifiers == ['python']:
@@ -148,11 +132,11 @@ def _main(arguments: list[str]):
         elif name == 'sdo-codegen-naming-convention' and qualifiers == ['python']:
             sdo_profile = value
         elif name == 'dointf-naming-convention' and qualifiers == ['python']:
-            input_roles['common'] = value
+            input_convention_id = value
         elif name == 'sdointf-naming-convention' and qualifiers == ['python']:
-            mutable_roles['common'] = value
+            mutable_convention_id = value
         elif name == 'sdoimpl-naming-convention' and qualifiers == ['python']:
-            concrete_roles['common'] = value
+            concrete_convention_id = value
         elif name == 'default-sdo-implementation-class' and qualifiers == ['python']:
             default_sdo_impl = value
         elif name == 'default-sdo-rop-implementation-class' and qualifiers == ['python']:
@@ -176,33 +160,25 @@ def _main(arguments: list[str]):
     # Avoid loading profiles for an optional source root that is absent.
     # Source bootstrap intentionally invokes the CLI only when eligible
     # contracts exist, while direct invocations may use an empty root.
-    if not naming_sources:
-        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00017__AT_LEAST_ONE_NAMING_CONVENTIONS_FILE_ID_IS_REQUIRED, ())
     if setter_policy is not None and setter_policy not in {'INHERIT_AS_GENERIC_PARAMETER', 'INHERIT_AS_FIXED_PARAMETER'}:
         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00018__INVALID_SETTER_INHERITANCE_POLICY, (str(setter_policy),))
     if not {'technology-sdointf-output-dir', 'technology-sdoimpl-output-dir'} <= directories.keys():
         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00019__BOTH_PYTHON_SDO_OUTPUT_DIRECTORIES_ARE_REQUIRED, ())
     mutable_root = (root / directories['technology-sdointf-output-dir']).resolve()
     concrete_root = (root / directories['technology-sdoimpl-output-dir']).resolve()
-    sources = [s if s.startswith(('classpath:', 'resource:')) else str((root / s).resolve())
-               for s in naming_sources]
-    with expand_naming_catalogs(sources) as paths:
-        catalog = AIcNameConventionCatalog.load_many(paths)
+    catalog = resolve_naming_catalog('python:sdocodegen', naming_sources, root)
     if common_profile is not None or sdo_profile is not None:
-        if (not common_profile or not sdo_profile or method_profile is not None
-                or not {'codegen_common', 'codegen_sdo'} <= catalog_kinds):
+        if not common_profile or not sdo_profile or method_profile is not None:
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00025__SDO_NEEDS_COMMON_AND_SDO_NAMING_PROFILES_AND_BOTH, ())
         catalog = catalog.with_codegen_naming_profiles(common_profile, sdo_profile, 'sdo')
-    elif method_profile:
-        catalog = catalog.with_generated_method_profile(method_profile)
-    if any('common' not in mapping for mapping in (input_roles, mutable_roles, concrete_roles)):
+    if not all((input_convention_id, mutable_convention_id, concrete_convention_id)):
         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00020__SELECT_DOINTF_NAMING_CONVENTION_PYTHON_SDOINTF_NAMING_CONVENTION_PYTHON, ())
-    profiles = [input_roles, mutable_roles, concrete_roles]
-    for roles in profiles:
-        for role, profile in roles.items():
-            try: catalog.profile(profile)
-            except KeyError as exc:
-                raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00031__MISSING_NAMING_PROFILE_FOR, (f'{profile!r}', f'{role}')) from exc
+    method_name_convention_id = sdo_profile or method_profile
+    profiles = [input_convention_id, mutable_convention_id, concrete_convention_id]
+    for convention_id in profiles:
+        try: catalog.profile(convention_id)
+        except KeyError as exc:
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00031__MISSING_NAMING_PROFILE_FOR, (repr(convention_id), 'SDO')) from exc
     if clean:
         artifact = artifact_root(root, mutable_root)
         if artifact != artifact_root(root, concrete_root):
@@ -340,10 +316,9 @@ def _main(arguments: list[str]):
                     for group in groups:
                         try:
                             generated = AIcSdoCodegenService(default_sdo_impl, default_sdo_rop).generate_from_sources(
-                                source_root, group, naming=(*profiles, catalog),
+                                source_root, group, naming=(*profiles, catalog, method_name_convention_id),
                                 mutable_subpackage=mutable_package,
-                                concrete_subpackage=concrete_package,
-                                enabled_roles=set(input_roles) & set(mutable_roles) & set(concrete_roles))
+                                concrete_subpackage=concrete_package)
                             results.update({(source_root, key, next(iter(group.values()))): item for key, item in generated.items()})
                         except AIxCodegenValidationException as exc:
                             validation.add(exc, source=str(source_root / next(iter(group))))

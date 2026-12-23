@@ -87,16 +87,16 @@ public final class AItcReferenceGeneratedSdoRoundtripTest {
                     "resource:algites-java-common-codegen-conventions.yml",
                     "resource:algites-java-sdo-codegen-conventions.yml"))
                     .withCodegenNamingProfiles("algites-java-codegen-common_1", "algites-java-sdocodegen-standard_1", "sdo");
-            var locService = new AIcSdoCodegenService();
+            var locService = new AIcSdoCodegenService("algites-java-gen-intf-versioned-file-name_1", "algites-java-gen-data-intf-versioned-file-name_1", "algites-java-gen-data-class-versioned-file-name_1", "algites-java-sdocodegen-standard_1");
             var locImplementations = new ArrayList<String>();
             try (var locLoader = new URLClassLoader(new URL[]{locClasses.toUri().toURL()}, getClass().getClassLoader())) {
                 for (Path locSource : sources(locRead)) {
                     Class<?> locContract = locLoader.loadClass(className(locRead, locSource));
                     if (!AIcSdoCodegenService.isSdoInput(locContract)) continue;
                     var locResult = locService.generate(locContract, "d",
-                            locNames.withApplicationRoles(Map.of("common", "algites-java-gen-intf-versioned-file-name_1")),
-                            locNames.withApplicationRoles(Map.of("common", "algites-java-gen-data-intf-versioned-file-name_1")),
-                            locNames.withApplicationRoles(Map.of("common", "algites-java-gen-data-class-versioned-file-name_1")), "", "");
+                            locNames,
+                            locNames,
+                            locNames, "", "");
                     for (var locGenerated : List.of(locResult.mutableInterface(), locResult.implementation())) {
                         Path locTarget = locSdo.resolve(locGenerated.relativePath());
                         Files.createDirectories(locTarget.getParent());

@@ -160,7 +160,7 @@ NameCompositions:
             Content:
               NameConvention:
                 Name: identifier
-                Convention: upper_camel_case_1
+                Convention: upper_camel_value_token_1
 DefsCodegenNameConventions:
   NameConventions:
     NameConvention:

@@ -38,11 +38,11 @@ public final class AItcSdoSyntheticMapEntryLifecycleTest {
 
     @Test
     public void generatedEntryRetainsSpecialState() throws Exception {
-        var locResult = new AIcSdoCodegenService().generate(AIigMapEntry_1.class, "gd",
+        var locResult = new AIcSdoCodegenService("common", "common", "common", "smoke").generate(AIigMapEntry_1.class, "gd",
                 new AItcSdoXmlFieldProjectionTest.Names("input"),
                 new AItcSdoXmlFieldProjectionTest.Names("mutable"),
                 new AItcSdoXmlFieldProjectionTest.Names("concrete"), "intf", "impl");
-        var locHolderResult = new AIcSdoCodegenService().generate(AIigMapHolder_1.class, "gd",
+        var locHolderResult = new AIcSdoCodegenService("common", "common", "common", "smoke").generate(AIigMapHolder_1.class, "gd",
                 new AItcSdoXmlFieldProjectionTest.Names("input"),
                 new AItcSdoXmlFieldProjectionTest.Names("mutable"),
                 new AItcSdoXmlFieldProjectionTest.Names("concrete"), "intf", "impl");
@@ -116,7 +116,7 @@ public final class AItcSdoSyntheticMapEntryLifecycleTest {
     @Test
     public void xmlMapEntryRestrictionIsExplicit() {
         var locError = Assert.expectThrows(AIxCodegenValidationException.class,
-                () -> new AIcSdoCodegenService().generate(AIigXmlMapEntry_1.class, "gd",
+                () -> new AIcSdoCodegenService("common", "common", "common", "smoke").generate(AIigXmlMapEntry_1.class, "gd",
                         new AItcSdoXmlFieldProjectionTest.Names("input"),
                         new AItcSdoXmlFieldProjectionTest.Names("mutable"),
                         new AItcSdoXmlFieldProjectionTest.Names("concrete"), "intf", "impl"));

@@ -69,10 +69,10 @@ Dependencies:
         ArtifactId: pub.lib.General_factory.cpdiscovery.intf
         Usages: [product_implementation]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
-      # Public AIcSdoCodegenService methods expose AIcNameConventionCatalog.
+      # Test fixtures load concrete naming catalogs.
       - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.impl
-        Usages: [product_api]
+        Usages: [develop_implementation]
         VersionRequirement: { Exact: "1.1-SNAPSHOT" }
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.defscodegen.impl

@@ -1,0 +1,2 @@
+[project.entry-points."eu.algites.lib.factory.cpdiscovery.factories"]
+standardprefix_codegen_naming_catalog = "eu.algites.tool.codegen.profile.standardprefix.aic_standard_prefix_codegen_name_convention_catalog_provider_factory:AIcStandardPrefixCodegenNameConventionCatalogProviderFactory"

@@ -132,9 +132,9 @@ def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):
     ]).with_codegen_naming_profiles('algites-python-codegen-common_1',
                                     'algites-python-sdocodegen-standard_1', 'sdo')
     generated = AIcSdoCodegenService().generate(read, naming=(
-        {'common': 'algites-python-gen-intf-versioned-file-name_1'},
-        {'common': 'algites-python-gen-data-intf-versioned-file-name_1'},
-        {'common': 'algites-python-gen-data-class-versioned-file-name_1'}, catalog))
+        'algites-python-gen-intf-versioned-file-name_1',
+        'algites-python-gen-data-intf-versioned-file-name_1',
+        'algites-python-gen-data-class-versioned-file-name_1', catalog, 'algites-python-sdocodegen-standard_1'))
     choice = next(node for node in declarations if node.name == 'Choice1')
     choice_name = names[choice.identity].python_type
     for source in (generated.mutable_interface.source, generated.implementation.source):
