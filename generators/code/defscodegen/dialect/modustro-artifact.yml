@@ -14,6 +14,7 @@ Dependencies:
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_common.defs.jsonmetadefs
         Usages: [product_api]
+        VersionRequirement: { Exact: "1.1" }
   - DependencyKind: python
     Items:
       - ArtifactId: jsonschema

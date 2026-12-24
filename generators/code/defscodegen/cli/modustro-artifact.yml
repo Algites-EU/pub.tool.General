@@ -16,7 +16,6 @@ Dependencies:
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.common
         Usages: [product_implementation]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.defscodegen.intf
         Usages: [product_api]
@@ -27,7 +26,7 @@ Dependencies:
       - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.impl
         Usages: [product_implementation]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+        VersionRequirement: { Exact: "1.1" }
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.profile.algites
         Usages: [develop_implementation]

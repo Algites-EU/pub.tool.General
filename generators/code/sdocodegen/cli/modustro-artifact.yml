@@ -14,7 +14,6 @@ Dependencies:
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.common
         Usages: [product_implementation]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.sdocodegen.intf
         Usages: [product_api]
@@ -25,13 +24,13 @@ Dependencies:
       - GroupId: eu.algites.lib.data
         ArtifactId: pub.lib.General_data.dataobject.intf
         Usages: [product_implementation]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+        VersionRequirement: { Exact: "1.1" }
       # The SDO CLI loads concrete naming catalogs directly in both runtimes.
       # This is the profile-neutral engine, not an Algites naming profile.
       - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.impl
         Usages: [product_implementation]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+        VersionRequirement: { Exact: "1.1" }
       # Functional CLI tests exercise actual packaged naming catalogs; the
       # CLI's product dependencies stay profile-neutral.
       - GroupId: eu.algites.tool.codegen
@@ -40,7 +39,7 @@ Dependencies:
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_factory.cpdiscovery.impl
         Usages: [develop_implementation]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+        VersionRequirement: { Exact: "1.1" }
   - DependencyKind: java
     Items:
       - GroupId: org.testng

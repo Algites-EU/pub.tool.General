@@ -16,7 +16,7 @@ Dependencies:
     Usages:
     - product_api
     VersionRequirement:
-      Exact: 1.1-SNAPSHOT
+      Exact: "1.1"
 - DependencyKind: java
   Items:
   - GroupId: org.testng
