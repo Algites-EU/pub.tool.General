@@ -9,9 +9,9 @@ SourceRepository:
 GroupId: eu.algites.tool
 
 Version:
-  ReleaseLineVersion: '1'
+  ReleaseLineVersion: '1.2'
   Revision: 1
-  QualifierKind: release
+  QualifierKind: snapshot
 
 # Default publication policy preserves the normal repository publication behavior.
 # Snapshot invocation overrides may force individual output kinds on/off without affecting build/test/package.
