@@ -9,7 +9,7 @@ SourceRepository:
 GroupId: eu.algites.tool
 
 Version:
-  ReleaseLineVersion: '1'
+  ReleaseLineVersion: '1.2'
   Revision: 1
   QualifierKind: snapshot
 
