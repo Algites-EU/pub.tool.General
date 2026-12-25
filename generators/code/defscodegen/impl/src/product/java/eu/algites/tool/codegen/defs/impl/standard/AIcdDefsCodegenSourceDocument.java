@@ -19,20 +19,11 @@ import java.util.Objects;
  * @param resource source URI or original source filename, nonempty
  * @param content XSD string for XMLDEFS or a parsed Map for JSONDEFS/YAMLDEFS
  * @param rootName type-local identifier extracted by the selected source filename naming convention
- * @param sourceVersion version extracted by the selected source filename naming convention
  * @author linhart1
  */
 public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
-        String resource, Object content, String rootName, String sourceVersion, String semanticFolderPath,
+        String resource, Object content, String rootName, String semanticFolderPath,
         AIcDefsCodegenCanonicalIdentityIndex.SchemaKey schemaIdentityKey) {
-    public AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 aKind, String aResource, Object aContent,
-            String aRootName, String aSourceVersion, String aSemanticFolderPath) {
-        this(aKind, aResource, aContent, aRootName, aSourceVersion, aSemanticFolderPath, null);
-    }
-    public AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind, String resource, Object content, String rootName, String sourceVersion) {
-        this(kind, resource, content, rootName, sourceVersion, "");
-    }
-
     /**
      * Create a source document for a direct frontend caller without a selected filename profile.
      * CLI production callers supply both parsed naming values explicitly.
@@ -41,7 +32,7 @@ public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
      * @param content typed schema content
      */
     public AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind, String resource, Object content) {
-        this(kind, resource, content, "", "");
+        this(kind, resource, content, "", "", null);
     }
 
     /** Use the explicit identity convention result, or the standard profile by default. */
@@ -61,7 +52,6 @@ public record AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1 kind,
         Objects.requireNonNull(resource, "resource");
         Objects.requireNonNull(content, "content");
         Objects.requireNonNull(rootName, "rootName");
-        Objects.requireNonNull(sourceVersion, "sourceVersion");
         Objects.requireNonNull(semanticFolderPath, "semanticFolderPath");
         if (resource.isBlank()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00678__SOURCE_RESOURCE_CANNOT_BE_EMPTY));
         if (kind == AIngSourceInputKind_1.XMLDEFS) {

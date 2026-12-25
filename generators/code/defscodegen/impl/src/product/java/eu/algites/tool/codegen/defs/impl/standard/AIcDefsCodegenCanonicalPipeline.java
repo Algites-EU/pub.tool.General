@@ -145,15 +145,14 @@ public final class AIcDefsCodegenCanonicalPipeline {
             Objects.requireNonNull(document, "source document");
             try {
                 if (document.kind() == AIngSourceInputKind_1.XMLDEFS) {
-                    sourceTypes.addAll(frontend.loadXsd((String) document.content(), document.resource(), document.sourceVersion()));
+                    sourceTypes.addAll(frontend.loadDocument(document, schemaKey(document, identityKind)));
                 } else {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> schema = (Map<String, Object>) document.content();
                     if (schema.get("$id") instanceof String uri && !uri.isBlank()) {
                         documentUris.put(document.resource(), uri);
                     }
-                    var locTypes = frontend.loadJsonOrYamlTypes(schema, document.resource(), document.kind(),
-                            document.rootName(), document.sourceVersion());
+                    var locTypes = frontend.loadDocument(document, schemaKey(document, identityKind));
                     sourceTypes.addAll(locTypes);
                     if (schema.get("$ref") instanceof String locRef && locRef.startsWith("#/$defs/")
                             && locTypes.stream().flatMap(t -> t.sourceBindings().values().stream())
@@ -171,16 +170,20 @@ public final class AIcDefsCodegenCanonicalPipeline {
         if (sourceTypes.isEmpty()) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00513__NO_CANONICAL_TYPE_DECLARATIONS_FOUND_IN_SOURCE_DOCUMENTS));
         }
-        var scoped = prepareDeclarations(sourceTypes,documents,identityKind);
         var locSchemas = new java.util.LinkedHashMap<String,AIcDefsCodegenCanonicalIdentityIndex.SchemaKey>();
         for (var locDocument : documents) {
-            var locKey = locDocument.effectiveSchemaIdentity();
+            var locKey = schemaKey(locDocument, identityKind);
             if (locKey != null) locSchemas.put(locDocument.resource(), locKey);
         }
-        var locLegacyNames = new java.util.LinkedHashMap<String,String>();
-        for (var locDocument : documents) if (!locSchemas.containsKey(locDocument.resource()))
-            locLegacyNames.put(locDocument.resource(), AIcDefsCodegenSemanticIdentity.identity(locDocument, identityKind));
-        var locMerge = AIcDefsCodegenCanonicalModelMerger.mergeStructured(scoped, locSchemas, locLegacyNames, documentAliases);
+        var locRegisteredSchemas = new java.util.LinkedHashMap<AIcDefsCodegenCanonicalIdentityIndex.SchemaKey,AIcDefsCodegenCanonicalIdentityIndex.SchemaKey>();
+        locSchemas.values().forEach(aKey -> AIcDefsCodegenCanonicalIdentityIndex.registerSchema(locRegisteredSchemas, aKey));
+        for (var locDocument : dependencyDocuments) {
+            var locKey = schemaKey(locDocument, identityKind);
+            if (locKey != null) AIcDefsCodegenCanonicalIdentityIndex.registerSchema(locRegisteredSchemas, locKey);
+        }
+        externalKeys.values().forEach(aKey -> AIcDefsCodegenCanonicalIdentityIndex.registerSchema(locRegisteredSchemas, aKey.schemaIdentity()));
+        locSchemas.replaceAll((aResource,aKey) -> locRegisteredSchemas.get(aKey));
+        var locMerge = AIcDefsCodegenCanonicalModelMerger.mergeStructured(sourceTypes, locSchemas, documentAliases);
         var merged = locMerge.types();
         var locKeys = locMerge.keys();
         var locExplicitKeys = new java.util.LinkedHashMap<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey>();

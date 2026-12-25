@@ -46,7 +46,6 @@ class AIcdDefsCodegenSourceDocument:
     resource: str
     content: Mapping[str, Any] | str | bytes
     root_name: str = ""
-    source_version: str = ""
     semantic_folder_path: str = ""
     schema_identity_key: SchemaIdentityKey | None = None
 
@@ -117,6 +116,7 @@ class AIcDefsCodegenCanonicalPipeline:
             ValueError: Empty inputs, incompatible declarations, missing references
                 or invalid generated contract (the first failure is diagnostic).
         """
+        from .canonical_semantic_identity import schema_key, plan_canonical_names
         source_types: list[TypeNode] = []
         document_uris: dict[str, str] = {}
         document_aliases: dict[str, str] = {}
@@ -132,14 +132,12 @@ class AIcDefsCodegenCanonicalPipeline:
                 raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00173__EVERY_INPUT_MUST_BE_A_TYPED_SOURCE_DOCUMENT))
             try:
                 if source.kind is SourceKind.XMLDEFS:
-                    source_types.extend(self.frontend.load_xsd(source.content, source.resource, source_version=source.source_version))
+                    source_types.extend(self.frontend.load_document(source, schema_key(source, identity_kind)))
                 else:
                     declared_uri = source.content.get('$id')
                     if isinstance(declared_uri, str) and declared_uri:
                         document_uris[source.resource] = declared_uri
-                    locTypes = self.frontend.load_json_or_yaml_types(
-                        source.content, source.resource, source.kind,
-                        root_name=source.root_name, source_version=source.source_version)
+                    locTypes = self.frontend.load_document(source, schema_key(source, identity_kind))
                     source_types.extend(locTypes)
                     locRef = source.content.get('$ref')
                     if isinstance(locRef, str) and locRef.startswith('#/$defs/') and not any(
@@ -153,13 +151,20 @@ class AIcDefsCodegenCanonicalPipeline:
                 raise ValueError(f'{source.resource}: {exc}') from exc
         if not source_types:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00172__NO_CANONICAL_TYPE_DECLARATIONS_WERE_FOUND_IN_THE_SUPPLIED))
-        from .canonical_semantic_identity import prepare_declarations, plan_canonical_names, _schema_identity, SemanticStructureIdentityPathResolutionKind
-        scoped, _ = prepare_declarations(source_types, documents, identity_kind)
-        schemas = {doc.resource: doc.effective_schema_identity() for doc in documents}
-        merged, keys = merge_structured(scoped, {resource: key for resource, key in schemas.items() if key is not None},
-                                a_document_aliases=document_aliases,
-                                a_legacy_schema_names={doc.resource: _schema_identity(doc, SemanticStructureIdentityPathResolutionKind(identity_kind))
-                                                       for doc in documents if schemas[doc.resource] is None})
+        from .canonical_identity_index import register_schema
+        schemas = {doc.resource: schema_key(doc, identity_kind) for doc in documents}
+        registered_schemas = {}
+        for key in schemas.values():
+            if key is not None:
+                register_schema(registered_schemas, key)
+        for doc in self.dependency_documents:
+            key = schema_key(doc, identity_kind)
+            register_schema(registered_schemas, key)
+        for key in external_keys.values():
+            register_schema(registered_schemas, key.schema_identity)
+        schemas = {resource: registered_schemas[key] if key is not None else None
+                   for resource, key in schemas.items()}
+        merged, keys = merge_structured(source_types, schemas, a_document_aliases=document_aliases)
         descriptions, assignments = {}, {}
         if resolve_names:
             merged, descriptions, assignments = plan_canonical_names(

@@ -415,3 +415,112 @@ def test_selected_dependency_documents_follow_actual_references():
         registry.documents[item.resource] = item
         registry._register(item)
     assert registry.dependencies_for((root,)) == [dependency, leaf]
+
+
+def test_identity_profiles_use_publication_location_only_as_fallback(tmp_path, monkeypatch):
+    import json
+    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
+    from eu.algites.tool.codegen.defs.impl.cli import canonical_defs_codegen_cli as cli
+
+    local = tmp_path / 'model_7.jsondef.schema.json'
+    public = 'https://defs.dev.algites.eu/api/jsondefs/eu/example/model_2.jsondef.schema.json'
+    declared = 'https://defs.dev.algites.eu/api/jsondefs/eu/example/model_3.jsondef.schema.json'
+    locations = tmp_path / 'locations.properties'
+    locations.write_text(f'{declared}={public}\n')
+    profile = 'algites-jsondef-schema-versioned-identity_1'
+    catalog = AIcNameConventionCatalog.load_resource('algites-jsondef-name-conventions.yml')
+    monkeypatch.setattr(cli, 'resolve_naming_catalog', lambda *args: catalog)
+    setting = {'profile': 'algites-jsondef-schema-versioned-file-name_1',
+               'identity_from_source_location_profile': 'algites-jsondef-schema-versioned-source-location-identity_1',
+               'identity_from_identifier_profile': profile}
+    inputs = [{'kind': 'jsondefs', 'path': local.name}]
+    def load(content):
+        local.write_text(json.dumps(content))
+        return cli._documents(tmp_path, inputs, tmp_path / 'manifest.json',
+                              {'jsondefs': setting}, locations_file=locations)[0]
+    assert load({'$id': declared}).effective_schema_identity().schema_version == '3'
+    fallback = load({'x-algites-schema-source-location': public})
+    assert fallback.effective_schema_identity().schema_version == '2'
+    assert fallback.schema_identity_key.schema_path_components == ('eu', 'example')
+    assert fallback.schema_identity_key.schema_path_prefix == 'defs.dev.algites.eu'
+    with pytest.raises(ValueError):
+        load({'$id': 'invalid'})
+    del setting['identity_from_identifier_profile']
+    assert load({'$id': declared}).effective_schema_identity().schema_version == '2'
+    locations.write_text(f'{declared}={public}\n{declared}={declared}\n')
+    with pytest.raises(ValueError, match='duplicate schema identifier'):
+        load({})
+
+
+def test_selected_xml_dependencies_follow_namespace_and_relative_imports():
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import SchemaRegistry
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument as Doc
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngSourceInputKind_1 as Kind
+
+    def document(resource, namespace, imports):
+        content = f'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="{namespace}">{imports}</xs:schema>'
+        return Doc(Kind.XMLDEFS, resource, content)
+
+    registry = SchemaRegistry([])
+    root = document('root.xsd', 'urn:root', '<xs:import namespace="urn:dependency" schemaLocation="https://mirror.example.org/other.xsd"/>')
+    dependency = document('sub/dependency.xsd', 'urn:dependency', '<xs:import schemaLocation="leaf.xsd"/>')
+    leaf = document('sub/leaf.xsd', '', '<xs:import namespace="urn:root"/>')
+    unrelated = document('unrelated.xsd', 'urn:unrelated', '')
+    for item in (root, dependency, leaf, unrelated):
+        registry.documents[item.resource] = item
+        registry._register(item)
+    assert registry.dependencies_for((root,)) == [dependency, leaf]
+
+
+@pytest.mark.parametrize('kind', ['jsondefs', 'yamldefs', 'xmldefs'])
+def test_external_schema_kind_uses_explicit_identity_profile(tmp_path, kind):
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _classify_dependency
+    from eu.algites.tool.codegen.defs.impl.standard.schema_reference_resolver import ResolvedSchema
+
+    identifier = 'https://example.org/model_2'
+    content = (f'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="{identifier}"/>'
+               if kind == 'xmldefs' else '{"$id":"' + identifier + '"}')
+    resolved = ResolvedSchema(identifier, content.encode(), 'cache/wrong.yamldef.schema.json')
+    manifest = {'input_naming': {kind: {'identity_from_identifier_profile': 'standard-schema-identity_1'}}}
+    document = _classify_dependency(resolved, manifest, tmp_path / 'manifest.json')
+    assert document.kind.value.lower() == kind
+    assert document.schema_identity_key.schema_name == 'model'
+    assert document.schema_identity_key.schema_version == '2'
+
+
+@pytest.mark.parametrize('kinds,content,code', [
+    ((), {'$id': 'urn:example:model_2'}, '00757'),
+    (('xmldefs',), {'$id': 'urn:example:model_2'}, '00757'),
+    (('jsondefs', 'yamldefs'), {'$id': 'urn:example:model_2'}, '00758'),
+    (('xmldefs',), '<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"/>', '00759'),
+    (('jsondefs',), [], '00759'),
+])
+def test_external_schema_kind_rejects_invalid_candidates(tmp_path, kinds, content, code):
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _classify_dependency_content
+
+    manifest = {'input_naming': {kind: {'identity_from_identifier_profile': 'standard-schema-identity_1'}
+                                 for kind in kinds}}
+    with pytest.raises(ValueError, match='ALG-CDG-DEFS-ERR-' + code):
+        _classify_dependency_content('urn:example:model_2', content, manifest, tmp_path / 'manifest.json')
+
+
+def test_external_schema_kind_uses_official_location(tmp_path):
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _classify_dependency_content
+
+    manifest = {'input_naming': {'yamldefs': {'identity_from_source_location_profile': 'standard-schema-identity_1'}}}
+    document = _classify_dependency_content('cache/other.json',
+        {'x-algites-schema-source-location': 'https://example.org/model_2'}, manifest, tmp_path / 'manifest.json')
+    assert document.kind.value.lower() == 'yamldefs'
+    assert document.schema_identity_key.schema_version == '2'
+
+
+
+def test_primary_schema_requires_explicit_identity_profile(tmp_path):
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _documents
+
+    source = tmp_path / 'model_2.jsondef.schema.json'
+    source.write_text('{"$id":"https://example.org/model_2"}', encoding='utf-8')
+    inputs = [{'kind': 'jsondefs', 'path': source.name}]
+    input_naming = {'jsondefs': {'profile': 'algites-jsondef-schema-versioned-file-name_1'}}
+    with pytest.raises(ValueError, match='ALG-CDG-DEFS-ERR-00756'):
+        _documents(tmp_path, inputs, tmp_path / 'manifest.json', input_naming)

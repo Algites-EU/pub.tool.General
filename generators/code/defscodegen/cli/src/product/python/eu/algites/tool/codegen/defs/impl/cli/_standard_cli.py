@@ -68,12 +68,12 @@ def _effective(arguments: list[str]) -> dict[str, str]:
                              'codegen-validate-one-input-at-a-time-only',
                              'check', 'clean-only', 'allow-unversioned-schemas',
                              'cleanup-output-folder-before-generation',
-                             'schema-locations-property-file',
+                             'schema-source-locations-property-file', 'schema-retrieval-locations-property-file',
                              'semantic-structure-identity-path-resolution-kind',
                              'semantic-name-conflict-resolution-kind',
                              'synthetic-type-name-disambiguation-kind'}
     supported_qualified = {'naming-conventions-file', 'input-schema-naming-convention',
-                           'input-schema-identity-naming-convention',
+                           'input-schema-identity-from-identifier-naming-convention', 'input-schema-identity-from-source-location-naming-convention',
                            'technology-dointf-output-dir',
                            'dointf-naming-convention', 'nongenerated-business-parent-intf-naming-convention',
                            'output-enum-technology-naming-convention',
@@ -260,9 +260,10 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
         catalog_input[kind] = {'profile': options[key]}
         if kind in catalogs:
             catalog_input[kind]['catalog'] = catalogs[kind]
-        identity_key = f'input-schema-identity-naming-convention:{kind}'
-        if identity_key in options:
-            catalog_input[kind]['identity_profile'] = options[identity_key]
+        for option, field in (('input-schema-identity-from-identifier-naming-convention', 'identity_from_identifier_profile'),
+                              ('input-schema-identity-from-source-location-naming-convention', 'identity_from_source_location_profile')):
+            if f'{option}:{kind}' in options:
+                catalog_input[kind][field] = options[f'{option}:{kind}']
     grouped = defaultdict(list)
     for kind, file, package in selected:
         grouped[(kind, package)].append(
@@ -275,8 +276,10 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
             group_compositions[lang] = {**compositions[lang], 'interface': intf,
                                          'interface_file': compositions[lang]['common_interface_file']}
         configurations.append({
-            **({'schema_locations_property_file': str((repository / options['schema-locations-property-file']).resolve())}
-               if options.get('schema-locations-property-file') else {}),
+            **({'schema_source_locations_property_file': str((repository / options['schema-source-locations-property-file']).resolve())}
+               if options.get('schema-source-locations-property-file') else {}),
+            **({'schema_retrieval_locations_property_file': str((repository / options['schema-retrieval-locations-property-file']).resolve())}
+               if options.get('schema-retrieval-locations-property-file') else {}),
             **{key: options[key] for key in ('semantic-structure-identity-path-resolution-kind',
                   'semantic-name-conflict-resolution-kind', 'synthetic-type-name-disambiguation-kind')
                if key in options},
@@ -287,7 +290,6 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
             'profiles': profiles,
             'output_compositions': group_compositions,
             'package_name': package,
-            'versions': {},
             'reference_roots': [str(path) for path in dependencies],
             'output_dirs': {lang: options[f'technology-dointf-output-dir:{lang}']
                             for lang in sorted(languages)}

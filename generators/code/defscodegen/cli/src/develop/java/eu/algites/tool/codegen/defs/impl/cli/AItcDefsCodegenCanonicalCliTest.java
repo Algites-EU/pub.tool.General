@@ -218,4 +218,87 @@ public final class AItcDefsCodegenCanonicalCliTest {
             }
         }
     }
+    @Test
+    public void AIcExternalSchemaKindUsesExplicitIdentityProfile() throws Exception {
+        for (String locKind : List.of("jsondefs", "yamldefs", "xmldefs")) {
+            String locIdentifier = "https://example.org/model_2";
+            Object locContent = locKind.equals("xmldefs")
+                    ? "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" targetNamespace=\"" + locIdentifier + "\"/>"
+                    : java.util.Map.of("$id", locIdentifier);
+            var locDocument = classifyDependency(locContent, java.util.Map.of(locKind,
+                    java.util.Map.of("identity_from_identifier_profile", "standard-schema-identity_1")));
+            Assert.assertEquals(locDocument.kind().name().toLowerCase(java.util.Locale.ROOT), locKind);
+            Assert.assertEquals(locDocument.schemaIdentityKey().schemaName(), "model");
+            Assert.assertEquals(locDocument.schemaIdentityKey().schemaVersion(), "2");
+        }
+    }
+
+    @Test
+    public void AIcExternalSchemaKindRejectsInvalidCandidates() throws Exception {
+        var locProfile = java.util.Map.of("identity_from_identifier_profile", "standard-schema-identity_1");
+        var locContent = java.util.Map.of("$id", "urn:example:model_2");
+        assertClassificationError(locContent, java.util.Map.of(), "00757");
+        assertClassificationError(locContent, java.util.Map.of("xmldefs", locProfile), "00757");
+        assertClassificationError(locContent, java.util.Map.of("jsondefs", locProfile, "yamldefs", locProfile), "00758");
+        assertClassificationError("<definitions xmlns=\"http://schemas.xmlsoap.org/wsdl/\"/>",
+                java.util.Map.of("xmldefs", locProfile), "00759");
+        assertClassificationError(List.of(), java.util.Map.of("jsondefs", locProfile), "00759");
+    }
+
+    @Test
+    public void AIcExternalSchemaKindUsesOfficialLocation() throws Exception {
+        var locDocument = classifyDependency(java.util.Map.of("x-algites-schema-source-location", "https://example.org/model_2"),
+                java.util.Map.of("yamldefs", java.util.Map.of("identity_from_source_location_profile", "standard-schema-identity_1")));
+        Assert.assertEquals(locDocument.kind().name(), "YAMLDEFS");
+        Assert.assertEquals(locDocument.schemaIdentityKey().schemaVersion(), "2");
+    }
+
+    @Test
+    public void AIcPrimarySchemaRequiresExplicitIdentityProfile() throws Exception {
+        Path locRoot = Files.createTempDirectory("defs-missing-identity");
+        Path locSource = locRoot.resolve("model_2.jsondef.schema.json");
+        try {
+            Files.writeString(locSource, "{\"$id\":\"https://example.org/model_2\"}");
+            var locMethod = AIcDefsCodegenCanonicalCli.class.getDeclaredMethod("documents",
+                    Path.class, java.util.Map.class, Path.class);
+            locMethod.setAccessible(true);
+            var locOptions = java.util.Map.of(
+                    "inputs", List.of(java.util.Map.of("kind", "jsondefs", "path", locSource.getFileName().toString())),
+                    "input_naming", java.util.Map.of("jsondefs", java.util.Map.of(
+                            "profile", "algites-jsondef-schema-versioned-file-name_1")));
+            try {
+                locMethod.invoke(null, locRoot.resolve("manifest.json"), locOptions, locRoot);
+                Assert.fail("Missing primary schema identity configuration was accepted");
+            } catch (java.lang.reflect.InvocationTargetException aError) {
+                Assert.assertTrue(aError.getCause() instanceof IllegalArgumentException);
+                Assert.assertTrue(aError.getCause().getMessage().contains("ALG-CDG-DEFS-ERR-00756"),
+                        aError.getCause().getMessage());
+            }
+        } finally {
+            Files.deleteIfExists(locSource);
+            Files.deleteIfExists(locRoot);
+        }
+    }
+
+    private static eu.algites.tool.codegen.defs.impl.standard.AIcdDefsCodegenSourceDocument classifyDependency(
+            Object aContent, java.util.Map<String, ?> aSettings) throws Exception {
+        var locMethod = AIcDefsCodegenCanonicalCli.class.getDeclaredMethod("classifyDependency",
+                String.class, Object.class, java.util.Map.class, Path.class);
+        locMethod.setAccessible(true);
+        return (eu.algites.tool.codegen.defs.impl.standard.AIcdDefsCodegenSourceDocument) locMethod.invoke(null,
+                "cache/wrong.yamldef.schema.json", aContent, java.util.Map.of("input_naming", aSettings),
+                Path.of("manifest.json").toAbsolutePath());
+    }
+
+    private static void assertClassificationError(Object aContent, java.util.Map<String, ?> aSettings,
+            String aCode) throws Exception {
+        try {
+            classifyDependency(aContent, aSettings);
+            Assert.fail("Invalid schema classification was accepted");
+        } catch (java.lang.reflect.InvocationTargetException aError) {
+            Assert.assertTrue(aError.getCause() instanceof IllegalArgumentException);
+            Assert.assertTrue(aError.getCause().getMessage().contains("ALG-CDG-DEFS-ERR-" + aCode),
+                    aError.getCause().getMessage());
+        }
+    }
 }

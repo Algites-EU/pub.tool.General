@@ -15,6 +15,17 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
             schemaPathComponents = components(schemaPathComponents);
             required(schemaName);
         }
+
+        @Override public boolean equals(Object aOther) {
+            return aOther instanceof SchemaKey locOther
+                    && schemaPathComponents.equals(locOther.schemaPathComponents)
+                    && schemaName.equals(locOther.schemaName)
+                    && Objects.equals(schemaVersion, locOther.schemaVersion);
+        }
+
+        @Override public int hashCode() {
+            return Objects.hash(schemaPathComponents, schemaName, schemaVersion);
+        }
     }
 
     public record TypeKey(SchemaKey schemaIdentity, List<String> typePathComponents, String typeName) {
@@ -31,7 +42,7 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
             String type = (String) values.getOrDefault("typeName", "");
             List<String> path = metadataPath(values, "schemaPathComponents");
             List<String> typePath = metadataPath(values, "typePathComponents");
-            if (prefix.isEmpty() && name.isEmpty() && version.isEmpty() && type.isEmpty()
+            if (name.isEmpty() && version.isEmpty() && type.isEmpty()
                     && path.isEmpty() && typePath.isEmpty()) return null;
             return new TypeKey(new SchemaKey(prefix.isEmpty() ? null : prefix, path, name,
                     version.isEmpty() ? null : version), typePath, type);
@@ -41,10 +52,39 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
             return ((List<?>) values.getOrDefault(name, List.of())).stream().map(String.class::cast).toList();
         }
 
-        public TypeKey ignoringSchemaPathPrefix() {
-            return new TypeKey(new SchemaKey(null, schemaIdentity.schemaPathComponents(),
-                    schemaIdentity.schemaName(), schemaIdentity.schemaVersion()), typePathComponents, typeName);
+    }
+
+    /** Retain the most specific prefix for one logical schema; reject conflicts. */
+    public static SchemaKey registerSchema(Map<SchemaKey,SchemaKey> aSchemas, SchemaKey aSchema) {
+        var locPrevious = aSchemas.get(aSchema);
+        if (locPrevious != null) {
+            if (locPrevious.schemaPathPrefix() != null && aSchema.schemaPathPrefix() != null
+                    && !locPrevious.schemaPathPrefix().equals(aSchema.schemaPathPrefix()))
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                        AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
+                        locPrevious + " vs " + aSchema));
+            if (locPrevious.schemaPathPrefix() != null || aSchema.schemaPathPrefix() == null)
+                return locPrevious;
+            aSchemas.remove(locPrevious);
         }
+        aSchemas.put(aSchema, aSchema);
+        return aSchema;
+    }
+
+    public static List<TypeKey> normalizeTypeKeys(Collection<TypeKey> aKeys) {
+        var locSchemas = new LinkedHashMap<SchemaKey,SchemaKey>();
+        aKeys.forEach(aKey -> registerSchema(locSchemas, aKey.schemaIdentity()));
+        return aKeys.stream().map(aKey -> Objects.equals(aKey.schemaIdentity().schemaPathPrefix(),
+                locSchemas.get(aKey.schemaIdentity()).schemaPathPrefix()) ? aKey
+                : new TypeKey(locSchemas.get(aKey.schemaIdentity()), aKey.typePathComponents(), aKey.typeName())).toList();
+    }
+
+    public static Map<String,SchemaKey> normalizeSchemas(Map<String,SchemaKey> aResources) {
+        var locSchemas = new LinkedHashMap<SchemaKey,SchemaKey>();
+        aResources.values().forEach(aSchema -> registerSchema(locSchemas, aSchema));
+        var locResult = new LinkedHashMap<String,SchemaKey>();
+        aResources.forEach((aResource,aSchema) -> locResult.put(aResource, locSchemas.get(aSchema)));
+        return locResult;
     }
 
     private static void required(String aValue) {
@@ -92,7 +132,7 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
             }
             String locName = locType.name();
             if (locType.origin() == AIngTypeOrigin_1.SYNTHETIC) {
-                String locId = AIcDefsCodegenSemanticIdentity.logicalIdentity(locType.identity());
+                String locId = locType.identity();
                 int locMarker = locId.lastIndexOf("#synthetic:");
                 if (locMarker < 0) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH));
                 String locRole = locId.substring(locMarker + "#synthetic:".length());
@@ -104,7 +144,11 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
                 }
                 locName = locBuilder.append(locOrdinal).toString();
             }
-            var locKey = new TypeKey(aSchema, aParent, locName);
+            var locKey = locType.canonicalIdentity();
+            if (locKey == null) locKey = new TypeKey(aSchema, aParent, locName);
+            else locKey = new TypeKey(aSchema, locKey.typePathComponents(), locKey.typeName());
+            locType.bindCanonicalIdentity(locKey);
+            locName = locKey.typeName();
             var locPrevious = aKeys.putIfAbsent(locType.identity(), locKey);
             if (locPrevious != null && !locPrevious.equals(locKey))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, locType.identity() + ": " + locPrevious + " vs " + locKey));
@@ -129,6 +173,7 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
 
     static Map<String,TypeKey> declarationKeys(List<AIcDefsCanonicalType> aRoots, Map<String,SchemaKey> aSchemas,
             boolean aLegacyFallback, Map<String,String> aLegacySchemaNames) {
+        aSchemas = normalizeSchemas(aSchemas);
         var locKeys = new LinkedHashMap<String,TypeKey>();
         var locOwners = new HashMap<TypeKey,String>();
         for (var locRoot : aRoots) {
@@ -147,7 +192,7 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
                 if (locNames.size() > 1)
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
                             locRoot.identity() + ": " + locNames));
-                var locName = locNames.isEmpty() ? AIcDefsCodegenSemanticIdentity.logicalIdentity(locRoot.identity()) : locNames.iterator().next();
+                var locName = locNames.isEmpty() ? locRoot.identity() : locNames.iterator().next();
                 locSchemas.add(new SchemaKey(null, List.of(), locName, locRoot.schemaVersion().isEmpty() ? null : locRoot.schemaVersion()));
             }
             if (!locSchemas.isEmpty()) assign(locRoot, locSchemas.iterator().next(), List.of(), new HashMap<>(), locKeys, locOwners);
@@ -171,23 +216,22 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
     }
 
     private final Map<TypeKey,AIcDefsCanonicalType> exact = new LinkedHashMap<>();
-    private final Map<TypeKey,List<AIcDefsCanonicalType>> withoutPrefix = new LinkedHashMap<>();
+    private final Map<SchemaKey,SchemaKey> schemas = new LinkedHashMap<>();
 
     public AIcDefsCodegenCanonicalIdentityIndex(List<AIcDefsCanonicalType> aRoots, Map<String,TypeKey> aKeys) {
+        aKeys.values().forEach(aKey -> registerSchema(schemas, aKey.schemaIdentity()));
         declarations(aRoots).forEach((aAlias,aType) -> {
             var locKey = aKeys.get(aAlias);
             if (locKey == null) return;
+            locKey = new TypeKey(schemas.get(locKey.schemaIdentity()), locKey.typePathComponents(), locKey.typeName());
             if (exact.putIfAbsent(locKey,aType) != null)
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, locKey.toString()));
-            withoutPrefix.computeIfAbsent(locKey.ignoringSchemaPathPrefix(), aIgnored -> new ArrayList<>()).add(aType);
         });
     }
 
     public Optional<AIcDefsCanonicalType> resolveType(TypeKey aIdentity) {
+        if (schemas.containsKey(aIdentity.schemaIdentity()))
+            registerSchema(new LinkedHashMap<>(schemas), aIdentity.schemaIdentity());
         return Optional.ofNullable(exact.get(aIdentity));
-    }
-
-    public List<AIcDefsCanonicalType> resolveTypesIgnoringSchemaPathPrefix(TypeKey aIdentity) {
-        return List.copyOf(withoutPrefix.getOrDefault(aIdentity.ignoringSchemaPathPrefix(), List.of()));
     }
 }

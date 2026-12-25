@@ -1,3 +1,4 @@
+import pytest
 """Regression tests for structural identity lookup, separate from source aliases."""
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
@@ -30,20 +31,23 @@ def test_exact_and_prefix_independent_resolution_including_nested_types():
     public = SchemaIdentityKey("public", ("eu", "example"), "model", "2")
     private = SchemaIdentityKey("private", ("eu", "example"), "model", "2")
     old = SchemaIdentityKey("public", ("eu", "example"), "model", "1")
-    roots = (root("public.json", "public"), root("private.json", "private"),
-             root("old.json", "old"))
-    keys = declaration_keys(roots, {"public.json": public, "private.json": private, "old.json": old})
+    roots = (root("public.json", "public"), root("old.json", "old"))
+    keys = declaration_keys(roots, {"public.json": public, "old.json": old})
     resolver = AIcDefsCodegenCanonicalModelResolver(roots, identity_keys=keys)
     key = TypeIdentityKey(public, (), "Root")
     assert resolver.resolve_type(key) is roots[0]
     assert resolver.resolve("public") is roots[0]
-    assert resolver.resolve_type(key.ignoring_schema_path_prefix()) is None
-    assert resolver.resolve_types_ignoring_schema_path_prefix(key) == roots[:2]
+    unqualified = SchemaIdentityKey(None, ("eu", "example"), "model", "2")
+    assert public == private == unqualified
+    assert hash(public) == hash(private) == hash(unqualified)
+    assert resolver.resolve_type(TypeIdentityKey(unqualified, (), "Root")) is roots[0]
+    with pytest.raises(ValueError, match="ALG-CDG-DEFS-ERR-00604"):
+        resolver.resolve_type(TypeIdentityKey(private, (), "Root"))
     first = resolver.resolve_type(TypeIdentityKey(public, ("Root",), "ChoiceVariant1"))
     second = resolver.resolve_type(TypeIdentityKey(public, ("Root",), "ChoiceVariant2"))
     assert first is roots[0].structure.children[0].structure
     assert second is roots[0].structure.children[1].structure
-    assert resolver.resolve_type(TypeIdentityKey(old, (), "Root")) is roots[2]
+    assert resolver.resolve_type(TypeIdentityKey(old, (), "Root")) is roots[1]
 
 
 def test_naming_decisions_do_not_change_precomputed_identity_keys():
@@ -65,7 +69,6 @@ def test_exact_version_is_not_wildcard():
         "unversioned.json": first, "versioned.json": second}))
     assert index.resolve_type(TypeIdentityKey(first, (), "Root")) is roots[0]
     assert index.resolve_type(TypeIdentityKey(second, (), "Root")) is roots[1]
-    assert index.resolve_types_ignoring_schema_path_prefix(TypeIdentityKey(first, (), "Root")) == roots[:1]
 
 
 def test_duplicate_declaration_identity_is_not_silently_overwritten():
@@ -103,14 +106,23 @@ def test_pipeline_and_dependency_registry_use_explicit_schema_components():
             {"$id": a_alias, "type": "object", "properties": {"Name": {"type": "string"}}},
             root_name="Root", schema_identity_key=a_key)
     dependency = document("dependency.json", "urn:dependency", private)
-    result = AIcDefsCodegenCanonicalPipeline(profile, schema, dependency_documents=(dependency,)).process(
-        (document("primary.json", "urn:primary", public),), resolve_names=False)
-    resolver = result.resolver()
-    key = TypeIdentityKey(public, (), "Root")
-    assert resolver.resolve_type(key) is result.types[0]
-    assert resolver.resolve_type(TypeIdentityKey(private, (), "Root")).identity == "urn:dependency"
-    assert tuple(node.identity for node in resolver.resolve_types_ignoring_schema_path_prefix(key)) == (
-        "urn:primary", "urn:dependency")
+    with pytest.raises(ValueError, match="ALG-CDG-DEFS-ERR-00604"):
+        AIcDefsCodegenCanonicalPipeline(profile, schema, dependency_documents=(dependency,)).process(
+            (document("primary.json", "urn:primary", public),), resolve_names=False)
+
+
+def test_prefix_is_completed_for_every_type_of_schema():
+    from dataclasses import replace as dataclass_replace
+    unknown = SchemaIdentityKey(None, ("eu",), "model")
+    known = dataclass_replace(unknown, schema_path_prefix="public")
+    a = root("a.json", "a")
+    b = replace(root("b.json", "b"), name="Other")
+    for roots in ((a, b), (b, a)):
+        keys = declaration_keys(roots, {"a.json": unknown, "b.json": known})
+        assert all(key.schema_identity.schema_path_prefix == "public" for key in keys.values())
+    with pytest.raises(ValueError, match="ALG-CDG-DEFS-ERR-00604"):
+        declaration_keys((a, b), {"a.json": known,
+            "b.json": dataclass_replace(known, schema_path_prefix="private")})
 
 
 def test_structured_payload_uses_identity_for_recursive_edges_and_inheritance():
@@ -171,3 +183,20 @@ def test_external_reference_without_structured_metadata_requires_verified_alias(
     assert wire["inherited_from_types"] == [{"source_reference": {
         "source_kind": "JSONDEFS", "source_resource": "model.json",
         "source_pointer": "#/$defs/Node", "reference_identity": "external"}}]
+
+
+def test_structured_keys_preserve_component_boundaries_and_snapshot_paths():
+    path = ["eu", "example"]
+    type_path = ["Outer", "Inner"]
+    schema = SchemaIdentityKey(None, path, "model", "1.0")
+    key = TypeIdentityKey(schema, type_path, "Node")
+    index = {key: "declaration"}
+    path.clear()
+    type_path.clear()
+    assert index[TypeIdentityKey(SchemaIdentityKey("public", ("eu", "example"),
+                                 "model", "1.0"), ("Outer", "Inner"), "Node")] == "declaration"
+    assert TypeIdentityKey(SchemaIdentityKey(None, ("eu.example",), "model", "1.0"),
+                           ("Outer", "Inner"), "Node") not in index
+    assert TypeIdentityKey(schema, ("Outer.Inner",), "Node") not in index
+    assert TypeIdentityKey(SchemaIdentityKey(None, ("eu", "example"), "model", "1"),
+                           ("Outer", "Inner"), "Node") not in index

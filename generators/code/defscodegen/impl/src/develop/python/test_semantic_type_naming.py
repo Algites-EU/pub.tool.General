@@ -23,7 +23,7 @@ def fixture(resource='repo/src/product/jsondefs/demo/model_1.jsondef.schema.json
                     'properties': {'Value': {'type': scalar}}}}} for name, scalar in entries}}
     if identity:
         schema['x-algites-schema-id'] = 'example.model'
-    doc = Doc(Kind.JSONDEFS, resource, schema, 'Model', '1')
+    doc = Doc(Kind.JSONDEFS, resource, schema, 'Model')
     graph = _pipeline().process([doc], resolve_names=False)
     declarations = E.declarations(graph.types)
     descriptions = describe(graph.types, [doc], DEFAULT)

@@ -189,8 +189,10 @@ public final class AIcDefsCodegenStandardCli {
                         var locSetting = new LinkedHashMap<String, String>();
                         if (locCatalogSources.containsKey(family)) locSetting.put("catalog", locCatalogSources.get(family));
                         locSetting.put("profile", require(options, "input-schema-naming-convention:" + family));
-                        String identityProfile = options.get("input-schema-identity-naming-convention:" + family);
-                        if (identityProfile != null) locSetting.put("identity_profile", identityProfile);
+                        String identityProfile = options.get("input-schema-identity-from-identifier-naming-convention:" + family);
+                        if (identityProfile != null) locSetting.put("identity_from_identifier_profile", identityProfile);
+                        String locLocationProfile = options.get("input-schema-identity-from-source-location-naming-convention:" + family);
+                        if (locLocationProfile != null) locSetting.put("identity_from_source_location_profile", locLocationProfile);
                         input.put(family, locSetting);
                     }
                     Map<String, Object> configs = new LinkedHashMap<>();
@@ -215,11 +217,14 @@ public final class AIcDefsCodegenStandardCli {
                     }
                     configs.put("output_compositions", roleCompositions);
                     configs.put("package_name", first.packageName());
-                    configs.put("versions", Map.of());
                     configs.put("reference_roots", dependencies.stream().map(Path::toString).toList());
-                    if (options.containsKey("schema-locations-property-file")) {
-                        configs.put("schema_locations_property_file", repository.resolve(
-                                options.get("schema-locations-property-file")).normalize().toString());
+                    if (options.containsKey("schema-source-locations-property-file")) {
+                        configs.put("schema_source_locations_property_file", repository.resolve(
+                                options.get("schema-source-locations-property-file")).normalize().toString());
+                    }
+                    if (options.containsKey("schema-retrieval-locations-property-file")) {
+                        configs.put("schema_retrieval_locations_property_file", repository.resolve(
+                                options.get("schema-retrieval-locations-property-file")).normalize().toString());
                     }
                     configs.put("output_dirs", outputs);
                     Path manifest = batch.resolve("canonical-" + count++ + ".json");

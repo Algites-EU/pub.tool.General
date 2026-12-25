@@ -29,8 +29,8 @@ public final class AItcDefsCodegenCanonicalMetadataTest {
     /** Checks that JSON/YAML contract metadata remains available to the emitter. */
     @Test
     public void AIcVersionAndFieldDocumentationRemainVisibleInPayload() {
-        Map<String, Object> schema = Map.of("$id", "urn:person", "title", "Person",
-                "type", "object", "x-algites-schema-version", "1.3",
+        Map<String, Object> schema = Map.of("$id", "https://example.test/person_1", "title", "Person",
+                "type", "object", "x-algites-schema-version", "99",
                 "description", "Person record", "properties", Map.of("name",
                         Map.of("type", "string", "description", "Legal name")));
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS,
@@ -38,14 +38,14 @@ public final class AItcDefsCodegenCanonicalMetadataTest {
             var result = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
                     new AIcdDefsCodegenSourceDocument(kind, "person.schema", schema)));
             var type = result.types().get(0);
-            Assert.assertEquals(type.schemaVersion(), "1.3");
+            Assert.assertEquals(type.schemaVersion(), "1");
             Assert.assertEquals(type.description(), "Person record");
             var field = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) type.structure())
                     .children().get(0);
             Assert.assertEquals(field.description(), "Legal name");
             @SuppressWarnings("unchecked")
             Map<String, Object> wire = (Map<String, Object>) ((List<?>) result.payload().get("types")).get(0);
-            Assert.assertFalse(((Map<?,?>)((Map<?,?>)wire.get("identity")).get("schema_identity")).containsKey("schema_version"));
+            Assert.assertEquals(((Map<?,?>)((Map<?,?>)wire.get("identity")).get("schema_identity")).get("schema_version"), "1");
             Assert.assertEquals(wire.get("description"), "Person record");
         }
     }
@@ -54,7 +54,7 @@ public final class AItcDefsCodegenCanonicalMetadataTest {
     @Test
     public void AIcXmlDocumentationAndVersionRemainVisible() {
         String xml = """
-                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" x-algites-schema-version="2">
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="https://example.test/person_2">
                   <xs:complexType name="Person">
                     <xs:annotation><xs:documentation>Person record</xs:documentation></xs:annotation>
                     <xs:sequence><xs:element name="Name" type="xs:string">
@@ -77,9 +77,9 @@ public final class AItcDefsCodegenCanonicalMetadataTest {
     @Test
     public void AIcMissingSourceMetadataDoesNotOverrideAnotherSource() {
         var properties = Map.of("name", Map.of("type", "string"));
-        var a = Map.<String, Object>of("$id", "urn:person", "title", "Person", "type", "object",
-                "x-algites-schema-version", "4", "properties", properties);
-        var b = Map.<String, Object>of("$id", "urn:person", "title", "Person", "type", "object",
+        var a = Map.<String, Object>of("$id", "https://example.test/person_4", "title", "Person", "type", "object",
+                "properties", properties);
+        var b = Map.<String, Object>of("$id", "https://example.test/person_4", "title", "Person", "type", "object",
                 "description", "Person record", "x-algites-schema-version", "4",
                 "properties", properties);
         var result = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(

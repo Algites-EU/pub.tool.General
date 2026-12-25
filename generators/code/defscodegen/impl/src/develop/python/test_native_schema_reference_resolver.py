@@ -47,12 +47,17 @@ def test_remote_schema_is_verified_cached_and_not_refetched(tmp_path):
     assert called == [PARENT]
 
 
-def test_remote_schema_must_have_matching_identity(tmp_path):
-    resolver = SchemaReferenceResolver((), tmp_path / 'cache', attempts=1,
-        fetch=lambda uri, timeout: b'{"$id":"https://other.invalid/nope"}')
-    with pytest.raises(ValueError, match='mismatch'):
-        resolver.resolve(PARENT)
-    assert not list((tmp_path / 'cache').iterdir())
+def test_remote_retrieval_location_is_not_schema_identity(tmp_path):
+    uri = 'https://mirror.invalid/cache/12345'
+    payload = b'{"$id":"urn:example:company_1","type":"object"}'
+    called = []
+    def fetch(url, timeout):
+        called.append(url)
+        return payload
+    resolver = SchemaReferenceResolver((), tmp_path / 'cache', fetch=fetch)
+    assert resolver.resolve(uri).content == payload
+    assert resolver.resolve(uri).content == payload
+    assert called == [uri]
 
 
 def test_xsd_import_checks_namespace_and_disallows_doctype(tmp_path):

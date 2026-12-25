@@ -29,7 +29,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.jsondef.schema.json')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.yamldef.schema.json')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.xsd', namespace_local_name='DataObjectNamingConventions')
-class AIigDataObjectNamingConventions_1(AIigCommonNamingConventions_1):
+class AIigDataObjectNamingConventions_1(AIigCommonNamingConventions_1, abstract=True):
     """Contract for DataObjectNamingConventions."""
 
 

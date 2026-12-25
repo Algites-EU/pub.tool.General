@@ -294,7 +294,7 @@ is needed; it MUST NOT derive the name from `title` or `description`.
 
 The keyword is permitted only at the top level of a source schema that
 actually defines a document root. It MUST NOT rename any definitions in
-`$defs` / `definitions`, change the logical `x-algites-schema-id`, change the
+`$defs` / `definitions`, change the schema identifier, change the
 on-wire JSON/YAML properties, or rename XSD global elements. Named definitions
 use their own declaration keys. A schema containing a single named
 `$defs` declaration referenced by a root `$ref` has no need for this override:

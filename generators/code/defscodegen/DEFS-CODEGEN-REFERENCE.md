@@ -765,9 +765,10 @@ A source document can receive an explicit `schema_identity_key`
 (Java: `schemaIdentityKey`) consisting of the already parsed prefix, ordered
 schema path, schema name and optional exact version. This is an immutable
 lookup-key snapshot; it is not an alternative serialized SDO metamodel.
-The current CLI still supplies its legacy source filename metadata; automatic
-population of the new key from the configured schema-identity naming rule is
-not enabled by this change.
+The CLI resolves the schema identity independently of filename naming, using
+the identifier convention first and the source-location convention as a
+fallback when the identifier is absent. The version belongs to the resolved
+schema identity.
 
 The primary pipeline computes type keys before output collision handling.
 The dependency registry computes them on materialization. A root type has
@@ -779,13 +780,11 @@ duplicate structured keys assigned to distinct declarations, rather than
 overwriting a declaration or choosing an arbitrary match. This does not yet
 replace the source-alias-based merger.
 
-`resolveType(TypeKey)` / `resolve_type(TypeIdentityKey)` performs exact
-lookup across primary and dependency declarations. An absent prefix and an
-absent version are actual values in the key; neither is an implicit wildcard.
-`resolveTypesIgnoringSchemaPathPrefix(TypeKey)` /
-`resolve_types_ignoring_schema_path_prefix(TypeIdentityKey)` removes only
-the prefix for lookup and returns all matching declarations. The caller must
-check that there is exactly one compatible candidate before using it.
+`resolveType(TypeKey)` / `resolve_type(TypeIdentityKey)` performs logical
+lookup across primary and dependency declarations. Prefix is excluded from
+identity equality and hashing. When registering the same logical schema, a
+known prefix replaces an absent prefix; two different known prefixes are
+a conflict. An absent version remains distinct from every explicit version.
 The original symbolic lookup remains available during the ABI migration.
 This index does not yet replace the generated `Type.identity` field or
 convert the generated `TypeContent` and inheritance fields to
@@ -1489,11 +1488,20 @@ URLs and versions; XML uses the QName `{namespace}localName` together
 with TYPE/ELEMENT kind. Colliding local names or mismatched types are
 errors, not accidental matches across formats.
 
-Bootstrap passes `--schema-locations-property-file` with a UTF-8
-mapping of known published schema URLs to local source locations. This
-provides deterministic offline resolution for external references and
-must not redefine their logical identity. Source and dependency paths
-remain separate CLI inputs.
+Bootstrap passes two independent UTF-8 property files:
+- `--schema-source-locations-property-file`: logical schema identifier
+  (`$id` or `targetNamespace`) to official publication URL.
+- `--schema-retrieval-locations-property-file`: the same logical identifier
+  to an absolute local file or HTTPS retrieval address.
+
+Keys are opaque strings, not necessarily HTTPS URLs. Only retrieval values
+are interpreted as paths or network addresses. Explicit schema metadata
+takes precedence over the publication map. Neither a logical identifier nor
+a retrieval address implicitly supplies publication metadata. An unmapped
+reference follows normal source/cache/HTTPS resolution. An XSD import uses
+its namespace as the mapping key, even if its schemaLocation names a mirror.
+Duplicate keys and mapped documents declaring a different identifier are errors.
+
 
 XML field bindings continue to use `AIaDataObjectFieldXmlSchema` in
 the dedicated Java XML schema package (with compatibility aliases as
@@ -2455,13 +2463,14 @@ identity, source-name parsing, or emitted Java/Python declarations.
 
 1. Read the explicitly selected source naming catalog and profile.
 2. Match the complete input filename using `file_name_stem` and
-   `file_name_suffix`, including the explicit version. Never guess from
+   `file_name_suffix` to determine the local root name. Never guess from
    underscores, a Javadoc comment, a generated type name or schema `title`.
 3. Derive each local `type_name` using the catalog rules; keep XML QName or
    JSON URI/pointer identity separate from that name. Propagate the source
    version into every named or synthetic canonical declaration, including
    inline enums, object members, list entries and choice alternatives.
-   `x-algites-schema-version`, when present, must match the parsed version.
+   The version comes from the resolved schema identity, not from the filename
+   or a separate version attribute.
    Different input files in one invocation may have different versions.
 4. Build the format-neutral canonical model and resolve references.
 5. Emit and compare complete Java/Python contract sets. The current
@@ -2474,15 +2483,15 @@ For example `common-naming-conventions_1.jsondef.schema.json` and
 Java/Python, while retaining independent JSON and YAML metadata. The
 schema's `title` may differ without affecting naming. Explicit `$defs` and
 named XSD types use their own local declarations rather than the source
-filename. The file version governs every declaration from its source,
+filename. The schema identity version governs every declaration from its source,
 including `Origin.SYNTHETIC` types. A synthetic enum from a version 1
 source must merge with its corresponding XML enum at version 1, not silently
 default to another version.
 
 Source versions are never recovered from Javadoc or final type names.
 The value must travel through the source naming profile, canonical model and
-emitter. A declared `x-algites-schema-version` differing from the filename
-convention is a source-located error. Enum merging cannot suppress missing
+emitter. The obsolete `x-algites-schema-version` extension does not override
+identity resolution. Enum merging cannot suppress missing
 or incompatible versions.
 
 Conflicting version declarations or distinct versions of the same

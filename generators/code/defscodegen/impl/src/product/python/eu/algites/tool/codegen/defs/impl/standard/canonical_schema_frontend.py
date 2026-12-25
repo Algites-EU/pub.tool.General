@@ -14,6 +14,7 @@ from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids 
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
 from collections.abc import Mapping
+from .canonical_identity_index import SchemaIdentityKey
 from copy import copy
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import replace
 from io import BytesIO
@@ -65,7 +66,7 @@ def is_plain_scalar_schema(schema: Mapping[str, Any]) -> bool:
     return (isinstance(schema.get('type'), str) and schema['type'] in
             ('string', 'integer', 'number', 'boolean') and set(schema) <= {
                 '$schema', '$id', '$comment', '$anchor', 'title', 'description',
-                'x-algites-schema-id', 'x-algites-schema-version', 'type',
+                'x-algites-schema-id', 'x-algites-schema-version', 'x-algites-schema-source-location', 'type',
                 'minLength', 'maxLength', 'pattern', 'format', 'minimum', 'maximum',
                 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'examples', 'default',
                 'deprecated', 'readOnly', 'writeOnly'})
@@ -132,7 +133,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         self._xsd_nullable = {}
         # Each nested/synthetic TYPE inherits the version of its own source document.
         # A frontend may process several differently versioned documents in one run.
-        self._source_versions: dict[str, str] = {}
+        self._source_identities: dict[str, SchemaIdentityKey | None] = {}
         self._source_schema_ids: dict[str, str | None] = {}
         self._external_xsd_complex_types = {}
         self._external_xsd_simple_types = {}
@@ -302,7 +303,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             self.naming.synthetic_type_name(role, owner, name, index), Origin.SYNTHETIC,
             (owner, role, name) + (() if index is None else (str(index),)),
             (), structure, Resolution.RESOLVED, self._binding(kind, resource, pointer, role),
-            schema_version=self._source_versions.get(resource, ""))
+            schema_version=self._schema_version(resource))
 
     @staticmethod
     def _validate_choice_placements(schema: Mapping[str, Any]):
@@ -351,7 +352,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         The original allOf and unevaluatedProperties remain in the wire schema.
         """
         allowed = {'$schema', '$id', '$defs', '$comment', '$anchor', 'title',
-                   'description', 'x-algites-schema-id', 'x-algites-schema-version',
+                   'description', 'x-algites-schema-id', 'x-algites-schema-version', 'x-algites-schema-source-location',
                    'x-algites-defscodegen-root-type-name', 'unevaluatedProperties',
                    'allOf'}
         parts = source.get('allOf')
@@ -381,8 +382,23 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     'allOf': [reference]}
         return source
 
+    def _schema_version(self, resource: str) -> str:
+        identity = self._source_identities.get(resource)
+        return (identity.schema_version or "") if identity is not None else ""
+
+    def load_document(self, document, schema_identity):
+        from .canonical_identity_index import declaration_keys
+        if document.kind is SourceKind.XMLDEFS:
+            roots = self.load_xsd(document.content, document.resource, schema_identity=schema_identity)
+        else:
+            roots = self.load_json_or_yaml_types(document.content, document.resource, document.kind,
+                root_name=document.root_name, schema_identity=schema_identity)
+        for root in roots:
+            declaration_keys((root,), {document.resource: schema_identity})
+        return roots
+
     def load_json_or_yaml(self, source: Mapping[str, Any], resource: str, kind: SourceKind,
-                          *, root_name: str = "", source_version: str = ""):
+                          *, root_name: str = "", schema_identity: SchemaIdentityKey | None = None):
         """Return one declared TYPE; JSONDEFS and YAMLDEFS follow identical rules."""
         if kind not in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00181__SOURCE_FAMILY_MUST_BE_JSONDEFS_OR_YAMLDEFS))
@@ -390,7 +406,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00182__SCHEMA_MUST_BE_A_MAPPING))
         self._validate_choice_placements(source)
         self.register_json_schema(source, resource)
-        self._source_versions[resource] = str(source.get("x-algites-schema-version") or source_version)
+        self._source_identities[resource] = schema_identity
         # Direct frontend callers fall back to the source filename, never to `title`.
         # The production CLI supplies root_name from the configured naming profile.
         stem = re.sub(r'_\d+$', '', PurePosixPath(resource).name.split('.')[0])
@@ -407,7 +423,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if not isinstance(override, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', override):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00228__INVALID_X_ALGITES_DEFSCODEGEN_ROOT_TYPE_NAME_AT))
             name = override
-        identity = str(source.get('x-algites-schema-id') or source.get('$id') or resource)
+        identity = str(source.get('$id') or resource)
         inherited = tuple(dict.fromkeys(
             [x['$ref'] for x in source.get('allOf', ())
              if isinstance(x, Mapping) and isinstance(x.get('$ref'), str)
@@ -424,7 +440,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             content_name = content_ref[len('#/$defs/'):].replace('~1', '/').replace('~0', '~')
             content = source['$defs'][content_name]
             owner = (content_name if content_name not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
-                     or content.get('x-algites-schema-id') or content.get('$id')
+                     or content.get('$id')
                      else self.naming.synthetic_type_name('synthetic_property_type', name, content_name))
             # Inspect the document wrapper too, so validation-only keywords
             # continue to produce their diagnostics.
@@ -437,13 +453,13 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 list(content.get('x-algites-defscodegen-extends', ()))))
         return TypeNode(identity, name, Origin.DECLARED, (name,),
             inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root', self._json_reference_identities(resource, '#', source)),
-            schema_version=str(source.get('x-algites-schema-version') or source_version),
+            schema_version=self._schema_version(resource),
             description=str(source.get('description') or ''),
             inherit_nongenerated_business_parent_interface=_json_business_parent(source) or (projection is not source and _json_business_parent(content)))
 
     def load_json_or_yaml_types(self, source: Mapping[str, Any], resource: str,
                                 kind: SourceKind, *, root_name: str = "",
-                                source_version: str = ""):
+                                schema_identity: SchemaIdentityKey | None = None):
         """Load every named $defs declaration plus the optional document root.
 
         A library schema containing only $defs produces only its named definitions;
@@ -456,7 +472,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00181__SOURCE_FAMILY_MUST_BE_JSONDEFS_OR_YAMLDEFS))
         self._validate_choice_placements(source)
         self.register_json_schema(source, resource)
-        self._source_versions[resource] = str(source.get("x-algites-schema-version") or source_version)
+        self._source_identities[resource] = schema_identity
         roots = []
         locRootBusinessParent = _json_business_parent(source)
         root_ref = source.get('$ref')
@@ -480,7 +496,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     'maxItems', 'allOf', 'const'))
                 or not ('$defs' in source or 'definitions' in source)):
             roots.append(self.load_json_or_yaml(source, resource, kind,
-                root_name=root_name, source_version=source_version))
+                root_name=root_name, schema_identity=schema_identity))
         # Local document-wrapper helper definitions are scoped to their owner.
         # Use the configured synthetic naming convention; keep all schema IDs
         # and JSON pointers unchanged.
@@ -496,19 +512,17 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 locName = str(name)
                 if (locContentRef and container == '$defs' and isinstance(definition, Mapping)
                         and locName in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
-                        and not (definition.get('x-algites-schema-id') or definition.get('$id'))
+                        and not definition.get('$id')
                         and (pointer == locContentRef or (
                             set(definition) <= {'$anchor', '$comment', 'title', 'description',
                                                 'allOf', 'unevaluatedProperties'}
                             and definition.get('allOf') == [{'$ref': locContentRef}]))):
                     locName = self.naming.synthetic_type_name('synthetic_property_type', roots[0].name, locName)
                 structure = self._json_node(definition, locName, pointer, kind, resource)
-                logical_source_id = str(source.get('x-algites-schema-id') or
-                                        source.get('$id') or resource)
-                definition_id = (str(definition.get('x-algites-schema-id') or
-                                     definition.get('$id'))
+                logical_source_id = str(source.get('$id') or resource)
+                definition_id = (str(definition.get('$id'))
                                  if isinstance(definition, Mapping) and
-                                 (definition.get('x-algites-schema-id') or definition.get('$id'))
+                                 definition.get('$id')
                                  else logical_source_id + pointer)
                 inherited = tuple(dict.fromkeys(
                     [part['$ref'] for part in definition.get('allOf', ())
@@ -527,7 +541,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     content_name = locContentRef[len('#/$defs/'):].replace('~1', '/').replace('~0', '~')
                     content = source['$defs'][content_name]
                     content_owner = (content_name if content_name not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
-                                     or content.get('x-algites-schema-id') or content.get('$id')
+                                     or content.get('$id')
                                      else self.naming.synthetic_type_name('synthetic_property_type', roots[0].name, content_name))
                     structure = self._json_node(content, content_owner, locContentRef, kind, resource)
                     inherited = tuple(dict.fromkeys(
@@ -541,8 +555,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 roots.append(TypeNode(definition_id, locName,
                     Origin.DECLARED, (locName,), inherited, structure, Resolution.RESOLVED,
                     self._binding(kind, resource, pointer, container, locAliases),
-                    schema_version=str(definition.get('x-algites-schema-version',
-                        source.get('x-algites-schema-version', source_version))),
+                    schema_version=self._schema_version(resource),
                     description=str(definition.get('description') or ''),
                     inherit_nongenerated_business_parent_interface=_json_business_parent(definition) or (direct_local_alias and pointer == root_ref and locRootBusinessParent)))
         return tuple(roots)
@@ -852,7 +865,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 (owner, 'embedded_group', group), (),
                 ElementList(Composition.CHOICE, tuple(variants)), Resolution.RESOLVED,
                 self._binding(kind, resource, group_path, 'embedded_group'),
-                schema_version=self._source_versions.get(resource, ""))
+                schema_version=self._schema_version(resource))
             embedded[group] = Element(group, choice, min_item_count=minimum, max_item_count=1,
                 element_kind=ElementKind.EMBEDDED,
                 source_bindings=self._binding(kind, resource, group_path, 'embedded_group'))
@@ -895,7 +908,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
     _VARIANT_METADATA = frozenset({
         'type', 'title', 'description', '$comment', 'examples', 'default',
         '$schema', '$id', '$anchor', '$defs', 'definitions', 'deprecated', 'x-algites-schema-id',
-        'x-algites-schema-version', 'oneOf', 'anyOf', 'allOf', 'not',
+        'x-algites-schema-version', 'x-algites-schema-source-location', 'oneOf', 'anyOf', 'allOf', 'not',
         'if', 'then', 'else', 'contains', 'unevaluatedItems', 'unevaluatedProperties',
         'dependentSchemas', 'propertyNames', 'dependencies', 'contentEncoding',
         'contentMediaType', 'contentSchema', 'dependentRequired', 'minContains',
@@ -1314,7 +1327,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         (owner, 'embedded_group', member), (),
                         replace(node, min_properties=-1, max_properties=-1), Resolution.RESOLVED,
                         self._binding(kind, resource, pointer, 'embedded_group'),
-                        schema_version=self._source_versions.get(resource, ""))
+                        schema_version=self._schema_version(resource))
                 elif isinstance(node, (ElementList, EnumNode)):
                     node = self._synthetic(owner, member, pointer,
                         self._anonymous_type_role(node, True), node, kind, resource)
@@ -1600,7 +1613,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 stack.pop()
         return parser.root, scopes
 
-    def load_xsd(self, text: str | bytes, resource: str, *, source_version: str = ""):
+    def load_xsd(self, text: str | bytes, resource: str, *, schema_identity: SchemaIdentityKey | None = None):
         """Read named XSD types while retaining sequence/all/choice and list semantics.
 
         XML→MAP and keyref interpretation are intentionally not performed.
@@ -1620,11 +1633,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         for child in schema:
             if child.tag in (XS + 'include', XS + 'redefine', XS + 'override'):
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00266__XSD_INCLUDE_REDEFINE_OVERRIDE_REQUIRES_EXPLICIT_COMPOSITION_SUPPORT))
-            if child.tag == XS + 'import' and not child.get('schemaLocation'):
+            if child.tag == XS + 'import' and not (child.get('schemaLocation') or child.get('namespace')):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00267__XSD_IMPORT_REQUIRES_A_SCHEMALOCATION_FOR_DETERMINISTIC_RESOLUTION))
         if schema.get('elementFormDefault', 'unqualified') not in ('qualified', 'unqualified') or schema.get('attributeFormDefault', 'unqualified') not in ('qualified', 'unqualified'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00216__INVALID_XSD_ELEMENT_ATTRIBUTE_FORM_DEFAULT))
-        self._source_versions[resource] = str(schema.get('x-algites-schema-version') or source_version)
+        self._source_identities[resource] = schema_identity
         self._xml_element_form = schema.get('elementFormDefault', 'unqualified')
         self._xml_attribute_form = schema.get('attributeFormDefault', 'unqualified')
         named = [child for child in schema if child.tag in (XS + 'complexType', XS + 'simpleType')
@@ -1701,8 +1714,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 node, Resolution.RESOLVED,
                 self._binding(SourceKind.XMLDEFS, resource, '/schema/' + name, child.tag[len(XS):],
                               ('xml:' + ('group' if child.tag == XS + 'group' else 'type') + ':' + identity,)),
-                schema_version=str(child.get('x-algites-schema-version') or
-                    schema.get('x-algites-schema-version') or source_version),
+                schema_version=self._schema_version(resource),
                 description='\n'.join(filter(None, (
                     self._xsd_description(child), *self._xml_wildcard_comments))),
                 inherit_nongenerated_business_parent_interface=_xml_business_parent(child)))
@@ -1795,8 +1807,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 structure, Resolution.RESOLVED,
                 self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:element',
                               ('xml:element:' + (identity[:-8] if collides else identity),)),
-                schema_version=str(global_element.get('x-algites-schema-version') or
-                    schema.get('x-algites-schema-version') or source_version),
+                schema_version=self._schema_version(resource),
                 description='\n'.join(filter(None, (
                     self._xsd_description(global_element), *self._xml_wildcard_comments))),
                 inherit_nongenerated_business_parent_interface=locBusinessParent))
@@ -1858,7 +1869,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             replace(group, children=variants, min_item_count=1, max_item_count=1),
             Resolution.RESOLVED,
             self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'),
-            schema_version=self._source_versions.get(resource, ""))
+            schema_version=self._schema_version(resource))
         if maximum != 1:
             return self._xml_collection_member(name, choice, minimum, maximum, resource, pointer, 'embedded_group')
         return Element(name, choice, element_kind=ElementKind.EMBEDDED,

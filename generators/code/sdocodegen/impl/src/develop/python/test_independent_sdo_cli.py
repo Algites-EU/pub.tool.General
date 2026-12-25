@@ -30,7 +30,7 @@ from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 
 @AIcdDataObject()
-class AIigInvoice_1(AIiDataObject):
+class AIigInvoice_1(AIiDataObject, abstract=True):
     pass
     @AIaDataObjectField(dataFieldName='invoice_code')
     def getCode(self) -> str:
@@ -42,7 +42,7 @@ from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 
 @AIcdDataObject()
-class AIigOther_1(AIiDataObject):
+class AIigOther_1(AIiDataObject, abstract=True):
     pass
     @AIaDataObjectField(dataFieldName='other_value')
     def getValue(self) -> str:

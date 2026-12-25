@@ -29,17 +29,34 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         var locPublic = new SchemaKey("public", List.of("example"), "model", "2");
         var locPrivate = new SchemaKey("private", List.of("example"), "model", "2");
         var locOld = new SchemaKey("public", List.of("example"), "model", "1");
-        var locRoots = List.of(root("public.json", "public"), root("private.json", "private"), root("old.json", "old"));
-        var locKeys = declarationKeys(locRoots, Map.of("public.json", locPublic, "private.json", locPrivate, "old.json", locOld));
+        var locRoots = List.of(root("public.json", "public"), root("old.json", "old"));
+        var locKeys = declarationKeys(locRoots, Map.of("public.json", locPublic, "old.json", locOld));
         var locResolver = new AIcDefsCodegenCanonicalModelResolver(locRoots, null, locKeys);
         var locKey = new TypeKey(locPublic, List.of(), "Root");
         Assert.assertSame(locResolver.resolveType(locKey).orElseThrow(), locRoots.get(0));
-        Assert.assertTrue(locResolver.resolveType(locKey.ignoringSchemaPathPrefix()).isEmpty());
-        Assert.assertEquals(locResolver.resolveTypesIgnoringSchemaPathPrefix(locKey), locRoots.subList(0, 2));
-        Assert.assertSame(locResolver.resolveType(new TypeKey(locOld, List.of(), "Root")).orElseThrow(), locRoots.get(2));
+        var locUnknown = new SchemaKey(null, List.of("example"), "model", "2");
+        Assert.assertEquals(locPublic, locPrivate);
+        Assert.assertEquals(locPublic.hashCode(), locUnknown.hashCode());
+        Assert.assertSame(locResolver.resolveType(new TypeKey(locUnknown, List.of(), "Root")).orElseThrow(), locRoots.getFirst());
+        Assert.expectThrows(IllegalArgumentException.class,
+                () -> locResolver.resolveType(new TypeKey(locPrivate, List.of(), "Root")));
+        Assert.assertSame(locResolver.resolveType(new TypeKey(locOld, List.of(), "Root")).orElseThrow(), locRoots.get(1));
         for (int i = 1; i <= 2; i++) {
             var locExpected = ((AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)locRoots.getFirst().structure()).children().get(i-1)).structure();
             Assert.assertSame(locResolver.resolveType(new TypeKey(locPublic, List.of("Root"), "ChoiceVariant" + i)).orElseThrow(), locExpected);
+        }
+    }
+
+    @Test
+    public void prefixCompletionIsIndependentOfOrder() {
+        var locUnknown = new SchemaKey(null, List.of("example"), "model", null);
+        var locKnown = new SchemaKey("public", List.of("example"), "model", null);
+        var locConflict = new SchemaKey("private", List.of("example"), "model", null);
+        for (var locKeys : List.of(List.of(locUnknown, locKnown), List.of(locKnown, locUnknown))) {
+            var locSchemas = new LinkedHashMap<SchemaKey,SchemaKey>();
+            locKeys.forEach(aKey -> registerSchema(locSchemas, aKey));
+            Assert.assertEquals(locSchemas.keySet().iterator().next().schemaPathPrefix(), "public");
+            Assert.expectThrows(IllegalArgumentException.class, () -> registerSchema(locSchemas, locConflict));
         }
     }
 
@@ -92,6 +109,25 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         Map<?,?> locReference = (Map<?,?>) ((Map<?,?>)locElement.get("structure")).get("Type");
         Assert.assertFalse(locReference.containsKey("identity"));
         Assert.assertEquals(locReference.get("content"), Map.of("reference",Map.of("type_identity",locIdentity)));
+    }
+
+    @Test
+    public void structuredKeysPreserveComponentBoundariesAndSnapshotPaths() {
+        var locPath = new ArrayList<>(List.of("eu", "example"));
+        var locTypePath = new ArrayList<>(List.of("Outer", "Inner"));
+        var locSchema = new SchemaKey(null, locPath, "model", "1.0");
+        var locKey = new TypeKey(locSchema, locTypePath, "Node");
+        var locIndex = new HashMap<TypeKey, String>();
+        locIndex.put(locKey, "declaration");
+        locPath.clear();
+        locTypePath.clear();
+        Assert.assertEquals(locIndex.get(new TypeKey(new SchemaKey("public",
+                List.of("eu", "example"), "model", "1.0"), List.of("Outer", "Inner"), "Node")), "declaration");
+        Assert.assertFalse(locIndex.containsKey(new TypeKey(new SchemaKey(null,
+                List.of("eu.example"), "model", "1.0"), List.of("Outer", "Inner"), "Node")));
+        Assert.assertFalse(locIndex.containsKey(new TypeKey(locSchema, List.of("Outer.Inner"), "Node")));
+        Assert.assertFalse(locIndex.containsKey(new TypeKey(new SchemaKey(null,
+                List.of("eu", "example"), "model", "1"), List.of("Outer", "Inner"), "Node")));
     }
 
 }

@@ -1,7 +1,7 @@
 """Offline-first HTTPS reference resolver for canonical Defs Codegen.
 
-The original public URI is always retained as the schema's identity. Local
-copies and cache entries are storage optimizations, never URI rewrites. The
+The reference URI is retained separately from the declared schema identity.
+Local copies and cache entries are storage optimizations. The
 resolver does not synthesize or publish a DataObject for a referenced schema.
 """
 from __future__ import annotations
@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import time
@@ -61,9 +62,8 @@ class SchemaReferenceResolver:
             timeout: Timeout of each network attempt, in seconds.
             attempts: Maximum number of bounded HTTPS attempts.
             fetch: Optional injected transport for deterministic unit tests.
-            locations_file: Optional strict URL-to-path property file. When set,
-                every HTTPS lookup must be present in that file; no cache or
-                network fallback is allowed.
+            locations_file: Optional logical identifier-to-retrieval-location map.
+                Unmapped references use ordinary resolution.
         Raises:
             ValueError: Invalid resource limits or cache directory.
         """
@@ -78,34 +78,82 @@ class SchemaReferenceResolver:
         self._indexed: dict[str, Path] | None = None
         self._locations = self._load_locations(locations_file) if locations_file is not None else None
 
-    @classmethod
-    def _load_locations(cls, filename: Path) -> dict[str, Path]:
-        """Read the documented ``URL=absolute-path`` properties subset.
-
-        A literal HTTPS colon is not a key separator: only the first ``=``
-        separates a record. Reject duplicate keys, invalid paths and broken
-        mappings instead of silently reaching the live schema server.
-        """
+    @staticmethod
+    def read_locations(filename: Path) -> dict[str, str]:
+        """Read identifier=value records; identifiers are opaque strings."""
         location = Path(filename).expanduser().resolve(strict=True)
-        if not location.is_file():
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00440__NOT_A_SCHEMA_LOCATIONS_PROPERTY_FILE, f'{location}'))
-        result: dict[str, Path] = {}
+        result = {}
         for number, raw in enumerate(location.read_text(encoding='utf-8').splitlines(), 1):
             line = raw.strip()
             if not line or line.startswith(('#', '!')):
                 continue
-            if '=' not in line:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00445__EXPECTED_HTTPS_URL_ABSOLUTE_LOCAL_PATH, f'{location}', f'{number}'))
-            uri, value = (piece.strip() for piece in line.split('=', 1))
-            if cls._validate_uri(uri) != uri:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00446__SCHEMA_LOCATION_KEY_MUST_OMIT_FRAGMENTS, f'{location}', f'{number}'))
-            target = Path(value).expanduser()
-            if not target.is_absolute() or not target.is_file() or target.is_symlink():
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00447__MISSING_OR_UNSAFE_LOCAL_SCHEMA, f'{location}', f'{number}', f'{value}'))
-            if uri in result:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00448__DUPLICATE_SCHEMA_URL, f'{location}', f'{number}', f'{uri}'))
-            result[uri] = target.resolve(strict=True)
+            key, separator, value = line.partition('=')
+            key, value = key.strip(), value.strip()
+            if not separator or not key or not value:
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00749__INVALID_SCHEMA_LOCATION_MAPPING, str(location), str(number)))
+            if key in result:
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00750__DUPLICATE_SCHEMA_LOCATION_IDENTIFIER, str(location), str(number), key))
+            result[key] = value
         return result
+
+    @classmethod
+    def read_source_locations(cls, filename: Path) -> dict[str, str]:
+        result = cls.read_locations(filename)
+        for key, value in result.items():
+            try:
+                parsed = urlsplit(value)
+                valid = (bool(parsed.scheme) and bool(value.split(':', 1)[1])
+                         and not re.search(r'[\s<>"{}|\\^`]|%(?![0-9a-fA-F]{2})', value)
+                         and '#' not in value
+                         and (parsed.scheme not in ('http', 'https') or bool(parsed.hostname)))
+            except ValueError:
+                valid = False
+            if not valid:
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00751__INVALID_SCHEMA_SOURCE_LOCATION, key, value))
+        return result
+
+    @classmethod
+    def _load_locations(cls, filename: Path) -> dict[str, str]:
+        result = cls.read_locations(filename)
+        for key, value in result.items():
+            if value.startswith('https://'):
+                try:
+                    parsed = urlsplit(value)
+                    valid = (bool(parsed.hostname) and parsed.username is None and parsed.password is None
+                             and '#' not in value and not re.search(r'[\s<>"{}|\\^`]|%(?![0-9a-fA-F]{2})', value))
+                except ValueError:
+                    valid = False
+                if not valid:
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00752__INVALID_SCHEMA_RETRIEVAL_LOCATION, key, value))
+            else:
+                target = Path(value)
+                if not target.is_absolute() or not target.is_file() or target.is_symlink():
+                    raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00753__UNSAFE_SCHEMA_RETRIEVAL_LOCATION, key, value))
+                result[key] = str(target.resolve(strict=True))
+        return result
+
+    def has_mapping(self, identifier: str) -> bool:
+        return identifier in (self._locations or {})
+
+    def _mapped(self, uri: str, namespace: str | None, allow_network: bool):
+        document = urldefrag(uri)[0]
+        key = namespace if namespace else document
+        target = (self._locations or {}).get(key)
+        if target is None:
+            return None
+        if target.startswith('https://'):
+            if not allow_network:
+                return None
+            content = self._fetch(target, self.timeout)
+        else:
+            content = Path(target).read_bytes()
+        if not content or len(content) > self.max_bytes:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00669__INVALID_SCHEMA_SIZE, target))
+        suffix = '.xsd' if content.lstrip().startswith(b'<') else '.jsondef.schema.json'
+        identity = self._schema_identity(content, suffix)
+        if identity != key:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00754__MAPPED_SCHEMA_IDENTIFIER_MISMATCH, key, identity, target))
+        return ResolvedSchema(document or key, content, target)
 
     @staticmethod
     def _validate_uri(uri: str) -> str:
@@ -113,7 +161,7 @@ class SchemaReferenceResolver:
         document, fragment = urldefrag(uri)
         parsed = urlsplit(document)
         if (parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password
-                or parsed.query or not any(parsed.path.endswith(s) for s in _SUFFIXES)):
+                or parsed.query):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00441__SCHEMA_REFERENCE_REQUIRES_AN_ABSOLUTE_HTTPS_SCHEMA_URI, str(uri)))
         if fragment and not fragment.startswith('/'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00442__UNSUPPORTED_NON_JSON_POINTER_SCHEMA_FRAGMENT, str(uri)))
@@ -140,13 +188,12 @@ class SchemaReferenceResolver:
 
     def _verify(self, uri: str, data: bytes, namespace: str | None = None) -> bytes:
         if not data or len(data) > self.max_bytes:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00444__REFERENCED_SCHEMA_IS_EMPTY_OR_EXCEEDS_CONFIGURED_LIMIT, str(uri)))
-        identity = self._schema_identity(data, self._suffix(uri))
-        if uri.endswith('.xsd'):
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00669__INVALID_SCHEMA_SIZE, str(uri)))
+        is_xml = namespace is not None or data.lstrip().startswith(b'<')
+        identity = self._schema_identity(data, '.xsd' if is_xml else '.jsondef.schema.json')
+        if is_xml:
             if namespace is not None and identity != namespace:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00451__IMPORTED_XSD_TARGETNAMESPACE_MISMATCH_FOR, f'{uri}', f'{identity!r}', f'{namespace!r}'))
-        elif identity != uri:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00452__REFERENCED_SCHEMA_ID_MISMATCH_REQUESTED_GOT, f'{uri!r}', f'{identity!r}'))
         return data
 
     def _local_index(self) -> dict[str, Path]:
@@ -173,26 +220,9 @@ class SchemaReferenceResolver:
                     continue
                 try:
                     blob = source.read_bytes()
-                    if source.name.endswith('.xsd'):
-                        # A published URI-shaped XSD namespace identifies the
-                        # exact schema even after its src/product prefix is
-                        # stripped during JAR packaging. For other namespaces,
-                        # only the original checkout path supplies the URL.
-                        declared = self._schema_identity(blob, '.xsd')
-                        relative = source.as_posix()
-                        if declared.startswith('https://') and declared.endswith('.xsd'):
-                            uri = declared
-                        elif '/src/product/xmldefs/' in relative:
-                            uri = ('https://defs.dev.algites.eu/api/xmldefs/' +
-                                   relative.split('/src/product/xmldefs/', 1)[1])
-                        else:
-                            continue
-                        self._verify(uri, blob, namespace=declared)
-                    else:
-                        uri = self._schema_identity(blob, self._suffix(source.name))
-                        if not uri.startswith('https://'):
-                            continue
-                        self._verify(uri, blob)
+                    uri = self._schema_identity(blob, self._suffix(source.name))
+                    if not uri:
+                        continue
                 except (ValueError, ET.ParseError, UnicodeError, OSError):
                     continue
                 if uri in result and result[uri].read_bytes() != blob:
@@ -215,11 +245,21 @@ class SchemaReferenceResolver:
 
     def resolve_local(self, uri: str, *, namespace: str | None = None) -> ResolvedSchema | None:
         """Probe explicitly supplied source dependencies without cache or network fallback."""
-        document = self._validate_uri(uri)
-        source = (self._locations if self._locations is not None else self._local_index()).get(document)
+        mapped = self._mapped(uri, namespace, False)
+        if mapped is not None or self.has_mapping(namespace or urldefrag(uri)[0]):
+            return mapped
+        document = urldefrag(uri)[0]
+        key = namespace or document
+        source = self._local_index().get(key)
         if source is None:
             return None
-        return ResolvedSchema(document, self._verify(document, source.read_bytes(), namespace), str(source))
+        content = source.read_bytes()
+        if not content or len(content) > self.max_bytes:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00669__INVALID_SCHEMA_SIZE, str(source)))
+        identity = self._schema_identity(content, self._suffix(source.name))
+        if identity != key:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00754__MAPPED_SCHEMA_IDENTIFIER_MISMATCH, key, identity, str(source)))
+        return ResolvedSchema(document, content, str(source))
 
     def resolve(self, uri: str, *, namespace: str | None = None) -> ResolvedSchema:
         """Return verified source bytes, resolving locally, cached, then remotely.
@@ -233,20 +273,15 @@ class SchemaReferenceResolver:
             ValueError: Invalid URI, mismatched identity, or invalid schema.
             RuntimeError: HTTPS attempts exhausted or cache content invalid.
         """
-        document = self._validate_uri(uri)
-        if self._locations is not None:
-            source = self._locations.get(document)
-            if source is None:
-                raise FileNotFoundError(
-                    _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00453__SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE, f'{document}'))
-            return ResolvedSchema(document,
-                                  self._verify(document, source.read_bytes(), namespace),
-                                  str(source))
-        local = self._local_index().get(document)
+        mapped = self._mapped(uri, namespace, True)
+        if mapped is not None:
+            return mapped
+        local = self.resolve_local(uri, namespace=namespace)
         if local is not None:
-            return ResolvedSchema(document, self._verify(document, local.read_bytes(), namespace), str(local))
+            return local
+        document = self._validate_uri(uri)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        cache = self.cache_dir / (hashlib.sha256(document.encode('utf-8')).hexdigest() + self._suffix(document))
+        cache = self.cache_dir / (hashlib.sha256(document.encode('utf-8')).hexdigest() + next((s for s in _SUFFIXES if document.endswith(s)), '.schema'))
         if cache.exists():
             if cache.is_symlink():
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00454__REFUSING_SYMLINKED_SCHEMA_CACHE_ENTRY, str(str(cache))))

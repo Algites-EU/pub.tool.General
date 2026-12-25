@@ -45,6 +45,8 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
         var primaryJsonIds = new HashSet<String>();
         var seenJson = new LinkedHashMap<List<String>, AIcdDefsCodegenSourceDocument>();
         for (var doc : primary) {
+            var locKey = doc.effectiveSchemaIdentity();
+            if (locKey != null) AIcDefsCodegenCanonicalIdentityIndex.registerSchema(schemaKeys, locKey);
             primaryResources.add(doc.resource());
             if (doc.kind() == AIngSourceInputKind_1.XMLDEFS) seenXml.add((String)doc.content());
             else if (schema(doc).get("$id") instanceof String id) primaryJsonIds.add(id);
@@ -60,6 +62,8 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
         });
     }
 
+    private final Map<AIcDefsCodegenCanonicalIdentityIndex.SchemaKey,AIcDefsCodegenCanonicalIdentityIndex.SchemaKey> schemaKeys = new LinkedHashMap<>();
+
     private static AIngSourceInputKind_1 jsonKind(String resource) {
         return resource.endsWith(".yamldef.schema.json") ? AIngSourceInputKind_1.YAMLDEFS
                 : AIngSourceInputKind_1.JSONDEFS;
@@ -67,6 +71,8 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
 
     private void register(AIcdDefsCodegenSourceDocument doc, Set<String> primary, Set<String> seenXml,
             Set<String> primaryJsonIds, Map<List<String>,AIcdDefsCodegenSourceDocument> seenJson) {
+        var locKey = doc.effectiveSchemaIdentity();
+        if (locKey != null) AIcDefsCodegenCanonicalIdentityIndex.registerSchema(schemaKeys, locKey);
         if (primary.contains(doc.resource())) return;
         if (doc.kind() == AIngSourceInputKind_1.XMLDEFS) {
             xsdDocuments.putIfAbsent(doc.resource(), (String)doc.content());
@@ -104,9 +110,8 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
                 if (source.kind() != AIngSourceInputKind_1.XMLDEFS)
                     frontend.registerJsonSchema(schema(source), source.resource());
             try {
-                return List.copyOf(doc.kind() == AIngSourceInputKind_1.XMLDEFS
-                        ? frontend.loadXsd((String)doc.content(), key, doc.sourceVersion())
-                        : frontend.loadJsonOrYamlTypes(schema(doc), key, doc.kind(), doc.rootName(), doc.sourceVersion()));
+                return List.copyOf(frontend.loadDocument(doc,
+                        AIcDefsCodegenSemanticIdentity.schemaKey(doc, identityKind)));
             } catch (IllegalArgumentException | UnsupportedOperationException ex) {
                 throw new IllegalArgumentException(key + ": " + ex.getMessage(), ex);
             }
@@ -150,7 +155,6 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
     private static void indexJson(Map<String,Set<Origin>> aliases, AIcdDefsCodegenSourceDocument doc) {
         var source = schema(doc);
         String resource = doc.resource(), base = value(source, "$id", resource).replaceFirst("#$", "");
-        String logical = value(source, "x-algites-schema-id", base);
         var definitions = new LinkedHashMap<String,Object>();
         definitions.put("#", source);
         for (String container : List.of("$defs", "definitions"))
@@ -166,12 +170,6 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
                 if (declaration.get("$anchor") instanceof String anchor)
                     add(aliases, origin + "#" + anchor, resource, pointer);
             }
-            String identity = value(declaration, "x-algites-schema-id", value(declaration, "$id",
-                    pointer.equals("#") ? logical : logical + pointer));
-            add(aliases, identity, resource, pointer);
-            add(aliases, AIcDefsCodegenSemanticIdentity.concreteIdentity(identity,
-                    value(declaration, "x-algites-schema-version",
-                            value(source, "x-algites-schema-version", doc.sourceVersion()))), resource, pointer);
             if (!pointer.equals("#") && declaration.get("$id") instanceof String id)
                 add(aliases, URI.create(base).resolve(id).toString(), resource, pointer);
         }
@@ -197,12 +195,11 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
             var roots = documents.keySet().stream().flatMap(resource -> declarations(resource).stream()).toList();
             var locSchemas = new LinkedHashMap<String,AIcDefsCodegenCanonicalIdentityIndex.SchemaKey>();
             for (var doc : documents.values()) {
-                var key = doc.effectiveSchemaIdentity();
-                if (key != null) locSchemas.put(doc.resource(), key);
+                var locKey = AIcDefsCodegenSemanticIdentity.schemaKey(doc, identityKind);
+                locSchemas.put(doc.resource(), schemaKeys.getOrDefault(locKey, locKey));
             }
             var locMerge = AIcDefsCodegenCanonicalModelMerger.mergeStructured(
-                    AIcDefsCodegenSemanticIdentity.prepareDeclarations(roots, List.copyOf(documents.values()), identityKind),
-                    locSchemas, null, Map.of());
+                    roots, locSchemas, Map.of());
             merged = locMerge.types();
             identityKeys = locMerge.keys();
         }
@@ -211,14 +208,8 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
 
     private AIcDefsCodegenCanonicalIdentityIndex structuredIndex() {
         if (identityIndex == null) {
-            var locSchemas = new LinkedHashMap<String,AIcDefsCodegenCanonicalIdentityIndex.SchemaKey>();
-            for (var locDocument : documents.values()) {
-                var locKey = locDocument.effectiveSchemaIdentity();
-                if (locKey != null) locSchemas.put(locDocument.resource(), locKey);
-            }
-            var locRoots = locSchemas.isEmpty() ? List.<AIcDefsCanonicalType>of() : canonicalTypes();
-            identityIndex = new AIcDefsCodegenCanonicalIdentityIndex(locRoots,
-                    locSchemas.isEmpty() ? Map.of() : identityKeys);
+            var locRoots = canonicalTypes();
+            identityIndex = new AIcDefsCodegenCanonicalIdentityIndex(locRoots, identityKeys);
         }
         return identityIndex;
     }
@@ -227,17 +218,12 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
     public AIcDefsCodegenCanonicalIdentityIndex.TypeKey identityKey(String aAlias) {
         if (aliases == null) index();
         if (!aliases.containsKey(aAlias)) return null;
-        return resolve(aAlias).filter(type -> type.sourceBindings().values().stream()
-                        .flatMap(List::stream).anyMatch(binding -> binding.schemaId() != null))
+        return resolve(aAlias)
                 .map(type -> identityKeys.get(type.identity())).orElse(null);
     }
 
     public Optional<AIcDefsCanonicalType> resolveType(AIcDefsCodegenCanonicalIdentityIndex.TypeKey aIdentity) {
         return structuredIndex().resolveType(aIdentity);
-    }
-
-    public List<AIcDefsCanonicalType> resolveTypesIgnoringSchemaPathPrefix(AIcDefsCodegenCanonicalIdentityIndex.TypeKey aIdentity) {
-        return structuredIndex().resolveTypesIgnoringSchemaPathPrefix(aIdentity);
     }
 
     public Optional<AIcDefsCanonicalType> resolve(String identity) {
@@ -248,15 +234,15 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
     public Optional<AIcDefsCanonicalType> resolve(String identity, AIngSourceInputKind_1 kind) {
         if (aliases == null) index();
         var origins = aliases.getOrDefault(identity, Set.of());
-        var matches = new LinkedHashMap<String,AIcDefsCanonicalType>();
+        var matches = new LinkedHashMap<AIcDefsCodegenCanonicalIdentityIndex.TypeKey,AIcDefsCanonicalType>();
         for (var type : canonicalTypes()) {
             for (var entry : type.sourceBindings().entrySet()) {
                 if (kind != null && entry.getKey() != kind) continue;
-                if (identity.equals(type.identity()) || identity.equals(AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity()))
+                if (identity.equals(type.identity())
                         || entry.getValue().stream().anyMatch(b -> b.referenceIdentities().contains(identity)
                         || origins.contains(new Origin(b.sourceResource(), b.sourcePointer()))
                         || origins.stream().anyMatch(o -> o.resource().equals(b.sourceResource()) && b.referenceIdentities().contains(o.pointer()))))
-                    matches.put(type.identity(), type);
+                    matches.put(identityKeys.get(type.identity()), type);
             }
         }
         if (matches.size() > 1)

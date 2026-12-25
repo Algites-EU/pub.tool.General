@@ -141,7 +141,7 @@ public final class AItcDefsCodegenCanonicalIndexedMapParityTest {
                 var locRoots = List.of(
                         new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(locSchema, "root.json", AIngSourceInputKind_1.JSONDEFS),
                         new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(locSchema, "root.yaml", AIngSourceInputKind_1.YAMLDEFS),
-                        new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locXml, "root.xsd", "1").get(0));
+                        new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locXml, "root.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")).get(0));
                 String locName = null;
                 for (var locRoot : locRoots) {
                     var locMember = ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(0);

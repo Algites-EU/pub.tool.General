@@ -216,7 +216,7 @@ def test_versioned_identity_preserves_recursive_and_cross_document_references():
                 '$defs': {'Node': {'type': 'object', 'properties': {
                     'next': {'$ref': '#/$defs/Node'}, 'value': {'type': value_type}}}}}
     docs = tuple(AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, f'model_{v}.json',
-                 schema(v, t), root_name='Model', source_version=str(v))
+                 schema(v, t), root_name='Model')
                  for v, t in ((1, 'string'), (2, 'integer')))
     result = pipeline().process(docs)
     assert len(result.types) == 4
@@ -239,7 +239,7 @@ def test_equal_shapes_in_different_versions_stay_distinct_and_unversioned_refere
         return AIcdDefsCodegenSourceDocument(kind, f'model_{version}.{kind.name.lower()}.json',
             {'x-algites-schema-id': 'urn:versioned', 'x-algites-schema-version': version,
              'type': 'object', 'properties': {'value': {'type': 'string'}}},
-            root_name='Model', source_version=str(version))
+            root_name='Model')
     docs = (document(1), document(2), document(1, Kind.YAMLDEFS))
     result = pipeline().process(docs)
     assert len(result.types) == 2
@@ -255,7 +255,7 @@ def test_same_version_conflicting_declarations_are_rejected():
         return AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, resource,
             {'x-algites-schema-id': 'urn:versioned', 'x-algites-schema-version': 1,
              'type': 'object', 'properties': {'value': {'type': value_type}}},
-            root_name='Model', source_version='1')
+            root_name='Model')
     with pytest.raises(ValueError, match='Conflicting canonical definitions.*reconcile'):
         pipeline().process((doc('first.json', 'string'), doc('second.json', 'integer')))
 
@@ -267,8 +267,7 @@ def test_xsd_same_qname_in_different_versions_links_locally():
         <xs:element name="next" type="tns:Node"/>
         </xs:sequence></xs:complexType></xs:schema>'''
     result = pipeline().process(tuple(
-        AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, f'node_{v}.xsd', xsd,
-                                     source_version=str(v)) for v in (1, 2)))
+        AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, f'node_{v}.xsd', xsd) for v in (1, 2)))
     assert len(result.types) == 2
     for node in result.types:
         assert node.structure.children[0].structure.target_identity == node.identity

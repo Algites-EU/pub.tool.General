@@ -30,7 +30,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='generators/code/common/src/product/jsondefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.jsondef.schema.json#/$defs/CommonCodegenNameConvention/properties/SchemaMetadataNaming#synthetic:synthetic_property_type', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='generators/code/common/src/product/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json#/$defs/CommonCodegenNameConvention/properties/SchemaMetadataNaming#synthetic:synthetic_property_type', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='', namespace_local_name='generators/code/common/src/product/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd/schema/CommonCodegenNameConvention/sequence/sequence/2#synthetic:synthetic_property_type')
-class AIigCommonCodegenNameConventionPropertySchemaMetadataNaming_1(AIiDataObject):
+class AIigCommonCodegenNameConventionPropertySchemaMetadataNaming_1(AIiDataObject, abstract=True):
     """Contract for CommonCodegenNameConventionPropertySchemaMetadataNaming."""
 
 

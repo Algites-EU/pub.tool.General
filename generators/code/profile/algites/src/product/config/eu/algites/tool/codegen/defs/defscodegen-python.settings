@@ -1,10 +1,13 @@
 # algites build-time naming profile for defscodegen / python
 --input-schema-naming-convention:xmldefs=algites-xmldef-schema-versioned-file-name_1
---input-schema-identity-naming-convention:xmldefs=algites-xmldef-schema-versioned-identity_1
+--input-schema-identity-from-identifier-naming-convention:xmldefs=algites-xmldef-schema-versioned-identity_1
+--input-schema-identity-from-source-location-naming-convention:xmldefs=algites-xmldef-schema-versioned-source-location-identity_1
 --input-schema-naming-convention:yamldefs=algites-yamldef-schema-versioned-file-name_1
---input-schema-identity-naming-convention:yamldefs=algites-yamldef-schema-versioned-identity_1
+--input-schema-identity-from-identifier-naming-convention:yamldefs=algites-yamldef-schema-versioned-identity_1
+--input-schema-identity-from-source-location-naming-convention:yamldefs=algites-yamldef-schema-versioned-source-location-identity_1
 --input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned-file-name_1
---input-schema-identity-naming-convention:jsondefs=algites-jsondef-schema-versioned-identity_1
+--input-schema-identity-from-identifier-naming-convention:jsondefs=algites-jsondef-schema-versioned-identity_1
+--input-schema-identity-from-source-location-naming-convention:jsondefs=algites-jsondef-schema-versioned-source-location-identity_1
 --dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1
 --nongenerated-business-parent-intf-naming-convention:python=algites-python-intf-file-name_1
 --output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned-file-name_1

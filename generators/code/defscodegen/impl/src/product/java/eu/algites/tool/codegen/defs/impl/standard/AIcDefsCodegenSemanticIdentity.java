@@ -11,10 +11,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.function.Function;
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-import org.xml.sax.InputSource;
-import java.io.StringReader;
 
 /** Derived semantic identities, independent of source checkout and target technology. */
 public final class AIcDefsCodegenSemanticIdentity {
@@ -81,48 +77,22 @@ public final class AIcDefsCodegenSemanticIdentity {
                 "(?:_\\d+)?(?:\\.jsondef\\.schema\\.json|\\.yamldef\\.schema\\.json|\\.xsd|\\.json|\\.yaml)$", ""));
         return String.join("/", locRelative);
     }
+    public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey schemaKey(
+            AIcdDefsCodegenSourceDocument aDocument, IdentityKind aPolicy) {
+        var locKey = aDocument.effectiveSchemaIdentity();
+        if (locKey != null) return locKey;
+        if (aPolicy == IdentityKind.SCHEMA_NAMESPACE_ID_OR_FAILURE)
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                    AIsDefsCodegenDiagnosticIds.Error.E00354__MISSING_SCHEMA_NAMESPACE_IDENTITY, aDocument.resource()));
+        var locParts = List.of(folder(aDocument).split("/"));
+        return new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null,
+                locParts.subList(0, locParts.size()-1), locParts.getLast(), null);
+    }
+
+    /* A semantic naming path component, not a registry key. */
     static String identity(AIcdDefsCodegenSourceDocument aDocument, IdentityKind aPolicy) {
-        var key = aDocument.effectiveSchemaIdentity();
-        if (key != null) return json(Arrays.asList(key.schemaPathPrefix(),key.schemaPathComponents(),key.schemaName(),key.schemaVersion()));
-        String locFolder = folder(aDocument);
-        if (aPolicy == IdentityKind.FOLDER_PATH) return locFolder;
-        String locId = "";
-        if (aDocument.content() instanceof Map<?,?> locMap) {
-            if (locMap.get("x-algites-schema-id") instanceof String locValue) locId=locValue;
-        } else {
-            try {
-                var locFactory=DocumentBuilderFactory.newInstance();
-                locFactory.setNamespaceAware(true);
-                locFactory.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
-                locFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD,"");
-                locFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA,"");
-                var locRoot=locFactory.newDocumentBuilder().parse(
-                        new InputSource(new StringReader((String)aDocument.content()))).getDocumentElement();
-                locId=locRoot.getAttribute("x-algites-schema-id");
-                if (locId.isBlank()) {
-                    var locIds=locRoot.getElementsByTagNameNS("*","SchemaIdentifier");
-                    if (locIds.getLength()>0) locId=locIds.item(0).getTextContent();
-                }
-                if (locId.isBlank()) locId=locRoot.getAttribute("targetNamespace");
-            } catch (Exception aError) {
-            var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(aError);
-            if (locFatal != null) throw locFatal; throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00676__INVALID_XSD_IDENTITY),aError); }
-        }
-        if (!locId.isBlank()) return locId;
-        if (aPolicy==IdentityKind.SCHEMA_NAMESPACE_ID_OR_FAILURE)
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00354__MISSING_SCHEMA_NAMESPACE_IDENTITY, String.valueOf(aDocument.resource())));
-        return locFolder;
-    }
-    public static String logicalIdentity(String aIdentity) {
-        int i = aIdentity.lastIndexOf("::schema-version=");
-        return i < 0 ? aIdentity : aIdentity.substring(0, i);
-    }
-    public static String concreteIdentity(String aIdentity, String aVersion) {
-        return aVersion.isEmpty() ? aIdentity : aIdentity + "::schema-version=" + aVersion;
-    }
-    private static String identityVersion(String aIdentity) {
-        int i = aIdentity.lastIndexOf("::schema-version=");
-        return i < 0 ? "" : aIdentity.substring(i + "::schema-version=".length());
+        var locKey = schemaKey(aDocument, aPolicy);
+        return json(Arrays.asList(locKey.schemaPathComponents(), locKey.schemaName(), locKey.schemaVersion()));
     }
     private record Paths(List<String> semantic,List<String> folder) {}
     private record SyntheticLocation(List<String> semanticPath, String role) {}
@@ -132,7 +102,7 @@ public final class AIcDefsCodegenSemanticIdentity {
         if (aNode instanceof AIcDefsCanonicalType locType) {
             if (!locType.targetIdentity().isEmpty() || locType.resolutionState()==AIngResolutionState_1.REFERENCE || aPaths.containsKey(locType.identity())) return;
             if (locType.origin()==AIngTypeOrigin_1.SYNTHETIC) {
-                String locId=logicalIdentity(locType.identity());
+                String locId=locType.identity();
                 int locIndex=locId.lastIndexOf("#synthetic:");
                 String locRole=locIndex<0 ? locType.sourceBindings().values().stream().flatMap(List::stream)
                         .map(AIcDefsCanonicalSourceBinding::representationKind).findFirst().orElse("")
@@ -217,15 +187,15 @@ public final class AIcDefsCodegenSemanticIdentity {
             var locDoc=locRoot.sourceBindings().values().stream().flatMap(List::stream)
                     .map(AIcDefsCanonicalSourceBinding::sourceResource).filter(locBases::containsKey).findFirst()
                     .orElseThrow(()->AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00056__MISSING_OWNING_SCHEMA, new String[]{String.valueOf(locRoot.identity())}));
-            walk(locRoot,List.of(concreteIdentity(locBases.get(locDoc),locRoot.schemaVersion()),locRoot.name()),
-                    List.of(concreteIdentity(locFolders.get(locDoc),locRoot.schemaVersion()),locRoot.name()),false,locPaths,locNodes,locChoices,new HashMap<>());
+            walk(locRoot,List.of(locBases.get(locDoc),locRoot.name()),
+                    List.of(locFolders.get(locDoc),locRoot.name()),false,locPaths,locNodes,locChoices,new HashMap<>());
         }
         var locResult=new LinkedHashMap<String,Description>();
         for (var locNode:locNodes.values()) {
             var locPath=locPaths.get(locNode.identity());
             var locFingerprintNode = (AIcDefsCanonicalType)rewrite(locNode, node -> {
                 Function<String,String> scope = id -> id.startsWith("#") && locBases.containsKey(source(node))
-                        ? concreteIdentity(locBases.get(source(node)),node.schemaVersion()) + "::" + id : id;
+                        ? locBases.get(source(node)) + "::" + id : id;
                 if (node.resolutionState() == AIngResolutionState_1.REFERENCE) {
                     String target = scope.apply(node.identity());
                     return copy(node, target, node.name(), List.of(), null,
@@ -275,57 +245,6 @@ public final class AIcDefsCodegenSemanticIdentity {
                     rewrite(m.valueType(),aTransform),m.sourceBindings());
         return aNode;
     }
-    private record LocalKey(String resource,String identity) {}
-    /** Scope local QNames and fingerprint every input declaration before the merger sees it. */
-    public static List<AIcDefsCanonicalType> prepareDeclarations(List<AIcDefsCanonicalType> aRoots,
-            List<AIcdDefsCodegenSourceDocument> aDocuments, IdentityKind aPolicy) {
-        Map<String,AIcdDefsCodegenSourceDocument> locDocs = new HashMap<>();
-        Map<String,String> locBases = new HashMap<>();
-        for (var d:aDocuments) {locDocs.put(d.resource(),d);locBases.put(d.resource(),identity(d,aPolicy));}
-        Map<String,List<AIcDefsCanonicalType>> locRaw = new LinkedHashMap<>();
-        for (var t:aRoots) locRaw.computeIfAbsent(t.identity(),ignored->new ArrayList<>()).add(t);
-        Map<LocalKey,String> locLocal = new HashMap<>();
-        for (var entry:locRaw.entrySet()) {
-            String raw=entry.getKey();
-            if (entry.getValue().stream().map(t->locBases.get(source(t))).distinct().count()<2) continue;
-            for (var t:entry.getValue()) {
-                String resource=source(t);
-                if (locDocs.get(resource).kind()==AIngSourceInputKind_1.XMLDEFS && !raw.startsWith("{"))
-                    locLocal.put(new LocalKey(resource,raw),"local:"+hash(json(List.of(locBases.get(resource),raw)))+":"+raw);
-            }
-        }
-        for (var t:aRoots) {
-            String resource=source(t);
-            String target=locLocal.get(new LocalKey(resource,t.identity()));
-            if (target!=null) for (var bindings:t.sourceBindings().values()) for (var b:bindings)
-                for (String alias:b.referenceIdentities()) locLocal.put(new LocalKey(resource,alias),target);
-        }
-        var locPrepared = new ArrayList<AIcDefsCanonicalType>();
-        for (var root:aRoots) {
-            String rootResource=source(root);
-            locPrepared.add((AIcDefsCanonicalType)rewrite(root,t->{
-                String resource=source(t).isEmpty()?rootResource:source(t);
-                String target=locLocal.getOrDefault(new LocalKey(resource,t.identity()),t.identity());
-                if (t.resolutionState()==AIngResolutionState_1.REFERENCE)
-                    return copy(t,target,t.name(),List.of(),null,t.resolutionState(),"");
-                return copy(t,concreteIdentity(target,t.schemaVersion()),t.name(),t.inheritedFromTypes().stream()
-                        .map(parent->locLocal.getOrDefault(new LocalKey(resource,parent),parent)).toList(),
-                        t.structure(),t.resolutionState(),t.targetIdentity());
-            }));
-        }
-        Map<String,String> locFolders = new HashMap<>();
-        for (var d:aDocuments) locFolders.put(d.resource(),folder(d));
-        Map<List<String>,Description> locSeen = new HashMap<>();
-        for (var t:locPrepared) {
-            if (locDocs.get(source(t)).effectiveSchemaIdentity() != null) continue;
-            var d=describe(List.of(t),locBases,locFolders).get(t.identity());
-            var previous=locSeen.putIfAbsent(List.of(t.identity(),locDocs.get(source(t)).kind().name()),d);
-            if (previous!=null && (!previous.structuralHash().equals(d.structuralHash()) ||
-                    !previous.structuralKey().equals(d.structuralKey())))
-                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00355__CONFLICTING_CANONICAL_DEFINITIONS_AT_DIFFERENT_STRUCTURES_FOR_THE_SAME, String.valueOf(t.identity())));
-        }
-        return List.copyOf(locPrepared);
-    }
     public record CanonicalPlan(List<AIcDefsCanonicalType> types,
             Map<String,Description> descriptions, Map<String,Assignment> assignments) {}
     /** Allocate semantic names on the canonical graph before reference linking. */
@@ -345,7 +264,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             if (old == null) return;
             var schema = key.schemaIdentity();
             var path = new ArrayList<String>();
-            path.add(json(Arrays.asList(schema.schemaPathPrefix(),schema.schemaPathComponents(),
+            path.add(json(Arrays.asList(schema.schemaPathComponents(),
                     schema.schemaName(),schema.schemaVersion())));
             path.addAll(key.typePathComponents());
             path.add(key.typeName());
@@ -402,7 +321,6 @@ public final class AIcDefsCodegenSemanticIdentity {
                     if(g.stream().anyMatch(p->{
                         var s=c.structure();var q=p.structure();
                         if (s.canonicalKey()!=null || q.canonicalKey()!=null) return Objects.equals(s.canonicalKey(),q.canonicalKey());
-                        if (!identityVersion(c.identity()).equals(identityVersion(p.identity()))) return false;
                         return c.dialect().equals(p.dialect())
                                 ? c.name().equals(p.name()) && (s.synthetic() && q.synthetic() || c.identity().startsWith("local:") && p.identity().startsWith("local:"))
                                     && !s.choiceMember() && !q.choiceMember()

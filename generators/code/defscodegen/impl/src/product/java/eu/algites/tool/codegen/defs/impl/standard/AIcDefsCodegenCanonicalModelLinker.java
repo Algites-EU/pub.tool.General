@@ -146,7 +146,6 @@ public final class AIcDefsCodegenCanonicalModelLinker {
                 continue;
             }
             alias(aliases, type.identity(), type.identity());
-            alias(aliases, AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity()), type.identity());
             alias(aliases, type.name(), type.identity());
             for (var entries : type.sourceBindings().entrySet()) {
                 for (AIcDefsCanonicalSourceBinding binding : entries.getValue()) {
@@ -204,7 +203,7 @@ public final class AIcDefsCodegenCanonicalModelLinker {
         for (AIcDefsCanonicalType type : declarations) {
             linked.add((AIcDefsCanonicalType) visit(type, types, aliases, errors, externalParentIds, documentUris));
         }
-        checkInheritance(linked, errors);
+        checkInheritance(linked, errors, aIdentityKeys);
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00163__CANONICAL_MODEL_REFERENCE_RESOLUTION_FAILED, String.valueOf(String.join("\n", errors))));
         }
@@ -381,39 +380,37 @@ public final class AIcDefsCodegenCanonicalModelLinker {
      * @param linked reference-resolved top-level declarations
      * @param errors aggregated reference-resolution diagnostics
      */
-    private static void checkInheritance(List<AIcDefsCanonicalType> linked, List<String> errors) {
-        Map<String, AIcDefsCanonicalType> types = new HashMap<>();
-        for (AIcDefsCanonicalType type : linked) types.put(type.identity(), type);
-        Set<String> completed = new HashSet<>();
-        Set<String> active = new LinkedHashSet<>();
-        for (AIcDefsCanonicalType type : linked) {
-            checkInheritance(type.identity(), types, active, completed, errors);
-        }
+    private static Object keyFor(String aAlias, Map<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey> aKeys) {
+        return aKeys.containsKey(aAlias) ? aKeys.get(aAlias) : aAlias;
     }
 
-    /**
-     * Checks one edge of a declarative inheritance DAG.
-     *
-     * @param id current declaration
-     * @param types canonical declarations by identifier
-     * @param active current DFS path
-     * @param completed fully checked declarations
-     * @param errors collected cycle diagnostics
-     */
-    private static void checkInheritance(String id, Map<String, AIcDefsCanonicalType> types,
-            Set<String> active, Set<String> completed, List<String> errors) {
-        if (completed.contains(id)) return;
-        if (!active.add(id)) {
-            errors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00734__CYCLIC_TYPE_INHERITANCE, String.valueOf(String.join(" -> ", active)), String.valueOf(id)));
+    private static void checkInheritance(List<AIcDefsCanonicalType> aLinked, List<String> aErrors,
+            Map<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey> aKeys) {
+        Map<Object,AIcDefsCanonicalType> locTypes = new HashMap<>();
+        for (var locType : aLinked) locTypes.put(keyFor(locType.identity(), aKeys), locType);
+        Set<Object> locCompleted = new HashSet<>();
+        Set<Object> locActive = new LinkedHashSet<>();
+        for (var locType : aLinked)
+            checkInheritance(keyFor(locType.identity(), aKeys), locTypes, locActive, locCompleted, aErrors, aKeys);
+    }
+
+    private static void checkInheritance(Object aKey, Map<Object,AIcDefsCanonicalType> aTypes,
+            Set<Object> aActive, Set<Object> aCompleted, List<String> aErrors,
+            Map<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey> aKeys) {
+        if (aCompleted.contains(aKey)) return;
+        if (!aActive.add(aKey)) {
+            aErrors.add(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00734__CYCLIC_TYPE_INHERITANCE,
+                    aActive.toString(), aKey.toString()));
             return;
         }
-        AIcDefsCanonicalType type = types.get(id);
-        if (type != null) {
-            for (String base : type.inheritedFromTypes()) {
-                if (types.containsKey(base)) checkInheritance(base, types, active, completed, errors);
+        var locType = aTypes.get(aKey);
+        if (locType != null) {
+            for (String locBase : locType.inheritedFromTypes()) {
+                Object locKey = keyFor(locBase, aKeys);
+                if (aTypes.containsKey(locKey)) checkInheritance(locKey, aTypes, aActive, aCompleted, aErrors, aKeys);
             }
         }
-        active.remove(id);
-        completed.add(id);
+        aActive.remove(aKey);
+        aCompleted.add(aKey);
     }
 }

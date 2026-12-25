@@ -4,14 +4,14 @@ Keys are index snapshots, not a second serialized canonical model. The caller
 supplies parsed schema components; this layer never parses URIs or filenames.
 """
 from collections import defaultdict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from .canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
     AIcgdCollectionNode_1 as Collection, AIcgdMap_1 as Map,
     AIngResolutionState_1 as State, AIngTypeOrigin_1 as Origin,
 )
-from .canonical_semantic_identity import logical_identity
+
 from .ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds as D
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text
 
@@ -32,7 +32,7 @@ def _optional(a_value):
 
 @dataclass(frozen=True)
 class SchemaIdentityKey:
-    schema_path_prefix: str | None
+    schema_path_prefix: str | None = field(compare=False)
     schema_path_components: tuple[str, ...]
     schema_name: str
     schema_version: str | None = None
@@ -67,13 +67,39 @@ class TypeIdentityKey:
         version = values.get('schemaIdentityVersion', '')
         type_path = values.get('typePathComponents', ())
         type_name = values.get('typeName', '')
-        if not any((prefix, path, name, version, type_path, type_name)):
+        if not any((path, name, version, type_path, type_name)):
             return None
         return cls(SchemaIdentityKey(prefix or None, path, name, version or None),
                    type_path, type_name)
 
-    def ignoring_schema_path_prefix(self):
-        return replace(self, schema_identity=replace(self.schema_identity, schema_path_prefix=None))
+def register_schema(a_schemas, a_schema):
+    """Retain the most specific prefix for one logical schema; reject conflicts."""
+    previous = a_schemas.get(a_schema)
+    if previous is not None:
+        if previous.schema_path_prefix and a_schema.schema_path_prefix and previous.schema_path_prefix != a_schema.schema_path_prefix:
+            raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
+                                         f"{previous!r} vs {a_schema!r}"))
+        if previous.schema_path_prefix or not a_schema.schema_path_prefix:
+            return previous
+        del a_schemas[previous]
+    a_schemas[a_schema] = a_schema
+    return a_schema
+
+
+def normalize_type_keys(a_keys):
+    schemas = {}
+    for key in a_keys:
+        register_schema(schemas, key.schema_identity)
+    return tuple(key if key.schema_identity.schema_path_prefix == schemas[key.schema_identity].schema_path_prefix
+                 else replace(key, schema_identity=schemas[key.schema_identity]) for key in a_keys)
+
+
+def normalize_schemas(a_resources):
+    schemas = {}
+    for schema in a_resources.values():
+        register_schema(schemas, schema)
+    return {resource: schemas[schema] for resource, schema in a_resources.items()}
+
 
 
 def declaration_keys(a_roots, a_schema_identities, *, a_legacy_fallback=False, a_legacy_schema_names=None):
@@ -83,6 +109,7 @@ def declaration_keys(a_roots, a_schema_identities, *, a_legacy_fallback=False, a
     identity keys. An input without explicit schema components is not indexed.
     A synthetic type's ordinal is local to the containing type and role.
     """
+    a_schema_identities = normalize_schemas(a_schema_identities)
     result = {}
     owners = {}
     def visit(a_node, a_schema, a_parent, a_counts):
@@ -96,14 +123,22 @@ def declaration_keys(a_roots, a_schema_identities, *, a_legacy_fallback=False, a
                         f"{a_node.identity!r}: {prior!r} vs {a_schema!r}/{a_parent!r}"))
                 return
             if a_node.origin is Origin.SYNTHETIC:
-                role = logical_identity(a_node.identity).rpartition("#synthetic:")[2]
+                role = a_node.identity.rpartition("#synthetic:")[2]
                 if not role:
                     raise ValueError(catalog_text(D.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH))
                 a_counts[role] += 1
                 name = "".join(word.title() for word in role.removeprefix("synthetic_").removesuffix("_type").split("_")) + str(a_counts[role])
             else:
                 name = a_node.name
-            key = TypeIdentityKey(a_schema, a_parent, name)
+            key = getattr(a_node, '_canonical_identity_key', None)
+            if key is not None:
+                if key.schema_identity != a_schema or key.type_path_components != a_parent:
+                    raise ValueError(f'Conflicting canonical identity: {key!r}')
+                key = replace(key, schema_identity=a_schema)
+            else:
+                key = TypeIdentityKey(a_schema, a_parent, name)
+            a_node._canonical_identity_key = key
+            name = key.type_name
             prior = result.setdefault(a_node.identity, key)
             if prior != key:
                 raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, f"{a_node.identity!r}: {prior!r} vs {key!r}"))
@@ -137,7 +172,7 @@ def declaration_keys(a_roots, a_schema_identities, *, a_legacy_fallback=False, a
                             if a_legacy_schema_names and b.source_resource in a_legacy_schema_names}
             if len(legacy_names) > 1:
                 raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, f"{root.identity!r}: {legacy_names!r}"))
-            schemas.add(SchemaIdentityKey(None, (), next(iter(legacy_names), logical_identity(root.identity)),
+            schemas.add(SchemaIdentityKey(None, (), next(iter(legacy_names), root.identity),
                                           root.schema_version or None))
         if schemas:
             visit(root, next(iter(schemas)), (), defaultdict(int))
@@ -173,17 +208,18 @@ def declarations(a_roots):
 class CanonicalIdentityIndex:
     def __init__(self, a_roots, a_keys):
         self._exact = {}
-        self._without_prefix = defaultdict(list)
+        self._schemas = {}
+        for key in a_keys.values():
+            register_schema(self._schemas, key.schema_identity)
         for alias, node in declarations(a_roots).items():
             key = a_keys.get(alias)
             if key is not None:
+                key = replace(key, schema_identity=self._schemas[key.schema_identity])
                 if key in self._exact:
                     raise ValueError(catalog_text(D.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, str(key)))
                 self._exact[key] = node
-                self._without_prefix[key.ignoring_schema_path_prefix()].append(node)
 
     def resolve_type(self, a_identity):
+        if a_identity.schema_identity in self._schemas:
+            register_schema(dict(self._schemas), a_identity.schema_identity)
         return self._exact.get(a_identity)
-
-    def resolve_types_ignoring_schema_path_prefix(self, a_identity):
-        return tuple(self._without_prefix.get(a_identity.ignoring_schema_path_prefix(), ()))

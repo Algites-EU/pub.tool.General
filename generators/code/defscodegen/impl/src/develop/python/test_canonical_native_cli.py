@@ -47,7 +47,7 @@ def _manifest(tmp_path):
     inputs = root / 'intf/src/product/jsondefs/example/api'
     inputs.mkdir(parents=True)
     (inputs / 'records_1.jsondef.schema.json').write_text(json.dumps({
-        '$id': 'urn:records', '$defs': {
+        '$id': 'urn:records_1', '$defs': {
             'Node': {'type': 'object', 'properties': {
                 'Value': {'type': 'integer'}, 'next': {'$ref': '#/$defs/Node'}}},
             'Status': {'type': 'string', 'enum': ['ready', 'on-hold']}}}))
@@ -77,7 +77,7 @@ def _manifest(tmp_path):
         'output_compositions': compositions,
         'output_dirs': {'java': 'intf/src/product/java.gen',
                         'python': 'intf/src/product/python.gen'},
-        'package_name': 'example.api', 'versions': {'*': '1'},
+        'package_name': 'example.api',
         'input_naming': {kind: {'catalog': str(external / f'algites-{kind.removesuffix("s")}-name-conventions.yml'),
                                 'profile': f'algites-{kind.removesuffix("s")}-schema-versioned-file-name_1'}
                          for kind in ('jsondefs', 'yamldefs', 'xmldefs')}}
@@ -564,6 +564,14 @@ def test_native_defs_readonly_contract_is_accepted_by_independent_python_sdo(tmp
     try:
         module_name = '.'.join(classes[0].relative_to(generated_root).with_suffix('').parts)
         implementation = getattr(importlib.import_module(module_name), declaration.name)
+        from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
+        read_contract = importlib.import_module('example.api.aiig_node_1').AIigNode_1
+        mutable_contract = next(base for base in implementation.__bases__
+                                if issubclass(base, read_contract))
+        for contract in (read_contract, mutable_contract):
+            assert isinstance(contract, AIcAbstractInterfaceMeta)
+            with pytest.raises(TypeError, match='explicitly abstract class'):
+                contract()
         instance = implementation()
         instance.setValue(42)
         assert instance.getValue() == 42
@@ -699,10 +707,11 @@ def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path):
     document = json.loads(manifest.read_text())
     source = root / document['inputs'][0]['path']
     published_url = 'https://defs.dev.algites.eu/api/jsondefs/example/records_1.jsondef.schema.json'
-    document['input_naming']['jsondefs']['identity_profile'] = 'algites-jsondef-schema-versioned-identity_1'
+    document['input_naming']['jsondefs']['identity_from_identifier_profile'] = 'algites-jsondef-schema-versioned-identity_1'
     manifest.write_text(json.dumps(document))
     source.write_text(json.dumps({
         '$id': published_url,
+        'x-algites-schema-source-location': published_url,
         'x-algites-schema-id': 'obsolete.records',
         'x-algites-schema-version': 1,
         'title': 'Record',
@@ -731,16 +740,17 @@ def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path):
 
 
 
-def test_published_yaml_root_url_is_separate_from_schema_id(tmp_path):
+@pytest.mark.parametrize("declared_location", [True, False])
+def test_published_yaml_root_url_is_separate_from_schema_id(tmp_path, declared_location):
     """YAMLDEFS has the same format-local identity contract as JSONDEFS."""
     manifest, root = _manifest(tmp_path)
     settings = json.loads(manifest.read_text())
     path = root / 'intf/src/product/yamldefs/example/api/profile_1.yamldef.schema.json'
     path.parent.mkdir(parents=True)
     uri = 'https://defs.dev.algites.eu/api/yamldefs/example/profile_1.yamldef.schema.json'
-    settings['input_naming']['yamldefs']['identity_profile'] = 'algites-yamldef-schema-versioned-identity_1'
+    settings['input_naming']['yamldefs']['identity_from_identifier_profile'] = 'algites-yamldef-schema-versioned-identity_1'
     path.write_text(json.dumps({
-        '$id': uri, 'x-algites-schema-id': 'obsolete.profile',
+        '$id': uri, **({'x-algites-schema-source-location': uri} if declared_location else {}),
         'x-algites-schema-version': 1, 'title': 'Profile',
         'type': 'object', 'properties': {'Label': {'type': 'string'}},
     }))
@@ -751,9 +761,9 @@ def test_published_yaml_root_url_is_separate_from_schema_id(tmp_path):
     java = (root / 'intf/src/product/java.gen/example/api/AIigProfile_1.java').read_text()
     python = (root / 'intf/src/product/python.gen/example/api/aiig_profile_1.py').read_text()
     assert 'schemaId = "example.profile"' in java
-    assert f'schemaUrl = "{uri}"' in java
     assert "schema_id='example.profile'" in python
-    assert f"schema_url='{uri}'" in python
+    assert (f'schemaUrl = "{uri}"' in java) == declared_location
+    assert (f"schema_url='{uri}'" in python) == declared_location
 
 
 
@@ -769,8 +779,8 @@ def test_xml_annotation_uses_explicit_publication_mapping(tmp_path):
     settings['inputs'] = [{'kind': 'xmldefs', 'path': source.relative_to(root).as_posix()}]
     publication = 'https://example.org/published/sample.xsd'
     locations = tmp_path / 'locations.properties'
-    locations.write_text(f'{publication}={source.resolve()}\n')
-    settings['schema_locations_property_file'] = str(locations)
+    locations.write_text(f'urn:sample={publication}\n')
+    settings['schema_source_locations_property_file'] = str(locations)
     manifest.write_text(json.dumps(settings))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     generated = (root / 'intf/src/product/python.gen/example/api/aiig_sample_1.py').read_text()
@@ -816,18 +826,20 @@ def test_equivalent_enums_coalesce_across_xml_json_yaml_provenance():
             assert 'public enum AIngElementKind_1' in forward.content
 
 
-def test_enum_collision_rejects_different_values_and_versions():
-    """Different enum wire codes or schema versions must never be coalesced."""
+def test_enum_collision_rejects_different_values_and_retains_structured_versions():
+    """Enum compatibility uses wire codes and retains all distinct type keys."""
     source = (TOOL / 'generators/code/defscodegen/intf/src/product/java.gen/'
               'eu/algites/tool/codegen/defs/model/AIngElementKind_1.java').read_text()
     json_identity = 'eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind'
     other_source = source.replace(json_identity, '{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/defs_1.xsd}ElementKind')
-    for version, conflicting in zip(('1', '2'), (
-            other_source.replace('ENUM_ITEM_CODE___EMBEDDED = "EMBEDDED"', 'ENUM_ITEM_CODE___EMBEDDED = "OTHER"'),
-            other_source.replace('; version: 1.', '; version: 2.'))):
-        with pytest.raises(ValueError, match='Conflicting Defs enum declarations|Conflicting Defs enum schema versions') as error:
-            _coalesce_equivalent_enum_sources(_enum_output(source, json_identity), _enum_output(conflicting, 'xml', version), 'example/AIngElementKind_1.java')
-        assert 'AIngElementKind_1.java' in str(error.value)
+    path = 'example/AIngElementKind_1.java'
+    with pytest.raises(ValueError, match='Conflicting Defs enum declarations'):
+        _coalesce_equivalent_enum_sources(_enum_output(source, json_identity),
+            _enum_output(other_source.replace('ENUM_ITEM_CODE___EMBEDDED = "EMBEDDED"',
+                'ENUM_ITEM_CODE___EMBEDDED = "OTHER"'), 'xml', '1'), path)
+    result = _coalesce_equivalent_enum_sources(_enum_output(source, json_identity),
+        _enum_output(other_source, 'xml', '2'), path)
+    assert {key.schema_identity.schema_version for key in result.identities} == {'1', '2'}
 
 
 def test_xml_and_json_same_named_enum_emit_single_common_source(tmp_path):

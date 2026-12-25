@@ -48,18 +48,6 @@ class SyntheticTypeNameDisambiguationKind(str, Enum):
     ALWAYS = 'ALWAYS'
 
 
-def logical_identity(identity):
-    return identity.rsplit('::schema-version=', 1)[0]
-
-
-def concrete_identity(identity, version):
-    return identity + '::schema-version=' + str(version) if version else identity
-
-
-def identity_version(identity):
-    return identity.rpartition('::schema-version=')[2]
-
-
 def _digest(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
                                      separators=(',', ':')).encode('utf-8')).hexdigest()
@@ -86,27 +74,22 @@ def _folder(document):
     return '/'.join((*parts[:-1], stem))
 
 
-def _schema_identity(document, policy):
-    folder = _folder(document)
+def schema_key(document, policy):
+    from .canonical_identity_index import SchemaIdentityKey
     key = document.effective_schema_identity()
     if key is not None:
-        return json.dumps([key.schema_path_prefix, key.schema_path_components, key.schema_name, key.schema_version],
-                          ensure_ascii=False, separators=(',', ':'))
-    if policy is SemanticStructureIdentityPathResolutionKind.FOLDER_PATH:
-        return folder
-    if document.kind.name == 'XMLDEFS':
-        source = ET.fromstring(document.content)
-        identity = source.get('x-algites-schema-id') or next((
-            element.text for element in source.findall('.//{http://www.w3.org/2001/XMLSchema}appinfo/*')
-            if element.tag.rsplit('}', 1)[-1] == 'SchemaIdentifier' and element.text), None) or source.get('targetNamespace')
-    else:
-        # Published retrieval URLs are not logical schema identities.
-        identity = document.content.get('x-algites-schema-id')
-    if isinstance(identity, str) and identity.strip():
-        return identity
-    if policy is SemanticStructureIdentityPathResolutionKind.SCHEMA_NAMESPACE_ID_OR_FAILURE:
+        return key
+    if SemanticStructureIdentityPathResolutionKind(policy) is SemanticStructureIdentityPathResolutionKind.SCHEMA_NAMESPACE_ID_OR_FAILURE:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00354__MISSING_SCHEMA_NAMESPACE_IDENTITY, str(document.resource)))
-    return folder
+    parts = PurePosixPath(_folder(document)).parts
+    return SchemaIdentityKey(None, parts[:-1], parts[-1])
+
+
+def _schema_identity(document, policy):
+    # This is a semantic naming path component, not a registry key.
+    key = schema_key(document, policy)
+    return json.dumps([key.schema_path_components, key.schema_name, key.schema_version],
+                      ensure_ascii=False, separators=(',', ':'))
 
 
 @dataclass(frozen=True)
@@ -143,7 +126,7 @@ def describe(roots, documents, policy, *, _bases=None):
                          for bindings in node.source_bindings.values() for binding in bindings), '')
             # Synthetic role is part of the identity; not the source-format wire pointer.
             if node.origin is Origin.SYNTHETIC:
-                role = logical_identity(node.identity).rpartition('#synthetic:')[2] or role
+                role = node.identity.rpartition('#synthetic:')[2] or role
                 key = (semantic, role)
                 synthetic_occurrences[key] += 1
                 component = '@' + role + ':' + str(synthetic_occurrences[key])
@@ -179,15 +162,15 @@ def describe(roots, documents, policy, *, _bases=None):
         # format-specific schema pointers are deliberately not used here.
         name = root.name
         synthetic_occurrences.clear()
-        walk(root, (concrete_identity(base, root.schema_version), name),
-             (concrete_identity(folder, root.schema_version), name))
+        walk(root, (base, name),
+             (folder, name))
 
     def ref(identity, node):
         if identity in paths:
             return paths[identity][0]
         # An unresolved fragment is local to its logical schema, not a global symbol.
         if identity.startswith('#') and _source(node) in bases:
-            return concrete_identity(bases[_source(node)][0], node.schema_version) + '::' + identity
+            return (bases[_source(node)][0], identity)
         return identity
 
     def shape(value):
@@ -252,80 +235,13 @@ def _rewrite(node, transform):
     return node
 
 
-def prepare_declarations(roots, documents, policy):
-    # Establish source-scoped local declaration IDs and fingerprint before merging.
-
-    # Unqualified XSD names are not global identities. A duplicate local QName
-    # in independent documents is split by its logical source scope. Qualified
-    # QNames and explicit logical IDs retain their nominal identity, so a
-    # contradictory declaration of the same global identity is still an error.
-    policy = SemanticStructureIdentityPathResolutionKind(policy)
-    docs = {d.resource: d for d in documents}
-    bases = {d.resource: _schema_identity(d, policy) for d in documents}
-    by_raw = defaultdict(list)
-    for root in roots:
-        by_raw[root.identity].append(root)
-    local = {}
-    for raw, values in by_raw.items():
-        scopes = {bases[_source(v)] for v in values}
-        if len(scopes) < 2:
-            continue
-        for v in values:
-            resource = _source(v)
-            if docs[resource].kind.name == 'XMLDEFS' and not raw.startswith('{'):
-                # Include source declaration kind through the existing raw ID.
-                local[resource, raw] = 'local:' + _digest((bases[resource], raw)) + ':' + raw
-    # The XSD element alias is a different symbol space than the type QName.
-    for root in roots:
-        resource = _source(root)
-        new = local.get((resource, root.identity))
-        if new:
-            for bindings in root.source_bindings.values():
-                for b in bindings:
-                    for alias in b.reference_identities:
-                        local[resource, alias] = new
-    def rewrite(root):
-        resource = _source(root)
-        def transform(node):
-            if node.resolution_state is State.REFERENCE:
-                loc = _source(node) or resource
-                target = local.get((loc, node.identity))
-                if target is None:
-                    return node
-                return replace(node, identity=target)
-            if node.target_identity:
-                return node
-            loc = _source(node) or resource
-            identity = concrete_identity(local.get((loc, node.identity), node.identity), node.schema_version)
-            parents = tuple(local.get((loc, parent), parent) for parent in node.inherited_from_types)
-            return node if identity == node.identity and parents == node.inherited_from_types else replace(
-                node, identity=identity, inherited_from_types=parents)
-        return _rewrite(root, transform)
-    prepared = tuple(rewrite(root) for root in roots)
-    # Compute every original declaration, including same-ID declarations;
-    # never let a dict keyed by raw identity discard one before fingerprinting.
-    source_paths = {d.resource: (bases[d.resource], _folder(d)) for d in documents}
-    fingerprints = tuple(describe((root,), documents, policy, _bases=source_paths) for root in prepared)
-    seen = {}
-    for root, descriptions in zip(prepared, fingerprints):
-        if docs[_source(root)].effective_schema_identity() is not None:
-            continue
-        key = root.identity
-        description = descriptions[key]
-        kind = docs[_source(root)].kind
-        previous = seen.setdefault((key, kind), description)
-        if previous.structural_hash != description.structural_hash or previous.structural_key != description.structural_key:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00355__CONFLICTING_CANONICAL_DEFINITIONS_AT_DIFFERENT_STRUCTURES_FOR_THE_SAME, str(key)))
-    return prepared, fingerprints
-
-
 def plan_canonical_names(roots, documents, policy, strategy, mode, *, a_identity_keys=None):
     # Allocate a source-neutral semantic name before final reference linking.
     descriptions = describe(roots, documents, policy)
     for alias, key in (a_identity_keys or {}).items():
         if alias in descriptions:
             schema = key.schema_identity
-            path = (json.dumps([schema.schema_path_prefix, schema.schema_path_components, schema.schema_name, schema.schema_version], ensure_ascii=False, separators=(',', ':')), *key.type_path_components, key.type_name)
+            path = (json.dumps([schema.schema_path_components, schema.schema_name, schema.schema_version], ensure_ascii=False, separators=(',', ':')), *key.type_path_components, key.type_name)
             descriptions[alias] = replace_description(descriptions[alias], semantic_path=path,
                                                         identity_hash=_digest(path), canonical_key=key)
     documents_by_resource = {d.resource: d for d in documents}
@@ -403,8 +319,6 @@ def allocate(candidates, strategy, disambiguation):
                         if s.canonical_key == p.canonical_key:
                             matches.append(group)
                             break
-                        continue
-                    if identity_version(c.identity) != identity_version(peer.identity):
                         continue
                     if c.kind == peer.kind:
                         equal = (c.name == peer.name and (s.synthetic and p.synthetic or

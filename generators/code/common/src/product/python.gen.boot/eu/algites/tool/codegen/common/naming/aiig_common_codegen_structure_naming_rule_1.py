@@ -29,7 +29,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule', schema_version=1)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenStructureNamingRule')
-class AIigCommonCodegenStructureNamingRule_1(AIiDataObject):
+class AIigCommonCodegenStructureNamingRule_1(AIiDataObject, abstract=True):
     """Contract for CommonCodegenStructureNamingRule."""
 
 

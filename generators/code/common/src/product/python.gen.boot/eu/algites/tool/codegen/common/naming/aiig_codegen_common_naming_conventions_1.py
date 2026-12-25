@@ -24,7 +24,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints imp
 @AIcdDataObject(description='New common naming profiles; other-domain roles forbidden.')
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.jsondef.schema.json')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json')
-class AIigCodegenCommonNamingConventions_1(AIigCommonNamingConventions_1):
+class AIigCodegenCommonNamingConventions_1(AIigCommonNamingConventions_1, abstract=True):
     """New common naming profiles; other-domain roles forbidden."""
 
 

@@ -66,7 +66,7 @@ class AItcConfiguredSdoGenerator:
             # The source API accepts one profile for a set of contracts, and
             # handwritten test source trees use the unversioned naming family.
             from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
-            class AIigTest(AIiDataObject):
+            class AIigTest(AIiDataObject, abstract=True):
                 pass
             naming = self._naming(AIigTest)
         return self.service.generate_from_sources(source_root, contract_sources,

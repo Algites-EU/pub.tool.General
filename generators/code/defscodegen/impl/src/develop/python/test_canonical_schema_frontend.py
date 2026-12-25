@@ -1,4 +1,5 @@
 """Integration checks for the independent source-to-canonical frontends."""
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey
 import sys
 import warnings
 from pathlib import Path
@@ -404,7 +405,7 @@ def test_synthetic_types_inherit_own_document_filename_version(kind):
             '$defs': {'Detail': {'type': 'object', 'properties': {
                 'status': {'type': 'string', 'enum': ['on', 'off']},
             }}},
-        }, resource, kind, root_name='Person', source_version=version)
+        }, resource, kind, root_name='Person', schema_identity=SchemaIdentityKey(None, (), "test", version))
         root, detail = types
         assert root.schema_version == version
         assert detail.schema_version == version
@@ -430,7 +431,7 @@ def test_xsd_inline_types_inherit_own_document_filename_version():
           </xs:sequence></xs:complexType></xs:element>
         </xs:sequence></xs:complexType></xs:schema>'''
         (root,) = instance.load_xsd(xml, f'person_{version}.xsd',
-                                     source_version=version)
+                                     schema_identity=SchemaIdentityKey(None, (), "test", version))
         assert root.schema_version == version
         for field in root.structure.children:
             assert field.structure.origin == Origin.SYNTHETIC
@@ -455,7 +456,7 @@ def test_direct_named_root_alias_emits_exactly_one_contract_for_both_formats():
     for kind in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
         roots = frontend().load_json_or_yaml_types(
             source, 'credential-document_1.schema.json', kind,
-            root_name='CredentialDocument', source_version='1')
+            root_name='CredentialDocument', schema_identity=SchemaIdentityKey(None, (), "test", '1'))
         assert [item.name for item in roots] == ['CredentialDocument', 'ProfileType']
         assert [item.source_bindings[kind][0].representation_kind for item in roots] == [
             '$defs', '$defs']

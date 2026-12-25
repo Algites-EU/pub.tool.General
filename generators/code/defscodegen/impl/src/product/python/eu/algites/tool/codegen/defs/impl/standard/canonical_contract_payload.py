@@ -105,10 +105,13 @@ def _generated_data_tree(value: Any, a_keys: Mapping | None = None, a_external_a
                                            for parent in value.inherited_from_types]}
         if value.inherit_nongenerated_business_parent_interface:
             fields['inherit_nongenerated_business_parent_interface'] = True
+        value._canonical_target_identity = keys.get(value.target_identity)
+        value._canonical_parent_identities = tuple(keys.get(parent) for parent in value.inherited_from_types)
         if value.target_identity:
             fields['content'] = {'reference': _reference_fields(value.target_identity, value, keys, a_external_aliases)}
         else:
-            fields['identity'] = _identity_fields(keys[value.identity])
+            value._canonical_identity_key = keys[value.identity]
+            fields['identity'] = _identity_fields(value._canonical_identity_key)
             from .canonical_generated_model import _selected
             fields['content'] = {'structure': _generated_data_tree(_selected(value.structure), keys, a_external_aliases)}
         from .canonical_generated_model import materialize_type_contract

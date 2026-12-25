@@ -1,9 +1,8 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
   "$id": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.jsondef.schema.json",
+  "x-algites-schema-source-location": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.jsondef.schema.json",
   "title": "SdoCodegenConfiguration",
-  "x-algites-schema-id": "eu.algites.tool.codegen.sdo.sdo-codegen-configuration",
-  "x-algites-schema-version": 1,
   "$defs": {
     "TechnologyConfigurationType": {
       "type": "object",

@@ -54,12 +54,8 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Assert.expectThrows(IllegalArgumentException.class,
                 () -> AIcDefsCodegenExternalContractIndex.resolve(List.of(root), Set.of(yaml)));
         Files.writeString(python.resolve("private.py"), source.replace("schema_path_prefix=\"public\"", "schema_path_prefix=\"private\""));
-        var matches = AIcDefsCodegenExternalContractIndex.resolveStructuredIgnoringSchemaPathPrefix(
-                List.of(root), Set.of(key));
-        Assert.assertEquals(matches.size(), 2);
-        Assert.assertEquals(matches.keySet().stream().map(k -> k.schemaIdentity().schemaPathPrefix())
-                .collect(Collectors.toSet()), Set.of("public", "private"));
-        Assert.assertTrue(matches.keySet().stream().allMatch(k -> k.schemaIdentity().schemaVersion().equals("2")));
+        Assert.expectThrows(IllegalArgumentException.class,
+                () -> AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(root), Set.of(key)));
     }
 
     /**

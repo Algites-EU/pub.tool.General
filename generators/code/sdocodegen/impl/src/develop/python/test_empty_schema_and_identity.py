@@ -7,7 +7,7 @@ from explicit_sdo_fixture import configured_service, explicit_generic_manifest
 
 @AIcdDataObject()
 @AIaDataObjectJsonSchema(schema_id='unit.empty', schema_version=1)
-class AIigEmpty(AIiDataObject):
+class AIigEmpty(AIiDataObject, abstract=True):
     __data_object_fields__ = ()
 
 

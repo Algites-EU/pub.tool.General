@@ -33,14 +33,15 @@ class AIcDefsCodegenCanonicalModelMerger:
             ValueError: Invalid top-level input or incompatible representations.
                 Diagnostics include the logical identity and nested property path.
         """
-        result: dict[str, TypeNode] = {}
+        result = {}
         for root in types:
             if not isinstance(root, TypeNode) or root.target_identity:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00166__CANONICAL_SOURCE_DECLARATIONS_MUST_BE_UNLINKED_TYPE_ROOTS))
-            if root.identity in result:
-                previous = result[root.identity]
+            key = a_structured_ids[root.identity] if a_structured_ids else root.identity
+            if key in result:
+                previous = result[key]
                 try:
-                    result[root.identity] = _combine(previous, root, root.identity,
+                    result[key] = _combine(previous, root, str(key),
                                                      same_declared_identity=True, structured_ids=a_structured_ids)
                 except ValueError as exc:
                     def provenance(node):
@@ -49,7 +50,7 @@ class AIcDefsCodegenCanonicalModelMerger:
                                          for binding in bindings)
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00167__SOURCES, f'{exc}', f'{provenance(previous)}', f'{provenance(root)}')) from exc
             else:
-                result[root.identity] = root
+                result[key] = root
         return tuple(result.values())
 
 
@@ -90,7 +91,7 @@ def _combine(left, right, path: str, *, same_declared_identity=False, structured
                 (not structured and left.path_segments != right.path_segments) or \
                 left.resolution_state != right.resolution_state or \
                 left.target_identity != right.target_identity or \
-                (left.schema_version and right.schema_version and left.schema_version != right.schema_version) or \
+                (not structured and left.schema_version and right.schema_version and left.schema_version != right.schema_version) or \
                 (left.description and right.description and left.description != right.description):
             conflict('type name, ancestry, origin or resolution differs')
         embedded = all(any(binding.representation_kind == 'embedded_group'
@@ -151,35 +152,26 @@ def _combine(left, right, path: str, *, same_declared_identity=False, structured
     conflict('unsupported canonical structure')
 
 
-def merge_structured(a_roots, a_schemas, *, a_legacy_schema_names=None, a_document_aliases=None):
+def merge_structured(a_roots, a_schemas, *, a_document_aliases=None):
     """Freeze representation-local keys, remap aliases, then merge exact identities.
 
-    Legacy identifier-less declarations retain their old grouping. Graph handles
+    Graph handles
     are not canonical identities: an alias shared by distinct keys receives a
     private handle, and every original alias stays attached to its source.
     """
     from collections import defaultdict
     from urllib.parse import urljoin
-    from .canonical_identity_index import declaration_keys, declarations, CanonicalIdentityIndex
-    from .canonical_semantic_identity import logical_identity, _rewrite, _digest
-    def key_token(key):
-        if isinstance(key, str):
-            return key
-        s = key.schema_identity
-        return [s.schema_path_prefix, s.schema_path_components, s.schema_name, s.schema_version, key.type_path_components, key.type_name]
+    from .canonical_identity_index import declaration_keys, declarations, CanonicalIdentityIndex, normalize_schemas
+    from .canonical_semantic_identity import _rewrite
     from .canonical_generated_model import AIngResolutionState_1 as State
     roots = tuple(a_roots)
+    a_schemas = normalize_schemas(a_schemas)
     per_root = [declaration_keys((root,), a_schemas) for root in roots]
-    if not any(per_root):
-        merged = AIcDefsCodegenCanonicalModelMerger.merge(roots)
-        keys = declaration_keys(merged, a_schemas, a_legacy_fallback=a_legacy_schema_names is not None,
-                                a_legacy_schema_names=a_legacy_schema_names)
-        return merged, keys
     groups = defaultdict(set)
     owners = defaultdict(set)
     for root, keys in zip(roots, per_root):
         for alias in declarations((root,)):
-            key = keys.get(alias, alias)
+            key = keys[alias]
             groups[key].add(alias)
             owners[alias].add(key)
     handles = {}
@@ -189,36 +181,36 @@ def merge_structured(a_roots, a_schemas, *, a_legacy_schema_names=None, a_docume
         if eligible:
             handle = eligible[0]
         else:
-            handle = 'canonical:' + _digest(key_token(key))
+            handle = 'source-alias:' + str(len(handles))
             while handle in used:
                 handle += ':'
         used.add(handle)
         handles[key] = handle
-    keys = {handles[key]: key for key in groups if not isinstance(key, str)}
+    keys = {handles[key]: key for key in groups}
     local, global_aliases = defaultdict(set), defaultdict(set)
-    def register(resource, alias, handle):
-        local[resource, alias].add(handle)
+    def register(resource, alias, key):
+        local[resource, alias].add(key)
         if not alias.startswith('#'):
-            global_aliases[alias].add(handle)
+            global_aliases[alias].add(key)
     for root, ids in zip(roots, per_root):
         for alias, node in declarations((root,)).items():
-            handle = handles[ids.get(alias, alias)]
+            key = ids[alias]
             for bindings in node.source_bindings.values():
                 for binding in bindings:
                     resource = binding.source_resource
-                    for token in (*binding.reference_identities, alias, logical_identity(alias), node.name):
-                        register(resource, token, handle)
+                    for token in (*binding.reference_identities, alias, node.name):
+                        register(resource, token, key)
                     if binding.source_pointer.startswith('#'):
-                        register(resource, binding.source_pointer, handle)
-                        register(resource, resource + binding.source_pointer, handle)
+                        register(resource, binding.source_pointer, key)
+                        register(resource, resource + binding.source_pointer, key)
                         if binding.schema_id:
                             register(resource, binding.schema_id.rstrip('#') +
-                                     ('' if binding.source_pointer == '#' else binding.source_pointer), handle)
+                                     ('' if binding.source_pointer == '#' else binding.source_pointer), key)
                         if binding.source_pointer == '#':
-                            register(resource, resource, handle)
+                            register(resource, resource, key)
     for resource, pointer in (a_document_aliases or {}).items():
-        for handle in local.get((resource, pointer), ()):
-            register(resource, resource, handle)
+        for key in local.get((resource, pointer), ()):
+            register(resource, resource, key)
     def resolve(token, bindings):
         for kind, entries in bindings.items():
             for binding in entries:
@@ -239,8 +231,8 @@ def merge_structured(a_roots, a_schemas, *, a_legacy_schema_names=None, a_docume
     def unique(token, targets, resource):
         if len(targets) != 1:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00731__AMBIGUOUS_TYPE_REFERENCE,
-                                           resource, token, str(sorted(targets))))
-        return next(iter(targets))
+                                           resource, token, str(sorted(map(str, targets)))))
+        return handles[next(iter(targets))]
     normalized = []
     for root, ids in zip(roots, per_root):
         def transform(node):
@@ -251,13 +243,10 @@ def merge_structured(a_roots, a_schemas, *, a_legacy_schema_names=None, a_docume
                 key = keys[target]
                 return replace(node, identity=target, name=key.type_name,
                                schema_version=key.schema_identity.schema_version or '')
-            handle = handles[ids.get(node.identity, node.identity)]
-            if handle not in keys:
-                return replace(node, identity=handle,
-                               inherited_from_types=tuple(resolve(t, node.source_bindings) for t in node.inherited_from_types))
+            handle = handles[ids[node.identity]]
             key = keys[handle]
             bindings = {kind: tuple(replace(b, reference_identities=tuple(dict.fromkeys(
-                (*(a for a in b.reference_identities if a != logical_identity(node.identity)), node.identity, logical_identity(node.identity)))))
+                (*b.reference_identities, node.identity))))
                 for b in values) for kind, values in node.source_bindings.items()}
             return replace(node, identity=handle, name=key.type_name,
                            schema_version=key.schema_identity.schema_version or '',
@@ -265,10 +254,5 @@ def merge_structured(a_roots, a_schemas, *, a_legacy_schema_names=None, a_docume
                            inherited_from_types=tuple(resolve(t, node.source_bindings) for t in node.inherited_from_types))
         normalized.append(_rewrite(root, transform))
     merged = AIcDefsCodegenCanonicalModelMerger.merge(normalized, a_structured_ids=keys)
-    if a_legacy_schema_names is not None:
-        for root in merged:
-            if root.identity not in keys:
-                keys.update(declaration_keys((root,), {}, a_legacy_fallback=True,
-                                             a_legacy_schema_names=a_legacy_schema_names))
     CanonicalIdentityIndex(merged, keys)
     return merged, keys

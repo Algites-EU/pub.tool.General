@@ -30,7 +30,7 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
     /** Metadata-only keywords which do not affect instance validity. */
     private static final java.util.Set<String> ANNOTATIONS = java.util.Set.of(
             "$schema", "$id", "$defs", "title", "description", "x-algites-schema-id",
-            "x-algites-schema-version", "x-algites-defscodegen-choice", "default", "examples", "$comment");
+            "x-algites-schema-version", "x-algites-schema-source-location", "x-algites-defscodegen-choice", "default", "examples", "$comment");
     /** The explicit canonical JSON Schema document. */
     private final Map<String, Object> schema;
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import TypeVar, Generic
 from abc import abstractmethod
+from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ TCommonCodegenNameConventions = TypeVar('TCommonCodegenNameConventions', bound='
 
 @AIcdDataObject(title='', description='CommonCodegenNameConventionsType', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenNameConventionsType')
-class AIigdCommonCodegenNameConventionsType_1(AIigCommonCodegenNameConventionsType_1, AIigdCommonNamingConventions_1[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions], AIiTypedSmartDataObject, Generic[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions, TCommonCodegenNameConventions]):
+class AIigdCommonCodegenNameConventionsType_1(AIigCommonCodegenNameConventionsType_1, AIigdCommonNamingConventions_1[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions], AIiTypedSmartDataObject, Generic[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions, TCommonCodegenNameConventions], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigCommonCodegenNameConventionsType_1, '__field_labels__', {}),
         'StandardConventionsFile': AIaFieldLabel(label='Standard conventions file', roleCode='field.name', labels=()),
@@ -40,10 +41,10 @@ class AIigdCommonCodegenNameConventionsType_1(AIigCommonCodegenNameConventionsTy
     }
 
     @abstractmethod
-    def setStandardConventionsFile(self, a_value: object) -> None: ...
+    def setStandardConventionsFile(self, a_value: AIcUri) -> None: ...
 
     @abstractmethod
-    def _getRaw_StandardConventionsFile(self) -> object: ...
+    def _getRaw_StandardConventionsFile(self) -> AIcUri: ...
 
     @abstractmethod
     def _isPresent_StandardConventionsFile(self) -> bool: ...

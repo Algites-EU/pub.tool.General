@@ -3213,7 +3213,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00440
   SymbolicName: NOT_A_SCHEMA_LOCATIONS_PROPERTY_FILE
   LifecycleStatus: ACTIVE
-  Message: 'Not a schema locations property file: {p1}'
+  Message: 'Not a schema source locations property file: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -3313,7 +3313,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00453
   SymbolicName: SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE
   LifecycleStatus: ACTIVE
-  Message: Schema URL {p1} is absent from --schema-locations-property-file; bootstrap must provide its declaring dependency
+  Message: Schema URL {p1} is absent from --schema-source-locations-property-file; bootstrap must provide its declaring dependency
     (network fallback disabled)
   Parameters:
   - Id: p1
@@ -4786,7 +4786,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00662
   SymbolicName: SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE
   LifecycleStatus: ACTIVE
-  Message: Schema URL {p1} is absent from --schema-locations-property-file (HTTPS fallback disabled)
+  Message: Schema URL {p1} is absent from --schema-source-locations-property-file (HTTPS fallback disabled)
   Parameters:
   - Id: p1
     Type: STRING
@@ -5404,6 +5404,112 @@ Definitions:
   LifecycleStatus: ACTIVE
   Message: 'Embedded CHOICE alternative requires a local named object sequence at {p1}'
   Hint: Reference a local object definition without inheritance or a nested structural CHOICE.
+  Parameters:
+  - Id: p1
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00749
+  SymbolicName: INVALID_SCHEMA_LOCATION_MAPPING
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: expected schema identifier=value'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00750
+  SymbolicName: DUPLICATE_SCHEMA_LOCATION_IDENTIFIER
+  LifecycleStatus: ACTIVE
+  Message: '{p1}:{p2}: duplicate schema identifier {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00751
+  SymbolicName: INVALID_SCHEMA_SOURCE_LOCATION
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid schema source location for {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00752
+  SymbolicName: INVALID_SCHEMA_RETRIEVAL_LOCATION
+  LifecycleStatus: ACTIVE
+  Message: 'Invalid schema retrieval location for {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00753
+  SymbolicName: UNSAFE_SCHEMA_RETRIEVAL_LOCATION
+  LifecycleStatus: ACTIVE
+  Message: 'Missing or unsafe schema retrieval location for {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00754
+  SymbolicName: MAPPED_SCHEMA_IDENTIFIER_MISMATCH
+  LifecycleStatus: ACTIVE
+  Message: 'Schema identifier mismatch: expected {p1}, got {p2} at {p3}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00755
+  SymbolicName: MISSING_SCHEMA_IDENTITY_SOURCE
+  LifecycleStatus: ACTIVE
+  Message: '{p1}: no schema identifier and no source location convention'
+  Parameters:
+  - Id: p1
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00756
+  SymbolicName: MISSING_SCHEMA_IDENTITY_CONFIGURATION
+  LifecycleStatus: ACTIVE
+  Message: 'No schema identity naming convention configured for {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00757
+  SymbolicName: UNRECOGNIZED_SCHEMA_KIND
+  LifecycleStatus: ACTIVE
+  Message: 'No configured schema kind matches {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00758
+  SymbolicName: AMBIGUOUS_SCHEMA_KIND
+  LifecycleStatus: ACTIVE
+  Message: 'Multiple configured schema kinds match {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-ERR-00759
+  SymbolicName: INCOMPATIBLE_SCHEMA_CONTENT
+  LifecycleStatus: ACTIVE
+  Message: 'Unsupported schema document content at {p1}'
   Parameters:
   - Id: p1
     Type: STRING

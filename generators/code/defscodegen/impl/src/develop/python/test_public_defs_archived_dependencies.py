@@ -59,7 +59,7 @@ from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind impor
 
 @AIcdDataObject()
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace={uri!r}, namespace_local_name="BaseType")
-class BaseType(AIiDataObject):
+class BaseType(AIiDataObject, abstract=True):
 
     def getInherited(self) -> str:
         raise NotImplementedError

@@ -25,7 +25,7 @@ TSchemaMetadataNaming = TypeVar('TSchemaMetadataNaming', bound='AIigdGeneratedDa
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions#/$defs/GeneratedDataObjectMethodNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions#/$defs/GeneratedDataObjectMethodNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.xsd', namespace_local_name='GeneratedDataObjectMethodNameConvention')
-class AIigdGeneratedDataObjectMethodNameConvention_1(AIigGeneratedDataObjectMethodNameConvention_1, AIiTypedSmartDataObject, Generic[TStructureNaming, TSchemaMetadataNaming]):
+class AIigdGeneratedDataObjectMethodNameConvention_1(AIigGeneratedDataObjectMethodNameConvention_1, AIiTypedSmartDataObject, Generic[TStructureNaming, TSchemaMetadataNaming], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigGeneratedDataObjectMethodNameConvention_1, '__field_labels__', {}),
         'StructureNaming': AIaFieldLabel(label='Structure naming', roleCode='field.name', labels=()),

@@ -70,11 +70,14 @@ public final class AIcDefsCodegenCanonicalContractPayload {
     private static void materialize(AIiDefsCanonicalStructure aNode, Map<String,TypeKey> aKeys, java.util.Set<String> aExternalAliases) {
         if (aNode instanceof AIcDefsCanonicalType locType) {
             var locOwner = Map.<String,Object>of("identity",locType.identity(), "source_bindings",bindings(locType.sourceBindings()));
+            locType.bindCanonicalReferences(aKeys.get(locType.targetIdentity()),
+                    locType.inheritedFromTypes().stream().map(aKeys::get).toList());
             Map<String,Object> locFields = new LinkedHashMap<>();
             locFields.put("inherited_from_types", locType.inheritedFromTypes().stream()
                     .map(aParent -> referenceFields(aParent,locOwner,aKeys,aExternalAliases)).toList());
             if (locType.targetIdentity().isEmpty()) {
-                locFields.put("identity", identityFields(aKeys.get(locType.identity())));
+                locType.bindCanonicalIdentity(aKeys.get(locType.identity()));
+                locFields.put("identity", identityFields(locType.canonicalIdentity()));
                 materialize(locType.structure(), aKeys, aExternalAliases);
             } else {
                 locFields.put("content", Map.of("reference", referenceFields(locType.targetIdentity(),locOwner,aKeys,aExternalAliases)));

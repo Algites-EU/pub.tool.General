@@ -19,7 +19,7 @@ def test_transient_staged_contract_precedes_cached_pkgutil_package(tmp_path, mon
     source.write_text('from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject\n'
                       'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'
                       '@AIcdDataObject()\n'
-        'class AIigStagedSourceProbe(AIiDataObject):\n'
+        'class AIigStagedSourceProbe(AIiDataObject, abstract=True):\n'
                       '    pass\n', encoding='utf-8')
     before = defs_namespace.__path__
     assert str(source.parent) not in before

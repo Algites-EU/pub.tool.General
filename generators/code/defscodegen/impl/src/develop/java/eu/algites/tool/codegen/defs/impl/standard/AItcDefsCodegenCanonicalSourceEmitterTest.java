@@ -339,14 +339,14 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             String locResource = locXml ? "local/sample.xsd" : "local/sample.json";
             String locUrl = locXml ? "https://example.org/published/sample.xsd" : "https://example.org/sample.jsondef.schema.json";
             Object locContent = locXml
-                    ? "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='urn:example'>"
+                    ? "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='https://example.org/logical/sample'>"
                     + "<xs:complexType name='Sample'><xs:sequence><xs:element name='Value' type='xs:string'/>"
                     + "</xs:sequence></xs:complexType></xs:schema>"
                     : Map.of("$id", locUrl, "x-algites-schema-id", "obsolete", "type", "object",
                             "properties", Map.of("Value", Map.of("type", "string")));
             var locResult = new AIcDefsCodegenCanonicalPipeline(profile(), aPayload -> { }).process(
                     List.of(new AIcdDefsCodegenSourceDocument(locKind, locResource, locContent,
-                            "Sample", "2", "", locKey)));
+                            "Sample", "", locKey)));
             var locType = locResult.types().getFirst();
             var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
                     "AIigSample", "AIigSample", "aiig_sample"));
@@ -359,16 +359,18 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     Assert.assertEquals(locCommon.schemaPathPrefix(), "private");
                     if (locXml) {
                         var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema.class);
-                        Assert.assertEquals(locSchema.namespace(), "urn:example");
+                        Assert.assertEquals(locSchema.namespace(), "https://example.org/logical/sample");
                         Assert.assertEquals(locSchema.schemaLocation(), locUrls.getOrDefault(locResource, ""));
                     } else if (locKind == AIngSourceInputKind_1.JSONDEFS) {
                         var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
                         Assert.assertEquals(locSchema.schemaId(), "eu.example.sample");
                         Assert.assertEquals(locSchema.schemaVersion(), 2);
+                        Assert.assertEquals(locSchema.schemaUrl(), locUrls.getOrDefault(locResource, ""));
                     } else {
                         var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
                         Assert.assertEquals(locSchema.schemaId(), "eu.example.sample");
                         Assert.assertEquals(locSchema.schemaVersion(), 2);
+                        Assert.assertEquals(locSchema.schemaUrl(), locUrls.getOrDefault(locResource, ""));
                     }
                 });
             }
@@ -675,8 +677,8 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 payload -> {
                     Assert.assertTrue(payload.containsKey("types"));
                     validationCalls.incrementAndGet();
-                }, compositions, pythonCompositions, Map.of("*", "7"), "test.compiler");
-        var schema = Map.<String, Object>of("$id", "urn:compiler", "$defs", Map.of(
+                }, compositions, pythonCompositions, "test.compiler");
+        var schema = Map.<String, Object>of("$id", "urn:compiler_7", "$defs", Map.of(
                 "Person", Map.of("type", "object", "properties", Map.of(
                         "full-name", Map.of("type", "string"))),
                 "Status", Map.of("type", "string", "enum", List.of("ready", "closed"))));

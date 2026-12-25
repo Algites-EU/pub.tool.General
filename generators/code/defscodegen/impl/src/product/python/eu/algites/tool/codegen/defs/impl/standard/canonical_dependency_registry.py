@@ -30,6 +30,13 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
         self._external_xsd_types = external_xsd_types
         self._xsd_documents = dict(external_xsd_documents or {})
         self._scalars = dict(external_scalar_schemas or {})
+        from .canonical_identity_index import register_schema
+        self._schemas = {}
+        primary_documents = tuple(primary_documents)
+        for doc in primary_documents:
+            key = doc.effective_schema_identity()
+            if key is not None:
+                register_schema(self._schemas, key)
         primary = {doc.resource for doc in primary_documents}
         primary_json_ids = {doc.content.get("$id") for doc in primary_documents
                             if isinstance(doc.content, Mapping) and doc.content.get("$id")}
@@ -39,6 +46,9 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
         seen_xml = set(primary_xml)
 
         def register(doc):
+            key = doc.effective_schema_identity()
+            if key is not None:
+                register_schema(self._schemas, key)
             if doc.resource in primary:
                 return
             if doc.kind is SourceKind.XMLDEFS:
@@ -92,12 +102,8 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
                 if isinstance(source.content, Mapping):
                     frontend.register_json_schema(source.content, source.resource)
             try:
-                if doc.kind is SourceKind.XMLDEFS:
-                    nodes = frontend.load_xsd(doc.content, resource, source_version=doc.source_version)
-                else:
-                    nodes = frontend.load_json_or_yaml_types(
-                        doc.content, resource, doc.kind, root_name=doc.root_name,
-                        source_version=doc.source_version)
+                from .canonical_semantic_identity import schema_key
+                nodes = frontend.load_document(doc, schema_key(doc, self._identity_kind))
             except (ValueError, TypeError, KeyError, NotImplementedError) as exc:
                 raise ValueError(f'{resource}: {exc}') from exc
             self._declarations[resource] = tuple(nodes)
@@ -105,7 +111,6 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
 
     def _index(self):
         """Index exact source aliases without materializing unrelated declarations."""
-        from .canonical_semantic_identity import concrete_identity
         aliases = {}
 
         def add(alias, resource, pointer):
@@ -129,7 +134,6 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
                 continue
             schema = doc.content
             base = str(schema.get('$id') or resource).rstrip('#')
-            logical = str(schema.get('x-algites-schema-id') or base)
             definitions = {'#': schema}
             for container in ('$defs', 'definitions'):
                 entries = schema.get(container, {})
@@ -145,34 +149,25 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
                         add(origin, resource, pointer)
                     if value.get('$anchor'):
                         add(origin + '#' + value['$anchor'], resource, pointer)
-                identity = str(value.get('x-algites-schema-id') or value.get('$id') or
-                               (logical if pointer == '#' else logical + pointer))
-                add(identity, resource, pointer)
-                add(concrete_identity(identity, value.get('x-algites-schema-version',
-                    schema.get('x-algites-schema-version', doc.source_version))), resource, pointer)
                 if pointer != '#' and value.get('$id'):
                     add(urljoin(base, value['$id']), resource, pointer)
         self._aliases = aliases
 
     def _canonical_types(self):
         if self._merged is None:
-            from .canonical_semantic_identity import prepare_declarations
+            from .canonical_semantic_identity import schema_key
             from .canonical_model_merger import merge_structured
             roots = tuple(node for resource in self.resources for node in self.declarations(resource))
-            scoped, _ = prepare_declarations(roots, tuple(self._documents.values()), self._identity_kind)
-            schemas = {doc.resource: key for doc in self._documents.values()
-                       if (key := doc.effective_schema_identity()) is not None}
-            self._merged, self._identity_keys = merge_structured(scoped, schemas)
+            schemas = {doc.resource: schema_key(doc, self._identity_kind) for doc in self._documents.values()}
+            schemas = {resource: self._schemas.get(key, key) for resource, key in schemas.items()}
+            self._merged, self._identity_keys = merge_structured(roots, schemas)
         return self._merged
 
     def _structured_index(self):
         if self._identity_index is None:
             from .canonical_identity_index import CanonicalIdentityIndex
-            schemas = {doc.resource: key for doc in self._documents.values()
-                       if (key := doc.effective_schema_identity()) is not None}
-            roots = self._canonical_types() if schemas else ()
-            keys = self._identity_keys if schemas else {}
-            self._identity_index = CanonicalIdentityIndex(roots, keys)
+            roots = self._canonical_types()
+            self._identity_index = CanonicalIdentityIndex(roots, self._identity_keys)
         return self._identity_index
 
     def identity_key(self, a_alias):
@@ -182,19 +177,16 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
         if a_alias not in self._aliases:
             return None
         node = self.resolve(a_alias)
-        if node is None or not any(binding.schema_id for bindings in node.source_bindings.values() for binding in bindings):
+        if node is None:
             return None
         return self._identity_keys.get(node.identity)
 
     def resolve_type(self, a_identity):
         return self._structured_index().resolve_type(a_identity)
 
-    def resolve_types_ignoring_schema_path_prefix(self, a_identity):
-        return self._structured_index().resolve_types_ignoring_schema_path_prefix(a_identity)
-
     def resolve(self, identity, *, kind=None):
         """Resolve source aliases to shared canonical declarations."""
-        from .canonical_semantic_identity import logical_identity
+
         if self._aliases is None:
             self._index()
         origins = self._aliases.get(identity, ())
@@ -207,8 +199,8 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
                        (b.source_resource, b.source_pointer) in origins or
                        any(resource == b.source_resource and pointer in b.reference_identities
                            for resource, pointer in origins)
-                       for b in bindings) or identity in (node.identity, logical_identity(node.identity)):
-                    matches[node.identity] = node
+                       for b in bindings) or identity == node.identity:
+                    matches[self._identity_keys[node.identity]] = node
         if len(matches) > 1:
             raise ValueError(catalog_text(Diagnostics.Error.E00731__AMBIGUOUS_TYPE_REFERENCE,
                 'External dependency registry', identity, str(list(matches))))

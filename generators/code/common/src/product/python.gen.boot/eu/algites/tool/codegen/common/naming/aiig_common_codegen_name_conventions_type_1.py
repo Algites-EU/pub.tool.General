@@ -25,7 +25,7 @@ from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AI
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
 @AIcdDataObject(description='CommonCodegenNameConventionsType')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenNameConventionsType')
-class AIigCommonCodegenNameConventionsType_1(AIigCommonNamingConventions_1):
+class AIigCommonCodegenNameConventionsType_1(AIigCommonNamingConventions_1, abstract=True):
     """Contract for CommonCodegenNameConventionsType."""
 
 

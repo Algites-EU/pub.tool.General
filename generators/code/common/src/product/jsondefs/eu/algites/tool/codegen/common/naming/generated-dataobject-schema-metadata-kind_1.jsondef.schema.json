@@ -1,10 +1,9 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
   "$id": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/common/naming/generated-dataobject-schema-metadata-kind_1.jsondef.schema.json",
+  "x-algites-schema-source-location": "https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/common/naming/generated-dataobject-schema-metadata-kind_1.jsondef.schema.json",
   "title": "Generated DataObject schema metadata naming role",
   "description": "Six schema-header and instance-document metadata field-name roles for Defs and SDO code generation. Method names are modeled separately.",
-  "x-algites-schema-id": "eu.algites.tool.codegen.common.naming.generated-dataobject-schema-metadata-kind",
-  "x-algites-schema-version": 1,
   "type": "string",
   "enum": [
     "schema_source_schema_url",

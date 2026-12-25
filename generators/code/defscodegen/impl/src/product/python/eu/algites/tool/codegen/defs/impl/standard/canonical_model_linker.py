@@ -79,7 +79,7 @@ class AIcDefsCodegenCanonicalModelLinker:
                 invalid shapes, or contract incompatibility. Diagnostics include
                 exact schema source locations where available.
         """
-        from .canonical_semantic_identity import logical_identity
+
         candidates = tuple(types)
         external = frozenset(external_parents)
         uris = document_uris or {}
@@ -97,7 +97,6 @@ class AIcDefsCodegenCanonicalModelLinker:
                 continue
             declarations[root.identity] = root
             aliases.setdefault(root.identity, set()).add(root.identity)
-            aliases.setdefault(logical_identity(root.identity), set()).add(root.identity)
             aliases.setdefault(root.name, set()).add(root.identity)
             for values in root.source_bindings.values():
                 for b in values:
@@ -204,24 +203,29 @@ class AIcDefsCodegenCanonicalModelLinker:
             return node
 
         linked = tuple(visit(node) for node in candidates)
-        def check_inheritance(identity: str, chain: list[str], complete: set[str]):
-            if identity in complete:
-                return
-            if identity in chain:
-                problems.append(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00707__CYCLIC_TYPE_INHERITANCE, str(' -> '.join(chain + [identity]))))
-                return
-            node = declarations.get(identity)
-            if node is not None:
-                chain.append(identity)
-                linked_node = next(item for item in linked if item.identity == identity)
-                for parent in linked_node.inherited_from_types:
-                    check_inheritance(parent, chain, complete)
-                chain.pop()
-            complete.add(identity)
+        def key_for(alias):
+            return (a_identity_keys or {}).get(alias, alias)
 
-        completed: set[str] = set()
+        linked_by_key = {key_for(node.identity): node for node in linked}
+
+        def check_inheritance(key, chain, complete):
+            if key in complete:
+                return
+            if key in chain:
+                problems.append(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00707__CYCLIC_TYPE_INHERITANCE,
+                                              ' -> '.join(map(str, (*chain, key)))))
+                return
+            node = linked_by_key.get(key)
+            if node is not None:
+                chain.append(key)
+                for parent in node.inherited_from_types:
+                    check_inheritance(key_for(parent), chain, complete)
+                chain.pop()
+            complete.add(key)
+
+        completed = set()
         for root in linked:
-            check_inheritance(root.identity, [], completed)
+            check_inheritance(key_for(root.identity), [], completed)
         if problems:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00163__CANONICAL_MODEL_REFERENCE_RESOLUTION_FAILED, str('\n'.join(problems))))
         if a_external_identity_resolver is not None:

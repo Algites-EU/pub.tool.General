@@ -37,8 +37,12 @@ are resolved on the canonical graph before linking and emission. See the
 
 The primary pipeline and the external dependency registry compute a strict
 type-key snapshot for each source representation before merging. Exact
-structured identities (including schema prefix and version, enclosing types
-and local type name) determine merge membership. Source aliases are retained
+structured identities (schema path, schema name, exact version, enclosing types
+and local type name) determine merge membership. The optional schema prefix
+is excluded from equality and hashing. Registration completes a missing prefix
+from a known prefix across all types of the same schema; two different known
+prefixes are rejected, independently of registration order. Missing versions
+are not wildcards. Source aliases are retained
 in bindings and resolved in their document scope; equivalent symbolic
 references are remapped to the same graph handle. Legacy declarations without
 a declared schema identifier continue to use their existing source-scoped
@@ -51,25 +55,24 @@ filename-derived output version hints; missing canonical versions are not
 inferred from those hints. The configured output naming profile and package
 still govern the emitted symbols.
 
-Generated data-object interfaces carry the canonical prefix, schema path,
-schema name, exact version token, enclosing type path and type name in
-the common DataObject metadata. Format annotations retain their source
+The canonical model carries the prefix, schema path, schema name, exact
+version token, enclosing type path and type name. These internal fields are
+not a requirement on public DataObject annotations. Format annotations retain their source
 representation identifier/URL or XML namespace and local name. The prefix
 is not automatically appended to the Java package or Python module.
 
-External contract discovery reads those same six fields directly from Java
-annotations, JVM class-file annotations and Python class metadata (without
-loading the dependencies). Java and Python symbols are grouped by the exact
+External contract discovery currently retains transitional metadata readers;
+resolving native contract identities through naming conventions is a separate
+migration step. Java and Python symbols are grouped by the exact
 type key, even when their source aliases differ. An alias that identifies
-multiple structured keys is ambiguous; an exact-key lookup does not ignore
-prefixes or versions. The linker and payload retain recovered identities for
+multiple structured keys is ambiguous; an exact-key lookup checks conflicting known prefixes and never ignores
+versions. The linker and payload retain recovered identities for
 external references, while emitters use the producer's actual symbols.
 The same contract record is passed from class-file and source discovery into
 the index. Cross-batch symbol allocation preserves the producer’s structured
 identity independently of the allocated output name or source alias.
 External symbol resolution uses the exact canonical type key when available;
-the physical source alias remains a bridge for legacy contracts. Prefix-independent
-lookup is explicit and returns actual matching keys without ignoring versions.
+the physical source alias remains a bridge for legacy contracts. Lookup accepts an absent prefix but rejects a conflicting known prefix.
 For a used external reference whose key is not yet attached, the existing
 dependency registry supplies it from the canonical declaration before validation.
 Legacy unannotated contracts and enum documentation remain supported through
@@ -217,16 +220,25 @@ separate changes.
 Schema identity is extracted from the source document's root `$id` (JSONDEFS
 and YAMLDEFS) or `targetNamespace` (XMLDEFS), independently of the schema
 filename naming convention. The optional CLI setting
-`--input-schema-identity-naming-convention:<source-kind>=<convention-id>`
+`--input-schema-identity-from-identifier-naming-convention:<source-kind>=<convention-id>`
 selects the schema identity rule in the same naming catalog as the filename
 rule. For example:
 
 ```text
 --input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned-file-name_1
---input-schema-identity-naming-convention:jsondefs=algites-jsondef-schema-versioned-identity_1
+--input-schema-identity-from-identifier-naming-convention:jsondefs=algites-jsondef-schema-versioned-identity_1
 ```
 
-The corresponding optional manifest setting is `input_naming.<source-kind>.identity_profile`.
+The corresponding manifest settings are
+`input_naming.<source-kind>.identity_from_identifier_profile` and
+`input_naming.<source-kind>.identity_from_source_location_profile`.
+The second CLI setting is
+`--input-schema-identity-from-source-location-naming-convention:<source-kind>=<convention-id>`.
+When both are specified, the identifier takes precedence and an absent
+identifier selects the location convention. An invalid identifier is an
+error, not a fallback. With only a location convention, the identifier is
+not consulted. The source location is the mapped publication URL when
+available, otherwise the actual source path or dependency retrieval URI.
 An omitted identity setting (or an explicit `standard-schema-identity_1`)
 selects the built-in standard catalog, whose URL, URN and plain identifier
 branches are disjoint. The Algites profiles select their format-specific

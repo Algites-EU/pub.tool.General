@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Read-only navigation across primary and dependency canonical declarations. */
 public final class AIcDefsCodegenCanonicalModelResolver {
-    private final Map<String,Map<String,AIcDefsCanonicalType>> primary = new LinkedHashMap<>();
+    private final Map<String,Map<Object,AIcDefsCanonicalType>> primary = new LinkedHashMap<>();
     private final AIcDefsCodegenCanonicalDependencyRegistry dependencies;
     private final AIcDefsCodegenCanonicalIdentityIndex identityIndex;
     private final Map<String,AIcDefsCodegenCanonicalIdentityIndex.TypeKey> identityKeys;
@@ -27,18 +27,18 @@ public final class AIcDefsCodegenCanonicalModelResolver {
         for (var node : aTypes) {
             var aliases = new LinkedHashSet<String>();
             aliases.add(node.identity());
-            aliases.add(AIcDefsCodegenSemanticIdentity.logicalIdentity(node.identity()));
             for (var bindings : node.sourceBindings().values()) for (var binding : bindings) {
                 aliases.addAll(binding.referenceIdentities());
                 aliases.add(binding.sourceResource() + binding.sourcePointer());
             }
-            for (var alias : aliases) primary.computeIfAbsent(alias, k -> new LinkedHashMap<>()).put(node.identity(), node);
+            var locKey = identityKeys.get(node.identity());
+            for (var alias : aliases) primary.computeIfAbsent(alias, k -> new LinkedHashMap<>()).put(locKey == null ? node.identity() : locKey, node);
         }
     }
 
     public AIcDefsCodegenCanonicalIdentityIndex.TypeKey identityKey(String aAlias) { return identityKeys.get(aAlias); }
 
-    /** Exact canonical lookup; an absent prefix is not a wildcard. */
+    /** Canonical lookup; a specified prefix must not conflict. */
     public Optional<AIcDefsCanonicalType> resolveType(AIcDefsCodegenCanonicalIdentityIndex.TypeKey aIdentity) {
         var locPrimary = identityIndex.resolveType(aIdentity);
         var locDependency = dependencies == null ? Optional.<AIcDefsCanonicalType>empty() : dependencies.resolveType(aIdentity);
@@ -47,13 +47,6 @@ public final class AIcDefsCodegenCanonicalModelResolver {
                     AIsDefsCodegenDiagnosticIds.Error.E00731__AMBIGUOUS_TYPE_REFERENCE, "Canonical type identity",
                     aIdentity.toString(), List.of(locPrimary.get().identity(), locDependency.get().identity()).toString()));
         return locPrimary.isPresent() ? locPrimary : locDependency;
-    }
-
-    /** Return all candidates, preserving version and every other identity component. */
-    public List<AIcDefsCanonicalType> resolveTypesIgnoringSchemaPathPrefix(AIcDefsCodegenCanonicalIdentityIndex.TypeKey aIdentity) {
-        var locMatches = new ArrayList<>(identityIndex.resolveTypesIgnoringSchemaPathPrefix(aIdentity));
-        if (dependencies != null) locMatches.addAll(dependencies.resolveTypesIgnoringSchemaPathPrefix(aIdentity));
-        return List.copyOf(locMatches);
     }
 
     public Optional<AIcDefsCanonicalType> resolve(String identity, AIcDefsCanonicalType owner) {
@@ -80,20 +73,28 @@ public final class AIcDefsCodegenCanonicalModelResolver {
         return Optional.empty();
     }
 
-    private AIcDefsCanonicalType require(String identity, AIcDefsCanonicalType owner) {
-        return resolve(identity, owner).orElseThrow(() -> new IllegalArgumentException(AIsCatalogDiagnostics.text(
-                AIsDefsCodegenDiagnosticIds.Error.E00702__UNRESOLVED_REFERENCE_SUPPLY_ITS_DECLARED_TYPE_OR_A_SUPPORTED, owner.identity(), identity)));
+    private AIcDefsCanonicalType require(String aIdentity, AIcDefsCanonicalType aOwner,
+            AIcDefsCodegenCanonicalIdentityIndex.TypeKey aKey) {
+        return (aKey == null ? resolve(aIdentity, aOwner) : resolveType(aKey)).orElseThrow(() -> new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                AIsDefsCodegenDiagnosticIds.Error.E00702__UNRESOLVED_REFERENCE_SUPPLY_ITS_DECLARED_TYPE_OR_A_SUPPORTED, aOwner.identity(), aIdentity)));
+    }
+
+    private Object visitKey(AIcDefsCanonicalType aType) {
+        var locKey = aType.canonicalIdentity();
+        if (locKey == null) locKey = identityKey(aType.identity());
+        if (locKey == null && dependencies != null) locKey = dependencies.identityKey(aType.identity());
+        return locKey == null ? aType.identity() : locKey;
     }
 
     /** Follow symbolic type references to their underlying structure. */
     public AIiDefsCanonicalStructure resolveStructure(AIiDefsCanonicalStructure node) {
-        Set<String> seen = new HashSet<>();
+        Set<Object> seen = new HashSet<>();
         while (node instanceof AIcDefsCanonicalType type) {
             String identity = type.targetIdentity();
             if (identity.isEmpty() && type.structure() == null) identity = type.identity();
             if (!identity.isEmpty()) {
-                var target = require(identity, type);
-                if (!seen.add(target.identity())) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                var target = require(identity, type, type.canonicalTargetIdentity());
+                if (!seen.add(visitKey(target))) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
                         AIsDefsCodegenDiagnosticIds.Error.E00707__CYCLIC_TYPE_INHERITANCE, target.identity()));
                 node = target;
             } else node = type.structure();
@@ -105,23 +106,27 @@ public final class AIcDefsCodegenCanonicalModelResolver {
     public List<AIcDefsCanonicalElement> effectiveFields(AIiDefsCanonicalStructure node) {
         var fields = new ArrayList<AIcDefsCanonicalElement>();
         if (node instanceof AIcDefsCanonicalType type && type.structure() == null)
-            node = require(type.targetIdentity().isEmpty() ? type.identity() : type.targetIdentity(), type);
+            node = require(type.targetIdentity().isEmpty() ? type.identity() : type.targetIdentity(), type, type.canonicalTargetIdentity());
         visit(node, fields, new HashSet<>(), new HashSet<>());
         return List.copyOf(fields);
     }
 
     private void visit(AIiDefsCanonicalStructure node, List<AIcDefsCanonicalElement> fields,
-            Set<String> active, Set<String> visited) {
+            Set<Object> active, Set<Object> visited) {
         if (node instanceof AIcDefsCanonicalType type) {
-            String key = type.identity();
+            Object key = visitKey(type);
             if (active.contains(key)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
-                    AIsDefsCodegenDiagnosticIds.Error.E00707__CYCLIC_TYPE_INHERITANCE, key));
+                    AIsDefsCodegenDiagnosticIds.Error.E00707__CYCLIC_TYPE_INHERITANCE, key.toString()));
             if (!visited.add(key)) return;
             active.add(key);
-            if (type.structure() == null) visit(require(type.targetIdentity().isEmpty() ? key : type.targetIdentity(), type), fields, active, visited);
+            if (type.structure() == null) visit(require(type.targetIdentity().isEmpty() ? type.identity() : type.targetIdentity(), type, type.canonicalTargetIdentity()), fields, active, visited);
             else {
                 visit(type.structure(), fields, active, visited);
-                for (String parent : type.inheritedFromTypes()) visit(require(parent, type), fields, active, visited);
+                for (int locIndex = 0; locIndex < type.inheritedFromTypes().size(); locIndex++) {
+                    var locParents = type.canonicalParentIdentities();
+                    var locKey = locIndex < locParents.size() ? locParents.get(locIndex) : null;
+                    visit(require(type.inheritedFromTypes().get(locIndex), type, locKey), fields, active, visited);
+                }
             }
             active.remove(key);
         } else if (node instanceof AIcDefsCanonicalElementList group && group.composition() != AIngComposition_1.CHOICE) {

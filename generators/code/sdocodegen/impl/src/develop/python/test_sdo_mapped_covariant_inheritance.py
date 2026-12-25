@@ -22,13 +22,13 @@ def test_mapped_covariant_getter_keeps_inherited_generic_and_runtime_collection(
         'base_rule': '''from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 @AIcdDataObject()
-class AIigBaseRule_1(AIiDataObject):
+class AIigBaseRule_1(AIiDataObject, abstract=True):
     pass
 ''',
         'json_rule': '''from .aiig_base_rule_1 import AIigBaseRule_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 @AIcdDataObject()
-class AIigJsonRule_1(AIigBaseRule_1):
+class AIigJsonRule_1(AIigBaseRule_1, abstract=True):
     pass
 ''',
         'parent': '''from __future__ import annotations
@@ -38,7 +38,7 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 @AIcdDataObject()
-class AIigParent_1(AIiDataObject):
+class AIigParent_1(AIiDataObject, abstract=True):
     pass
     @AIaDataObjectField(dataFieldName='RuleList')
     def getRuleList(self) -> AIiBoundedList[AIigBaseRule_1]: ...
@@ -50,7 +50,7 @@ from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 @AIcdDataObject()
-class AIigJsonChild_1(AIigParent_1):
+class AIigJsonChild_1(AIigParent_1, abstract=True):
     pass
     @AIaDataObjectField(dataFieldName='RuleList')
     def getRuleList(self) -> AIiMultiMappedList[AIigJsonRule_1]: ...

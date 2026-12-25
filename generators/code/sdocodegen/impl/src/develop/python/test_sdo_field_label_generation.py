@@ -9,7 +9,7 @@ from explicit_sdo_fixture import configured_service, explicit_generic_manifest
 
 @AIcdDataObject()
 @AIaDataObjectJsonSchema(schema_id='test:document', schema_version=1)
-class AIiTestDocument_1(AIiDataObject):
+class AIiTestDocument_1(AIiDataObject, abstract=True):
     """Simulates a manually maintained, importable read-only contract."""
     __module__ = 'test.documents.contract'
     @AIaDataObjectField(dataFieldName='CertificatePrivateKey')
@@ -33,7 +33,7 @@ def test_sdo_fallback_labels_and_explicit_inheritance():
 def test_sdo_preserves_contract_level_labels_alongside_generated_defaults():
     @AIcdDataObject()
     @AIaDataObjectJsonSchema(schema_id='test:mixed', schema_version=1)
-    class AIiMixedAnnotations_1(AIiDataObject):
+    class AIiMixedAnnotations_1(AIiDataObject, abstract=True):
         __module__ = 'test.documents.contract'
         __field_labels__ = {
             'PrivateKey': AIaFieldLabel(label='Explicit private key',

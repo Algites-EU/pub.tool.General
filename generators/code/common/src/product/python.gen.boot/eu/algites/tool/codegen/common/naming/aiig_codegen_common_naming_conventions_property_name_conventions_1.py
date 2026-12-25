@@ -25,7 +25,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints imp
 @AIcdDataObject(description='CodegenCommonNamingConventionsPropertyNameConventions')
 @AIaDataObjectJsonSchema(schema_id='generators/code/common/src/product/jsondefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.jsondef.schema.json#/properties/CommonCodegenNameConventions/properties/NameConventions#synthetic:synthetic_property_type', schema_version=1)
 @AIaDataObjectYamlSchema(schema_id='generators/code/common/src/product/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json#/properties/CommonCodegenNameConventions/properties/NameConventions#synthetic:synthetic_property_type', schema_version=1)
-class AIigCodegenCommonNamingConventionsPropertyNameConventions_1(AIiDataObject):
+class AIigCodegenCommonNamingConventionsPropertyNameConventions_1(AIiDataObject, abstract=True):
     """Contract for CodegenCommonNamingConventionsPropertyNameConventions."""
 
 

@@ -2,6 +2,9 @@
 <xs:schema xmlns:dcg="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd" xmlns:algdoc="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/common/documentation/algites-documentation_1.xsd" targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd" version="1" elementFormDefault="qualified">
   <xs:annotation>
     <xs:appinfo>
+      <algdefs:x-algites-schema-source-location xmlns:algdefs="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd</algdefs:x-algites-schema-source-location>
+    </xs:appinfo>
+    <xs:appinfo>
       <algdoc:title>Algites Schema Field Bindings</algdoc:title>
     </xs:appinfo>
     <xs:documentation>Defines canonical schema resources and their optional field binding projections.</xs:documentation>

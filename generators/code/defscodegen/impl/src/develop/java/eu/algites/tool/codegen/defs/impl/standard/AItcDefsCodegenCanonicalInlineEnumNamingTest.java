@@ -80,7 +80,7 @@ public final class AItcDefsCodegenCanonicalInlineEnumNamingTest {
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
             for (var version : List.of("1", "7")) {
                 var type = frontend.loadJsonOrYaml(source, "person_" + version + kind,
-                        kind, "Person", version);
+                        kind, "Person", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", version));
                 Assert.assertEquals(type.schemaVersion(), version);
                 var fields = ((AIcDefsCanonicalElementList) type.structure()).children();
                 for (var node : fields) {
@@ -102,7 +102,7 @@ public final class AItcDefsCodegenCanonicalInlineEnumNamingTest {
                 + "</xs:restriction></xs:simpleType></xs:element>"
                 + "</xs:sequence></xs:complexType></xs:schema>";
         for (var version : List.of("1", "7")) {
-            var root = frontend.loadXsd(schema, "person_" + version + ".xsd", version).get(0);
+            var root = frontend.loadXsd(schema, "person_" + version + ".xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", version)).get(0);
             Assert.assertEquals(root.schemaVersion(), version);
             var field = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList)
                     root.structure()).children().get(0);

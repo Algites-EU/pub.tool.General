@@ -22,7 +22,7 @@ from explicit_sdo_fixture import configured_service
 def test_new_sdo_generator_never_imports_old_runtime_and_keeps_data_names():
     """Emit one contract and check its structural metadata and runtime superclass."""
     @AIcdDataObject()
-    class AIigPerson_1(AIiDataObject):
+    class AIigPerson_1(AIiDataObject, abstract=True):
 
         @AIaDataObjectField(dataFieldName='postal_code')
         def getPostalCode(self) -> str:
@@ -51,7 +51,7 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 @AIcdDataObject()
-class AIigPerson_1(AIiDataObject):
+class AIigPerson_1(AIiDataObject, abstract=True):
     pass
     @AIaDataObjectField(dataFieldName="postal_code")
     def getPostalCode(self) -> str:
@@ -86,7 +86,7 @@ def test_unified_read_contract_inheritance_does_not_require_format_subclasses():
     from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 
     @AIcdDataObject()
-    class AIigBaseSettings_1(AIiDataObject):
+    class AIigBaseSettings_1(AIiDataObject, abstract=True):
 
         @AIaDataObjectField(
             dataFieldName='IdentifierConventions',
@@ -96,7 +96,7 @@ def test_unified_read_contract_inheritance_does_not_require_format_subclasses():
             raise NotImplementedError
 
     @AIcdDataObject()
-    class AIigStandardSettings_1(AIigBaseSettings_1):
+    class AIigStandardSettings_1(AIigBaseSettings_1, abstract=True):
 
         @AIaDataObjectField(
             dataFieldName='IdentifierConventions',

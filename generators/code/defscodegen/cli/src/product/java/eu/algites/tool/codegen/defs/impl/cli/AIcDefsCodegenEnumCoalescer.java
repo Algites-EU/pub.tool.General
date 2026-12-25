@@ -48,19 +48,15 @@ public final class AIcDefsCodegenEnumCoalescer {
                 || !program(locExisting, locPython).equals(program(locProposed, locPython))) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00063__CONFLICTING_DEFS_ENUM_DECLARATIONS_AT_VERSUS_ENUM_VALUES_VERSION, aPath, aExisting.identities().toString(), aProposed.identities().toString()));
         }
-        var locIdentities = new java.util.LinkedHashSet<TypeKey>(aExisting.identities());
-        locIdentities.addAll(aProposed.identities());
+        var locAll = new ArrayList<TypeKey>(aExisting.identities());
+        locAll.addAll(aProposed.identities());
+        var locIdentities = new java.util.LinkedHashSet<>(eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.normalizeTypeKeys(locAll));
         var locSorted = new ArrayList<>(locIdentities);
-        locSorted.sort(Comparator.comparing((TypeKey aKey) -> aKey.schemaIdentity().schemaPathPrefix(), Comparator.nullsFirst(Comparator.naturalOrder()))
-                .thenComparing(aKey -> aKey.schemaIdentity().schemaPathComponents(), AIcDefsCodegenEnumCoalescer::compareComponents)
+        locSorted.sort(Comparator.comparing((TypeKey aKey) -> aKey.schemaIdentity().schemaPathComponents(), AIcDefsCodegenEnumCoalescer::compareComponents)
                 .thenComparing(aKey -> aKey.schemaIdentity().schemaName())
                 .thenComparing(aKey -> aKey.schemaIdentity().schemaVersion(), Comparator.nullsFirst(Comparator.naturalOrder()))
                 .thenComparing(TypeKey::typePathComponents, AIcDefsCodegenEnumCoalescer::compareComponents)
                 .thenComparing(TypeKey::typeName));
-        String locVersion = locSorted.get(0).schemaIdentity().schemaVersion();
-        if (locVersion == null || !locVersion.matches("[0-9]+") || locSorted.stream().anyMatch(aKey -> !locVersion.equals(aKey.schemaIdentity().schemaVersion()))) {
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00064__CONFLICTING_DEFS_ENUM_SCHEMA_VERSIONS_AT, aPath, locSorted.toString()));
-        }
         Output locPrimary = locSorted.get(0).equals(aExisting.typeIdentity()) ? aExisting : aProposed;
         String locSource = (locPython ? PYTHON_ALTERNATE : JAVA_ALTERNATE).matcher(locPrimary.sourceText()).replaceAll("");
         locSource = locSource.replaceAll("(?m)^@eu\\.algites\\.lib\\.data\\.dataobject\\.AIaDataObject\\(schemaPathPrefix = .*\\)\\R", "")
@@ -75,7 +71,7 @@ public final class AIcDefsCodegenEnumCoalescer {
             if (locJava && locInsertion < 0) locInsertion = locSource.indexOf(" */");
             if (locInsertion >= 0) locSource = locSource.substring(0, locInsertion) + locExtra + locSource.substring(locInsertion);
         }
-        return new Output(locPrimary.language(), locPrimary.relativePath(), locSource, locPrimary.typeIdentity(), locPrimary.declaration(), locSorted);
+        return new Output(locPrimary.language(), locPrimary.relativePath(), locSource, locSorted.getFirst(), locPrimary.declaration(), locSorted);
     }
 
     private static int compareComponents(java.util.List<String> aLeft, java.util.List<String> aRight) {

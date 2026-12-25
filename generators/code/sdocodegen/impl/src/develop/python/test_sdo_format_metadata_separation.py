@@ -21,7 +21,7 @@ from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AI
 @AIaDataObjectXmlSchema(namespace='urn:example', namespace_local_name='IndependentFormatMetadata', schema_location='schemas/example.xsd')
 @AIaDataObjectJsonSchema(schema_id='json-identity', schema_version=2, schema_url='https://example.org/json-schema')
 @AIaDataObjectYamlSchema(schema_id='yaml-identity', schema_version=5, schema_url='https://example.org/yaml-schema')
-class AIigIndependentFormatMetadata_1(AIiDataObject):
+class AIigIndependentFormatMetadata_1(AIiDataObject, abstract=True):
     pass
 """, encoding='utf-8')
     monkeypatch.syspath_prepend(str(tmp_path))

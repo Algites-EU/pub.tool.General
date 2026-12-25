@@ -820,6 +820,17 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String E00746__INVALID_SCHEMA_IDENTITY = "ALG-CDG-DEFS-ERR-00746";
         public static final String E00747__INVALID_EMBEDDED_REFERENCE = "ALG-CDG-DEFS-ERR-00747";
         public static final String E00748__EMBEDDED_CHOICE_REQUIRES_LOCAL_SEQUENCE = "ALG-CDG-DEFS-ERR-00748";
+        public static final String E00749__INVALID_SCHEMA_LOCATION_MAPPING = "ALG-CDG-DEFS-ERR-00749";
+        public static final String E00750__DUPLICATE_SCHEMA_LOCATION_IDENTIFIER = "ALG-CDG-DEFS-ERR-00750";
+        public static final String E00751__INVALID_SCHEMA_SOURCE_LOCATION = "ALG-CDG-DEFS-ERR-00751";
+        public static final String E00752__INVALID_SCHEMA_RETRIEVAL_LOCATION = "ALG-CDG-DEFS-ERR-00752";
+        public static final String E00753__UNSAFE_SCHEMA_RETRIEVAL_LOCATION = "ALG-CDG-DEFS-ERR-00753";
+        public static final String E00754__MAPPED_SCHEMA_IDENTIFIER_MISMATCH = "ALG-CDG-DEFS-ERR-00754";
+        public static final String E00755__MISSING_SCHEMA_IDENTITY_SOURCE = "ALG-CDG-DEFS-ERR-00755";
+        public static final String E00756__MISSING_SCHEMA_IDENTITY_CONFIGURATION = "ALG-CDG-DEFS-ERR-00756";
+        public static final String E00757__UNRECOGNIZED_SCHEMA_KIND = "ALG-CDG-DEFS-ERR-00757";
+        public static final String E00758__AMBIGUOUS_SCHEMA_KIND = "ALG-CDG-DEFS-ERR-00758";
+        public static final String E00759__INCOMPATIBLE_SCHEMA_CONTENT = "ALG-CDG-DEFS-ERR-00759";
     }
 
     public static final class Warning {

@@ -59,12 +59,96 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         }
     }
 
+    @Test
+    public void algitesLocationConventionRejectsLocalAndAcceptsPublishedSources() throws Exception {
+        for (var locKind : AIngSourceInputKind_1.values()) {
+            String locFamily = locKind.name().toLowerCase(java.util.Locale.ROOT);
+            String locStem = locFamily.substring(0, locFamily.length() - 1);
+            boolean locXml = locKind == AIngSourceInputKind_1.XMLDEFS;
+            String locSuffix = locXml ? ".xsd" : "." + locStem + ".schema.json";
+            String locLocal = "artifact/src/product/" + locFamily + "/eu/example/model_2" + locSuffix;
+            String locPublished = "https://defs.dev.algites.eu/api/" + locFamily + "/eu/example/model_2" + locSuffix;
+            Object locContent = locXml ? "<schema/>" : Map.of();
+            var locCatalog = AIcNameConventionCatalog.loadResource("algites-" + locStem + "-name-conventions.yml");
+            String locProfile = "algites-" + locStem + "-schema-versioned-source-location-identity_1";
+            Assert.expectThrows(IllegalArgumentException.class, () -> AIcDefsCodegenSchemaIdentity.extract(
+                    locKind, locContent, locLocal, locCatalog, null, locLocal, locProfile));
+            var locPublishedKey = AIcDefsCodegenSchemaIdentity.extract(locKind, locContent, locLocal,
+                    locCatalog, null, locPublished, locProfile);
+            Assert.assertEquals(locPublishedKey, new SchemaKey("defs.dev.algites.eu", List.of("eu", "example"), "model", "2"));
+            Assert.assertEquals(locPublishedKey.schemaPathPrefix(), "defs.dev.algites.eu");
+        }
+    }
+
+    @Test
+    public void identifierPriorityAndLocationFallback() {
+        String locProfile = AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE;
+        String locLocation = "https://example.org/a/model_2";
+        for (var locKind : AIngSourceInputKind_1.values()) {
+            boolean locXml = locKind == AIngSourceInputKind_1.XMLDEFS;
+            Object locContent = locXml ? "<schema targetNamespace='urn:a:model'/>" : Map.of("$id", "urn:a:model");
+            Object locAbsent = locXml ? "<schema/>" : Map.of();
+            Assert.assertNull(AIcDefsCodegenSchemaIdentity.extract(locKind, locContent,
+                    "source", null, locProfile, locLocation, locProfile).schemaVersion());
+            Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind, locAbsent,
+                    "source", null, locProfile, locLocation, locProfile).schemaVersion(), "2");
+            Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind, locContent,
+                    "source", null, null, locLocation, locProfile).schemaVersion(), "2");
+        }
+    }
+
+    @Test
+    public void xmlMetadataLocationIsIndependentOfIdentifierAndRetrieval() {
+        String locNamespace = "https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd";
+        String locUrl = "https://example.org/a/model_2";
+        String locMarker = "<m:x-algites-schema-source-location>" + locUrl + "</m:x-algites-schema-source-location>";
+        String locStart = "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' xmlns:m='" + locNamespace
+                + "' targetNamespace='urn:a:model'>";
+        String locXml = locStart + "<xs:annotation><xs:appinfo>" + locMarker + "</xs:appinfo></xs:annotation></xs:schema>";
+        String locNested = locStart + "<xs:complexType name='Example'><xs:annotation><xs:appinfo>"
+                + locMarker + "</xs:appinfo></xs:annotation></xs:complexType></xs:schema>";
+        String locProfile = AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE;
+        Assert.assertEquals(AIcDefsCodegenSchemaIdentity.declaredSchemaId(AIngSourceInputKind_1.XMLDEFS, locXml), "urn:a:model");
+        Assert.assertEquals(AIcDefsCodegenSchemaIdentity.declaredXmlSchemaSourceLocation(locXml), locUrl);
+        Assert.assertNull(AIcDefsCodegenSchemaIdentity.declaredXmlSchemaSourceLocation(locNested));
+        Assert.assertNull(AIcDefsCodegenSchemaIdentity.declaredXmlSchemaSourceLocation(locXml.replace(locNamespace, "urn:other")));
+        Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(AIngSourceInputKind_1.XMLDEFS, locXml,
+                "local.xsd", null, null, "https://mirror.example.org/model_9", locProfile).schemaVersion(), "2");
+        Assert.assertNull(AIcDefsCodegenSchemaIdentity.extract(AIngSourceInputKind_1.XMLDEFS, locXml,
+                "local.xsd", null, locProfile, locUrl, locProfile).schemaVersion());
+        for (String locInvalid : List.of(locXml.replace(locMarker, locMarker + locMarker),
+                locXml.replace(locUrl, "relative.xsd"), locXml.replace(locUrl, locUrl + "#type"),
+                locXml.replace(locUrl, "<m:nested/>"))) {
+            Assert.expectThrows(IllegalArgumentException.class, () -> AIcDefsCodegenSchemaIdentity.declaredXmlSchemaSourceLocation(locInvalid));
+        }
+    }
+
+    @Test
+    public void jsonAndYamlMetadataLocationIsIndependentOfIdentifier() {
+        String locProfile = AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE;
+        String locUrl = "https://example.org/a/model_2";
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locContent = Map.of("$id", "urn:a:model", "x-algites-schema-source-location", locUrl, "type", "string");
+            Assert.assertEquals(AIcDefsCodegenSchemaIdentity.declaredSchemaSourceLocation(locKind, locContent), locUrl);
+            Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind, locContent, "local.json",
+                    null, null, "https://mirror.example.org/model_9", locProfile).schemaVersion(), "2");
+            Assert.assertNull(AIcDefsCodegenSchemaIdentity.extract(locKind, locContent, "local.json",
+                    null, locProfile, locUrl, locProfile).schemaVersion());
+            Assert.assertTrue(AIcDefsCodegenCanonicalSchemaFrontend.isPlainScalarSchema(
+                    new java.util.LinkedHashMap<String,Object>(locContent)));
+            for (Object locInvalid : List.of("relative.json", locUrl + "#type", 42, "")) {
+                Assert.expectThrows(IllegalArgumentException.class, () -> AIcDefsCodegenSchemaIdentity.declaredSchemaSourceLocation(
+                        locKind, Map.of("x-algites-schema-source-location", locInvalid)));
+            }
+        }
+    }
+
     private static AIcdDefsCodegenSourceDocument document(AIngSourceInputKind_1 aKind,
             String aResource, String aUri, SchemaKey aKey, String aType) {
         return new AIcdDefsCodegenSourceDocument(aKind,aResource,
                 Map.of("$id",aUri,"type","object","required",List.of("Value"),
                         "properties",Map.of("Value",Map.of("type",aType))),
-                "Example","","",aKey);
+                "Example","",aKey);
     }
 
     private static AIcDefsCodegenCanonicalPipeline pipeline() {
@@ -82,7 +166,7 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         var c = new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS,"c.xsd",
                 "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='urn:c'>"
                 + "<xs:complexType name='Example'><xs:sequence><xs:element name='Value' type='xs:string'/>"
-                + "</xs:sequence></xs:complexType></xs:schema>","","","",key);
+                + "</xs:sequence></xs:complexType></xs:schema>","","",key);
         for (var docs : List.of(List.of(a,b,c),List.of(c,b,a))) {
             var result = pipeline().process(docs);
             Assert.assertEquals(result.types().size(),1);
@@ -110,13 +194,18 @@ public final class AItcDefsCodegenSchemaIdentityTest {
             var content = new java.util.LinkedHashMap<Object,Object>((Map<?,?>)doc.content());
             content.put("x-algites-schema-id","same");
             return new AIcdDefsCodegenSourceDocument(doc.kind(),doc.resource(),content,
-                    doc.rootName(),doc.sourceVersion(),doc.semanticFolderPath(),doc.schemaIdentityKey());
+                    doc.rootName(),doc.semanticFolderPath(),doc.schemaIdentityKey());
         }).toList();
-        var result = pipeline().process(docs);
-        Assert.assertEquals(result.types().size(),3);
-        Assert.assertEquals(result.types().stream().map(t -> t.identity()).distinct().count(),3L);
-        var key = result.identityKeys().values().stream().filter(k -> k.schemaIdentity().equals(a.schemaIdentityKey())).findFirst().orElseThrow();
-        Assert.assertEquals(result.resolver().resolveTypesIgnoringSchemaPathPrefix(key).size(),2);
+        Assert.expectThrows(IllegalArgumentException.class, () -> pipeline().process(docs));
+        var locUnknown = new AIcdDefsCodegenSourceDocument(b.kind(), b.resource(), b.content(),
+                b.rootName(), b.semanticFolderPath(),
+                new SchemaKey(null, List.of("eu"), "example", null));
+        for (var locDocs : List.of(List.of(a, locUnknown, c), List.of(locUnknown, a, c))) {
+            var locResult = pipeline().process(locDocs);
+            Assert.assertEquals(locResult.types().size(), 2);
+            Assert.assertTrue(locResult.identityKeys().values().stream()
+                    .allMatch(aKey -> "public".equals(aKey.schemaIdentity().schemaPathPrefix())));
+        }
     }
 
     @Test
@@ -124,10 +213,10 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         var key = new SchemaKey("public",List.of("eu"),"example","2");
         var a = new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,"a.json",
                 Map.of("$id","urn:a","$defs",Map.of("Node",Map.of("type","object","properties",
-                        Map.of("next",Map.of("$ref","#/$defs/Node"))))),"","","",key);
+                        Map.of("next",Map.of("$ref","#/$defs/Node"))))),"","",key);
         var b = new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.YAMLDEFS,"b.yaml",
                 Map.of("$id","urn:b","definitions",Map.of("Node",Map.of("type","object","properties",
-                        Map.of("next",Map.of("$ref","#/definitions/Node"))))),"","","",key);
+                        Map.of("next",Map.of("$ref","#/definitions/Node"))))),"","",key);
         for (var docs : List.of(List.of(a,b),List.of(b,a))) {
             var result = pipeline().process(docs);
             Assert.assertEquals(result.types().size(),1);
@@ -136,6 +225,9 @@ public final class AItcDefsCodegenSchemaIdentityTest {
             var element = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement)group.children().getFirst();
             var reference = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType)element.structure();
             Assert.assertEquals(reference.targetIdentity(),root.identity());
+            var locKey = new AIcDefsCodegenCanonicalIdentityIndex.TypeKey(key,List.of(),"Node");
+            Assert.assertEquals(root.canonicalIdentity(),locKey);
+            Assert.assertEquals(reference.canonicalTargetIdentity(),locKey);
             Assert.assertEquals(root.sourceBindings().size(),2);
         }
     }
@@ -172,9 +264,22 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         var wrong = new AIcDefsCodegenCanonicalSourceEmitter.Names(
                 "other.Read", "Read", "other.read", "", "", other);
         var contracts = Map.of("urn:producer", producer, "urn:consumer", wrong);
-        Assert.assertSame(AIcDefsCodegenCanonicalSourceEmitter.resolveExternalContract(
-                contracts, "urn:consumer", key), producer);
-        Assert.assertNull(AIcDefsCodegenCanonicalSourceEmitter.resolveExternalContract(
-                Map.of("urn:consumer", wrong), "urn:consumer", key));
+        Assert.expectThrows(IllegalArgumentException.class, () ->
+                AIcDefsCodegenCanonicalSourceEmitter.resolveExternalContract(contracts, "urn:consumer", key));
+        Assert.expectThrows(IllegalArgumentException.class, () ->
+                AIcDefsCodegenCanonicalSourceEmitter.resolveExternalContract(Map.of("urn:consumer", wrong), "urn:consumer", key));
+    }
+    @Test
+    public void legacyIdentityMetadataCannotChangeDeclarationOrVersion() throws Exception {
+        var locKind = AIngSourceInputKind_1.JSONDEFS;
+        var locSource = Map.<String,Object>of("$id", "https://example.org/model_2",
+                "x-algites-schema-id", "obsolete", "x-algites-schema-version", 99,
+                "$defs", Map.of("Node", Map.of("type", "object", "x-algites-schema-id", "wrong",
+                        "properties", Map.of("next", Map.of("$ref", "#/$defs/Node")))));
+        var locDocument = new AIcdDefsCodegenSourceDocument(locKind, "local.json", locSource, "", "", null);
+        Assert.assertEquals(locDocument.effectiveSchemaIdentity().schemaVersion(), "2");
+        var locKey = locDocument.effectiveSchemaIdentity();
+        Assert.assertEquals(locKey.schemaVersion(), "2");
+        Assert.assertEquals(locKey.schemaName(), "model");
     }
 }

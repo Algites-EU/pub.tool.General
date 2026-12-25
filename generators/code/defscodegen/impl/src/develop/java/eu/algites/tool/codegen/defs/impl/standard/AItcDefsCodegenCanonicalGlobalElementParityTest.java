@@ -45,17 +45,17 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
                 .replace("<xs:attribute name=\"Id\" type=\"xs:string\" use=\"required\"/>",
                         "<xs:sequence><xs:element name=\"Id\" type=\"xs:string\"/></xs:sequence>")
                 .replace("xpath=\"@Id\"", "xpath=\"alias:Id\"");
-        var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locSchema, "profiles.xsd", "1");
+        var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locSchema, "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
         var locList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0)).structure();
         Assert.assertEquals(locList.keyDefinitions().get(0).fields(), List.of("Id"));
         Assert.expectThrows(IllegalArgumentException.class, () -> new AIcDefsCodegenCanonicalSchemaFrontend(profile())
-                .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", "1"));
+                .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
     }
 
     @Test
     public void AIcGlobalElementCarriesIndexedListKeyWithoutMutatingNamedType() {
         var types = new AIcDefsCodegenCanonicalSchemaFrontend(profile())
-                .loadXsd(KEYED_ROOT, "profiles.xsd", "1");
+                .loadXsd(KEYED_ROOT, "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
         Assert.assertEquals(types.size(), 3);
         var named = types.get(1);
         var root = types.get(2);
@@ -84,7 +84,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
               <xs:complexType name="Shared"/>
               <xs:element name="Shared" type="t:Shared"/>
             </xs:schema>
-            """, "shared.xsd", "1");
+            """, "shared.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
         Assert.assertEquals(types.size(), 2);
         Assert.assertEquals(types.get(0).identity(), "{urn:profiles}Shared");
         Assert.assertEquals(types.get(1).identity(), "{urn:profiles}Shared#element");
@@ -112,10 +112,10 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         var frontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
         Assert.expectThrows(IllegalArgumentException.class, () -> frontend.loadXsd(
                 KEYED_ROOT.replace("t:Profile\"", "missing:Profile\""),
-                "missing-prefix.xsd", "1"));
+                "missing-prefix.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
         Assert.expectThrows(UnsupportedOperationException.class, () -> frontend.loadXsd(
                 KEYED_ROOT.replace("t:Profile\"", "t:Profile[@Id]\""),
-                "unsupported-xpath.xsd", "1"));
+                "unsupported-xpath.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
     }
 
     @Test
@@ -124,11 +124,11 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
             var root = frontend.loadJsonOrYaml(Map.of("type", "object",
                     "x-algites-defscodegen-root-type-name", "CredentialDocument"),
-                    "credentials.schema", kind, "", "1");
+                    "credentials.schema", kind, "", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
             Assert.assertEquals(root.name(), "CredentialDocument");
             Assert.expectThrows(IllegalArgumentException.class, () -> frontend.loadJsonOrYaml(
                     Map.of("type", "object", "x-algites-defscodegen-root-type-name", "invalid-name!"),
-                    "credentials.schema", kind, "", "1"));
+                    "credentials.schema", kind, "", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
         }
     }
 
@@ -147,7 +147,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         var frontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
         for (var kind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
             var types = frontend.loadJsonOrYamlTypes(schema,
-                    "credential-document_1.schema.json", kind, "CredentialDocument", "1");
+                    "credential-document_1.schema.json", kind, "CredentialDocument", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
             Assert.assertEquals(types.size(), 1);
             Assert.assertEquals(types.get(0).name(), "CredentialDocument");
             Assert.assertEquals(types.get(0).sourceBindings().get(kind).get(0).representationKind(),
@@ -196,7 +196,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         var naming = emissionProfile();
         var linked = AIcDefsCodegenCanonicalModelLinker.link(
                 new AIcDefsCodegenCanonicalSchemaFrontend(naming)
-                        .loadXsd(KEYED_ROOT, "profiles.xsd", "1"));
+                        .loadXsd(KEYED_ROOT, "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> names =
                 new java.util.LinkedHashMap<>();
         for (var type : linked) {
@@ -229,13 +229,13 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
             """;
         String locIdentity = "xml:element:{urn:security}CredentialProfiles";
         var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile(), java.util.Set.of(locIdentity))
-                .loadXsd(locXsd, "holder.xsd", "1");
+                .loadXsd(locXsd, "holder.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
         var locOccurrence = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList)
                 locTypes.get(0).structure()).children().get(0);
         Assert.assertEquals(((AIcDefsCanonicalType) locOccurrence.structure()).identity(), locIdentity);
         Assert.assertEquals(locOccurrence.xmlWire().namespaceUri(), "urn:security");
         Assert.assertEquals(locOccurrence.minItemCount(), 0);
         Assert.expectThrows(IllegalArgumentException.class, () ->
-                new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locXsd, "holder.xsd", "1"));
+                new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadXsd(locXsd, "holder.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
     }
 }

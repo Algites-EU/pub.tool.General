@@ -44,8 +44,6 @@ public final class AIcDefsCodegenCanonicalCompiler {
     private final Map<String, String> javaCompositions;
     /** Python target class/module/enum output naming composition IDs. */
     private final Map<String, String> pythonCompositions;
-    /** Exact versions by logical identity or explicit wildcard version. */
-    private final Map<String, String> versions;
     /** Configured package for the compilation units. */
     private final String packageName;
     private Set<String> targetLanguages = Set.of("java", "python");
@@ -77,7 +75,6 @@ public final class AIcDefsCodegenCanonicalCompiler {
      * @param contractValidator schema validator applied before normalization
      * @param javaCompositions explicit Java interface/enum/file name composition IDs
      * @param pythonCompositions explicit Python interface/enum/file name composition IDs
-     * @param versions explicit version tokens keyed by type identity, or {@code *}
      * @param packageName Java package shared with the target Python module hierarchy
      */
     public AIcDefsCodegenCanonicalCompiler(
@@ -85,13 +82,12 @@ public final class AIcDefsCodegenCanonicalCompiler {
             AIcCodegenNamingProfileResolver.Profile pythonNaming,
             Consumer<Map<String, Object>> contractValidator,
             Map<String, String> javaCompositions, Map<String, String> pythonCompositions,
-            Map<String, String> versions, String packageName) {
+            String packageName) {
         this.javaNaming = Objects.requireNonNull(javaNaming, "javaNaming");
         this.pythonNaming = Objects.requireNonNull(pythonNaming, "pythonNaming");
         this.contractValidator = Objects.requireNonNull(contractValidator, "contractValidator");
         this.javaCompositions = Map.copyOf(Objects.requireNonNull(javaCompositions, "javaCompositions"));
         this.pythonCompositions = Map.copyOf(Objects.requireNonNull(pythonCompositions, "pythonCompositions"));
-        this.versions = Map.copyOf(Objects.requireNonNull(versions, "versions"));
         this.packageName = Objects.requireNonNull(packageName, "packageName");
         for (var language : List.of(javaCompositions, pythonCompositions)) {
             for (var key : List.of("interface", "interface_file", "enum", "enum_file")) {
@@ -216,27 +212,11 @@ public final class AIcDefsCodegenCanonicalCompiler {
         Objects.requireNonNull(aDocuments, "documents");
         Objects.requireNonNull(aExternalParents, "externalParents");
         Objects.requireNonNull(aImportedXsdTypes, "importedXsdTypes");
-        /* Explicit XML publication locations and JSON/YAML document URLs
-         * are independent of the logical canonical schema identity. */
+        /* Publication locations are independent of schema identifiers. */
         Map<String, String> publishedSchemaUrls = new LinkedHashMap<>(aXmlLocations);
         for (var source : aDocuments) {
-            if (source.kind() == eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1.XMLDEFS
-                    || !(source.content() instanceof Map<?, ?> parsed)) continue;
-            Object declared = parsed.get("$id");
-            if (!(declared instanceof String url) || !url.startsWith("https://") || url.contains("#"))
-                continue;
-            String previous = publishedSchemaUrls.putIfAbsent(source.resource(), url);
-            if (previous != null && !previous.equals(url))
-                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00503__CONFLICTING_PUBLISHED_URL_FOR, String.valueOf(source.resource())));
-        }
-        Map<String, String> sourceVersions = new LinkedHashMap<>();
-        for (var source : aDocuments) {
-            if (!source.sourceVersion().isBlank()) {
-                String previous = sourceVersions.putIfAbsent(source.resource(), source.sourceVersion());
-                if (previous != null && !previous.equals(source.sourceVersion())) {
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00504__DIFFERENT_FILENAME_VERSIONS_FOR, String.valueOf(source.resource())));
-                }
-            }
+            String locLocation = AIcDefsCodegenSchemaIdentity.declaredSchemaSourceLocation(source.kind(), source.content());
+            if (locLocation != null) publishedSchemaUrls.put(source.resource(), locLocation);
         }
         List<Target> targets = new ArrayList<>();
         for (String target : List.of("java", "python")) {
@@ -253,34 +233,10 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00505__MISSING_REQUIRED_COMMON_OUTPUT_NAMING_CONVENTIONS_FOR, String.valueOf(target)));
             for (AIcDefsCanonicalType type : declarations) {
                 var identity = model.identityKeys().get(type.identity());
-                if (identity != null && identity.schemaIdentity().schemaVersion() != null
-                        && type.sourceBindings().values().stream().flatMap(List::stream).anyMatch(b -> b.schemaId() != null)) {
-                    typeVersions.put(type.identity(),identity.schemaIdentity().schemaVersion());
-                    continue;
+                if (identity == null) {
+                    throw new IllegalArgumentException("Missing canonical identity for " + type.identity());
                 }
-                java.util.Set<String> sourcePaths = new java.util.LinkedHashSet<>();
-                for (var bindings : type.sourceBindings().values()) {
-                    for (var binding : bindings) sourcePaths.add(binding.sourceResource());
-                }
-                java.util.Set<String> selectedVersions = new java.util.LinkedHashSet<>();
-                for (String path : sourcePaths) {
-                    if (sourceVersions.containsKey(path)) selectedVersions.add(sourceVersions.get(path));
-                }
-                if (selectedVersions.size() > 1) {
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00506__DIFFERENT_INPUT_FILENAME_VERSIONS_FOR_FROM, String.valueOf(selectedVersions), String.valueOf(type.identity()), String.valueOf(sourcePaths)));
-                }
-                String sourceVersion = selectedVersions.isEmpty() ? "" : selectedVersions.iterator().next();
-                if (!sourceVersion.isBlank() && !type.schemaVersion().isBlank()
-                        && !sourceVersion.equals(type.schemaVersion())) {
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00507__DECLARED_SCHEMA_VERSION_DISAGREES_WITH_INPUT_FILENAME_VERSION_FOR, String.valueOf(type.schemaVersion()), String.valueOf(sourceVersion), String.valueOf(type.identity()), String.valueOf(sourcePaths)));
-                }
-                String version = !sourceVersion.isBlank() ? sourceVersion
-                        : !type.schemaVersion().isBlank() ? type.schemaVersion()
-                        : versions.getOrDefault(type.identity(), versions.get("*"));
-                if (version == null || version.isBlank()) {
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00508__MISSING_SCHEMA_VERSION_FOR, String.valueOf(type.identity())));
-                }
-                typeVersions.put(type.identity(), version);
+                typeVersions.put(type.identity(), identity.schemaIdentity().schemaVersion());
             }
             var descriptions = model.semanticDescriptions();
             Map<String,Integer> ordinals = new LinkedHashMap<>();
@@ -291,9 +247,9 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 String version = typeVersions.get(type.identity());
                 String kind = type.structure() instanceof AIcDefsCanonicalEnum ? "enum" : "common_interface";
                 String typeName = naming.outputName(composition.get(kind), "type_name", composition.get(kind), semanticName,
-                        AIiNameComponentValue.singleValues(Map.of("version", version)));
+                        AIiNameComponentValue.singleValues(version == null ? Map.of() : Map.of("version", version)));
                 String moduleName = naming.outputName(composition.get(kind), "file_name_stem", composition.get(kind + "_file"), semanticName,
-                        AIiNameComponentValue.singleValues(Map.of("version", version)));
+                        AIiNameComponentValue.singleValues(version == null ? Map.of() : Map.of("version", version)));
                 int ordinal = ordinals.get(type.identity());
                 return new AIcDefsCodegenCanonicalSourceEmitter.Names(
                     target.equals("java") ? typeName : "AIxUnused" + ordinal,
@@ -304,7 +260,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
                 if (!composition.containsKey("business_parent") || !composition.containsKey("business_parent_file"))
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00094__MISSING_NONGENERATED_BUSINESS_PARENT_INTF_NAMING_CONVENTION, String.valueOf(target)));
                 String locSemantic = type.name() + suffix;
-                var locVariables = AIiNameComponentValue.singleValues(Map.of("version", typeVersions.get(type.identity())));
+                var locVariables = AIiNameComponentValue.singleValues(typeVersions.get(type.identity()) == null ? Map.of() : Map.of("version", typeVersions.get(type.identity())));
                 String locName = naming.outputName(composition.get("business_parent"), "type_name", composition.get("business_parent"), locSemantic, locVariables);
                 String locModule = naming.outputName(composition.get("business_parent"), "file_name_stem", composition.get("business_parent_file"), locSemantic, locVariables);
                 return new AIcDefsCodegenCanonicalSourceEmitter.Names(locName, locName, locModule);
@@ -345,8 +301,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
                     symbol.javaType(),symbol.pythonType(),symbol.pythonModule(),
                     early.subpackage().isEmpty()?assignment.subpackage():early.subpackage(),
                     early.representative().isEmpty()?assignment.representative():early.representative(),
-                    type.sourceBindings().values().stream().flatMap(List::stream).anyMatch(b -> b.schemaId() != null)
-                            ? target.identityKeys().get(type.identity()) : null));
+                    target.identityKeys().get(type.identity())));
         }
         for (var entry : new ArrayList<>(names.entrySet())) {
             var symbol=entry.getValue();
@@ -363,11 +318,14 @@ public final class AIcDefsCodegenCanonicalCompiler {
     /** Combine the two language projections without losing the producer's identity. */
     static AIcDefsCodegenCanonicalSourceEmitter.Names mergeSelectedContract(String aAlias,
             AIcDefsCodegenCanonicalSourceEmitter.Names aPrevious, AIcDefsCodegenCanonicalSourceEmitter.Names aCurrent) {
+        var locIdentity = mergeProjectionValue(aAlias, aPrevious.identity(), aCurrent.identity());
+        if (aPrevious.identity() != null && aCurrent.identity() != null)
+            locIdentity = AIcDefsCodegenCanonicalIdentityIndex.normalizeTypeKeys(List.of(aPrevious.identity(), aCurrent.identity())).getFirst();
         return new AIcDefsCodegenCanonicalSourceEmitter.Names(
                 mergeProjectionValue(aAlias, aPrevious.javaType(), aCurrent.javaType()),
                 mergeProjectionValue(aAlias, aPrevious.pythonType(), aCurrent.pythonType()),
                 mergeProjectionValue(aAlias, aPrevious.pythonModule(), aCurrent.pythonModule()),
-                "", "", mergeProjectionValue(aAlias, aPrevious.identity(), aCurrent.identity()));
+                "", "", locIdentity);
     }
 
     private static <T> T mergeProjectionValue(String aAlias, T aPrevious, T aCurrent) {

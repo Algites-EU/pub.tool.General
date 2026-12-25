@@ -1,4 +1,5 @@
 """Validate the shared packaged reference schemas and data."""
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey
 import json
 from importlib.resources import files
 
@@ -50,7 +51,7 @@ def test_reference_frontend_variant_contracts():
             root_name='CodegenReference'))
     locRoots.extend(locRoot for locRoot in frontend().load_xsd(
         locResources.joinpath('codegen-reference_1.xsd').read_text(), 'codegen-reference_1.xsd',
-        source_version='1') if locRoot.name == 'CodegenReference')
+        schema_identity=SchemaIdentityKey(None, (), "test", '1')) if locRoot.name == 'CodegenReference')
     assert len(locRoots) == 3  # three controlled input formats, not a product schema count
     for locRoot in locRoots:
         locMembers = {locMember.name: locMember for locMember in locRoot.structure.children}
@@ -181,7 +182,7 @@ def test_global_element_named_type_and_key(tmp_path, monkeypatch):
       <xs:element name="Document" type="t:DocumentType"><xs:key name="ByName"><xs:selector xpath="t:Entry"/><xs:field xpath="t:Name"/></xs:key></xs:element>
       <xs:element name="Other" type="t:DocumentType"/>
     </xs:schema>'''
-    locRoots = _pipeline().process((Doc(Kind.XMLDEFS, 'model.xsd', xsd, source_version='1'),)).types
+    locRoots = _pipeline().process((Doc(Kind.XMLDEFS, 'model.xsd', xsd),)).types
     locNames = {n.identity: Names('AIig'+n.name+'_1', 'AIig'+n.name+'_1', 'aiig_'+n.name.lower()+'_1') for n in E.declarations(locRoots)}
     for locOutput in E(_profile(), locNames, 'example.namedelement10').render(locRoots):
         if locOutput.language == 'python':
@@ -226,7 +227,7 @@ def test_global_element_imported_named_type():
         <xs:import namespace="https://example.org/types" schemaLocation="types.xsd"/>
         <xs:element name="Document" type="t:DocumentType"/></xs:schema>"""
     locFrontend = AIcDefsCodegenCanonicalSchemaFrontend(_profile(), external_xsd_documents={'types.xsd': locTypes})
-    locRoots = locFrontend.load_xsd(locElements, 'elements.xsd', source_version='1')
+    locRoots = locFrontend.load_xsd(locElements, 'elements.xsd', schema_identity=SchemaIdentityKey(None, (), "test", '1'))
     locLinked = AIcDefsCodegenCanonicalModelLinker.link(locRoots, external_parents=['{https://example.org/types}DocumentType'])
     assert len(locLinked) == 1
     assert locLinked[0].identity == '{https://example.org/elements}Document'

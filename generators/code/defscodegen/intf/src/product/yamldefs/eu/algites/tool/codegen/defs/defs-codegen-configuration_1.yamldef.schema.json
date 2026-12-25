@@ -1,9 +1,8 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
   "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/defs-codegen-configuration_1.yamldef.schema.json",
+  "x-algites-schema-source-location": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/defs-codegen-configuration_1.yamldef.schema.json",
   "title": "DefsCodegenConfiguration",
-  "x-algites-schema-id": "eu.algites.tool.codegen.defs.defs-codegen-configuration",
-  "x-algites-schema-version": 1,
   "$defs": {
     "InputDirectoryType": {
       "type": "object",

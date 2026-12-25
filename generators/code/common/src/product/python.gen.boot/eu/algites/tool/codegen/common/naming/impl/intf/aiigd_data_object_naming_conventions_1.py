@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import TypeVar, Generic
 from abc import abstractmethod
+from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -32,7 +33,7 @@ TGeneratedDataObjectMethodNameConventions = TypeVar('TGeneratedDataObjectMethodN
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.jsondef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.yamldef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.xsd', namespace_local_name='DataObjectNamingConventions')
-class AIigdDataObjectNamingConventions_1(AIigDataObjectNamingConventions_1, AIigdCommonNamingConventions_1[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions], AIiTypedSmartDataObject, Generic[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions, TGeneratedDataObjectMethodNameConventions]):
+class AIigdDataObjectNamingConventions_1(AIigDataObjectNamingConventions_1, AIigdCommonNamingConventions_1[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions], AIiTypedSmartDataObject, Generic[TIdentifierConventions, TVersionConventions, TNameFragments, TNameCompositions, TGeneratedDataObjectMethodNameConventions], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigDataObjectNamingConventions_1, '__field_labels__', {}),
         'StandardConventionsFile': AIaFieldLabel(label='Standard conventions file', roleCode='field.name', labels=()),
@@ -44,10 +45,10 @@ class AIigdDataObjectNamingConventions_1(AIigDataObjectNamingConventions_1, AIig
     }
 
     @abstractmethod
-    def setStandardConventionsFile(self, a_value: object) -> None: ...
+    def setStandardConventionsFile(self, a_value: AIcUri) -> None: ...
 
     @abstractmethod
-    def _getRaw_StandardConventionsFile(self) -> object: ...
+    def _getRaw_StandardConventionsFile(self) -> AIcUri: ...
 
     @abstractmethod
     def _isPresent_StandardConventionsFile(self) -> bool: ...

@@ -27,7 +27,7 @@ KEYS = ('x-algites-defscodegen-extends', 'x-algites-defscodegen-choice',
         'x-algites-defscodegen-key', 'x-algites-defscodegen-root-type-name',
         'x-algites-defscodegen-inherit-nongenerated-business-parent-interface',
         'x-algites-defscodegen-embedded-with-semantic-field-name')
-COMMON_KEYS = ('x-algites-schema-id', 'x-algites-schema-version')
+COMMON_KEYS = ('x-algites-schema-source-location',)
 
 
 def _documents(draft: str):
@@ -85,12 +85,12 @@ def test_legacy_dialect_is_valid_and_preserves_standard_recursive_schema(draft):
     standard = copy.deepcopy(validator.META_SCHEMA)
     for k in KEYS + COMMON_KEYS:
         standard['properties'].pop(k, None)
-    for k in (identity_key, 'title', 'description'):
+    for k in (identity_key, 'title', 'description', 'x-algites-schema-source-location'):
         standard.pop(k, None)
     copy_of_ours = copy.deepcopy(dialect)
     for k in KEYS + COMMON_KEYS:
         copy_of_ours['properties'].pop(k, None)
-    for k in (identity_key, 'title', 'description'):
+    for k in (identity_key, 'title', 'description', 'x-algites-schema-source-location'):
         copy_of_ours.pop(k, None)
     copy_of_ours.get('dependencies', {}).pop(KEYS[1], None)
     if not copy_of_ours.get('dependencies'):
@@ -107,6 +107,8 @@ def test_legacy_dialect_checks_nested_annotations(draft):
     validator = _validation(draft)
     good = _nested_schema()
     assert validator.is_valid(good)
+    assert validator.is_valid({'x-algites-schema-source-location': 'https://example.org/schema_1.json'})
+    assert not validator.is_valid({'x-algites-schema-source-location': 'relative.json'})
     wrong_kind = copy.deepcopy(good)
     wrong_kind['properties']['Container']['properties']['Variant'][KEYS[0]] = 'not a list'
     assert not validator.is_valid(wrong_kind)

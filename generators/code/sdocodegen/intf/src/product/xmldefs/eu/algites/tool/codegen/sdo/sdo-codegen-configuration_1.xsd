@@ -1,5 +1,10 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.xsd" xmlns:col="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/tool/codegen/defs/xmlmetadef/annotations/collection-annotations_1.xmlmetadef.xsd" xmlns:common="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.xsd" elementFormDefault="qualified" version="1">
+  <xs:annotation>
+    <xs:appinfo>
+      <algdefs:x-algites-schema-source-location xmlns:algdefs="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/sdo-codegen-configuration_1.xsd</algdefs:x-algites-schema-source-location>
+    </xs:appinfo>
+  </xs:annotation>
   <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/codegen-configuration_1.xsd"/>
   <xs:complexType name="TechnologyConfigurationType">
     <xs:complexContent>

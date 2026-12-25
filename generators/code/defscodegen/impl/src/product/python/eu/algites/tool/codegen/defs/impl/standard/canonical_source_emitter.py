@@ -16,7 +16,6 @@ from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as 
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
-from .canonical_semantic_identity import logical_identity
 from .canonical_identity_index import TypeIdentityKey
 
 from dataclasses import dataclass
@@ -365,7 +364,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         return f'from .{symbol.python_module} import {symbol.python_type}\n'
 
     def _alias_identities(self, node):
-        return sorted(logical_identity(key) for key, symbol in self.output_names.items()
+        return sorted(key for key, symbol in self.output_names.items()
                       if symbol.representative == node.identity)
 
     def with_source_representations(self, sources: Mapping[SourceKind, TypeNode],
@@ -389,7 +388,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
     def _format_schema_id(self, node, kind):
         key = self.resolver.identity_key(node.identity) if self.resolver else None
         if key is None:
-            return logical_identity(node.identity)
+            return node.identity
         schema = key.schema_identity
         identifier = '.'.join((*schema.schema_path_components, schema.schema_name))
         pointers = {binding.source_pointer for binding in node.source_bindings.get(kind, ())}
@@ -408,15 +407,20 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         key = a_identity if a_identity is not None else direct.get('identity') if direct else None
         if key is None:
             return None
+        from .canonical_identity_index import normalize_type_keys
+        matching_keys = [key]
         matches = []
         for contract in a_contracts.values():
-            if contract.get('identity') == key and contract not in matches:
-                matches.append(contract)
+            if contract.get('identity') == key:
+                matching_keys.append(contract['identity'])
+                if contract not in matches:
+                    matches.append(contract)
+        normalized = normalize_type_keys(matching_keys)
         if len(matches) > 1:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
                                            f'{key}: {matches}'))
         if matches:
-            return matches[0]
+            return {**matches[0], "identity": normalized[0]}
         return None
 
     def _external_contract(self, a_alias):
@@ -463,7 +467,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             local = next(iter(elements))
         else:
             kind = 'TYPE'
-            local = logical_identity(node.identity).rsplit('}', 1)[-1]
+            local = node.identity.rsplit('}', 1)[-1]
         namespace = next((b.schema_id for b in bindings if b.schema_id), '')
         if not namespace and node.identity.startswith('{'):
             namespace = node.identity[1:].split('}', 1)[0]
@@ -485,7 +489,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 for binding in node.source_bindings.get(kind, ())
                 if (binding.source_pointer == '#' or
                     re.fullmatch(r'#/(?:\$defs|definitions)/[^/]+', binding.source_pointer))
-                if (url := self.schema_urls.get((kind, binding.source_resource), '') or binding.schema_id)}
+                if (url := self.schema_urls.get((kind, binding.source_resource), ''))}
         urls.discard('')
         if len(urls) > 1:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00375__CONFLICTING_PUBLISHED_SCHEMA_URLS_FOR, str(node.identity)))
@@ -1035,7 +1039,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         header = f'package {self._package(self.output_names[node.identity])};\n\n'
         doc = _java_doc(node.description or f'Contract for {node.name}.')
         header += ('/**\n' + f' * {doc}\n' + ' *\n'
-                   + f' * <p>Canonical identity: {_java_doc(logical_identity(node.identity))}; '
+                   + f' * <p>Canonical identity: {_java_doc(node.identity)}; '
                    + f'version: {_java_doc(node.schema_version)}.</p>\n' + ' */\n')
         if isinstance(node.structure, ElementList) and node.structure.composition == Composition.CHOICE:
             variants = [self._java_ref(child.structure.identity)
@@ -1567,7 +1571,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             code_type = {ResolutionTerminalTypeNodeKind.URI: 'AIcUri', ResolutionTerminalTypeNodeKind.STRING: 'str', ResolutionTerminalTypeNodeKind.INTEGER: 'int', ResolutionTerminalTypeNodeKind.BOOLEAN: 'bool'}[kind]
             body = [f'class {name}(AIiEnumItem, {bases}, metaclass=AIcAbstractEnumMeta):\n',
                     f'    """{_py_doc(node.description or "Schema enum")}\n\n'
-                    f'    Canonical identity: {_py_doc(logical_identity(node.identity))}; '
+                    f'    Canonical identity: {_py_doc(node.identity)}; '
                     f'version: {self._schema_version_number(node)}.'
                     + ''.join(f'\n    Equivalent schema identity: {_py_doc(alias)}; '
                               f'version: {self._schema_version_number(node)}.'

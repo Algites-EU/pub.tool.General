@@ -769,7 +769,10 @@ def replace(node: Any, **changes):
     fields, _ = _FIELDS[cls]
     data = {name: getattr(node, name) for name in fields}
     data.update(changes)
-    return cls(**data)
+    result = cls(**data)
+    if cls is AIcgdType_1 and hasattr(node, '_canonical_identity_key'):
+        result._canonical_identity_key = node._canonical_identity_key
+    return result
 
 
 def normalize_structure(node: Any):

@@ -45,7 +45,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcDefsCodegenCanonicalPipeline, AIcdDefsCodegenSourceDocument)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_semantic_identity import (
-    describe, allocate, Candidate, Assignment, concrete_identity, logical_identity, SemanticStructureIdentityPathResolutionKind,
+    describe, allocate, Candidate, Assignment, SemanticStructureIdentityPathResolutionKind,
     SemanticNameConflictResolutionKind, SyntheticTypeNameDisambiguationKind)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
     AIcdDefsCodegenEmissionName, AIcDefsCodegenCanonicalSourceEmitter)
@@ -94,25 +94,69 @@ def _profile(manifest_file: Path, language: str, setting: Mapping[str, str]):
 
 
 def _dependency_document(kind, resource, content, manifest, manifest_file):
-    from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import extract_schema_identity, STANDARD_PROFILE
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import extract_schema_identity, STANDARD_PROFILE, declared_schema_id, declared_schema_source_location
     setting = manifest.get('input_naming', {}).get(kind.value.lower(), {})
-    profile = setting.get('identity_profile')
+    profile = setting.get('identity_from_identifier_profile')
+    location_profile = setting.get('identity_from_source_location_profile')
     catalog = (resolve_naming_catalog(kind.value.lower(), [setting['catalog']] if setting.get('catalog') else [], manifest_file.parent)
-               if profile and profile != STANDARD_PROFILE else None)
-    key = extract_schema_identity(kind, content, resource, catalog, profile)
-    return AIcdDefsCodegenSourceDocument(kind, resource, content, schema_identity_key=key)
+               if profile or location_profile else None)
+    key = extract_schema_identity(kind, content, resource, catalog, profile,
+                                  a_source_location=(SchemaReferenceResolver.read_source_locations(
+                                      _selected_file(manifest_file, manifest['schema_source_locations_property_file']))
+                                      .get(declared_schema_id(kind, content))
+                                      if manifest.get('schema_source_locations_property_file') else None),
+                                  a_location_profile=location_profile)
+    if key is None:
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00755__MISSING_SCHEMA_IDENTITY_SOURCE, str(resource)))
+    return AIcdDefsCodegenSourceDocument(kind, resource, content,
+        schema_identity_key=key)
+
+
+def _classify_dependency(resolved, manifest, manifest_file):
+    """Select exactly one explicitly configured schema identity convention."""
+    return _classify_dependency_content(resolved.uri, resolved.content, manifest, manifest_file)
+
+
+def _classify_dependency_content(resource, content, manifest, manifest_file):
+    if isinstance(content, (str, bytes)) and (content.lstrip().startswith('<') if isinstance(content, str) else content.lstrip().startswith(b'<')):
+        if ET.fromstring(content).tag != '{http://www.w3.org/2001/XMLSchema}schema':
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00759__INCOMPATIBLE_SCHEMA_CONTENT, str(resource)))
+        kinds = (AIngSourceInputKind_1.XMLDEFS,)
+    else:
+        if isinstance(content, (str, bytes)):
+            content = json.loads(content)
+        if not isinstance(content, Mapping):
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00759__INCOMPATIBLE_SCHEMA_CONTENT, str(resource)))
+        kinds = (AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)
+    matches = []
+    for kind in kinds:
+        setting = manifest.get('input_naming', {}).get(kind.value.lower(), {})
+        if not (setting.get('identity_from_identifier_profile') or setting.get('identity_from_source_location_profile')):
+            continue
+        try:
+            matches.append(_dependency_document(kind, resource, content, manifest, manifest_file))
+        except ValueError:
+            continue
+    if not matches:
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00757__UNRECOGNIZED_SCHEMA_KIND, str(resource)))
+    if len(matches) > 1:
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00758__AMBIGUOUS_SCHEMA_KIND, str(resource), ', '.join(item.kind.value for item in matches)))
+    return matches[0]
 
 
 def _documents(repository: Path, inputs: list[dict[str, str]],
-               manifest_file: Path, input_naming: Mapping[str, Any], package_name: str = "", *, catalog_cache=None):
+               manifest_file: Path, input_naming: Mapping[str, Any], package_name: str = "", *, catalog_cache=None, locations_file=None):
     """Read typed source schemas with exact repository-relative provenance."""
     if catalog_cache is None:
         catalog_cache = {}
     catalogs = {}
+    locations = SchemaReferenceResolver.read_source_locations(locations_file) if locations_file else {}
     for kind in {entry['kind'].lower() for entry in inputs}:
         setting = input_naming.get(kind)
-        if not isinstance(setting, Mapping) or not {'profile'} <= set(setting) or set(setting) - {'catalog', 'profile', 'identity_profile'}:
+        if not isinstance(setting, Mapping) or not {'profile'} <= set(setting) or set(setting) - {'catalog', 'profile', 'identity_from_identifier_profile', 'identity_from_source_location_profile'}:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00069__MISSING_EXPLICIT_SOURCE_FILENAME_NAMING_CATALOG_PROFILE_FOR, f'{kind}'))
+        if not (setting.get('identity_from_identifier_profile') or setting.get('identity_from_source_location_profile')):
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00756__MISSING_SCHEMA_IDENTITY_CONFIGURATION, kind.upper()))
         catalog_file = (manifest_file.parent.resolve(), kind, setting.get('catalog'))
         if catalog_file not in catalog_cache:
             catalog_cache[catalog_file] = resolve_naming_catalog(kind, [setting['catalog']] if setting.get('catalog') else [], manifest_file.parent)
@@ -132,66 +176,47 @@ def _documents(repository: Path, inputs: list[dict[str, str]],
                    else _read_document(file))
         catalog, selected = catalogs[kind]
         parsed = catalog.recognize_filename(file.name, {selected})
-        if parsed is None or not AIiNameComponentValue.single_value_or_none(parsed.variables, 'identifier') or not AIiNameComponentValue.single_value_or_none(parsed.variables, 'version'):
+        if parsed is None or not AIiNameComponentValue.single_value_or_none(parsed.variables, 'identifier'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00072__FILENAME_DOES_NOT_MATCH_CONFIGURED_PROFILE_WITH_IDENTIFIER_AND, f'{file}', f'{kind}', f'{selected!r}'))
         variables = parsed.variables
         source_identifier_convention = catalog.resolve_variable_convention_id(selected, 'file_name_stem', "identifier")
         root_name = catalog.compose_name_value(selected, 'type_name', variables,
                                    {'identifier': source_identifier_convention})
-        version = AIiNameComponentValue.require_single_value(variables, 'version')
-        if kind == 'xmldefs':
-            declared_version = ET.fromstring(content).attrib.get('x-algites-schema-version')
-            if declared_version and str(declared_version) != version:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00088__XS_SCHEMA_X_ALGITES_SCHEMA_VERSION_DOES_NOT_MATCH, f'{file}', f'{declared_version!r}', f'{version!r}'))
-        if isinstance(content, Mapping):
-            declared_version = content.get('x-algites-schema-version')
-            if declared_version is not None and str(declared_version) != version:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00089__X_ALGITES_SCHEMA_VERSION_DOES_NOT_MATCH_FILENAME_VERSION, f'{file}', f'{declared_version!r}', f'{version!r}'))
-        from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import extract_schema_identity, STANDARD_PROFILE
-        identity_profile = input_naming[kind].get("identity_profile")
+        from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import extract_schema_identity, STANDARD_PROFILE, declared_schema_id, declared_schema_source_location
+        setting = input_naming[kind]
+        identity_profile = setting.get('identity_from_identifier_profile')
+        location_profile = setting.get('identity_from_source_location_profile')
+        source_location = locations.get(declared_schema_id(_KINDS[kind], content))
         identity_key = extract_schema_identity(_KINDS[kind], content, filename,
-            catalog if identity_profile and identity_profile != STANDARD_PROFILE else None, identity_profile)
+            catalog if identity_profile or location_profile else None, identity_profile,
+            a_source_location=source_location, a_location_profile=location_profile)
+        if identity_key is None:
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00755__MISSING_SCHEMA_IDENTITY_SOURCE, str(filename)))
         documents.append(AIcdDefsCodegenSourceDocument(_KINDS[kind],
-            file.relative_to(repository).as_posix(), content, root_name, version,
-            (package_name.replace(".", "/") + "/" + AIiNameComponentValue.require_single_value(variables, "identifier")) if package_name else "", identity_key))
+            file.relative_to(repository).as_posix(), content, root_name, semantic_folder_path=
+            (package_name.replace(".", "/") + "/" + AIiNameComponentValue.require_single_value(variables, "identifier")) if package_name else "", schema_identity_key=identity_key))
     if not documents:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00059__AT_LEAST_ONE_INPUT_SCHEMA_IS_REQUIRED))
     return tuple(documents)
 
 
-def _names(declarations, versions: Mapping[str, str], profile, compositions: Mapping[str, str],
-           language: str, documents=(), assignments=None) -> dict[str, tuple[str, str]]:
+def _names(declarations, identity_keys, profile, compositions: Mapping[str, str],
+           language: str, assignments=None) -> dict[str, tuple[str, str]]:
     """Use selected catalog compositions to form exact names for every TYPE."""
     result = {}
-    source_versions = {source.resource: source.source_version for source in documents
-                       if source.source_version}
     for declaration in declarations:
         enum = isinstance(declaration.structure, AIcgdEnum_1)
         role = 'enum' if enum else 'interface'
-        # The filename-profile version has priority over the manifest wildcard
-        # for *every* declaration, including embedded synthetic TYPE nodes.
-        source_paths = {binding.source_resource
-                        for bindings in declaration.source_bindings.values()
-                        for binding in bindings}
-        selected_versions = {source_versions[path] for path in source_paths
-                             if path in source_versions}
-        explicit_version = declaration.schema_version if any(b.schema_id for values in declaration.source_bindings.values() for b in values) else ''
-        if explicit_version:
-            selected_versions = {explicit_version}
-        if len(selected_versions) > 1:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00073__DIFFERENT_INPUT_FILENAME_VERSIONS_FROM, f'{declaration.identity}', f'{sorted(selected_versions)}', f'{sorted(source_paths)}'))
-        source_version = next(iter(selected_versions), '')
-        if source_version and declaration.schema_version and declaration.schema_version != source_version:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00074__DECLARED_SCHEMA_VERSION_DOES_NOT_MATCH_FILENAME_VERSION, f'{declaration.identity}', f'{sorted(source_paths)}', f'{declaration.schema_version!r}', f'{source_version!r}'))
-        version = (source_version or declaration.schema_version
-                   or versions.get(declaration.identity) or versions.get(logical_identity(declaration.identity)) or versions.get('*'))
-        if not version:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00075__MISSING_SOURCE_VERSION_AND_EXPLICIT_DEFAULT_FOR, f'{declaration.identity}'))
+        key = identity_keys.get(declaration.identity)
+        if key is None:
+            raise ValueError(f'Missing canonical identity for {declaration.identity}')
+        version = key.schema_identity.schema_version
+        variables = {'version': AIcdSingleNameComponentValue(version)} if version is not None else {}
         postfix = (assignments or {}).get(declaration.identity, Assignment()).postfix
         semantic_name = declaration.name + postfix
-        typename = profile.output_name(compositions[role], 'type_name', compositions[role], semantic_name, version=AIcdSingleNameComponentValue(str(version)))
+        typename = profile.output_name(compositions[role], 'type_name', compositions[role], semantic_name, **variables)
         module = (profile.output_name(compositions[role], 'file_name_stem', compositions.get(role + '_file', compositions[role]), semantic_name,
-                                        version=AIcdSingleNameComponentValue(str(version))) if language == 'python' else typename)
+                                        **variables) if language == 'python' else typename)
         result[declaration.identity] = (typename, module)
     return result
 
@@ -199,7 +224,7 @@ def _names(declarations, versions: Mapping[str, str], profile, compositions: Map
 
 
 def _existing_contracts(roots: tuple[Path, ...],
-                        required_ids: frozenset | None = None, *, ignore_schema_path_prefix=False) -> dict:
+                        required_ids: frozenset | None = None) -> dict:
     """Find external contracts by schema identity and actual interface inheritance.
 
     One unified DataObject can declare independent XMLDEFS, JSONDEFS and
@@ -209,6 +234,8 @@ def _existing_contracts(roots: tuple[Path, ...],
     """
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import TypeIdentityKey
     from ._class_contracts import Contract, read_class_contracts
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import register_schema
+    schemas = {}
     aliases = {}
     # schema identity -> technology -> fully qualified symbol -> immediate bases
     candidates: dict[TypeIdentityKey, dict[str, dict[str, frozenset[str]]]] = {}
@@ -221,6 +248,7 @@ def _existing_contracts(roots: tuple[Path, ...],
         key_id, identity, symbol, parents = a_contract
         if identity is None:
             return
+        register_schema(schemas, identity.schema_identity)
         if key_id is not None:
             aliases.setdefault(key_id, set()).add(identity)
         key_id = identity
@@ -564,16 +592,15 @@ def _existing_contracts(roots: tuple[Path, ...],
     if required_ids is not None:
         alias_queries = {alias: aliases[alias] for alias in required_ids
                          if isinstance(alias, str) and alias in aliases}
-    if ignore_schema_path_prefix and required_ids is not None:
-        requested = {key.ignoring_schema_path_prefix() for key in requested}
-        requested = {key for key in candidates
-                     if key.ignoring_schema_path_prefix() in requested}
     for alias, keys in alias_queries.items():
         if len(keys) != 1:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, f'{alias}: {keys}'))
     canonical_queries = requested | {next(iter(keys)) for keys in alias_queries.values()}
     canonical_result: dict[TypeIdentityKey, dict] = {}
     for key_id in canonical_queries:
+        if key_id.schema_identity in schemas:
+            canonical_schema = register_schema(schemas, key_id.schema_identity)
+            key_id = TypeIdentityKey(canonical_schema, key_id.type_path_components, key_id.type_name)
         languages = candidates.get(key_id)
         if languages is None:
             continue
@@ -585,7 +612,7 @@ def _existing_contracts(roots: tuple[Path, ...],
             selected['python_module'], selected['python_type'] = symbol.rsplit('.', 1)
         selected["identity"] = key_id
         canonical_result[key_id] = selected
-    result = {key: canonical_result[key] for key in requested if key in canonical_result}
+    result = {canonical_result[key]["identity"]: canonical_result[key] for key in requested if key in canonical_result}
     result.update({alias: canonical_result[key] for alias, keys in alias_queries.items()
                    if (key := next(iter(keys))) in canonical_result})
     return result
@@ -626,7 +653,7 @@ def _required_external_contract_ids(
             refs = _json_contract_refs(schema)
             for ref in refs:
                 locUri = urljoin(str(schema.get('$id') or ''), ref)
-                if locUri.startswith('https://') and locUri.partition('#')[0] not in locLocalUris:
+                if not ref.startswith('#') and ':' in locUri.partition('#')[0] and locUri.partition('#')[0] not in locLocalUris:
                     required.add(locUri.partition('#')[0])
                     required.add(locUri)
             continue
@@ -684,8 +711,8 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
     resolver = SchemaReferenceResolver(source_roots,
         cache_dir=_selected_file(manifest_file, manifest.get('schema_cache',
             str(Path.home() / '.modustro/cache/defs-schemas'))),
-        locations_file=_selected_file(manifest_file, manifest['schema_locations_property_file'])
-        if manifest.get('schema_locations_property_file') else None)
+        locations_file=_selected_file(manifest_file, manifest['schema_retrieval_locations_property_file'])
+        if manifest.get('schema_retrieval_locations_property_file') else None)
     result = {}
     scalar_schemas = {}
     local_ids = {str(source.content.get('$id') or source.resource) for source in documents
@@ -699,15 +726,14 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
         if registry and reference in registry.scalars:
             scalar_schemas[reference] = registry.scalars[reference]
             continue
-        if not document_uri.startswith('https://') and reference not in contract_index:
-            continue  # canonical linker will diagnose non-HTTPS unresolved refs
         # Do not interpret arbitrary fragments as the document's root contract.
         contract = contract_index.get(reference)
         if contract is None:
             # Plain named scalar types are structural source dependencies, not
             # generated interface dependencies. Probe only supplied local roots.
-            if '#' not in reference and reference.endswith(('.jsondef.schema.json', '.yamldef.schema.json')):
-                resolved = resolver.resolve_local(reference)
+            if '#' not in reference:
+                resolved = (resolver.resolve(reference) if resolver.has_mapping(document_uri)
+                            else resolver.resolve_local(reference))
                 if resolved is not None:
                     candidate = json.loads(resolved.content)
                     if is_plain_scalar_schema(candidate):
@@ -720,12 +746,7 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
         if reference not in (selected_contracts or {}) or reference in manifest.get("external_contracts", {}):
             resolved = resolver.resolve(reference)
             if dependency_documents is not None:
-                kind = (AIngSourceInputKind_1.XMLDEFS if resolved.uri.endswith('.xsd')
-                        else AIngSourceInputKind_1.YAMLDEFS if resolved.uri.endswith('.yamldef.schema.json')
-                        else AIngSourceInputKind_1.JSONDEFS)
-                dependency_documents.append(_dependency_document(
-                    kind, resolved.uri, resolved.content if kind is AIngSourceInputKind_1.XMLDEFS
-                    else json.loads(resolved.content), manifest, manifest_file))
+                dependency_documents.append(_classify_dependency(resolved, manifest, manifest_file))
         result[reference] = contract
     # Resolve imported XML types using the *import's own* targetNamespace and
     # declare only public contracts with verified existing Java/Python bindings.
@@ -741,12 +762,15 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                 continue
             location = child.get('schemaLocation')
             namespace = child.get('namespace', '')
-            if not location:
+            local_schema = resolver.resolve_local(location or namespace, namespace=namespace) if namespace else None
+            if not location and not resolver.has_mapping(namespace) and local_schema is None and not (registry and namespace in registry.xml_namespaces):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00090__XSD_IMPORT_REQUIRES_SCHEMALOCATION_IN, str(source.resource)))
-            if location.startswith('https://'):
-                indexed = registry.xml_namespaces.get(namespace, ()) if registry and location == namespace else ()
+            if local_schema is not None or resolver.has_mapping(namespace) or (registry and namespace in registry.xml_namespaces) or (location and location.startswith('https://')):
+                indexed = registry.xml_namespaces.get(namespace, ()) if registry else ()
                 imported = (indexed[0].content.encode('utf-8') if len(indexed) == 1
-                            else resolver.resolve(location, namespace=namespace).content)
+                            else local_schema.content if local_schema is not None
+                            else resolver.resolve(location or namespace, namespace=namespace).content)
+                location = location or namespace
                 document_uri = location.partition('#')[0]
             else:
                 if '://' in location or Path(location).is_absolute():
@@ -789,8 +813,7 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
     if dependency_documents is not None:
         for resource, content in scalar_schemas.items():
             if '#' not in resource:
-                kind = AIngSourceInputKind_1.YAMLDEFS if resource.endswith('.yamldef.schema.json') else AIngSourceInputKind_1.JSONDEFS
-                dependency_documents.append(_dependency_document(kind, resource, content, manifest, manifest_file))
+                dependency_documents.append(_classify_dependency_content(resource, content, manifest, manifest_file))
     return result, frozenset(declared_xsd), imported_documents, scalar_schemas
 
 class SchemaRegistry:
@@ -817,21 +840,13 @@ class SchemaRegistry:
             repository = repo
             docs = _documents(repo, manifest['inputs'], path,
                               manifest.get('input_naming', {}), manifest['package_name'],
-                              catalog_cache=input_catalogs)
+                              catalog_cache=input_catalogs, locations_file=_selected_file(path, manifest['schema_source_locations_property_file']) if manifest.get('schema_source_locations_property_file') else None)
             self.batches[path] = manifest, docs
             for doc in docs:
                 if doc.resource in self.documents:
                     continue
                 self.documents[doc.resource] = doc
                 self._register(doc)
-        candidates = defaultdict(set)
-        for alias in self.aliases:
-            logical = logical_identity(alias)
-            if logical != alias:
-                candidates[logical].add(alias)
-        for logical, versions in candidates.items():
-            if len(versions) == 1:
-                self.aliases[logical].update(self.aliases[next(iter(versions))])
 
     def _register(self, doc):
         def register(aliases, pointer, scalar=None):
@@ -864,7 +879,6 @@ class SchemaRegistry:
             previous = self.uris.setdefault(base, doc.resource)
             if previous != doc.resource:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00092__DUPLICATE_SCHEMA_URI_USE_DISTINCT_DOCUMENT_IDS, f'{base}', f'{previous}', f'{doc.resource}'))
-        logical = str(source.get('x-algites-schema-id') or '')
         definitions = [('#', source)]
         for container in ('$defs', 'definitions'):
             definitions.extend(('#/' + container + '/' + name.replace('~', '~0').replace('/', '~1'), value)
@@ -892,9 +906,6 @@ class SchemaRegistry:
                 aliases.extend((doc.resource, doc.resource + '#', base, base + '#' if base else ''))
                 if direct and base and source.get('$anchor'):
                     aliases.append(base + '#' + source['$anchor'])
-            declared = declaration.get('x-algites-schema-id') or (logical + (pointer if pointer != '#' else '') if logical else '')
-            if declared:
-                aliases.append(concrete_identity(declared, declaration.get('x-algites-schema-version', doc.source_version)))
             if pointer != '#' and declaration.get('$id'):
                 aliases.append(urljoin(base, declaration['$id']))
             if is_plain_scalar_schema(declaration):
@@ -924,7 +935,7 @@ class SchemaRegistry:
                         location = child.get('schemaLocation', '')
                         namespace = child.get('namespace', '')
                         matches = self.xml_namespaces.get(namespace, ())
-                        if location == namespace and len(matches) == 1:
+                        if namespace and len(matches) == 1:
                             resources.add(matches[0].resource)
                         else:
                             resource = urljoin(source.resource, location)
@@ -974,15 +985,15 @@ def _finalize_selected_contracts(compilations, plans, registry):
         return
     locSymbols = defaultdict(dict)
     for locIndex, locCompilation in enumerate(compilations):
-        _, locManifest, _, locPackage, locDocs, _, _, locVersions, locBatches = locCompilation
+        _, locManifest, _, locPackage, locDocs, _, _, locBatches = locCompilation
         for locLanguage, locNaming, locCompiled, locDeclarations, _ in locBatches:
             locPlan = plans[locIndex, locLanguage]
             locCompositions = locManifest['output_compositions'][locLanguage]
             locRoles = dict(locCompositions,
                             interface=locCompositions['common_interface'],
                             interface_file=locCompositions['common_interface_file'])
-            locNames = _names(locDeclarations, locVersions, locNaming, locRoles,
-                              locLanguage, locDocs, locPlan)
+            locNames = _names(locDeclarations, locCompiled.identity_keys, locNaming, locRoles,
+                              locLanguage, locPlan)
             for locNode in locDeclarations:
                 locAliases = {alias for alias in locRequested if registry.matches(alias, locNode)}
                 if not locAliases.intersection(locRequested):
@@ -1000,10 +1011,13 @@ def _finalize_selected_contracts(compilations, plans, registry):
                     locSymbol = ({'java': locPackageName + '.' + locType} if locLanguage == 'java'
                                  else {'python_type': locType, 'python_module': locPackageName + '.' + locModule})
                     locIdentity = locCompiled.identity_keys.get(locNode.identity)
-                    if locIdentity is not None and any(binding.schema_id for bindings in locNode.source_bindings.values() for binding in bindings):
+                    if locIdentity is not None:
                         locSymbol['identity'] = locIdentity
                     for locKey, locValue in locSymbol.items():
                         locPrior = locSymbols[locAlias].setdefault(locKey, locValue)
+                        if locPrior == locValue and locKey == 'identity':
+                            from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import normalize_type_keys
+                            locSymbols[locAlias][locKey] = normalize_type_keys((locPrior, locValue))[0]
                         if locPrior != locValue:
                             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00103__AMBIGUOUS_SELECTED_SCHEMA_CONTRACT, str(locAlias)))
     for locAlias in locRequested:
@@ -1023,7 +1037,7 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
     """Construct and render all output targets without modifying the repository.
 
     This is intentionally strict: the manifest provides the original schema
-    documents, selected naming catalogs, explicit versions and source outputs.
+    documents, selected naming catalogs, source outputs.
     Every supported source is validated through the generated JSON contract.
     """
     manifest_file = manifest_file.resolve()
@@ -1038,37 +1052,27 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
     package = manifest['package_name']
     documents = (registry.batches[manifest_file][1] if registry else
                  _documents(repository, manifest['inputs'], manifest_file,
-                            manifest.get('input_naming', {}), package))
+                            manifest.get('input_naming', {}), package,
+                            locations_file=_selected_file(manifest_file, manifest['schema_source_locations_property_file']) if manifest.get('schema_source_locations_property_file') else None))
     if registry:
         selected_contracts = registry.external_contracts(documents)
-    # Carry document-level representation URLs beside the canonical graph.
-    # x-algites-schema-id remains the *logical* type ID; the published $id is
-    # independent format metadata and must never replace that logical ID.
-    schema_urls = {(source.kind, source.resource): source.content['$id']
-                   for source in documents
-                   if source.kind in (AIngSourceInputKind_1.JSONDEFS,
-                                      AIngSourceInputKind_1.YAMLDEFS)
-                   and isinstance(source.content, Mapping)
-                   and isinstance(source.content.get('$id'), str)
-                   and source.content['$id'].startswith('https://')
-                   and '#' not in source.content['$id']}
-    if manifest.get('schema_locations_property_file'):
-        locations = SchemaReferenceResolver._load_locations(
-            _selected_file(manifest_file, manifest['schema_locations_property_file']))
-        for source in documents:
-            if source.kind != AIngSourceInputKind_1.XMLDEFS:
-                continue
-            path = (repository / source.resource).resolve(strict=True)
-            urls = [url for url, target in locations.items() if url.endswith('.xsd') and target == path]
-            if len(urls) > 1:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00503__CONFLICTING_PUBLISHED_URL_FOR,
-                                               source.resource))
-            if urls:
-                schema_urls[(source.kind, source.resource)] = urls[0]
+    # Publication URLs are independent of identifiers and retrieval aliases.
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import declared_schema_source_location, declared_schema_id
+    schema_urls = {}
+    locations = (SchemaReferenceResolver.read_source_locations(
+        _selected_file(manifest_file, manifest['schema_source_locations_property_file']))
+        if manifest.get('schema_source_locations_property_file') else {})
+    for source in documents:
+        location = declared_schema_source_location(source.kind, source.content)
+        if location is None:
+            location = locations.get(declared_schema_id(source.kind, source.content))
+        if location:
+            schema_urls[(source.kind, source.resource)] = location
     dependency_documents = list(registry.dependencies_for(documents)) if registry else []
     external, external_xsd_types, external_xsd_documents, external_scalar_schemas = _external_parents(
         manifest, manifest_file, documents, selected_contracts, registry, dependency_documents)
-    versions = manifest.get('versions', {})
+    if 'versions' in manifest:
+        raise ValueError('Manifest versions are no longer supported; configure schema identity conventions')
     batches = []
     for language in sorted(manifest['profiles']):
         if target is not None and language != target:
@@ -1098,14 +1102,14 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
                 for root in compiled.types for identity in _linked_external_ids(root)}
         external = {alias: value for alias, value in external.items()
                     if value != registry.pending or alias in used}
-    return (manifest_file, manifest, repository, package, documents, schema_urls, external, versions, batches)
+    return (manifest_file, manifest, repository, package, documents, schema_urls, external, batches)
 
 
 def _plan_compilations(compilations):
     candidates = defaultdict(list)
     settings = {}
     for index, entry in enumerate(compilations):
-        manifest_file, manifest, repository, package, documents, urls, external, versions, batches = entry
+        manifest_file, manifest, repository, package, documents, urls, external, batches = entry
         strategy = SemanticNameConflictResolutionKind(manifest.get(
             'semantic-name-conflict-resolution-kind', 'SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX'))
         mode = SyntheticTypeNameDisambiguationKind(manifest.get(
@@ -1116,7 +1120,7 @@ def _plan_compilations(compilations):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00093__CONFLICTING_SEMANTIC_NAMING_STRATEGIES_FOR, str(package)))
             settings[domain] = strategy, mode
             compositions = manifest['output_compositions'][language]
-            selected = _names(declarations, versions, naming, compositions, language, documents)
+            selected = _names(declarations, compiled.identity_keys, naming, compositions, language)
             choices = AIcDefsCodegenCanonicalSourceEmitter._choice_parents(
                 {node.identity: node for node in declarations})
             kind = '+'.join(sorted({doc.kind.name for doc in documents}))
@@ -1129,9 +1133,9 @@ def _plan_compilations(compilations):
                          and (not isinstance(node.structure, AIcgdResolutionTerminalTypeNode_1) or node.identity in choices))
                 # Reserve the actual naming-profile rendering, including existing
                 # natural names such as Configuration2, not a guessed filename.
-                def postfix_key(suffix, node=node, naming=naming, versions=versions,
-                                compositions=compositions, language=language, documents=documents, early=early):
-                    pair = _names((node,), versions, naming, compositions, language, documents,
+                def postfix_key(suffix, node=node, naming=naming, compiled=compiled,
+                                compositions=compositions, language=language, early=early):
+                    pair = _names((node,), compiled.identity_keys, naming, compositions, language,
                                   {node.identity: Assignment(suffix)})[node.identity]
                     return (*tuple(name.casefold() for name in pair), early.subpackage)
                 candidates[domain].append(Candidate(index, kind, node.identity, node.name,
@@ -1148,14 +1152,14 @@ def _plan_compilations(compilations):
 
 
 def _render_compilation(compilation, assignments, *, include_common_context=False):
-    manifest_file, manifest, repository, package, documents, schema_urls, external, versions, batches = compilation
+    manifest_file, manifest, repository, package, documents, schema_urls, external, batches = compilation
     outputs = {}
     common_context = {}
     qualified = manifest.get("semantic-name-conflict-resolution-kind", "").endswith("SUBPACKAGE")
     for language, naming, compiled, declarations, identities in batches:
         plan = assignments.get(language, {})
-        selected = _names(declarations, versions, naming,
-                          manifest['output_compositions'][language], language, documents, plan)
+        selected = _names(declarations, compiled.identity_keys, naming,
+                          manifest['output_compositions'][language], language, plan)
         # This target may carry different (yet semantically equivalent) synthetic
         # identifier spellings than the other language's naming profile.
         names = {node.identity: AIcdDefsCodegenEmissionName(
@@ -1176,14 +1180,14 @@ def _render_compilation(compilation, assignments, *, include_common_context=Fals
             for node in opted_in:
                 if isinstance(node.structure, AIcgdEnum_1):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00102__BUSINESS_PARENT_REQUIRES_A_DATAOBJECT_INTERFACE, str(node.identity)))
-                pair = _names((node,), versions, naming, roles, language, documents, plan)[node.identity]
+                pair = _names((node,), compiled.identity_keys, naming, roles, language, plan)[node.identity]
                 parent_names[node.identity] = pair
         if not compositions.get('common_interface') or not compositions.get('common_interface_file'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00082__MISSING_EXPLICIT_COMMON_INTERFACE_NAMING_COMPOSITIONS_FOR, f'{manifest_file}', f'{language}'))
         common_roles = dict(compositions, interface=compositions['common_interface'],
                             interface_file=compositions['common_interface_file'])
-        common_selected = _names(declarations, versions, naming, common_roles,
-                                 language, documents, plan)
+        common_selected = _names(declarations, compiled.identity_keys, naming, common_roles,
+                                 language, plan)
         common_names = {node.identity: AIcdDefsCodegenEmissionName(
             common_selected[node.identity][0] if language == 'java' else f'AIxUnused{index}',
             common_selected[node.identity][0] if language == 'python' else f'AIxUnused{index}',
@@ -1319,10 +1323,8 @@ def _coalesce_equivalent_enum_sources(existing, proposed, path: str):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00062__CONFLICTING_DEFS_OUTPUTS_AT_NON_ENUM_DECLARATION_COLLISION, path))
     if not existing.identities or not proposed.identities or _enum_api(a, python=is_python) != _enum_api(b, python=is_python):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00063__CONFLICTING_DEFS_ENUM_DECLARATIONS_AT_VERSUS_ENUM_VALUES_VERSION, path, str(existing.identities), str(proposed.identities)))
-    identities = tuple(sorted(set(existing.identities + proposed.identities), key=lambda key: (key.schema_identity.schema_path_prefix or "", key.schema_identity.schema_path_components, key.schema_identity.schema_name, key.schema_identity.schema_version or "", key.type_path_components, key.type_name)))
-    versions = {key.schema_identity.schema_version for key in identities}
-    if len(versions) != 1 or None in versions or not next(iter(versions)).isdigit():
-        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00064__CONFLICTING_DEFS_ENUM_SCHEMA_VERSIONS_AT, path, str(identities)))
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import normalize_type_keys
+    identities = tuple(sorted(set(normalize_type_keys(existing.identities + proposed.identities)), key=lambda key: (key.schema_identity.schema_path_components, key.schema_identity.schema_name, key.schema_identity.schema_version or "", key.type_path_components, key.type_name)))
     primary = existing if existing.type_identity == identities[0] else proposed
     source = (_ENUM_PYTHON_ALTERNATE if is_python else _ENUM_JAVA_ALTERNATE).sub('', primary.content)
     source = re.sub(r"(?m)^@eu\.algites\.lib\.data\.dataobject\.AIaDataObject\(schemaPathPrefix = .*\)\n", "", source)
@@ -1338,7 +1340,7 @@ def _coalesce_equivalent_enum_sources(existing, proposed, path: str):
             end = source.find('"""', source.find('Canonical identity:'))
         if end >= 0:
             source = source[:end] + additions + source[end:]
-    return replace(primary, content=source, identities=identities)
+    return replace(primary, content=source, type_identity=identities[0], identities=identities)
 
 
 def _combine_common_scalar(values):

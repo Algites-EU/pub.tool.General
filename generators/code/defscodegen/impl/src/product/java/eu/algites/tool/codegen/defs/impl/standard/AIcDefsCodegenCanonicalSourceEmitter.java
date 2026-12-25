@@ -119,7 +119,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (elementNames.size() > 1) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00386__AMBIGUOUS_GLOBAL_XML_ELEMENT_IDENTITY, String.valueOf(node.identity())));
         }
-        String identity = AIcDefsCodegenSemanticIdentity.logicalIdentity(node.identity());
+        String identity = node.identity();
         String namespace = "";
         String localName = identity;
         if (identity.startsWith("{") && identity.contains("}")) {
@@ -181,11 +181,21 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         var direct = aContracts.get(aAlias);
         var key = aIdentity != null ? aIdentity : direct == null ? null : direct.identity();
         if (key == null) return null;
-        var matches = aContracts.values().stream().filter(n -> key.equals(n.identity())).distinct().toList();
+        var locIdentities = new ArrayList<AIcDefsCodegenCanonicalIdentityIndex.TypeKey>();
+        locIdentities.add(key);
+        aContracts.values().stream().map(Names::identity).filter(key::equals).forEach(locIdentities::add);
+        var locNormalized = AIcDefsCodegenCanonicalIdentityIndex.normalizeTypeKeys(locIdentities).getFirst();
+        var matches = aContracts.values().stream().filter(aName -> key.equals(aName.identity())).distinct().toList();
         if (matches.size() > 1)
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
                     AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, key + ": " + matches));
-        if (!matches.isEmpty()) return matches.get(0);
+        if (!matches.isEmpty()) {
+            var locMatch = matches.getFirst();
+            if (Objects.equals(locMatch.identity().schemaIdentity().schemaPathPrefix(), locNormalized.schemaIdentity().schemaPathPrefix()))
+                return locMatch;
+            return new Names(locMatch.javaType(), locMatch.pythonType(), locMatch.pythonModule(),
+                    locMatch.subpackage(), locMatch.representative(), locNormalized);
+        }
         return null;
     }
 
@@ -411,7 +421,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
      */
     private String formatSchemaId(AIcDefsCanonicalType aType, AIngSourceInputKind_1 aKind) {
         var locKey = resolver == null ? null : resolver.identityKey(aType.identity());
-        if (locKey == null) return AIcDefsCodegenSemanticIdentity.logicalIdentity(aType.identity());
+        if (locKey == null) return aType.identity();
         var locSchema = locKey.schemaIdentity();
         var locParts = new ArrayList<>(locSchema.schemaPathComponents());
         locParts.add(locSchema.schemaName());
@@ -480,7 +490,6 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             var pointer = source.sourcePointer();
             if (!"#".equals(pointer) && !pointer.matches("#/(?:\\$defs|definitions)/[^/]+")) continue;
             var url = publishedSchemaUrls.get(source.sourceResource());
-            if (url == null || url.isBlank()) url = source.schemaId();
             if (url != null && !url.isBlank()) urls.add(url + ("#".equals(pointer) ? "" : pointer));
         }
         if (urls.size() > 1)
@@ -1511,7 +1520,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
     }
 
     private Set<String> enumReferenceIdentities(AIcDefsCanonicalType aType) {
-        Set<String> locIdentities = new java.util.TreeSet<>(aliases(aType.identity()).stream().map(AIcDefsCodegenSemanticIdentity::logicalIdentity).toList());
+        Set<String> locIdentities = new java.util.TreeSet<>(aliases(aType.identity()));
         for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
             for (var locBinding : aType.sourceBindings().getOrDefault(locKind, List.of())) {
                 String locUrl = publishedSchemaUrls.get(locBinding.sourceResource());
@@ -1529,7 +1538,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         String name = outputNames.get(type.identity()).javaType();
         StringBuilder result = new StringBuilder("package ").append(packageFor(outputNames.get(type.identity()))).append(";\n\n")
                 .append("/**\n * ").append(javaDoc(type.description().isEmpty() ? "Contract for " + type.name() : type.description()))
-                .append("\n *\n * <p>Canonical identity: ").append(javaDoc(AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity()))).append("; version: ")
+                .append("\n *\n * <p>Canonical identity: ").append(javaDoc(type.identity())).append("; version: ")
                 .append(javaDoc(type.schemaVersion())).append(".</p>\n");
         for(String alias : type.structure() instanceof AIcDefsCanonicalEnum ? enumReferenceIdentities(type) : aliases(type.identity())) result.append(" * <p>Equivalent schema identity: ")
                 .append(javaDoc(alias)).append("; version: ").append(javaDoc(type.schemaVersion())).append(".</p>\n");
@@ -2108,7 +2117,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     .append(":\n    \"\"\"Exact schema wire codes.\"\"\"\n");
             result.append("class ").append(name).append('(').append(base).append("):\n")
                     .append("    \"\"\"").append(pyDoc(type.description().isEmpty() ? "Schema enum" : type.description()))
-                    .append("\n\n    Canonical identity: ").append(pyDoc(AIcDefsCodegenSemanticIdentity.logicalIdentity(type.identity())))
+                    .append("\n\n    Canonical identity: ").append(pyDoc(type.identity()))
                     .append("; version: ").append(type.schemaVersion()).append(".");
             for(String alias:enumReferenceIdentities(type)) result.append("\n    Equivalent schema identity: ")
                     .append(pyDoc(alias)).append("; version: ").append(type.schemaVersion()).append(".");

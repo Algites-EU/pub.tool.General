@@ -343,7 +343,7 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
                     "$defs", Map.of("Node", Map.of("type", "object", "properties",
                             Map.of("next", Map.of("$ref", "#/$defs/Node")))));
             locDocuments.add(new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,
-                    "model_" + locVersion + ".json", locSchema, "Model", Integer.toString(locVersion)));
+                    "model_" + locVersion + ".json", locSchema, "Model", "", null));
         }
         var locResult = new AIcDefsCodegenCanonicalPipeline(profile(), payload -> {}).process(locDocuments);
         Assert.assertEquals(locResult.types().size(), 4);

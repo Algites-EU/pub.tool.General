@@ -41,7 +41,7 @@ public final class AItcDefsCodegenVariantClassificationTest {
                 "Map", Map.of("type", "object", "additionalProperties", Map.of("type", "integer")));
         for (var locSource : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
             var locRoot = new AIcDefsCodegenCanonicalSchemaFrontend(profile()).loadJsonOrYaml(
-                    Map.of("type", "object", "properties", locFields), "variants.schema.json", locSource, "Owner", "1");
+                    Map.of("type", "object", "properties", locFields), "variants.schema.json", locSource, "Owner", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
             var locActual = new HashMap<String, AIiDefsCanonicalStructure>();
             for (var locChild : ((AIcDefsCanonicalElementList)locRoot.structure()).children()) {
                 var locField = (AIcDefsCanonicalElement)locChild;
@@ -102,7 +102,7 @@ public final class AItcDefsCodegenVariantClassificationTest {
     @Test
     public void AIcXsdUnionReferencesAndOpenObjectsRespectNamespaces() {
         var locTypes = new AIcDefsCodegenCanonicalSchemaFrontend(profile(), Set.of(),
-                Map.of("foreign.xsd", FOREIGN)).loadXsd(XSD, "local.xsd", "1");
+                Map.of("foreign.xsd", FOREIGN)).loadXsd(XSD, "local.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
         var locOwner = locTypes.stream().filter(aType -> aType.name().equals("Owner")).findFirst().orElseThrow();
         var locActual = new HashMap<String, AIngResolutionTerminalTypeNodeKind_1>();
         for (var locChild : ((AIcDefsCanonicalElementList)locOwner.structure()).children()) {

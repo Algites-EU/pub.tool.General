@@ -43,8 +43,8 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
     private static final List<String> SUFFIXES = List.of(".jsondef.schema.json", ".yamldef.schema.json", ".xsd");
     /** Locally available source checkout roots (canonical paths). */
     private final List<Path> roots;
-    /** Strict, optional public URI-to-file mapping; null enables normal HTTPS resolution. */
-    private final Map<String, Path> locations;
+    /** Optional logical schema identifier-to-retrieval-location mapping. */
+    private final Map<String, String> locations;
     /** Persistent download cache, which is not an output schema directory. */
     private final Path cache;
     /** Timeout of each HTTPS request. */
@@ -70,12 +70,12 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
     }
 
     /**
-     * Create a resolver with optional strict, explicit local URI bindings.
+     * Create a resolver with optional logical identifier-to-retrieval bindings.
      * @param sourceRoots declared source directories for the unmapped mode
      * @param cacheDirectory disk cache used only when no mapping is supplied
      * @param requestTimeout maximum HTTPS request duration in unmapped mode
-     * @param locationsFile UTF-8 URL=absolute-path property file, or null for
-     *        ordinary source/cache/HTTPS lookup; a provided map never uses HTTPS
+     * @param locationsFile UTF-8 identifier=location property file, or null for
+     *        ordinary source/cache/HTTPS lookup
      * @throws IOException on a missing, malformed or unsafe mapping
      * @throws IllegalArgumentException on invalid arguments
      */
@@ -90,7 +90,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
             }
         }).toList();
         this.cache = Objects.requireNonNull(cacheDirectory, "cacheDirectory").toAbsolutePath().normalize();
-        this.locations = locationsFile == null ? null : readLocations(locationsFile);
+        this.locations = locationsFile == null ? null : readRetrievalLocations(locationsFile);
         this.timeout = Objects.requireNonNull(requestTimeout, "requestTimeout");
         if (timeout.isZero() || timeout.isNegative()) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00659__HTTPS_REQUEST_TIMEOUT_MUST_BE_POSITIVE));
@@ -99,52 +99,98 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                 .followRedirects(HttpClient.Redirect.NEVER).build();
     }
 
-    /** Return the explicitly mapped publication URL for an XML source, if known. */
-    public String publishedXmlLocation(Path aSource) throws IOException {
-        if (locations == null) return "";
-        Path locSource = aSource.toRealPath();
-        var locUrls = locations.entrySet().stream()
-                .filter(aEntry -> aEntry.getKey().endsWith(".xsd") && aEntry.getValue().equals(locSource))
-                .map(Map.Entry::getKey).toList();
-        if (locUrls.size() > 1)
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
-                    AIsDefsCodegenDiagnosticIds.Error.E00503__CONFLICTING_PUBLISHED_URL_FOR, String.valueOf(aSource)));
-        return locUrls.isEmpty() ? "" : locUrls.getFirst();
+    /** Read identifier=value records. The identifier need not be a URI. */
+    public static Map<String, String> readLocations(Path aFile) throws IOException {
+        var locFound = new java.util.LinkedHashMap<String, String>();
+        int locLineNumber = 0;
+        for (String locRaw : Files.readAllLines(aFile, StandardCharsets.UTF_8)) {
+            locLineNumber++;
+            String locLine = locRaw.trim();
+            if (locLine.isBlank() || locLine.startsWith("#") || locLine.startsWith("!")) continue;
+            int locDelimiter = locLine.indexOf('=');
+            if (locDelimiter <= 0 || locDelimiter == locLine.length() - 1)
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00749__INVALID_SCHEMA_LOCATION_MAPPING, aFile.toString(), String.valueOf(locLineNumber)));
+            String locKey = locLine.substring(0, locDelimiter).trim();
+            String locValue = locLine.substring(locDelimiter + 1).trim();
+            if (locKey.isEmpty() || locValue.isEmpty())
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00749__INVALID_SCHEMA_LOCATION_MAPPING, aFile.toString(), String.valueOf(locLineNumber)));
+            if (locFound.putIfAbsent(locKey, locValue) != null)
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00750__DUPLICATE_SCHEMA_LOCATION_IDENTIFIER, aFile.toString(), String.valueOf(locLineNumber), locKey));
+        }
+        return Map.copyOf(locFound);
     }
 
-    /**
-     * Read the documented UTF-8 properties subset with the first equals sign
-     * as separator. Literal HTTPS colons remain part of the property key.
-     * @param file selected property file
-     * @return immutable complete URI-to-local-path lookup
-     * @throws IOException if entries are malformed, duplicate or unavailable
-     */
-    private static Map<String, Path> readLocations(Path file) throws IOException {
-        Path actual = file.toRealPath();
-        Map<String, Path> found = new java.util.LinkedHashMap<>();
-        int lineNumber = 0;
-        for (String raw : Files.readAllLines(actual, StandardCharsets.UTF_8)) {
-            lineNumber++;
-            String line = raw.trim();
-            if (line.isBlank() || line.startsWith("#") || line.startsWith("!")) continue;
-            int delimiter = line.indexOf('=');
-            if (delimiter <= 0 || delimiter == line.length() - 1)
-                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00445__EXPECTED_HTTPS_URL_ABSOLUTE_LOCAL_PATH, String.valueOf(actual), String.valueOf(lineNumber)));
-            String key = line.substring(0, delimiter).trim();
-            Path value = Path.of(line.substring(delimiter + 1).trim());
-            URI uri;
-            try { uri = URI.create(key); }
-            catch (IllegalArgumentException ex) { throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00660__INVALID_SCHEMA_URL, String.valueOf(key)), ex); }
-            if (!"https".equals(uri.getScheme()) || uri.getHost() == null ||
-                    uri.getRawFragment() != null || uri.getRawQuery() != null ||
-                    SUFFIXES.stream().noneMatch(suffix -> uri.getPath().endsWith(suffix)))
-                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00743__INVALID_SCHEMA_URL, String.valueOf(actual), String.valueOf(lineNumber), String.valueOf(key)));
-            if (!value.isAbsolute() || Files.isSymbolicLink(value) || !Files.isRegularFile(value))
-                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00744__MISSING_OR_UNSAFE_MAPPED_SCHEMA, String.valueOf(actual), String.valueOf(lineNumber), String.valueOf(value)));
-            if (found.putIfAbsent(key, value.toRealPath()) != null)
-                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00448__DUPLICATE_SCHEMA_URL, String.valueOf(actual), String.valueOf(lineNumber), String.valueOf(key)));
+    public static Map<String, String> readSourceLocations(Path aFile) throws IOException {
+        var locResult = readLocations(aFile);
+        for (var locEntry : locResult.entrySet()) {
+            URI locUri;
+            try { locUri = URI.create(locEntry.getValue()); }
+            catch (IllegalArgumentException aError) { locUri = null; }
+            if (locUri == null || !locUri.isAbsolute() || locUri.getRawFragment() != null
+                    || (List.of("http", "https").contains(locUri.getScheme().toLowerCase(java.util.Locale.ROOT)) && locUri.getHost() == null))
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00751__INVALID_SCHEMA_SOURCE_LOCATION, locEntry.getKey(), locEntry.getValue()));
         }
-        return Map.copyOf(found);
+        return locResult;
+    }
+
+    private static Map<String, String> readRetrievalLocations(Path aFile) throws IOException {
+        var locFound = new java.util.LinkedHashMap<>(readLocations(aFile));
+        for (var locEntry : locFound.entrySet()) {
+            String locValue = locEntry.getValue();
+            if (locValue.startsWith("https://")) {
+                URI locUri;
+                try { locUri = URI.create(locValue); }
+                catch (IllegalArgumentException aError) { locUri = null; }
+                if (locUri == null || locUri.getHost() == null || locUri.getRawUserInfo() != null
+                        || locUri.getRawFragment() != null)
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00752__INVALID_SCHEMA_RETRIEVAL_LOCATION, locEntry.getKey(), locValue));
+            } else {
+                Path locPath;
+                try { locPath = Path.of(locValue); }
+                catch (java.nio.file.InvalidPathException aError) { locPath = null; }
+                if (locPath == null || !locPath.isAbsolute() || Files.isSymbolicLink(locPath) || !Files.isRegularFile(locPath))
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00753__UNSAFE_SCHEMA_RETRIEVAL_LOCATION, locEntry.getKey(), locValue));
+                locEntry.setValue(locPath.toRealPath().toString());
+            }
+        }
+        return Map.copyOf(locFound);
+    }
+
+    public boolean hasMapping(String aIdentifier) {
+        return locations != null && locations.containsKey(aIdentifier);
+    }
+
+    private ResolvedSchema mapped(String aReference, String aNamespace, boolean aAllowNetwork)
+            throws IOException, InterruptedException {
+        String locDocument = aReference.split("#", 2)[0];
+        String locKey = aNamespace != null && !aNamespace.isEmpty() ? aNamespace : locDocument;
+        if (!hasMapping(locKey)) return null;
+        String locTarget = locations.get(locKey);
+        byte[] locContent;
+        if (locTarget.startsWith("https://")) {
+            if (!aAllowNetwork) return null;
+            var locResponse = http.send(HttpRequest.newBuilder(URI.create(locTarget)).timeout(timeout).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            if (locResponse.statusCode() != 200)
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00664__SCHEMA_HTTPS_RESPONSE_FOR, String.valueOf(locResponse.statusCode()), locTarget));
+            locContent = locResponse.body();
+        } else {
+            locContent = Files.readAllBytes(Path.of(locTarget));
+        }
+        if (locContent.length == 0 || locContent.length > MAX_BYTES)
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00669__INVALID_SCHEMA_SIZE, locTarget));
+        String locIdentity = new String(locContent, StandardCharsets.UTF_8).stripLeading().startsWith("<")
+                ? declaredXmlNamespace(locContent)
+                : mapper.readTree(locContent).path("$id").asText();
+        if (!locKey.equals(locIdentity))
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00754__MAPPED_SCHEMA_IDENTIFIER_MISMATCH, locKey, locIdentity, locTarget));
+        URI locUri;
+        try {
+            locUri = URI.create(locDocument);
+        } catch (IllegalArgumentException aException) {
+            locUri = locTarget.startsWith("https://") ? URI.create(locTarget) : Path.of(locTarget).toUri();
+        }
+        return new ResolvedSchema(locUri, locContent, locTarget);
     }
 
     /**
@@ -198,22 +244,11 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
 
     private ResolvedSchema resolve(String uri, String expectedNamespace, boolean aAllowNetwork)
             throws IOException, InterruptedException {
-        URI input = URI.create(Objects.requireNonNull(uri, "uri"));
-        URI document = URI.create(input.getScheme() + "://" + input.getRawAuthority() + input.getRawPath());
-        if (!"https".equals(input.getScheme()) || input.getHost() == null ||
-                input.getRawUserInfo() != null || input.getRawQuery() != null ||
-                (input.getRawFragment() != null && !input.getRawFragment().startsWith("/")) ||
-                SUFFIXES.stream().noneMatch(s -> document.getPath().endsWith(s))) {
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00661__UNSUPPORTED_HTTPS_SCHEMA_REFERENCE, String.valueOf(uri)));
-        }
-        String suffix = SUFFIXES.stream().filter(s -> document.getPath().endsWith(s)).findFirst().orElseThrow();
-        if (locations != null) {
-            Path local = locations.get(document.toString());
-            if (local == null && !aAllowNetwork) return null;
-            if (local == null) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00662__SCHEMA_URL_IS_ABSENT_FROM_SCHEMA_LOCATIONS_PROPERTY_FILE, String.valueOf(document)));
-            return new ResolvedSchema(document, verify(document, Files.readAllBytes(local), expectedNamespace),
-                    local.toString());
-        }
+        var locMapped = mapped(uri, expectedNamespace, aAllowNetwork);
+        if (locMapped != null || hasMapping(expectedNamespace == null || expectedNamespace.isEmpty()
+                ? uri.split("#", 2)[0] : expectedNamespace)) return locMapped;
+        String locReference = uri.split("#", 2)[0];
+        String locKey = expectedNamespace == null || expectedNamespace.isEmpty() ? locReference : expectedNamespace;
         // Index only published schemas. Development examples and test fixtures
         // can legitimately reuse the $id of a production schema.
         Map<String, Path> published = new HashMap<>();
@@ -225,31 +260,17 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                     String location = path.toString().replace('\\', '/');
                     if (location.contains("/.git/") || location.contains("/build/") ||
                             location.contains("/node_modules/") || location.contains("/__pycache__/")) continue;
-                    String marker = suffix.equals(".xsd") ? "/src/product/xmldefs/" :
-                            suffix.equals(".jsondef.schema.json") ? "/src/product/jsondefs/" :
-                            "/src/product/yamldefs/";
-                    // A packaged dependency (JAR/wheel) may have schema resources
-                    // directly under its package name, without src/product.
-                    // Never treat development fixture paths as published inputs.
-                    if (location.contains("/src/develop/") || !location.endsWith(suffix)) continue;
+                    if (location.contains("/src/develop/")) continue;
                     if (Files.size(path) > MAX_BYTES) continue;
                     byte[] bytes = Files.readAllBytes(path);
                     String identity;
-                    if (suffix.equals(".xsd")) {
-                        String declared = declaredXmlNamespace(bytes);
-                        if (declared.startsWith("https://") && declared.endsWith(".xsd"))
-                            identity = declared;
-                        else if (location.contains(marker))
-                            identity = "https://defs.dev.algites.eu/api/xmldefs/" + location.split(marker, 2)[1];
-                        else continue;
-                    } else {
-                        try {
-                            identity = mapper.readTree(bytes).path("$id").asText();
-                        } catch (IOException exception) {
-                            continue;
-                        }
+                    try {
+                        identity = location.endsWith(".xsd") ? declaredXmlNamespace(bytes)
+                                : mapper.readTree(bytes).path("$id").asText();
+                    } catch (IOException aException) {
+                        continue;
                     }
-                    if (!document.toString().equals(identity)) continue;
+                    if (identity.isEmpty() || !locKey.equals(identity)) continue;
                     Path previous = published.putIfAbsent(identity, path);
                     if (previous != null && !Arrays.equals(Files.readAllBytes(previous), bytes)) {
                         throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00455__CONFLICTING_PUBLISHED_LOCAL_SCHEMA_DECLARATIONS_FOR_AND, String.valueOf(identity), String.valueOf(previous), String.valueOf(path)));
@@ -257,16 +278,30 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                 }
             }
         }
-        if (published.containsKey(document.toString())) {
-            Path source = published.get(document.toString());
-            return new ResolvedSchema(document, verify(document, Files.readAllBytes(source), expectedNamespace),
-                    source.toString());
+        if (published.containsKey(locKey)) {
+            Path locSource = published.get(locKey);
+            byte[] locContent = Files.readAllBytes(locSource);
+            if (locContent.length == 0 || locContent.length > MAX_BYTES)
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00669__INVALID_SCHEMA_SIZE, locSource.toString()));
+            String locIdentity = locSource.toString().endsWith(".xsd") ? declaredXmlNamespace(locContent)
+                    : mapper.readTree(locContent).path("$id").asText();
+            if (!locKey.equals(locIdentity))
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00754__MAPPED_SCHEMA_IDENTIFIER_MISMATCH, locKey, locIdentity, locSource.toString()));
+            return new ResolvedSchema(URI.create(locReference), locContent, locSource.toString());
         }
         if (!aAllowNetwork) return null;
+        URI input = URI.create(Objects.requireNonNull(uri, "uri"));
+        URI document = URI.create(input.getScheme() + "://" + input.getRawAuthority() + input.getRawPath());
+        if (!"https".equals(input.getScheme()) || input.getHost() == null ||
+                input.getRawUserInfo() != null || input.getRawQuery() != null ||
+                (input.getRawFragment() != null && !input.getRawFragment().startsWith("/"))) {
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00661__UNSUPPORTED_HTTPS_SCHEMA_REFERENCE, String.valueOf(uri)));
+        }
+        String suffix = SUFFIXES.stream().filter(s -> document.getPath().endsWith(s)).findFirst().orElse(".schema");
         Files.createDirectories(cache);
         Path location = cache.resolve(sha256(document.toString()) + suffix);
         if (Files.exists(location, LinkOption.NOFOLLOW_LINKS)) {
-            if (Files.isSymbolicLink(location)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00663__SYMLINKED_SCHEMA_CACHE_ENTRY, String.valueOf(location)));
+            if (Files.isSymbolicLink(location)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00454__REFUSING_SYMLINKED_SCHEMA_CACHE_ENTRY, String.valueOf(location)));
             return new ResolvedSchema(document, verify(document, Files.readAllBytes(location), expectedNamespace),
                     location.toString());
         }
@@ -306,7 +341,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
         String xml = new String(contents, StandardCharsets.UTF_8);
         if (xml.toUpperCase(java.util.Locale.ROOT).contains("<!DOCTYPE") ||
                 xml.toUpperCase(java.util.Locale.ROOT).contains("<!ENTITY"))
-            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00666__DTD_ENTITY_IS_FORBIDDEN_IN_PACKAGED_XSD_DEPENDENCY));
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00449__DTD_ENTITY_DECLARATIONS_FORBIDDEN_IN_XSD_REFERENCES));
         try {
             var factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -320,7 +355,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                     .getDocumentElement();
             if (!XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(root.getNamespaceURI()) ||
                     !"schema".equals(root.getLocalName()))
-                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00667__PACKAGED_XML_RESOURCE_IS_NOT_AN_XSD_SCHEMA));
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00450__REFERENCED_DOCUMENT_IS_NOT_AN_XSD_SCHEMA));
             return root.getAttribute("targetNamespace");
         } catch (IOException error) {
             throw error;
@@ -332,7 +367,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
     }
 
     /**
-     * Verify the schema language and its declared identity against the URL.
+     * Verify schema structure and an explicitly expected XML namespace.
      *
      * @param uri public schema URI
      * @param bytes source bytes
@@ -342,11 +377,11 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
      */
     private byte[] verify(URI uri, byte[] bytes, String namespace) throws IOException {
         if (bytes.length == 0 || bytes.length > MAX_BYTES) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00669__INVALID_SCHEMA_SIZE, String.valueOf(uri)));
-        if (uri.getPath().endsWith(".xsd")) {
+        if (namespace != null || new String(bytes, StandardCharsets.UTF_8).stripLeading().startsWith("<")) {
             String xml = new String(bytes, StandardCharsets.UTF_8);
             if (xml.toUpperCase(java.util.Locale.ROOT).contains("<!DOCTYPE") ||
                     xml.toUpperCase(java.util.Locale.ROOT).contains("<!ENTITY")) {
-                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00670__DTD_ENTITY_IS_FORBIDDEN_IN_SCHEMA, String.valueOf(uri)));
+                throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00449__DTD_ENTITY_DECLARATIONS_FORBIDDEN_IN_XSD_REFERENCES));
             }
             try {
                 var factory = DocumentBuilderFactory.newInstance();
@@ -361,10 +396,10 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                         .getDocumentElement();
                 if (!XMLConstants.W3C_XML_SCHEMA_NS_URI.equals(element.getNamespaceURI()) ||
                         !"schema".equals(element.getLocalName())) {
-                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00671__REFERENCE_IS_NOT_AN_XSD_SCHEMA, String.valueOf(uri)));
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00450__REFERENCED_DOCUMENT_IS_NOT_AN_XSD_SCHEMA));
                 }
                 if (namespace != null && !namespace.equals(element.getAttribute("targetNamespace"))) {
-                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00672__WRONG_XSD_TARGETNAMESPACE, String.valueOf(uri)));
+                    throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00451__IMPORTED_XSD_TARGETNAMESPACE_MISMATCH_FOR, uri.toString(), element.getAttribute("targetNamespace"), namespace));
                 }
             } catch (IOException error) {
                 throw error;
@@ -373,8 +408,8 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
             if (locFatal != null) throw locFatal;
                 throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00673__INVALID_REFERENCED_XSD, String.valueOf(uri)), error);
             }
-        } else if (!uri.toString().equals(mapper.readTree(bytes).path("$id").asText())) {
-            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00674__REFERENCED_SCHEMA_ID_DOES_NOT_MATCH_URI, String.valueOf(uri)));
+        } else if (!mapper.readTree(bytes).path("$id").isTextual()) {
+            throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00443__REFERENCED_JSON_YAMLDEFS_SCHEMA_REQUIRES_AN_EXPLICIT_ID));
         }
         return bytes;
     }

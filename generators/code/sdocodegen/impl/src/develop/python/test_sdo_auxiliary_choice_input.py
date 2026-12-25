@@ -24,7 +24,7 @@ def test_direct_annotated_dataobject_remains_an_input(tmp_path: Path, monkeypatc
         'from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject\n'
         'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'
         '@AIcdDataObject()\n'
-        'class AIigAnnotatedProbe_1(AIiDataObject):\n'
+        'class AIigAnnotatedProbe_1(AIiDataObject, abstract=True):\n'
         '    pass\n', encoding='utf-8')
     value = object()
     service = AIcSdoCodegenService()
@@ -40,10 +40,10 @@ def test_unannotated_nested_dataobject_is_not_rewritten_as_sdo():
     from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import (
         _nested_contract, _is_sdo_input)
 
-    class ChoiceHelper(AIiDataObject):
+    class ChoiceHelper(AIiDataObject, abstract=True):
         pass
 
-    class Parent(AIiDataObject):
+    class Parent(AIiDataObject, abstract=True):
         def getContent(self) -> ChoiceHelper:
             raise NotImplementedError
 
@@ -69,7 +69,7 @@ def test_auxiliary_choice_fields_keep_read_only_type_annotations():
     from explicit_sdo_fixture import configured_service
 
     @AIcdDataObject()
-    class AIigChoiceContainer_1(AIiDataObject):
+    class AIigChoiceContainer_1(AIiDataObject, abstract=True):
 
         @AIaDataObjectField(dataFieldName='Segments')
         def getSegmentsList(self) -> list[AIigAuxiliaryChoice_1]: ...
@@ -124,11 +124,11 @@ def test_business_parent_does_not_require_a_generated_mutable_parent():
     from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
     from explicit_sdo_fixture import configured_service
 
-    class AIiBusiness(AIiDataObject):
+    class AIiBusiness(AIiDataObject, abstract=True):
         def getText(self) -> str: ...
 
     @AIcdDataObject()
-    class AIigBusiness_1(AIiBusiness):
+    class AIigBusiness_1(AIiBusiness, abstract=True):
 
         @AIaDataObjectField(dataFieldName='Text')
         def getText(self) -> str: ...

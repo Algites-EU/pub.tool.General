@@ -46,24 +46,25 @@ public final class AIcDefsCodegenCanonicalModelMerger {
      * @throws IllegalArgumentException if two declarations for an identity disagree
      */
     public static List<AIcDefsCanonicalType> merge(List<AIcDefsCanonicalType> declarations) {
-        return merge(declarations, Set.of());
+        return merge(declarations, Map.of());
     }
 
-    private static List<AIcDefsCanonicalType> merge(List<AIcDefsCanonicalType> declarations, Set<String> aStructuredIds) {
+    private static List<AIcDefsCanonicalType> merge(List<AIcDefsCanonicalType> declarations, Map<String,TypeKey> aStructuredIds) {
         Objects.requireNonNull(declarations, "declarations");
-        Map<String, AIcDefsCanonicalType> output = new LinkedHashMap<>();
+        Map<Object, AIcDefsCanonicalType> output = new LinkedHashMap<>();
         for (AIcDefsCanonicalType type : declarations) {
             Objects.requireNonNull(type, "declaration");
             if (!type.targetIdentity().isEmpty()) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00512__SOURCE_DECLARATIONS_MUST_NOT_ALREADY_BE_REFERENCE_LINKED));
             }
-            AIcDefsCanonicalType previous = output.get(type.identity());
+            Object locKey = aStructuredIds.isEmpty() ? type.identity() : Objects.requireNonNull(aStructuredIds.get(type.identity()));
+            AIcDefsCanonicalType previous = output.get(locKey);
             if (previous == null) {
-                output.put(type.identity(), type);
+                output.put(locKey, type);
             } else {
                 try {
-                    output.put(type.identity(),
-                            (AIcDefsCanonicalType) combine(previous, type, type.identity(), aStructuredIds));
+                    output.put(locKey,
+                            (AIcDefsCanonicalType) combine(previous, type, locKey.toString(), aStructuredIds.keySet()));
                 } catch (IllegalArgumentException exception) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00167__SOURCES, String.valueOf(exception.getMessage()), String.valueOf(provenance(previous)), String.valueOf(provenance(type))), exception);
                 }
@@ -141,7 +142,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                         && left.origin() != AIngTypeOrigin_1.SYNTHETIC
                         && !(embeddedGroup(left) && embeddedGroup(right))
                     || (left.structure() == null) != (right.structure() == null)
-                    || (!left.schemaVersion().isEmpty() && !right.schemaVersion().isEmpty()
+                    || (!locStructured && !left.schemaVersion().isEmpty() && !right.schemaVersion().isEmpty()
                             && !left.schemaVersion().equals(right.schemaVersion()))
                     || (!left.description().isEmpty() && !right.description().isEmpty()
                             && !left.description().equals(right.description()))
@@ -233,54 +234,45 @@ public final class AIcDefsCodegenCanonicalModelMerger {
 
     /** Representation-local keys are computed before merging; handles are only ABI bridges. */
     public static StructuredMerge mergeStructured(List<AIcDefsCanonicalType> aRoots,
-            Map<String,SchemaKey> aSchemas, Map<String,String> aLegacyNames, Map<String,String> aDocumentAliases) {
-        var locPerRoot = aRoots.stream().map(root -> declarationKeys(List.of(root), aSchemas)).toList();
-        if (locPerRoot.stream().allMatch(Map::isEmpty)) {
-            var locMerged = merge(aRoots);
-            return new StructuredMerge(locMerged, declarationKeys(locMerged, aSchemas,
-                    aLegacyNames != null, aLegacyNames == null ? Map.of() : aLegacyNames));
-        }
-        Map<Object,Set<String>> locGroups = new LinkedHashMap<>();
-        Map<String,Set<Object>> locOwners = new LinkedHashMap<>();
+            Map<String,SchemaKey> aSchemas, Map<String,String> aDocumentAliases) {
+        var locSchemas = normalizeSchemas(aSchemas);
+        var locPerRoot = aRoots.stream().map(aRoot -> declarationKeys(List.of(aRoot), locSchemas)).toList();
+        Map<TypeKey,Set<String>> locGroups = new LinkedHashMap<>();
+        Map<String,Set<TypeKey>> locOwners = new LinkedHashMap<>();
         for (int i=0; i<aRoots.size(); i++) {
             var locIds = locPerRoot.get(i);
             for (var alias : declarations(List.of(aRoots.get(i))).keySet()) {
-                Object key = locIds.containsKey(alias) ? locIds.get(alias) : alias;
+                TypeKey key = Objects.requireNonNull(locIds.get(alias));
                 locGroups.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(alias);
                 locOwners.computeIfAbsent(alias, k -> new LinkedHashSet<>()).add(key);
             }
         }
-        Map<Object,String> locHandles = new LinkedHashMap<>();
+        Map<TypeKey,String> locHandles = new LinkedHashMap<>();
         Set<String> locUsed = new HashSet<>(locOwners.keySet());
         Map<String,TypeKey> locKeys = new LinkedHashMap<>();
         for (var entry : locGroups.entrySet()) {
             String handle = entry.getValue().stream().filter(a -> locOwners.get(a).size()==1)
                     .sorted().findFirst().orElse(null);
             if (handle == null) {
-                Object key = entry.getKey();
-                Object token = key instanceof TypeKey t ? Arrays.asList(t.schemaIdentity().schemaPathPrefix(),
-                        t.schemaIdentity().schemaPathComponents(),t.schemaIdentity().schemaName(),t.schemaIdentity().schemaVersion(),
-                        t.typePathComponents(),t.typeName()) : key;
-                handle = "canonical:" + AIcDefsCodegenSemanticIdentity.hash(AIcDefsCodegenSemanticIdentity.json(token));
+                handle = "source-alias:" + locHandles.size();
                 while (locUsed.contains(handle)) handle += ":";
             }
             locUsed.add(handle);
             locHandles.put(entry.getKey(), handle);
-            if (entry.getKey() instanceof TypeKey key) locKeys.put(handle, key);
+            locKeys.put(handle, entry.getKey());
         }
-        Map<ScopedAlias,Set<String>> locLocal = new LinkedHashMap<>();
-        Map<String,Set<String>> locGlobal = new LinkedHashMap<>();
+        Map<ScopedAlias,Set<TypeKey>> locLocal = new LinkedHashMap<>();
+        Map<String,Set<TypeKey>> locGlobal = new LinkedHashMap<>();
         for (int i=0; i<aRoots.size(); i++) {
             var locIds = locPerRoot.get(i);
             for (var entry : declarations(List.of(aRoots.get(i))).entrySet()) {
                 var node = entry.getValue();
                 String alias = entry.getKey();
-                String handle = locHandles.get(locIds.containsKey(alias) ? locIds.get(alias) : alias);
+                TypeKey locKey = Objects.requireNonNull(locIds.get(alias));
                 for (var bindings : node.sourceBindings().values()) for (var binding : bindings) {
                     String resource = binding.sourceResource();
                     var tokens = new LinkedHashSet<>(binding.referenceIdentities());
                     tokens.add(alias);
-                    tokens.add(AIcDefsCodegenSemanticIdentity.logicalIdentity(alias));
                     tokens.add(node.name());
                     if (binding.sourcePointer().startsWith("#")) {
                         tokens.add(binding.sourcePointer());
@@ -290,7 +282,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                                     (binding.sourcePointer().equals("#") ? "" : binding.sourcePointer()));
                         if (binding.sourcePointer().equals("#")) tokens.add(resource);
                     }
-                    for (String token : tokens) register(locLocal, locGlobal, resource, token, handle);
+                    for (String token : tokens) register(locLocal, locGlobal, resource, token, locKey);
                 }
             }
         }
@@ -303,24 +295,21 @@ public final class AIcDefsCodegenCanonicalModelMerger {
             var locIds = locPerRoot.get(i);
             locNormalized.add((AIcDefsCanonicalType)AIcDefsCodegenSemanticIdentity.rewrite(aRoots.get(i), node -> {
                 if (node.resolutionState() == AIngResolutionState_1.REFERENCE) {
-                    String target = resolve(node.identity(), node, locLocal, locGlobal);
+                    String target = resolve(node.identity(), node, locLocal, locGlobal, locHandles);
                     var key = locKeys.get(target);
                     return new AIcDefsCanonicalType(target, key == null ? node.name() : key.typeName(), node.origin(),
                             node.pathSegments(), List.of(), null, node.resolutionState(), node.sourceBindings(), "",
                             key == null ? node.schemaVersion() : Objects.toString(key.schemaIdentity().schemaVersion(), ""),
                             node.description(), node.inheritNongeneratedBusinessParentInterface());
                 }
-                String handle = locHandles.get(locIds.containsKey(node.identity()) ? locIds.get(node.identity()) : node.identity());
+                String handle = locHandles.get(locIds.get(node.identity()));
                 var key = locKeys.get(handle);
-                var parents = node.inheritedFromTypes().stream().map(t -> resolve(t,node,locLocal,locGlobal)).toList();
+                var parents = node.inheritedFromTypes().stream().map(t -> resolve(t,node,locLocal,locGlobal,locHandles)).toList();
                 var bindings = new LinkedHashMap<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>>();
                 node.sourceBindings().forEach((kind, values) -> bindings.put(kind, values.stream().map(b -> {
                     if (key == null) return b;
                     var aliases = new LinkedHashSet<>(b.referenceIdentities());
                     aliases.add(node.identity());
-                    String logical = AIcDefsCodegenSemanticIdentity.logicalIdentity(node.identity());
-                    aliases.remove(logical);
-                    aliases.add(logical);
                     return new AIcDefsCanonicalSourceBinding(b.sourceResource(), b.sourcePointer(), b.representationKind(),
                             List.copyOf(aliases), b.schemaId());
                 }).toList()));
@@ -330,18 +319,15 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                         node.description(), node.inheritNongeneratedBusinessParentInterface());
             }));
         }
-        var locMerged = merge(locNormalized, locKeys.keySet());
-        if (aLegacyNames != null) for (var root : locMerged)
-            if (!locKeys.containsKey(root.identity()))
-                locKeys.putAll(declarationKeys(List.of(root), Map.of(), true, aLegacyNames));
+        var locMerged = merge(locNormalized, locKeys);
         new AIcDefsCodegenCanonicalIdentityIndex(locMerged, locKeys);
         return new StructuredMerge(locMerged, Map.copyOf(locKeys));
     }
 
-    private static void register(Map<ScopedAlias,Set<String>> aLocal, Map<String,Set<String>> aGlobal,
-            String aResource, String aToken, String aHandle) {
-        aLocal.computeIfAbsent(new ScopedAlias(aResource,aToken), k -> new LinkedHashSet<>()).add(aHandle);
-        if (!aToken.startsWith("#")) aGlobal.computeIfAbsent(aToken, k -> new LinkedHashSet<>()).add(aHandle);
+    private static void register(Map<ScopedAlias,Set<TypeKey>> aLocal, Map<String,Set<TypeKey>> aGlobal,
+            String aResource, String aToken, TypeKey aKey) {
+        aLocal.computeIfAbsent(new ScopedAlias(aResource,aToken), k -> new LinkedHashSet<>()).add(aKey);
+        if (!aToken.startsWith("#")) aGlobal.computeIfAbsent(aToken, k -> new LinkedHashSet<>()).add(aKey);
     }
 
     private static String qualified(String aBase, String aToken) {
@@ -350,7 +336,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
     }
 
     private static String resolve(String aToken, AIcDefsCanonicalType aNode,
-            Map<ScopedAlias,Set<String>> aLocal, Map<String,Set<String>> aGlobal) {
+            Map<ScopedAlias,Set<TypeKey>> aLocal, Map<String,Set<TypeKey>> aGlobal, Map<TypeKey,String> aHandles) {
         for (var entry : aNode.sourceBindings().entrySet()) for (var binding : entry.getValue()) {
             String resource = binding.sourceResource();
             var names = new ArrayList<String>();
@@ -361,19 +347,19 @@ public final class AIcDefsCodegenCanonicalModelMerger {
             names.add(aToken);
             for (var name : names) {
                 var targets = aLocal.get(new ScopedAlias(resource,name));
-                if (targets != null) return unique(resource,aToken,targets);
+                if (targets != null) return aHandles.get(unique(resource,aToken,targets));
             }
             names.add(0, qualified(Objects.toString(binding.schemaId(),resource),aToken));
             names.add(0, qualified(resource,aToken));
             for (var name : names) {
                 var targets = aGlobal.get(name);
-                if (targets != null) return unique(resource,aToken,targets);
+                if (targets != null) return aHandles.get(unique(resource,aToken,targets));
             }
         }
         return aToken;
     }
 
-    private static String unique(String aResource, String aToken, Set<String> aTargets) {
+    private static TypeKey unique(String aResource, String aToken, Set<TypeKey> aTargets) {
         if (aTargets.size()!=1) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
                 AIsDefsCodegenDiagnosticIds.Error.E00731__AMBIGUOUS_TYPE_REFERENCE,aResource,aToken,aTargets.toString()));
         return aTargets.iterator().next();

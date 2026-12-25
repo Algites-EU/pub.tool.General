@@ -1,10 +1,9 @@
 {
   "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/lib/common/defs/2020-12/dialect_1.jsonmetadef.schema.json",
   "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-structure-kind_1.yamldef.schema.json",
+  "x-algites-schema-source-location": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-structure-kind_1.yamldef.schema.json",
   "title": "Common codegen naming roles",
   "description": "Strictly typed naming role vocabulary for the common domain. Roles in other domains are forbidden.",
-  "x-algites-schema-id": "eu.algites.tool.codegen.common.naming.codegen-common-structure-kind",
-  "x-algites-schema-version": 1,
   "type": "string",
   "enum": [
     "standard_getter",

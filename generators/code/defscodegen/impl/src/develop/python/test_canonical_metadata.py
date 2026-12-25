@@ -31,22 +31,22 @@ def pipeline():
 
 @pytest.mark.parametrize('kind', [Kind.JSONDEFS, Kind.YAMLDEFS])
 def test_root_version_and_field_documentation_survive(kind):
-    source = {'$id': 'urn:orders', 'x-algites-schema-version': '2.1',
+    source = {'$id': 'https://example.test/orders_2', 'x-algites-schema-version': '99',
               'title': 'Orders', 'description': 'Order details.', 'type': 'object',
               'properties': {'code': {'type': 'string', 'description': 'External identifier.'}}}
     value = pipeline().process([AIcdDefsCodegenSourceDocument(kind, 'orders.schema', source)])
     record = value.types[0]
-    assert (record.schema_version, record.description) == ('2.1', 'Order details.')
+    assert (record.schema_version, record.description) == ('2', 'Order details.')
     assert record.structure.children[0].description == 'External identifier.'
     wire = value.payload['types'][0]
-    assert 'schema_version' not in wire['identity']['schema_identity']
+    assert wire['identity']['schema_identity']['schema_version'] == '2'
     assert wire['description'] == 'Order details.'
     assert (wire['content']['structure']['ElementList']['children'][0]['Element']['description']
             == 'External identifier.')
 
 
 def test_definition_version_inherits_source_when_not_explicit():
-    source = {'x-algites-schema-version': 3,
+    source = {'$id': 'https://example.test/lib_3',
               '$defs': {'Item': {'type': 'string', 'description': 'One value.'}}}
     result = pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'lib.json', source)])
     assert [(v.name, v.schema_version, v.description) for v in result.types] == [
@@ -54,21 +54,21 @@ def test_definition_version_inherits_source_when_not_explicit():
 
 
 def test_xml_documentation_is_preserved():
-    source = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" x-algites-schema-version="1.4">
+    source = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="https://example.test/person_1">
     <xs:complexType name="Person"><xs:annotation><xs:documentation>Person record.</xs:documentation></xs:annotation>
       <xs:sequence><xs:element name="Name" type="xs:string"><xs:annotation>
         <xs:documentation>Legal name.</xs:documentation></xs:annotation></xs:element></xs:sequence>
     </xs:complexType></xs:schema>'''
     result = pipeline().process([AIcdDefsCodegenSourceDocument(Kind.XMLDEFS, 'person.xsd', source)])
     item = result.types[0]
-    assert (item.schema_version, item.description) == ('1.4', 'Person record.')
+    assert (item.schema_version, item.description) == ('1', 'Person record.')
     assert item.structure.children[0].description == 'Legal name.'
 
 
 def test_missing_metadata_merges_with_explicit_metadata():
-    a = {'$id': 'urn:merged', 'title': 'Entity', 'type': 'object', 'x-algites-schema-version': '5',
+    a = {'$id': 'https://example.test/merged_5', 'title': 'Entity', 'type': 'object',
          'properties': {'name': {'type': 'string'}}}
-    b = {'$id': 'urn:merged', 'title': 'Entity', 'type': 'object', 'x-algites-schema-version': '5',
+    b = {'$id': 'https://example.test/merged_5', 'title': 'Entity', 'type': 'object',
          'description': 'Shared entity',
          'properties': {'name': {'type': 'string', 'description': 'Value'}}}
     result = pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'entity.json', a),
@@ -78,12 +78,13 @@ def test_missing_metadata_merges_with_explicit_metadata():
     assert set(result.types[0].source_bindings) == {Kind.JSONDEFS, Kind.YAMLDEFS}
 
 
-def test_conflicting_metadata_is_diagnostic():
-    a = {'$id': 'urn:merged', 'type': 'string', 'x-algites-schema-version': '1'}
-    b = {'$id': 'urn:merged', 'type': 'string', 'x-algites-schema-version': '2'}
-    with pytest.raises(ValueError, match='Duplicate source reference identity'):
-        pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'entity.json', a),
-                            AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'entity.yaml', b)])
+def test_legacy_version_metadata_cannot_override_identifier():
+    a = {'$id': 'https://example.test/merged_1', 'type': 'string', 'x-algites-schema-version': '2'}
+    b = {'$id': 'https://example.test/merged_1', 'type': 'string', 'x-algites-schema-version': '3'}
+    result = pipeline().process([AIcdDefsCodegenSourceDocument(Kind.JSONDEFS, 'entity.json', a),
+                                 AIcdDefsCodegenSourceDocument(Kind.YAMLDEFS, 'entity.yaml', b)])
+    assert len(result.types) == 1
+    assert result.types[0].schema_version == '1'
 
 
 def test_allof_reference_is_explicit_inheritance_not_lost_properties():

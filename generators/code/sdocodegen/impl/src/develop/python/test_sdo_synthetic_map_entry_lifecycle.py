@@ -25,19 +25,19 @@ from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 
 @AIcdDataObject()
-class AIigMapEntry_1(AIiDataObject):
+class AIigMapEntry_1(AIiDataObject, abstract=True):
     def _getKey(self) -> str: ...
     def _getValue(self) -> AIiVariantValue: ...
 
 @AIcdDataObject()
-class AIigMapHolder_1(AIiDataObject):
+class AIigMapHolder_1(AIiDataObject, abstract=True):
     __key_definitions__ = {'EntriesList': (('ByKey', ('Key',), True),)}
     @AIaDataObjectField(dataFieldName='Entries')
     def getEntriesList(self) -> AIiMultiMappedList[AIigMapEntry_1]: ...
 
 @AIcdDataObject()
 @AIaDataObjectXmlSchema(namespace='https://example.org/map', namespace_local_name='Entry')
-class AIigXmlMapEntry_1(AIigMapEntry_1):
+class AIigXmlMapEntry_1(AIigMapEntry_1, abstract=True):
     pass
 """, encoding='utf-8')
     monkeypatch.syspath_prepend(str(tmp_path))

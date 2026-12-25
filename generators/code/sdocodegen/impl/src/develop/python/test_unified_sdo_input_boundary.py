@@ -10,18 +10,18 @@ from explicit_sdo_fixture import configured_service
 
 
 @AIcdDataObject()
-class AIigNeutral_1(AIiDataObject):
+class AIigNeutral_1(AIiDataObject, abstract=True):
     """Canonical read-only DataObject shared by all supported schema formats."""
 
     __data_object_fields__ = ()
 
 
-class AIigNeutralDescendant_1(AIigNeutral_1):
+class AIigNeutralDescendant_1(AIigNeutral_1, abstract=True):
     """Legitimate schema-neutral descendant of an annotated DataObject."""
 
 
 @AIaDataObjectJsonSchema(schema_id="json")
-class AIigInheritedProjection_1(AIigNeutral_1):
+class AIigInheritedProjection_1(AIigNeutral_1, abstract=True):
     """An inherited neutral contract with only a format-local schema annotation."""
 
 
@@ -52,7 +52,7 @@ def test_standalone_sdo_accepts_explicit_multiformat_common_contract():
     """A common DataObject may itself carry JSON metadata without an extra type."""
     @AIcdDataObject()
     @AIaDataObjectJsonSchema(schema_id="json", schema_version=1)
-    class AIigAnnotatedJson_1(AIigNeutral_1):
+    class AIigAnnotatedJson_1(AIigNeutral_1, abstract=True):
         pass
     AIigAnnotatedJson_1.__module__ = 'unit.boundary.annotated_json'
     assert configured_service().generate(AIigAnnotatedJson_1).mutable_interface.type_name == 'AIigdAnnotatedJson_1'

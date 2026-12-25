@@ -1,6 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard.model;
 
 import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
 import eu.algites.tool.codegen.defs.model.*;
@@ -19,6 +20,33 @@ public final class AIcDefsCanonicalType extends AIcgdType_1 implements AIiDefsCa
     private record SourceProcessing(String alias, String outputName, String version,
                                     List<String> outputPath, List<String> parentAliases, String targetAlias) {}
     private final transient SourceProcessing sourceProcessing;
+    private transient TypeKey canonicalIdentity;
+    private transient TypeKey canonicalTargetIdentity;
+    private transient List<TypeKey> canonicalParentIdentities = List.of();
+
+    public TypeKey canonicalTargetIdentity() { return canonicalTargetIdentity; }
+
+    /** Null entries denote references whose external contract still supplies only a source reference. */
+    public List<TypeKey> canonicalParentIdentities() { return canonicalParentIdentities; }
+
+    public void bindCanonicalReferences(TypeKey aTarget, List<TypeKey> aParents) {
+        canonicalTargetIdentity = aTarget;
+        canonicalParentIdentities = Collections.unmodifiableList(new ArrayList<>(aParents));
+    }
+
+
+    public TypeKey canonicalIdentity() {
+        return canonicalIdentity;
+    }
+
+    /** Preserve frontend identity while allowing registry prefix enrichment. */
+    public void bindCanonicalIdentity(
+            TypeKey aIdentity) {
+        if (canonicalIdentity != null && !canonicalIdentity.equals(aIdentity))
+            throw new IllegalArgumentException("Conflicting canonical identities: " + canonicalIdentity + " vs " + aIdentity);
+        canonicalIdentity = Objects.requireNonNull(aIdentity);
+    }
+
     private static final boolean LEGACY_ABI = legacyAbi();
 
     private Object legacyRead(String aGetter) {

@@ -1,4 +1,5 @@
 """Distinguish deliberate variant shapes from failed type analysis."""
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import AIcDefsCodegenCanonicalSchemaFrontend as Frontend
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcDefsCodegenCanonicalSourceEmitter as Emitter
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngResolutionTerminalTypeNodeKind_1 as Kind, AIngSourceInputKind_1 as Source
@@ -145,7 +146,7 @@ def test_xsd_union_open_alias_and_namespace_projection():
     locFrontend = _variant_frontend({'foreign.xsd': _XSD_FOREIGN})
     with warnings.catch_warnings(record=True) as locWarnings:
         warnings.simplefilter('always')
-        locTypes = locFrontend.load_xsd(_XSD_VARIANTS, 'local.xsd', source_version='1')
+        locTypes = locFrontend.load_xsd(_XSD_VARIANTS, 'local.xsd', schema_identity=SchemaIdentityKey(None, (), "test", '1'))
     locOwner = next(part for part in locTypes if part.name == 'Owner')
     locExpected = {'Scalar': Kind.VARIANT_SCALAR, 'Number': Kind.NUMBER,
                    'Local': Kind.STRING, 'Builtin': Kind.VARIANT_VALUE,

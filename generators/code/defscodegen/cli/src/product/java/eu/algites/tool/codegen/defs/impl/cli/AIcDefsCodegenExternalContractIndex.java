@@ -4,6 +4,8 @@ import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.registerSchema;
 import eu.algites.tool.codegen.defs.impl.cli.AIcDefsCodegenCompiledContractReader.Contract;
 
 import java.io.IOException;
@@ -121,7 +123,7 @@ public final class AIcDefsCodegenExternalContractIndex {
     public static Map<String, ContractSymbols> resolve(List<Path> roots,
             Set<String> requiredIdentities) throws IOException {
         Map<String, Set<TypeKey>> locAliases = new LinkedHashMap<>();
-        var locIndexed = resolveKeys(roots, null, requiredIdentities, false, locAliases);
+        var locIndexed = resolveKeys(roots, null, requiredIdentities, locAliases);
         Map<String, ContractSymbols> locResult = new LinkedHashMap<>();
         for (String locAlias : locAliases.keySet()) {
             if (requiredIdentities != null && !requiredIdentities.contains(locAlias)) continue;
@@ -138,20 +140,15 @@ public final class AIcDefsCodegenExternalContractIndex {
     /** Resolve canonical identities directly, without deriving a schema alias. */
     public static Map<TypeKey, ContractSymbols> resolveStructured(List<Path> aRoots, Set<TypeKey> aRequired)
             throws IOException {
-        return resolveKeys(aRoots, aRequired, null, false, new LinkedHashMap<>());
-    }
-
-    /** Return all actual canonical keys matching explicitly prefix-independent queries. */
-    public static Map<TypeKey, ContractSymbols> resolveStructuredIgnoringSchemaPathPrefix(
-            List<Path> aRoots, Set<TypeKey> aRequired) throws IOException {
-        return resolveKeys(aRoots, aRequired, null, true, new LinkedHashMap<>());
+        return resolveKeys(aRoots, aRequired, null, new LinkedHashMap<>());
     }
 
     private static Map<TypeKey, ContractSymbols> resolveKeys(List<Path> roots, Set<TypeKey> aRequired,
-            Set<String> aRequiredAliases, boolean aIgnoreSchemaPathPrefix,
+            Set<String> aRequiredAliases,
             Map<String, Set<TypeKey>> aliases) throws IOException {
         if (aRequired != null && aRequired.isEmpty() || aRequiredAliases != null && aRequiredAliases.isEmpty())
             return Map.of();
+        var locSchemas = new LinkedHashMap<SchemaKey,SchemaKey>();
         Map<TypeKey, Map<String, Set<String>>> java = new LinkedHashMap<>();
         Map<TypeKey, Map<String, Set<String>>> python = new LinkedHashMap<>();
         Map<TypeKey, Map<String, Path>> javaOrigins = new LinkedHashMap<>();
@@ -175,7 +172,7 @@ public final class AIcDefsCodegenExternalContractIndex {
                     if (ignored) continue;
                     if (file.getFileName().toString().endsWith(".class")) {
                         for (var compiled : AIcDefsCodegenCompiledContractReader.readAll(file)) {
-                            recordCandidate(java, javaOrigins, aliases,
+                            recordCandidate(java, javaOrigins, aliases, locSchemas,
                                     compiled, file);
                         }
                         continue;
@@ -192,8 +189,8 @@ public final class AIcDefsCodegenExternalContractIndex {
                             || path.contains("/python.gen.boot/") || publishedPython);
                     if (!isJava && !isPython) continue;
                     String content = Files.readString(file);
-                    if (isJava) scanJava(content, file, java, javaOrigins, aliases);
-                    else scanPython(content, file, root, python, pythonOrigins, aliases);
+                    if (isJava) scanJava(content, file, java, javaOrigins, aliases, locSchemas);
+                    else scanPython(content, file, root, python, pythonOrigins, aliases, locSchemas);
                 }
             }
         }
@@ -210,12 +207,11 @@ public final class AIcDefsCodegenExternalContractIndex {
         } else if (aRequired == null) {
             locQueries.addAll(java.keySet());
             locQueries.addAll(python.keySet());
-        } else if (aIgnoreSchemaPathPrefix) {
-            var locRequested = aRequired.stream().map(TypeKey::ignoringSchemaPathPrefix).collect(Collectors.toSet());
-            Stream.concat(java.keySet().stream(), python.keySet().stream())
-                    .filter(aKey -> locRequested.contains(aKey.ignoringSchemaPathPrefix())).forEach(locQueries::add);
         } else locQueries.addAll(aRequired);
-        for (TypeKey identity : locQueries) {
+        for (TypeKey locQuery : locQueries) {
+            var locSchema = locSchemas.containsKey(locQuery.schemaIdentity())
+                    ? registerSchema(locSchemas, locQuery.schemaIdentity()) : locQuery.schemaIdentity();
+            var identity = new TypeKey(locSchema, locQuery.typePathComponents(), locQuery.typeName());
             if (!java.containsKey(identity) && !python.containsKey(identity)) continue;
             String javaSymbol = mostDerived(identity, "java", java.get(identity), javaOrigins.get(identity));
             String pythonSymbol = mostDerived(identity, "python", python.get(identity), pythonOrigins.get(identity));
@@ -233,12 +229,13 @@ public final class AIcDefsCodegenExternalContractIndex {
 
     private static void scanJava(String source, Path file,
             Map<TypeKey, Map<String, Set<String>>> index,
-            Map<TypeKey, Map<String, Path>> origins, Map<String, Set<TypeKey>> aliases) {
+            Map<TypeKey, Map<String, Path>> origins, Map<String, Set<TypeKey>> aliases,
+            Map<SchemaKey,SchemaKey> aSchemas) {
         Matcher locEnum = Pattern.compile("\\bpublic\\s+enum\\s+(\\w+)").matcher(source);
         Matcher locPackage = JAVA_PACKAGE.matcher(source);
         if (locEnum.find() && locPackage.find()) {
             for (TypeKey locKey : structuredIdentities(source.substring(0, locEnum.start()), true))
-                recordCandidate(index, origins, aliases, new Contract(null, locKey,
+                recordCandidate(index, origins, aliases, aSchemas, new Contract(null, locKey,
                         locPackage.group(1) + "." + locEnum.group(1), Set.of()), file);
             return;
         }
@@ -273,7 +270,7 @@ public final class AIcDefsCodegenExternalContractIndex {
         }
         if (!java.util.Collections.disjoint(parents, JAVA_SDO_BASES)) return;
         for (String identity : identities) {
-            recordCandidate(index, origins, aliases, new Contract(identity, key,
+            recordCandidate(index, origins, aliases, aSchemas, new Contract(identity, key,
                     pack + "." + typeMatch.group(1), Set.copyOf(parents)), file);
         }
     }
@@ -286,7 +283,8 @@ public final class AIcDefsCodegenExternalContractIndex {
      */
     private static void scanPython(String source, Path file, Path root,
             Map<TypeKey, Map<String, Set<String>>> index,
-            Map<TypeKey, Map<String, Path>> origins, Map<String, Set<TypeKey>> aliases) {
+            Map<TypeKey, Map<String, Path>> origins, Map<String, Set<TypeKey>> aliases,
+            Map<SchemaKey,SchemaKey> aSchemas) {
         String path = file.toString().replace('\\', '/');
         boolean boot = path.contains("/python.gen.boot/");
         int marker = path.lastIndexOf(boot ? "/python.gen.boot/" : "/python.gen/");
@@ -339,7 +337,7 @@ public final class AIcDefsCodegenExternalContractIndex {
             TypeKey key = null;
             if (!java.util.Collections.disjoint(parents, PY_ENUM_BASES)) {
                 for (TypeKey locKey : structuredIdentities(block, false))
-                    recordCandidate(index, origins, aliases, new Contract(null, locKey,
+                    recordCandidate(index, origins, aliases, aSchemas, new Contract(null, locKey,
                             module + "." + declaration.group(1), Set.of()), file);
                 continue;
             } else {
@@ -368,7 +366,7 @@ public final class AIcDefsCodegenExternalContractIndex {
                 if (identities.isEmpty() && key != null) identities = java.util.Collections.singleton(null);
             }
             for (String identity : identities)
-                recordCandidate(index, origins, aliases, new Contract(identity, key,
+                recordCandidate(index, origins, aliases, aSchemas, new Contract(identity, key,
                         module + "." + declaration.group(1), Set.copyOf(parents)), file);
         }
     }
@@ -479,13 +477,14 @@ public final class AIcDefsCodegenExternalContractIndex {
      */
     private static void recordCandidate(Map<TypeKey, Map<String, Set<String>>> index,
             Map<TypeKey, Map<String, Path>> origins, Map<String, Set<TypeKey>> aliases,
-            Contract aContract, Path source) {
+            Map<SchemaKey,SchemaKey> aSchemas, Contract aContract, Path source) {
         String alias = aContract.sourceAlias();
         TypeKey key = aContract.identity();
         String symbol = aContract.symbol();
         Set<String> parents = aContract.parents();
         // Unrelated contracts must not block the artifact being generated.
         if (key == null) return;
+        registerSchema(aSchemas, key.schemaIdentity());
         TypeKey identity = key;
         if (alias != null) aliases.computeIfAbsent(alias, ignored -> new LinkedHashSet<>()).add(key);
         Map<String, Set<String>> group = index.computeIfAbsent(identity, ignored -> new LinkedHashMap<>());

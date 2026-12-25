@@ -215,13 +215,11 @@ def test_structured_contract_pairs_distinct_source_aliases(tmp_path):
         _existing_contracts((tmp_path,), frozenset({YAML}))
     assert _existing_contracts((tmp_path,), frozenset({key}))[key]['java'] == 'demo.Read'
 
-    # Explicit prefix-independent lookup preserves all other identity fields.
+    # Different nonempty prefixes for one logical schema are a conflict.
     (python / 'private.py').write_text((python / 'read.py').read_text()
         .replace('schema_path_prefix="public"', 'schema_path_prefix="private"'))
-    matches = _existing_contracts((tmp_path,), frozenset({key}), ignore_schema_path_prefix=True)
-    assert len(matches) == 2
-    assert {candidate.schema_identity.schema_path_prefix for candidate in matches} == {'public', 'private'}
-    assert all(candidate.schema_identity.schema_version == '2' for candidate in matches)
+    with pytest.raises(ValueError, match="ALG-CDG-DEFS-ERR-00604"):
+        _existing_contracts((tmp_path,), frozenset({key}))
 
 
 def test_selected_contract_finalization_preserves_complete_identity():
