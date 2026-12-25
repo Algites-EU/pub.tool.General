@@ -14,7 +14,7 @@ Dependencies:
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_common.techbase
         Usages: [product_api]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+        VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.common
         Usages: [product_api]

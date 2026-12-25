@@ -58,7 +58,7 @@ Dependencies:
       - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.impl
         Usages: [product_implementation]
-        VersionRequirement: { Exact: "1.1-SNAPSHOT" }
+        VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.sourcecode
         Usages: [product_implementation]
