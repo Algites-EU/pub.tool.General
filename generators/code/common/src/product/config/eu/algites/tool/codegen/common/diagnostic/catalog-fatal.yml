@@ -9,7 +9,7 @@ Definitions:
 - Id: ALG-CDG-CMN-FTL-00002
   SymbolicName: DIAGNOSTIC_SEVERITY_MUST_BE_AN_AINCODEGENDIAGNOSTICSEVERITY
   LifecycleStatus: ACTIVE
-  Message: Diagnostic severity must be an AInCodegenDiagnosticSeverity
+  Message: Diagnostic severity must be an AInDiagnosticSeverity
   Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
     stack trace to the Codegen maintainer.
 - Id: ALG-CDG-CMN-FTL-00003

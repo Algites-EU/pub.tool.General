@@ -13,7 +13,7 @@ Dependencies:
     Items:
       - GroupId: eu.algites.lib.diagnostic
         ArtifactId: pub.lib.General_diagnostic.catalog.intf
-        Usages: [product_implementation]
+        Usages: [product_api]
         VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.diagnostic
         ArtifactId: pub.lib.General_diagnostic.catalog.model
@@ -25,7 +25,7 @@ Dependencies:
         VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_factory.cpdiscovery.impl
-        Usages: [develop_implementation]
+        Usages: [product_implementation]
         VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.common
         ArtifactId: pub.lib.General_factory.cpdiscovery.intf
@@ -36,11 +36,8 @@ Dependencies:
         Usages: [product_api]
         VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
       - GroupId: eu.algites.lib.naming
-        ArtifactId: pub.lib.General_naming.convention.intf
-        Usages: [product_api]
-      - GroupId: eu.algites.lib.naming
         ArtifactId: pub.lib.General_naming.convention.impl
-        Usages: [develop_implementation]
+        Usages: [product_implementation]
         VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
       - GroupId: eu.algites.tool.codegen
         ArtifactId: pub.tool.General_generators.code.defscodegen.impl

@@ -116,8 +116,8 @@ public final class AItcDefsCodegenSemanticIdentityTest {
     @Test
     public void repeatedSyntheticRolesAtSameMemberPathAreNumbered() {
         var locPaths = repeatedSyntheticPaths("model.json", AIngSourceInputKind_1.JSONDEFS);
-        Assert.assertEquals(locPaths.get(0).getLast(), "@synthetic_choice_variant_type:1");
-        Assert.assertEquals(locPaths.get(1).getLast(), "@synthetic_choice_variant_type:2");
+        Assert.assertEquals(locPaths.get(0).get(locPaths.get(0).size() - 1), "@synthetic_choice_variant_type:1");
+        Assert.assertEquals(locPaths.get(1).get(locPaths.get(1).size() - 1), "@synthetic_choice_variant_type:2");
         Assert.assertEquals(locPaths, repeatedSyntheticPaths("model.yaml", AIngSourceInputKind_1.YAMLDEFS));
     }
 }

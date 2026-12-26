@@ -81,15 +81,25 @@ public final class AIcDefsCodegenCanonicalPipeline {
             Consumer<Map<String, Object>> validateContract, java.util.Set<String> importedXsdTypes,
             Map<String, String> importedXsdDocuments, Map<String, Map<String, Object>> aExternalScalarSchemas,
             List<AIcdDefsCodegenSourceDocument> dependencyDocuments) {
-        this.naming = naming;
-        this.importedXsdTypes = java.util.Set.copyOf(importedXsdTypes);
-        this.importedXsdDocuments = Map.copyOf(importedXsdDocuments);
+        this(naming, validateContract, importedXsdTypes, importedXsdDocuments, aExternalScalarSchemas, dependencyDocuments, false);
+    }
+
+    private final boolean ignoreUnsupportedSchemaKeywords;
+
+    public AIcDefsCodegenCanonicalPipeline(AIcCodegenNamingProfileResolver.Profile aNaming,
+            Consumer<Map<String, Object>> aValidateContract, java.util.Set<String> aImportedXsdTypes,
+            Map<String, String> aImportedXsdDocuments, Map<String, Map<String, Object>> aExternalScalarSchemas,
+            List<AIcdDefsCodegenSourceDocument> aDependencyDocuments, boolean aIgnoreUnsupported) {
+        ignoreUnsupportedSchemaKeywords = aIgnoreUnsupported;
+        this.naming = aNaming;
+        this.importedXsdTypes = java.util.Set.copyOf(aImportedXsdTypes);
+        this.importedXsdDocuments = Map.copyOf(aImportedXsdDocuments);
         this.externalScalarSchemas = Map.copyOf(aExternalScalarSchemas);
-        this.dependencyDocuments = List.copyOf(dependencyDocuments);
+        this.dependencyDocuments = List.copyOf(aDependencyDocuments);
         this.frontend = new AIcDefsCodegenCanonicalSchemaFrontend(
-                Objects.requireNonNull(naming, "naming"), Objects.requireNonNull(importedXsdTypes, "importedXsdTypes"),
-                Objects.requireNonNull(importedXsdDocuments, "importedXsdDocuments"), aExternalScalarSchemas);
-        this.validateContract = Objects.requireNonNull(validateContract, "validateContract");
+                Objects.requireNonNull(aNaming, "naming"), Objects.requireNonNull(aImportedXsdTypes, "importedXsdTypes"),
+                Objects.requireNonNull(aImportedXsdDocuments, "importedXsdDocuments"), aExternalScalarSchemas, aIgnoreUnsupported);
+        this.validateContract = Objects.requireNonNull(aValidateContract, "validateContract");
     }
 
     /**
@@ -192,7 +202,7 @@ public final class AIcDefsCodegenCanonicalPipeline {
         var allKeys = new java.util.LinkedHashMap<>(externalKeys);
         allKeys.putAll(locKeys);
         var dependencies = new AIcDefsCodegenCanonicalDependencyRegistry(naming, dependencyDocuments, documents,
-                importedXsdTypes, importedXsdDocuments, externalScalarSchemas).withIdentityKind(identityKind);
+                importedXsdTypes, importedXsdDocuments, externalScalarSchemas, ignoreUnsupportedSchemaKeywords).withIdentityKind(identityKind);
         var linked = AIcDefsCodegenCanonicalModelLinker.link(
                 plan.types(), validateContract, externalParentIds, documentUris, documentAliases, allKeys,
                 dependencies::identityKey);

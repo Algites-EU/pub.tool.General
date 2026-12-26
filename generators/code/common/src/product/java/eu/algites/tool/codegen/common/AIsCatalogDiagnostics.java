@@ -1,50 +1,28 @@
 package eu.algites.tool.codegen.common;
 
 import java.util.Map;
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
 import java.util.LinkedHashMap;
-import java.util.concurrent.ConcurrentHashMap;
 import eu.algites.lib.diagnostic.catalog.AIiDiagnosticCatalog;
 import eu.algites.lib.diagnostic.catalog.AIcdDiagnosticInformation;
-import eu.algites.lib.diagnostic.catalog.AIsDiagnosticCatalogLoader;
+import eu.algites.lib.diagnostic.catalog.AIiDiagnosticCatalogProviderFactory;
+import eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery;
 
 /** Catalog-backed diagnostic creation, independent of the calling generator. */
 public final class AIsCatalogDiagnostics {
     private AIsCatalogDiagnostics() {}
-    private static final Map<String, AIiDiagnosticCatalog> CATALOGS = new ConcurrentHashMap<>();
-    private static AIiDiagnosticCatalog load(String aCategory) {
-        String[] locParts = aCategory.split("-");
-        String locArea = switch (locParts[2]) {
-            case "CMN" -> "common";
-            case "DEFS" -> "defs";
-            case "SDO" -> "sdo";
-            default -> throw new IllegalArgumentException(aCategory);
-        };
-        String locResource = "/eu/algites/tool/codegen/" + locArea +
-            "/diagnostic/catalog-" + catalogLevel(aCategory) + ".yml";
-        return AIsDiagnosticCatalogLoader.load(AIsCatalogDiagnostics.class.getResource(locResource), aCategory);
-    }
-    /**
-     * Map a Codegen category severity code to its resource filename suffix.
-     * @param aCategory canonical Codegen category
-     * @return severity resource name
-     */
-    public static String catalogLevel(String aCategory) {
-        return switch (aCategory.substring(aCategory.lastIndexOf('-') + 1)) {
-            case "FTL" -> "fatal";
-            case "ERR" -> "error";
-            case "WRN" -> "warning";
-            case "INF" -> "info";
-            case "DBG" -> "debug";
-            case "TRC" -> "trace";
-            default -> throw new IllegalArgumentException(aCategory);
-        };
-    }
     public static AIcdDiagnosticInformation resolve(String aId, String... aParameters) {
         String locCategory = aId.substring(0, aId.lastIndexOf('-'));
         Map<String, String> locValues = new LinkedHashMap<>();
         for (int locIndex = 0; locIndex < aParameters.length; locIndex++)
             locValues.put("p" + (locIndex + 1), aParameters[locIndex]);
-        return CATALOGS.computeIfAbsent(locCategory, AIsCatalogDiagnostics::load).create(aId, locValues);
+        AIiDiagnosticCatalog locCatalog = AIsCategoryProviderDiscovery.getRegistry().getInstance(
+                AIiDiagnosticCatalogProviderFactory.class, locCategory, null, null);
+        return locCatalog.create(aId, locValues);
+    }
+    public static void trace(String aId, String... aParameters) {
+        if (AInDiagnosticSeverity.TRACE.isLogEnabled())
+            System.err.println(text(aId, aParameters));
     }
     public static String text(String aId, String... aParameters) {
         var locDiagnostic = resolve(aId, aParameters);

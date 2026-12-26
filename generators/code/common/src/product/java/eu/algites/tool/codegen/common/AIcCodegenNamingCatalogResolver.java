@@ -22,7 +22,7 @@ public final class AIcCodegenNamingCatalogResolver {
      * configuration location. No copies of classpath resources are made.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static AIcNameConventionCatalog resolve(String aCategory, List<String> aSources, Path aBase)
+    public static AIiNameConventionCatalog resolve(String aCategory, List<String> aSources, Path aBase)
             throws IOException {
         var locRegistry = AIsCategoryProviderDiscovery.getRegistry();
         AIiNameConventionCatalog locStandard = (AIiNameConventionCatalog) locRegistry.getInstance(
@@ -48,8 +48,8 @@ public final class AIcCodegenNamingCatalogResolver {
         }
         AIiNameConventionCatalog locEffective = locUrls.isEmpty() ? locStandard
                 : locStandard.createNewCatalogByApplyOf(new AIcCustomNameConventionCatalog(locUrls));
-        if (!(locEffective instanceof AIcNameConventionCatalog locCatalog))
+        if (!(locEffective instanceof AIcNameConventionCatalog))
             throw new IllegalArgumentException("The selected catalog does not support Codegen catalog operations");
-        return locCatalog;
+        return locEffective;
     }
 }

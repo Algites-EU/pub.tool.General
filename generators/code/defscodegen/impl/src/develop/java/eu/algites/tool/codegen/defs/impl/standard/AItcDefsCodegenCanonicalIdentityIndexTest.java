@@ -37,12 +37,12 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         var locUnknown = new SchemaKey(null, List.of("example"), "model", "2");
         Assert.assertEquals(locPublic, locPrivate);
         Assert.assertEquals(locPublic.hashCode(), locUnknown.hashCode());
-        Assert.assertSame(locResolver.resolveType(new TypeKey(locUnknown, List.of(), "Root")).orElseThrow(), locRoots.getFirst());
+        Assert.assertSame(locResolver.resolveType(new TypeKey(locUnknown, List.of(), "Root")).orElseThrow(), locRoots.get(0));
         Assert.expectThrows(IllegalArgumentException.class,
                 () -> locResolver.resolveType(new TypeKey(locPrivate, List.of(), "Root")));
         Assert.assertSame(locResolver.resolveType(new TypeKey(locOld, List.of(), "Root")).orElseThrow(), locRoots.get(1));
         for (int i = 1; i <= 2; i++) {
-            var locExpected = ((AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)locRoots.getFirst().structure()).children().get(i-1)).structure();
+            var locExpected = ((AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)locRoots.get(0).structure()).children().get(i-1)).structure();
             Assert.assertSame(locResolver.resolveType(new TypeKey(locPublic, List.of("Root"), "ChoiceVariant" + i)).orElseThrow(), locExpected);
         }
     }
@@ -67,8 +67,8 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         var locRoots = List.of(root("u.json", "u"), root("v.json", "v"));
         var locIndex = new AIcDefsCodegenCanonicalIdentityIndex(locRoots,
                 declarationKeys(locRoots, Map.of("u.json", locUnversioned, "v.json", locVersioned)));
-        Assert.assertSame(locIndex.resolveType(new TypeKey(locUnversioned, List.of(), "Root")).orElseThrow(), locRoots.getFirst());
-        Assert.assertSame(locIndex.resolveType(new TypeKey(locVersioned, List.of(), "Root")).orElseThrow(), locRoots.getLast());
+        Assert.assertSame(locIndex.resolveType(new TypeKey(locUnversioned, List.of(), "Root")).orElseThrow(), locRoots.get(0));
+        Assert.assertSame(locIndex.resolveType(new TypeKey(locVersioned, List.of(), "Root")).orElseThrow(), locRoots.get(locRoots.size() - 1));
     }
 
     @Test(expectedExceptions = IllegalArgumentException.class)
@@ -105,7 +105,7 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         Assert.assertEquals(locSecond.get("inherited_from_types"), List.of(Map.of("type_identity",locFirst.get("identity"))));
         Map<?,?> locContent = (Map<?,?>) locSecond.get("content");
         Map<?,?> locGroup = (Map<?,?>) ((Map<?,?>)locContent.get("structure")).get("ElementList");
-        Map<?,?> locElement = (Map<?,?>) ((Map<?,?>)((List<?>)locGroup.get("children")).getFirst()).get("Element");
+        Map<?,?> locElement = (Map<?,?>) ((Map<?,?>)((List<?>)locGroup.get("children")).get(0)).get("Element");
         Map<?,?> locReference = (Map<?,?>) ((Map<?,?>)locElement.get("structure")).get("Type");
         Assert.assertFalse(locReference.containsKey("identity"));
         Assert.assertEquals(locReference.get("content"), Map.of("reference",Map.of("type_identity",locIdentity)));

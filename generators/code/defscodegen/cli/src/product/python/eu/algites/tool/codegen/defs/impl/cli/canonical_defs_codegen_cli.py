@@ -16,6 +16,8 @@ from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as 
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_model_linker import _linked_external_ids
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_trace
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
 import argparse
@@ -30,20 +32,22 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urljoin
 from typing import Any, Mapping
 from collections import defaultdict
+from dataclasses import dataclass
 
 import yaml
 
-from eu.algites.tool.codegen.common.naming_profiles import resolve_catalog_codegen_naming_profile
+from eu.algites.tool.codegen.common.naming_profiles import AIcdCodegenNamingProfile, resolve_catalog_codegen_naming_profile
 from eu.algites.tool.codegen.common.naming_catalog_resolver import resolve_naming_catalog
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdEnum_1, AIngSourceInputKind_1,
+    AIcgdEnum_1, AIngSourceInputKind_1, AIcgdType_1,
     AIcgdElementList_1, AIcgdElement_1, AIcgdCollectionNode_1, AIcgdMap_1,
     AIcgdResolutionTerminalTypeNode_1, replace as model_replace)
 from eu.algites.tool.codegen.defs.impl.standard.schema_reference_resolver import (
     SchemaReferenceResolver)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import is_plain_scalar_schema, is_xml_collection_wrapper
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
-    AIcDefsCodegenCanonicalPipeline, AIcdDefsCodegenSourceDocument)
+    AIcDefsCodegenCanonicalPipeline, AIcdDefsCodegenSourceDocument,
+    AIcdDefsCodegenCanonicalPipelineResult)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_semantic_identity import (
     describe, allocate, Candidate, Assignment, SemanticStructureIdentityPathResolutionKind,
     SemanticNameConflictResolutionKind, SyntheticTypeNameDisambiguationKind)
@@ -737,10 +741,18 @@ def _required_external_contract_ids(
     return frozenset(required)
 
 
+@dataclass(frozen=True, kw_only=True)
+class AIcdDefsCodegenExternalParents:
+    contracts: dict[Any, dict[str, Any]]
+    xsd_types: frozenset[str]
+    xsd_documents: dict[str, bytes]
+    scalar_schemas: dict[str, Mapping[str, Any]]
+
+
 def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                       documents: tuple[AIcdDefsCodegenSourceDocument, ...],
                       selected_contracts=None, registry=None, dependency_documents=None
-                      ) -> tuple[dict[str, dict[str, str]], frozenset[str], dict[str, bytes], dict[str, Mapping[str, Any]]]:
+                      ) -> AIcdDefsCodegenExternalParents:
     """Verify remote parent schemas and bind them to existing external interfaces."""
     repository = _selected_file(manifest_file, manifest['repository_root'])
     roots = tuple(_selected_file(manifest_file, path) for path in manifest.get('reference_roots', ()))
@@ -873,7 +885,14 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
         for resource, content in scalar_schemas.items():
             if '#' not in resource:
                 dependency_documents.append(_classify_dependency_content(resource, content, manifest, manifest_file))
-    return result, frozenset(declared_xsd), imported_documents, scalar_schemas
+    return AIcdDefsCodegenExternalParents(contracts=result, xsd_types=frozenset(declared_xsd),
+        xsd_documents=imported_documents, scalar_schemas=scalar_schemas)
+
+@dataclass(frozen=True, kw_only=True)
+class AIcdDefsCodegenRegisteredManifest:
+    manifest: Mapping[str, Any]
+    documents: tuple[AIcdDefsCodegenSourceDocument, ...]
+
 
 class SchemaRegistry:
     """Invocation-scoped source index; registration never depends on emitted files."""
@@ -900,7 +919,7 @@ class SchemaRegistry:
             docs = _documents(repo, manifest['inputs'], path,
                               manifest.get('input_naming', {}), manifest['package_name'],
                               catalog_cache=input_catalogs, locations_file=_selected_file(path, manifest['schema_source_locations_property_file']) if manifest.get('schema_source_locations_property_file') else None)
-            self.batches[path] = manifest, docs
+            self.batches[path] = AIcdDefsCodegenRegisteredManifest(manifest=manifest, documents=docs)
             for doc in docs:
                 if doc.resource in self.documents:
                     continue
@@ -1036,16 +1055,40 @@ class SchemaRegistry:
         return False
 
 
-def _finalize_selected_contracts(compilations, plans, registry):
+@dataclass(frozen=True, kw_only=True)
+class AIcdDefsCodegenCompilationBatch:
+    language: str
+    naming: AIcdCodegenNamingProfile
+    compiled: AIcdDefsCodegenCanonicalPipelineResult
+    declarations: tuple[AIcgdType_1, ...]
+    identities: Mapping[str, Any]
+
+
+@dataclass(frozen=True, kw_only=True)
+class AIcdDefsCodegenManifestCompilation:
+    manifest_file: Path
+    manifest: Mapping[str, Any]
+    repository: Path
+    package: str
+    documents: tuple[AIcdDefsCodegenSourceDocument, ...]
+    schema_urls: dict[tuple[AIngSourceInputKind_1, str], str]
+    external: dict[Any, dict[str, Any]]
+    batches: list[AIcdDefsCodegenCompilationBatch]
+
+
+def _finalize_selected_contracts(compilations: list[AIcdDefsCodegenManifestCompilation], plans, registry):
     """Bind cross-batch aliases to the allocated public Java/Python symbols."""
     locRequested = {locAlias for locCompilation in compilations
-                    for locAlias in locCompilation[6] if locCompilation[6][locAlias] == registry.pending}
+                    for locAlias in locCompilation.external if locCompilation.external[locAlias] == registry.pending}
     if not locRequested:
         return
     locSymbols = defaultdict(dict)
     for locIndex, locCompilation in enumerate(compilations):
-        _, locManifest, _, locPackage, locDocs, _, _, locBatches = locCompilation
-        for locLanguage, locNaming, locCompiled, locDeclarations, _ in locBatches:
+        locManifest = locCompilation.manifest
+        locPackage = locCompilation.package
+        for batch in locCompilation.batches:
+            locLanguage, locNaming = batch.language, batch.naming
+            locCompiled, locDeclarations = batch.compiled, batch.declarations
             locPlan = plans[locIndex, locLanguage]
             locCompositions = locManifest['output_compositions'][locLanguage]
             locRoles = dict(locCompositions,
@@ -1088,11 +1131,11 @@ def _finalize_selected_contracts(compilations, plans, registry):
         locSymbol.setdefault('python_type', 'AIxUnusedExternal')
         locSymbol.setdefault('python_module', 'aix_unused_external')
         for locCompilation in compilations:
-            if locCompilation[6].get(locAlias) == registry.pending:
-                locCompilation[6][locAlias] = dict(locSymbol)
+            if locCompilation.external.get(locAlias) == registry.pending:
+                locCompilation.external[locAlias] = dict(locSymbol)
 
 
-def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=None, target=None):
+def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=None, target=None) -> AIcdDefsCodegenManifestCompilation:
     """Construct and render all output targets without modifying the repository.
 
     This is intentionally strict: the manifest provides the original schema
@@ -1100,7 +1143,7 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
     Every supported source is validated through the generated JSON contract.
     """
     manifest_file = manifest_file.resolve()
-    manifest = registry.batches[manifest_file][0] if registry else _read_document(manifest_file)
+    manifest = registry.batches[manifest_file].manifest if registry else _read_document(manifest_file)
     if {'mutable_sdo_java', 'mutable_sdo_python'} & manifest.keys():
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00060__DEFS_CODEGEN_PRODUCES_READ_ONLY_DATAOBJECT_CONTRACTS_ONLY_RUN))
     root_value = manifest['repository_root']
@@ -1109,7 +1152,7 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00061__REPOSITORY_ROOT_DOES_NOT_EXIST))
     schema = _read_document(_selected_file(manifest_file, manifest['canonical_schema']))
     package = manifest['package_name']
-    documents = (registry.batches[manifest_file][1] if registry else
+    documents = (registry.batches[manifest_file].documents if registry else
                  _documents(repository, manifest['inputs'], manifest_file,
                             manifest.get('input_naming', {}), package,
                             locations_file=_selected_file(manifest_file, manifest['schema_source_locations_property_file']) if manifest.get('schema_source_locations_property_file') else None))
@@ -1128,8 +1171,9 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
         if location:
             schema_urls[(source.kind, source.resource)] = location
     dependency_documents = list(registry.dependencies_for(documents)) if registry else []
-    external, external_xsd_types, external_xsd_documents, external_scalar_schemas = _external_parents(
+    parents = _external_parents(
         manifest, manifest_file, documents, selected_contracts, registry, dependency_documents)
+    external = parents.contracts
     if 'versions' in manifest:
         raise ValueError('Manifest versions are no longer supported; configure schema identity conventions')
     batches = []
@@ -1143,10 +1187,11 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
             profiles[key] = _profile(manifest_file, language, settings)
         naming = profiles[key]
         compiled = AIcDefsCodegenCanonicalPipeline(
-            naming, schema, external_xsd_types=external_xsd_types,
-            external_xsd_documents=external_xsd_documents,
-            external_scalar_schemas=external_scalar_schemas,
-            dependency_documents=dependency_documents).process(
+            naming, schema, external_xsd_types=parents.xsd_types,
+            external_xsd_documents=parents.xsd_documents,
+            external_scalar_schemas=parents.scalar_schemas,
+            dependency_documents=dependency_documents,
+            ignore_unsupported_schema_keywords=manifest.get('ignore_unsupported_schema_keywords', False)).process(
             documents, external_parents=external,
             identity_kind=manifest.get('semantic-structure-identity-path-resolution-kind','SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH'),
             conflict_kind=manifest.get('semantic-name-conflict-resolution-kind','SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX'),
@@ -1155,25 +1200,33 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
         policy = manifest.get('semantic-structure-identity-path-resolution-kind',
                               'SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH')
         identities = compiled.semantic_descriptions
-        batches.append((language, naming, compiled, declarations, identities))
+        batches.append(AIcdDefsCodegenCompilationBatch(language=language, naming=naming,
+            compiled=compiled, declarations=declarations, identities=identities))
     if registry:
-        used = {identity for _, _, compiled, _, _ in batches
-                for root in compiled.types for identity in _linked_external_ids(root)}
+        used = {identity for batch in batches
+                for root in batch.compiled.types for identity in _linked_external_ids(root)}
         external = {alias: value for alias, value in external.items()
                     if value != registry.pending or alias in used}
-    return (manifest_file, manifest, repository, package, documents, schema_urls, external, batches)
+    return AIcdDefsCodegenManifestCompilation(
+        manifest_file=manifest_file, manifest=manifest, repository=repository,
+        package=package, documents=documents, schema_urls=schema_urls,
+        external=external, batches=batches)
 
 
-def _plan_compilations(compilations):
+def _plan_compilations(compilations: list[AIcdDefsCodegenManifestCompilation]):
     candidates = defaultdict(list)
     settings = {}
     for index, entry in enumerate(compilations):
-        manifest_file, manifest, repository, package, documents, urls, external, batches = entry
+        manifest = entry.manifest
+        package = entry.package
+        documents = entry.documents
         strategy = SemanticNameConflictResolutionKind(manifest.get(
             'semantic-name-conflict-resolution-kind', 'SEMANTIC_NAME_SIMPLE_NUMBER_POSTFIX'))
         mode = SyntheticTypeNameDisambiguationKind(manifest.get(
             'synthetic-type-name-disambiguation-kind', 'ON_CONFLICT'))
-        for language, naming, compiled, declarations, identities in batches:
+        for batch in entry.batches:
+            language, naming, compiled = batch.language, batch.naming, batch.compiled
+            declarations, identities = batch.declarations, batch.identities
             domain = (package, language, manifest['output_dirs'][language])
             if domain in settings and settings[domain] != (strategy, mode):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00093__CONFLICTING_SEMANTIC_NAMING_STRATEGIES_FOR, str(package)))
@@ -1197,25 +1250,52 @@ def _plan_compilations(compilations):
                     pair = _names((node,), compiled.identity_keys, naming, compositions, language,
                                   {node.identity: Assignment(suffix)})[node.identity]
                     return (*tuple(name.casefold() for name in pair), early.subpackage)
+                if AInDiagnosticSeverity.TRACE.is_log_enabled():
+                    catalog_trace(AIsDefsCodegenDiagnosticIds.Trace.T00001__CANONICAL_TYPE_IDENTITY,
+                                  (domain, kind), node.identity, compiled.identity_keys.get(node.identity),
+                                  identities[node.identity], node.source_bindings)
                 candidates[domain].append(Candidate(index, kind, node.identity, node.name,
                     key, identities[node.identity], emits, postfix_key))
     planned = defaultdict(dict)
     for domain, values in candidates.items():
         assignments = allocate(values, settings[domain][0], SyntheticTypeNameDisambiguationKind.ON_CONFLICT)
         for (index, identity), assignment in assignments.items():
-            batch = next(b for b in compilations[index][8] if b[0] == domain[1])
-            early = batch[2].name_assignments.get(identity, Assignment())
+            batch = next(b for b in compilations[index].batches if b.language == domain[1])
+            early = batch.compiled.name_assignments.get(identity, Assignment())
             planned[index, domain[1]][identity] = Assignment(assignment.postfix,
                 early.subpackage or assignment.subpackage, early.representative or assignment.representative)
     return planned
 
 
-def _render_compilation(compilation, assignments, *, include_common_context=False):
-    manifest_file, manifest, repository, package, documents, schema_urls, external, batches = compilation
+@dataclass(frozen=True, kw_only=True)
+class AIcdDefsCodegenCommonContext:
+    node: AIcgdType_1
+    nodes: Mapping[str, AIcgdType_1]
+    emitter: AIcDefsCodegenCanonicalSourceEmitter
+    language: str
+    original: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class AIcdDefsCodegenCommonEntry:
+    context: AIcdDefsCodegenCommonContext
+    fields: Mapping[str, tuple]
+    children: Mapping[str, Any]
+
+
+def _render_compilation(compilation: AIcdDefsCodegenManifestCompilation, assignments, *, include_common_context=False):
+    manifest_file = compilation.manifest_file
+    manifest = compilation.manifest
+    repository = compilation.repository
+    package = compilation.package
+    schema_urls = compilation.schema_urls
+    external = compilation.external
     outputs = {}
     common_context = {}
     qualified = manifest.get("semantic-name-conflict-resolution-kind", "").endswith("SUBPACKAGE")
-    for language, naming, compiled, declarations, identities in batches:
+    for batch in compilation.batches:
+        language, naming, compiled = batch.language, batch.naming, batch.compiled
+        declarations, identities = batch.declarations, batch.identities
         plan = assignments.get(language, {})
         selected = _names(declarations, compiled.identity_keys, naming,
                           manifest['output_compositions'][language], language, plan)
@@ -1283,8 +1363,8 @@ def _render_compilation(compilation, assignments, *, include_common_context=Fals
                 if shared.language != language:
                     continue
                 relative = (output_root / shared.relative_path).relative_to(repository).as_posix()
-                common_context[relative] = (shared.declaration, nodes,
-                                            shared_emitter, compiled.types, language, shared.content)
+                common_context[relative] = AIcdDefsCodegenCommonContext(node=shared.declaration, nodes=nodes,
+                    emitter=shared_emitter, language=language, original=shared.content)
         for item in produced:
             file = output_root / item.relative_path
             if not file.is_relative_to(output_root):
@@ -1307,8 +1387,8 @@ def prepare(manifest_file: Path, *, include_common_context: bool = False):
     compilation = _compile_manifest(manifest_file, registry=registry)
     planned = _plan_compilations([compilation])
     _finalize_selected_contracts([compilation], planned, registry)
-    rendered = _render_compilation(compilation, {lang: planned[0, lang]
-        for lang, *_ in compilation[-1]}, include_common_context=include_common_context)
+    rendered = _render_compilation(compilation, {batch.language: planned[0, batch.language]
+        for batch in compilation.batches}, include_common_context=include_common_context)
     if include_common_context:
         repository, outputs, common = rendered
         return repository, outputs, common
@@ -1484,14 +1564,15 @@ def _merge_common_contract(path: str, contexts) -> str:
     Source provenance selects a stable representative for documentation.
     """
     contexts = sorted(contexts, key=lambda context: (
-        AIngSourceInputKind_1.XMLDEFS not in context[0].source_bindings,
-        context[4], context[5]))
-    if len({context[0].inherit_nongenerated_business_parent_interface for context in contexts}) != 1:
+        AIngSourceInputKind_1.XMLDEFS not in context.node.source_bindings,
+        context.language, context.original))
+    if len({context.node.inherit_nongenerated_business_parent_interface for context in contexts}) != 1:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00066__CONFLICTING_BUSINESS_PARENT_INHERITANCE_ACROSS_SCHEMA_FORMATS, f'{path}'))
-    if len({context[2].business_parents.get(context[0].identity) for context in contexts}) != 1:
+    if len({context.emitter.business_parents.get(context.node.identity) for context in contexts}) != 1:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00067__CONFLICTING_BUSINESS_PARENT_NAMES_ACROSS_SCHEMA_FORMATS, f'{path}'))
     representations = {}
-    for node, *_ in contexts:
+    for context in contexts:
+        node = context.node
         for kind in node.source_bindings:
             if kind in representations and representations[kind] != node:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00096__MULTIPLE_INCOMPATIBLE_REPRESENTATIONS, f'{path}', f'{kind}'))
@@ -1501,7 +1582,7 @@ def _merge_common_contract(path: str, contexts) -> str:
     # common emitter selected for one merged Java/Python type.
     schema_urls = {}
     for context in contexts:
-        for key, value in context[2].schema_urls.items():
+        for key, value in context.emitter.schema_urls.items():
             previous = schema_urls.setdefault(key, value)
             if previous != value:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00097__CONFLICTING_PUBLISHED_SCHEMA_URL_FOR, f'{path}', f'{key}'))
@@ -1513,18 +1594,21 @@ def _merge_common_contract(path: str, contexts) -> str:
                 else renderer._python_source(node, nodes, parents))
 
     if len(contexts) == 1:
-        node, nodes, emitter, _, language, _ = contexts[0]
+        context = contexts[0]
+        node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
         return render_shared(node, nodes, emitter, language)
     # Exclusive alternatives are not objects with a common getter map. Their
     # shared CHOICE interface is deliberately empty; the concrete variants
     # remain format-owned and keep their complete alternative metadata.
-    shapes = [context[0].structure for context in contexts]
+    shapes = [context.node.structure for context in contexts]
     if all(isinstance(item, AIcgdElementList_1) and item.composition.name == 'CHOICE'
            for item in shapes):
-        node, nodes, emitter, _, language, _ = contexts[0]
+        context = contexts[0]
+        node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
         return render_shared(node, nodes, emitter, language)
     entries = []
-    for node, nodes, emitter, roots, language, original in contexts:
+    for context in contexts:
+        node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
         structure = node.structure
         if not isinstance(structure, AIcgdElementList_1):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00083__COMMON_REPRESENTATION_MERGING_OF_NON_OBJECT_TYPES_REQUIRES_AN, f'{path}'))
@@ -1532,28 +1616,34 @@ def _merge_common_contract(path: str, contexts) -> str:
         fields = {field[0]: field for field in emitter._fields(node, nodes, target)}
         children = {member.name: member for member in structure.children
                     if isinstance(member, (AIcgdElement_1, AIcgdCollectionNode_1, AIcgdMap_1))}
-        entries.append((node, nodes, emitter, roots, language, fields, children))
+        entries.append(AIcdDefsCodegenCommonEntry(context=context, fields=fields, children=children))
     # A representation may specialize the wire format, but it must never
     # introduce a business field missing from the shared semantic contract.
     # In particular do not discard incompatible members or invent Object/Any.
-    shared = set.union(*(set(entry[5]) for entry in entries))
+    shared = set.union(*(set(entry.fields) for entry in entries))
     for name in sorted(shared):
-        missing = [','.join(sorted(kind.name for kind in entry[0].source_bindings))
-                   for entry in entries if name not in entry[5]]
+        missing = [','.join(sorted(kind.name for kind in entry.context.node.source_bindings))
+                   for entry in entries if name not in entry.fields]
         if missing:
             raise ValueError(
                 _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00084__SEMANTIC_FIELD_IS_ABSENT_IN_HARMONIZE_THE_XML_JSON, f'{path}', f'{name!r}', f"{', '.join(missing)}"))
-        signatures = {(entry[5][name][1], entry[5][name][3]) for entry in entries}
+        signatures = {(entry.fields[name][1], entry.fields[name][3]) for entry in entries}
         if len(signatures) != 1:
+            if AInDiagnosticSeverity.TRACE.is_log_enabled():
+                for entry in entries:
+                    catalog_trace(AIsDefsCodegenDiagnosticIds.Trace.T00004__COMMON_FIELD_MERGE,
+                                  path, name, entry.context.node.identity,
+                                  entry.context.node.source_bindings, entry.fields)
             differences = '; '.join(
-                f'{",".join(sorted(kind.name for kind in entry[0].source_bindings))}: '
-                f'{entry[5][name][1]!r}, '
-                f'{entry[5][name][3]!r}' for entry in entries)
+                f'{",".join(sorted(kind.name for kind in entry.context.node.source_bindings))}: '
+                f'{entry.fields[name][1]!r}, '
+                f'{entry.fields[name][3]!r}' for entry in entries)
             raise ValueError(
                 _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00085__INCOMPATIBLE_TYPES_FOR_SEMANTIC_FIELD_HARMONIZE_THE_XML_JSON, f'{path}', f'{name!r}', f'{differences}'))
     first = entries[0]
-    node, nodes, emitter, roots, language = first[:5]
-    children = [(_common_member(member, tuple(entry[6][member.name] for entry in entries[1:]))
+    context = first.context
+    node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
+    children = [(_common_member(member, tuple(entry.children[member.name] for entry in entries[1:]))
                  if member.name in shared else None)
                 for member in node.structure.children if hasattr(member, 'name')]
     bindings = {}
@@ -1607,8 +1697,8 @@ def _prepare_outputs(manifests, target=None):
     compilations = [_compile_manifest(manifest, registry=registry, target=target) for manifest in manifests]
     plans = _plan_compilations(compilations)
     _finalize_selected_contracts(compilations, plans, registry)
-    prepared = [_render_compilation(compilation, {lang: plans[index, lang]
-                 for lang, *_ in compilation[-1]}, include_common_context=True)
+    prepared = [_render_compilation(compilation, {batch.language: plans[index, batch.language]
+                 for batch in compilation.batches}, include_common_context=True)
                 for index, compilation in enumerate(compilations)]
     repository = prepared[0][0]
     outputs = {}

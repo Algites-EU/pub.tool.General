@@ -1,5 +1,6 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
 import eu.algites.lib.naming.convention.AIiNameComponentValue;
 
 import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
@@ -51,6 +52,13 @@ public final class AIcDefsCodegenCanonicalCompiler {
     /** Restrict compilation to explicitly requested technologies. */
     public AIcDefsCodegenCanonicalCompiler withTargetLanguages(Set<String> aLanguages) {
         targetLanguages = Set.copyOf(aLanguages);
+        return this;
+    }
+
+    private boolean ignoreUnsupportedSchemaKeywords;
+
+    public AIcDefsCodegenCanonicalCompiler withIgnoreUnsupportedSchemaKeywords(boolean aIgnoreUnsupported) {
+        ignoreUnsupportedSchemaKeywords = aIgnoreUnsupported;
         return this;
     }
 
@@ -226,7 +234,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
             var externalKeys = new LinkedHashMap<String, AIcDefsCodegenCanonicalIdentityIndex.TypeKey>();
             aExternalParents.forEach((alias, names) -> { if (names.identity() != null) externalKeys.put(alias, names.identity()); });
             var model = new AIcDefsCodegenCanonicalPipeline(naming, contractValidator,
-                    aImportedXsdTypes, aImportedXsdDocuments, aExternalScalarSchemas, aDependencyDocuments).process(aDocuments, aExternalParents.keySet(),identityKind,conflictKind,disambiguationKind, externalKeys);
+                    aImportedXsdTypes, aImportedXsdDocuments, aExternalScalarSchemas, aDependencyDocuments, ignoreUnsupportedSchemaKeywords).process(aDocuments, aExternalParents.keySet(),identityKind,conflictKind,disambiguationKind, externalKeys);
             var declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(model.types());
             Map<String, String> typeVersions = new LinkedHashMap<>();
             if (!composition.containsKey("common_interface") || !composition.containsKey("common_interface_file"))
@@ -320,7 +328,7 @@ public final class AIcDefsCodegenCanonicalCompiler {
             AIcDefsCodegenCanonicalSourceEmitter.Names aPrevious, AIcDefsCodegenCanonicalSourceEmitter.Names aCurrent) {
         var locIdentity = mergeProjectionValue(aAlias, aPrevious.identity(), aCurrent.identity());
         if (aPrevious.identity() != null && aCurrent.identity() != null)
-            locIdentity = AIcDefsCodegenCanonicalIdentityIndex.normalizeTypeKeys(List.of(aPrevious.identity(), aCurrent.identity())).getFirst();
+            locIdentity = AIcDefsCodegenCanonicalIdentityIndex.normalizeTypeKeys(List.of(aPrevious.identity(), aCurrent.identity())).get(0);
         return new AIcDefsCodegenCanonicalSourceEmitter.Names(
                 mergeProjectionValue(aAlias, aPrevious.javaType(), aCurrent.javaType()),
                 mergeProjectionValue(aAlias, aPrevious.pythonType(), aCurrent.pythonType()),
@@ -357,6 +365,12 @@ public final class AIcDefsCodegenCanonicalCompiler {
                     var description = target.descriptions().get(type.identity());
                     boolean emits = !(type.structure() instanceof AIcDefsCanonicalCollectionNode)
                             && (!(type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) || description.choiceMember());
+                    if (AInDiagnosticSeverity.TRACE.isLogEnabled()) {
+                        AIsCatalogDiagnostics.trace(AIsDefsCodegenDiagnosticIds.Trace.T00001__CANONICAL_TYPE_IDENTITY,
+                                domain + ":" + batch.dialect(), type.identity(),
+                                String.valueOf(target.identityKeys().get(type.identity())),
+                                String.valueOf(description), String.valueOf(type.sourceBindings()));
+                    }
                     candidates.add(new Candidate(i,batch.dialect(),type.identity(),type.name(),
                             java.util.stream.Stream.concat(key(target,target.resolveName().apply(type,"")).stream(),
                                     java.util.stream.Stream.of(target.earlyAssignments().getOrDefault(type.identity(),Assignment.UNCHANGED).subpackage())).toList(), description, emits,

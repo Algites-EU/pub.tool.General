@@ -10,7 +10,7 @@ import java.util.Objects;
 
 /**
  * Validates the schema-generated canonical payload against its own published
- * JSON Schema, without silently bypassing unknown validation keywords. The
+ * JSON Schema, with strict validation by default and an explicit tolerant mode. The
  * supported dialect is precisely the keywords used by canonical-model_1;
  * adding new validation keywords requires extending this validator and its
  * regression tests before the Java CLI may accept the new contract.
@@ -41,8 +41,12 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
      * @throws NullPointerException when schema is missing
      */
     public AIcDefsCodegenCanonicalSchemaValidator(Map<String, Object> schema) {
-        this.schema = Map.copyOf(Objects.requireNonNull(schema, "schema"));
-        validateSchema(this.schema, "#");
+        this(schema, false);
+    }
+
+    public AIcDefsCodegenCanonicalSchemaValidator(Map<String, Object> aSchema, boolean aIgnoreUnsupported) {
+        this.schema = Map.copyOf(Objects.requireNonNull(aSchema, "schema"));
+        validateSchema(this.schema, "#", aIgnoreUnsupported, this.schema.getOrDefault("$id", "canonical-model"));
     }
 
     /**
@@ -57,11 +61,11 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
     }
 
     /**
-     * Fail before interpreting any schema containing unknown validation keywords.
+     * Check schema vocabulary before interpreting the schema.
      * @param document schema definition
      * @param path location of the definition
      */
-    private static void validateSchema(Object document, String path) {
+    private static void validateSchema(Object document, String path, boolean aIgnoreUnsupported, Object aSchemaIdentifier) {
         if (document instanceof Boolean) return;
         if (!(document instanceof Map<?, ?> mapping)) {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00588__EXPECTED_JSON_SCHEMA_DEFINITION_AT, String.valueOf(path)));
@@ -69,23 +73,28 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
         for (var entry : mapping.entrySet()) {
             String keyword = String.valueOf(entry.getKey());
             if (!VALIDATION.contains(keyword) && !ANNOTATIONS.contains(keyword)) {
-                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00589__UNSUPPORTED_CANONICAL_JSON_SCHEMA_KEYWORD_AT, String.valueOf(path), String.valueOf(keyword)));
+                String locMessage = AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00589__UNSUPPORTED_CANONICAL_JSON_SCHEMA_KEYWORD_AT, path, keyword);
+                if (!aIgnoreUnsupported) throw new UnsupportedOperationException(locMessage);
+                if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                    System.getLogger(AIcDefsCodegenCanonicalSchemaValidator.class.getName()).log(System.Logger.Level.WARNING,
+                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00015__UNSUPPORTED_SCHEMA_KEYWORD_IGNORED, keyword, path, String.valueOf(aSchemaIdentifier)));
+                continue;
             }
             if (List.of("properties", "$defs").contains(keyword)) {
                 if (!(entry.getValue() instanceof Map<?, ?> props)) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00590__EXPECTED_SCHEMA_PROPERTIES_AT, String.valueOf(path)));
                 }
                 for (var child : props.entrySet()) {
-                    validateSchema(child.getValue(), path + "/" + keyword + "/" + child.getKey());
+                    validateSchema(child.getValue(), path + "/" + keyword + "/" + child.getKey(), aIgnoreUnsupported, aSchemaIdentifier);
                 }
             } else if (List.of("additionalProperties", "items", "not").contains(keyword)) {
-                validateSchema(entry.getValue(), path + "/" + keyword);
+                validateSchema(entry.getValue(), path + "/" + keyword, aIgnoreUnsupported, aSchemaIdentifier);
             } else if (List.of("oneOf", "anyOf", "allOf").contains(keyword)) {
                 if (!(entry.getValue() instanceof List<?> children)) {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00591__EXPECTED_SCHEMA_ARRAY_AT, String.valueOf(path), String.valueOf(keyword)));
                 }
                 for (int i = 0; i < children.size(); i++) {
-                    validateSchema(children.get(i), path + "/" + keyword + "/" + i);
+                    validateSchema(children.get(i), path + "/" + keyword + "/" + i, aIgnoreUnsupported, aSchemaIdentifier);
                 }
             }
         }

@@ -1,6 +1,7 @@
 package eu.algites.tool.codegen.common;
 
 import eu.algites.lib.naming.convention.AIiNameComponentValue;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.lib.naming.convention.AIcdSingleNameComponentValue;
 
@@ -25,24 +26,25 @@ import java.util.regex.Pattern;
  */
 public final class AIcCodegenNamingProfileResolver {
     /** Select a validated codegen profile from the effective naming catalog. */
-    public static Profile resolveCatalog(AIcNameConventionCatalog aCatalog, String aCommonId, String aDefsId) {
-        aCatalog.withCodegenNamingProfiles(aCommonId, aDefsId, "defs");
+    public static Profile resolveCatalog(AIiNameConventionCatalog aCatalog, String aCommonId, String aDefsId) {
+        AIcNameConventionCatalog locCatalog = (AIcNameConventionCatalog) aCatalog;
+        locCatalog.withCodegenNamingProfiles(aCommonId, aDefsId, "defs");
         Map<String, String> locCommon = new LinkedHashMap<>();
         Map<String, String> locDefs = new LinkedHashMap<>();
         Map<String, String> locMetadata = new LinkedHashMap<>();
         for (String locRole : COMMON_ROLES)
             if (aCatalog.hasStructuralRole(aCommonId, locRole))
-                locCommon.put(locRole, aCatalog.compositionReference(aCommonId, locRole));
+                locCommon.put(locRole, locCatalog.compositionReference(aCommonId, locRole));
         for (String locRole : DEFS_ROLES)
             if (aCatalog.hasStructuralRole(aDefsId, locRole))
-                locDefs.put(locRole, aCatalog.compositionReference(aDefsId, locRole));
+                locDefs.put(locRole, locCatalog.compositionReference(aDefsId, locRole));
         for (String locRole : METADATA_ROLES) {
-            String locValue = aCatalog.profileValue(aCommonId, "SchemaMetadataNaming", locRole);
+            String locValue = locCatalog.profileValue(aCommonId, "SchemaMetadataNaming", locRole);
             if (!locValue.isBlank()) locMetadata.put(locRole, locValue);
         }
         if (!locCommon.keySet().containsAll(Set.of("standard_getter", "standard_setter", "list_getter")))
             throw new IllegalArgumentException("Required common codegen naming roles are missing");
-        String locIndex = aCatalog.profileValue(aCommonId, "", "IndexesStartingFrom");
+        String locIndex = locCatalog.profileValue(aCommonId, "", "IndexesStartingFrom");
         int locStartingFrom = locIndex.isBlank() ? 1 : Integer.parseInt(locIndex);
         return new Profile(aCommonId, locCommon, locDefs, Map.of(), locMetadata,
                 locStartingFrom, Map.of(), aCatalog, aDefsId);
@@ -84,7 +86,7 @@ public final class AIcCodegenNamingProfileResolver {
             Map<String, String> commonRoles, Map<String, String> defsRoles, Map<String, String> sdoRoles,
             Map<String, String> schemaMetadata, int indexesStartingFrom,
             Map<String, Map<String, Object>> nameCompositions,
-            AIcNameConventionCatalog catalog, String defsProfileId) {
+            AIiNameConventionCatalog catalog, String defsProfileId) {
         public Profile(String aCommonProfileId, Map<String, String> aCommonRoles,
                 Map<String, String> aDefsRoles, Map<String, String> aSdoRoles,
                 Map<String, String> aSchemaMetadata, int aIndexesStartingFrom,
@@ -174,7 +176,7 @@ public final class AIcCodegenNamingProfileResolver {
                 throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00008__EXPECTED_A_SYNTHETIC_DEFS_TYPE_ROLE, new String[]{});
             }
             Map<String, AIiNameComponentValue> variables = new HashMap<>();
-            variables.put("owner_type", new AIcdSingleNameComponentValue(Objects.requireNonNull(ownerType, "ownerType")));
+            variables.put("ownerType", new AIcdSingleNameComponentValue(Objects.requireNonNull(ownerType, "ownerType")));
             if (zeroBasedIndex != null) variables.put("position", new AIcdSingleNameComponentValue(Integer.toString(positionalNumber(zeroBasedIndex))));
             return render(role, identifier, variables);
         }

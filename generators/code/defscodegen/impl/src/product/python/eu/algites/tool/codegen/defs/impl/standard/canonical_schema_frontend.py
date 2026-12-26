@@ -11,6 +11,7 @@ from __future__ import annotations
 from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
 
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
 from collections.abc import Mapping
@@ -120,9 +121,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
     def __init__(self, naming: AIcdCodegenNamingProfile,
                  external_xsd_types: frozenset[str] = frozenset(),
                  external_xsd_documents: Mapping[str, bytes] | None = None,
-                 external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None):
+                 external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None,
+                 *, ignore_unsupported_schema_keywords: bool = False):
         if not isinstance(naming, AIcdCodegenNamingProfile):
             raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00179__A_RESOLVED_COMMON_AND_DEFS_NAMING_PROFILE_IS_REQUIRED))
+        self.ignore_unsupported_schema_keywords = ignore_unsupported_schema_keywords
         self.naming = naming
         locExternalTypes = set(external_xsd_types)
         self.external_xsd_documents = external_xsd_documents or {}
@@ -600,8 +603,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if storage_shape(definition) != base_shape:
                 raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00230__INDEXED_MAP_VALUE_HAS_A_DIFFERENT_STRUCTURAL_TYPE_AT, str(path), str(_pointer(str(name)))))
             if definition != obj['additionalProperties']:
-                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00005__VALIDATION_ONLY_INDEXED_MAP_KEY_CONSTRAINTS_ARE_NOT_ENFORCED, str(resource), str(path), str(_pointer(str(name)))),
-                              UserWarning, stacklevel=2)
+                if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                    warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00005__VALIDATION_ONLY_INDEXED_MAP_KEY_CONSTRAINTS_ARE_NOT_ENFORCED, str(resource), str(path), str(_pointer(str(name)))),
+                                  UserWarning, stacklevel=2)
         forbidden = set(obj) - {'type', 'additionalProperties', 'propertyNames',
                                 'properties', 'x-algites-defscodegen-key',
                                 'description', 'title'}
@@ -614,7 +618,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         if structural:
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00187__INDEXED_MAP_STRUCTURAL_CONSTRAINTS_UNSUPPORTED_AT, str(path), str(', '.join(sorted(structural)))))
         if forbidden:
-            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00001__VALIDATION_ONLY_INDEXED_MAP_CONSTRAINTS_ARE_NOT_ENFORCED_BY, str(resource), str(path), str(', '.join(sorted(forbidden)))), UserWarning, stacklevel=2)
+            if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00001__VALIDATION_ONLY_INDEXED_MAP_CONSTRAINTS_ARE_NOT_ENFORCED_BY, str(resource), str(path), str(', '.join(sorted(forbidden)))), UserWarning, stacklevel=2)
         key_schema = obj.get('propertyNames', {'type': 'string'})
         if not isinstance(key_schema, Mapping):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00188__INDEXED_MAP_PROPERTYNAMES_MUST_BE_A_SCHEMA_AT, str(path)))
@@ -625,7 +630,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # references still resolve to typed enums as before.
         external_key_ref = key_schema.get('$ref')
         if isinstance(external_key_ref, str) and external_key_ref.startswith('https://'):
-            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00002__VALIDATION_ONLY_EXTERNAL_PROPERTYNAMES_IS_NOT_ENFORCED_BY_GENERATED, str(resource), str(key_path), str(external_key_ref)), UserWarning, stacklevel=2)
+            if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00002__VALIDATION_ONLY_EXTERNAL_PROPERTYNAMES_IS_NOT_ENFORCED_BY_GENERATED, str(resource), str(key_path), str(external_key_ref)), UserWarning, stacklevel=2)
             key_type = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)
         else:
             key_type = self._json_node(key_schema, owner, key_path, kind, resource)
@@ -948,8 +954,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
 
     def _warn_variant_facets(self, aSchema, aResource, aPath):
         for locKeyword in sorted(self._VARIANT_FACETS & aSchema.keys()):
-            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00003__VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY,
-                locKeyword, aResource, aPath), UserWarning, stacklevel=2)
+            if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00003__VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY,
+                    locKeyword, aResource, aPath), UserWarning, stacklevel=2)
 
     def _json_node(self, obj, owner, path, kind, resource):
         if not isinstance(obj, Mapping):
@@ -972,8 +979,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, str(assertion), str(path)))
                 if assertion == 'oneOf' and self._is_enum_documentation_oneof(obj, variants):
                     continue
-                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00006__VALIDATION_ONLY_JSON_SCHEMA_IS_NOT_ENFORCED_BY_GENERATED, str(assertion), str(resource), str(path)),
-                              UserWarning, stacklevel=2)
+                if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                    warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00006__VALIDATION_ONLY_JSON_SCHEMA_IS_NOT_ENFORCED_BY_GENERATED, str(assertion), str(resource), str(path)),
+                                  UserWarning, stacklevel=2)
         # A simple nullable union has exactly one non-null storage shape.
         # Keep the original schema for field nullability; project only that shape.
         for keyword in ('oneOf', 'anyOf'):
@@ -995,11 +1003,16 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             'contentSchema', 'dependentRequired', 'minContains', 'maxContains',
             'readOnly', 'writeOnly'} & obj.keys()
         for keyword in sorted(validation_only):
-            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00003__VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY, str(keyword), str(resource), str(path)), UserWarning, stacklevel=2)
+            if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00003__VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY, str(keyword), str(resource), str(path)), UserWarning, stacklevel=2)
         unsupported = {'patternProperties', '$dynamicRef', '$recursiveRef',
                        'additionalItems'} & obj.keys()
         if unsupported:
-            raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00198__UNSUPPORTED_STRUCTURAL_SCHEMA_KEYWORDS_AT, str(path), str(', '.join(sorted(unsupported)))))
+            message = _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00198__UNSUPPORTED_STRUCTURAL_SCHEMA_KEYWORDS_AT, str(path), str(', '.join(sorted(unsupported))))
+            if not self.ignore_unsupported_schema_keywords:
+                raise NotImplementedError(message)
+            if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00015__UNSUPPORTED_SCHEMA_KEYWORD_IGNORED, ', '.join(sorted(unsupported)), str(path), str(resource)), UserWarning, stacklevel=2)
         allof = obj.get('allOf', ())
         conditional_allof = ('allOf' in obj and isinstance(allof, list) and bool(allof)
                              and all(isinstance(part, Mapping) and bool(part)
@@ -1015,8 +1028,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if not {'type', 'properties', 'items', 'prefixItems', 'additionalProperties',
                     '$ref', 'enum', 'const'} & obj.keys():
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00240__MISSING_STRUCTURAL_SCHEMA_DECLARATION_AT_HINT_DECLARE_TYPE_AND, str(resource), str(path)))
-            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00004__VALIDATION_ONLY_ALLOF_ASSERTIONS_ARE_NOT_ENFORCED_BY_GENERATED, str(resource), str(path)),
-                          UserWarning, stacklevel=2)
+            if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00004__VALIDATION_ONLY_ALLOF_ASSERTIONS_ARE_NOT_ENFORCED_BY_GENERATED, str(resource), str(path)),
+                              UserWarning, stacklevel=2)
         elif 'allOf' in obj and any(not isinstance(part, Mapping) or '$ref' not in part
                                     for part in allof):
             return self._json_inline_scalar_allof(obj, path)
@@ -1226,8 +1240,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 isinstance(additional, Mapping) and not
                 (set(additional) - {'title', 'description', 'examples', 'default', '$comment'}))
             if unrestricted:
-                warnings.warn(
-                    _catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00007__WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_ADDITIONALPROPERTIES_UNCONSTRAINED_ADDITIONALPROPERTIES, str(resource), str(path)), UserWarning, stacklevel=2)
+                if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                    warnings.warn(
+                        _catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00007__WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_ADDITIONALPROPERTIES_UNCONSTRAINED_ADDITIONALPROPERTIES, str(resource), str(path)), UserWarning, stacklevel=2)
             if isinstance(additional, Mapping) and not unrestricted:
                 pointer = path + '/additionalProperties'
                 value = self._json_node(additional, owner, pointer, kind, resource)
@@ -2069,8 +2084,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             locKinds.add(locKind)
         if not locKinds:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, aPointer + '/union'))
-        warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION,
-            aResource, aPointer), UserWarning, stacklevel=2)
+        if AInDiagnosticSeverity.WARNING.is_log_enabled():
+            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION,
+                aResource, aPointer), UserWarning, stacklevel=2)
         # Do not intersect member restrictions: a union accepts any member.
         # Its precise lexical value space remains a schema validation concern.
         if len(locKinds) == 1:
@@ -2125,7 +2141,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             hint = ('<xs:attribute name="Extra" type="xs:string"/>' if tag == 'anyAttribute'
                     else '<xs:element name="Extra" type="xs:string" minOccurs="0"/>')
             comment = _catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00013__OPTIONAL_XML_WILDCARD_IGNORED, tag, resource, pointer, original, hint)
-            warnings.warn(comment, UserWarning, stacklevel=2)
+            if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                warnings.warn(comment, UserWarning, stacklevel=2)
             self._xml_wildcard_comments.append(comment)
             return None
         if tag == 'group':
@@ -2152,7 +2169,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 unsupported = [child.tag[len(XS):] for child in restriction
                                if child.tag.startswith(XS) and child.tag[len(XS):] not in supported]
                 if unsupported:
-                    raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00303__UNSUPPORTED_XML_RESTRICTION_FACETS, str(', '.join(unsupported))))
+                    message = _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00303__UNSUPPORTED_XML_RESTRICTION_FACETS, str(', '.join(unsupported)))
+                    if not self.ignore_unsupported_schema_keywords:
+                        raise NotImplementedError(message)
+                    if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                        warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00015__UNSUPPORTED_SCHEMA_KEYWORD_IGNORED, ', '.join(unsupported), str(pointer), str(resource)), UserWarning, stacklevel=2)
                 values = restriction.findall(XS + 'enumeration')
                 locInline = restriction.find(XS + 'simpleType')
                 inherited_scalar = None
@@ -2180,8 +2201,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     # Union restrictions apply to lexical membership, not to
                     # every scalar arm's field representation.
                     if any(c.tag not in (XS + 'annotation', XS + 'simpleType') for c in restriction):
-                        warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION,
-                            resource, pointer), UserWarning, stacklevel=2)
+                        if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION,
+                                resource, pointer), UserWarning, stacklevel=2)
                     return inherited
                 facets = {}
                 for child in restriction:

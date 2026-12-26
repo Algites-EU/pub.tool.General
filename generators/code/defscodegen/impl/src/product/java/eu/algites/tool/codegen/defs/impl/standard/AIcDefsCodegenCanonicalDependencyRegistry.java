@@ -36,26 +36,36 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
             List<AIcdDefsCodegenSourceDocument> dependencies, List<AIcdDefsCodegenSourceDocument> primary,
             Set<String> externalXsdTypes, Map<String,String> externalXsdDocuments,
             Map<String,Map<String,Object>> scalarSchemas) {
-        this.naming = Objects.requireNonNull(naming);
-        this.externalXsdTypes = Set.copyOf(externalXsdTypes);
-        this.xsdDocuments = new LinkedHashMap<>(externalXsdDocuments);
-        this.scalarSchemas = Map.copyOf(scalarSchemas);
+        this(naming, dependencies, primary, externalXsdTypes, externalXsdDocuments, scalarSchemas, false);
+    }
+
+    private final boolean ignoreUnsupportedSchemaKeywords;
+
+    public AIcDefsCodegenCanonicalDependencyRegistry(AIcCodegenNamingProfileResolver.Profile aNaming,
+            List<AIcdDefsCodegenSourceDocument> aDependencies, List<AIcdDefsCodegenSourceDocument> aPrimary,
+            Set<String> aExternalXsdTypes, Map<String,String> aExternalXsdDocuments,
+            Map<String,Map<String,Object>> aScalarSchemas, boolean aIgnoreUnsupported) {
+        ignoreUnsupportedSchemaKeywords = aIgnoreUnsupported;
+        this.naming = Objects.requireNonNull(aNaming);
+        this.externalXsdTypes = Set.copyOf(aExternalXsdTypes);
+        this.xsdDocuments = new LinkedHashMap<>(aExternalXsdDocuments);
+        this.scalarSchemas = Map.copyOf(aScalarSchemas);
         var primaryResources = new HashSet<String>();
         var seenXml = new HashSet<String>();
         var primaryJsonIds = new HashSet<String>();
         var seenJson = new LinkedHashMap<List<String>, AIcdDefsCodegenSourceDocument>();
-        for (var doc : primary) {
+        for (var doc : aPrimary) {
             var locKey = doc.effectiveSchemaIdentity();
             if (locKey != null) AIcDefsCodegenCanonicalIdentityIndex.registerSchema(schemaKeys, locKey);
             primaryResources.add(doc.resource());
             if (doc.kind() == AIngSourceInputKind_1.XMLDEFS) seenXml.add((String)doc.content());
             else if (schema(doc).get("$id") instanceof String id) primaryJsonIds.add(id);
         }
-        for (var doc : dependencies) register(doc, primaryResources, seenXml, primaryJsonIds, seenJson);
-        externalXsdDocuments.forEach((resource, content) -> register(
+        for (var doc : aDependencies) register(doc, primaryResources, seenXml, primaryJsonIds, seenJson);
+        aExternalXsdDocuments.forEach((resource, content) -> register(
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS, resource, content),
                 primaryResources, seenXml, primaryJsonIds, seenJson));
-        scalarSchemas.forEach((resource, content) -> {
+        aScalarSchemas.forEach((resource, content) -> {
             if (!resource.contains("#") && !documents.containsKey(resource))
                 register(new AIcdDefsCodegenSourceDocument(jsonKind(resource), resource, content),
                         primaryResources, seenXml, primaryJsonIds, seenJson);
@@ -105,7 +115,7 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
         return declarations.computeIfAbsent(resource, key -> {
             var doc = Objects.requireNonNull(documents.get(key), key);
             var frontend = new AIcDefsCodegenCanonicalSchemaFrontend(naming, externalXsdTypes,
-                    xsdDocuments, scalarSchemas);
+                    xsdDocuments, scalarSchemas, ignoreUnsupportedSchemaKeywords);
             for (var source : documents.values())
                 if (source.kind() != AIngSourceInputKind_1.XMLDEFS)
                     frontend.registerJsonSchema(schema(source), source.resource());

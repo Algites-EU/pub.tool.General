@@ -71,7 +71,7 @@ public final class AIcDefsCodegenEnumCoalescer {
             if (locJava && locInsertion < 0) locInsertion = locSource.indexOf(" */");
             if (locInsertion >= 0) locSource = locSource.substring(0, locInsertion) + locExtra + locSource.substring(locInsertion);
         }
-        return new Output(locPrimary.language(), locPrimary.relativePath(), locSource, locSorted.getFirst(), locPrimary.declaration(), locSorted);
+        return new Output(locPrimary.language(), locPrimary.relativePath(), locSource, locSorted.get(0), locPrimary.declaration(), locSorted);
     }
 
     private static int compareComponents(java.util.List<String> aLeft, java.util.List<String> aRight) {

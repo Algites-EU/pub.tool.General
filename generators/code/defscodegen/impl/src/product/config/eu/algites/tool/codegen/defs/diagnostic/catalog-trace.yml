@@ -1,2 +1,52 @@
 Id: ALG-CDG-DEFS-TRC
-Definitions: []
+Definitions:
+- Id: ALG-CDG-DEFS-TRC-00001
+  SymbolicName: CANONICAL_TYPE_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Canonical type: domain={p1}; identity={p2}; key={p3}; structure={p4};
+    sources={p5}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+- Id: ALG-CDG-DEFS-TRC-00002
+  SymbolicName: IDENTITY_ALLOCATION_GROUP
+  LifecycleStatus: ACTIVE
+  Message: 'Allocation group {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-TRC-00003
+  SymbolicName: TECHNOLOGY_NAME_ALLOCATION
+  LifecycleStatus: ACTIVE
+  Message: 'Name assignment: {p1}; result={p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+- Id: ALG-CDG-DEFS-TRC-00004
+  SymbolicName: COMMON_FIELD_MERGE
+  LifecycleStatus: ACTIVE
+  Message: 'Common field conflict: path={p1}; field={p2}; owner={p3}; sources={p4};
+    members={p5}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING

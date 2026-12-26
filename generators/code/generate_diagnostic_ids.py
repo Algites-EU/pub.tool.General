@@ -4,11 +4,13 @@ from pathlib import Path
 import argparse
 import re
 import yaml
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "pub.lib.General/diagnostic/catalog/intf/src/product/python"))
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
 
 AREAS = {'common': ('Common', 'common'), 'defscodegen': ('Defs', 'defs'), 'sdocodegen': ('Sdo', 'sdo')}
-LEVELS = {'fatal': 'F', 'error': 'E', 'warning': 'W', 'info': 'I', 'debug': 'D', 'trace': 'T'}
 AREA_CODES = {'common': 'CMN', 'defs': 'DEFS', 'sdo': 'SDO'}
-LEVEL_CODES = {'fatal': 'FTL', 'error': 'ERR', 'warning': 'WRN', 'info': 'INF', 'debug': 'DBG', 'trace': 'TRC'}
 
 def generate(root, check=False, lib_root=None):
     if lib_root is not None:
@@ -17,16 +19,18 @@ def generate(root, check=False, lib_root=None):
         artifact = root / area / ('impl' if area != 'common' else '')
         package = 'eu.algites.tool.codegen.' + category + ('.impl.standard' if area != 'common' else '')
         name = f'AIs{label}CodegenDiagnosticIds'
-        java = ['// Generated from diagnostic catalogs; do not edit.', f'package {package};', '', f'public final class {name} {{', f'    private {name}() {{}}']
-        python = ['"""Generated from diagnostic catalogs; do not edit."""', '', f'class {name}:']
+        java = ['// Generated from diagnostic catalogs; do not edit.', f'package {package};', '', 'import eu.algites.lib.diagnostic.AInDiagnosticSeverity;', '', f'public final class {name} {{', f'    private {name}() {{}}']
+        python = ['"""Generated from diagnostic catalogs; do not edit."""', 'from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity', '', f'class {name}:']
         seen = set()
-        for level, letter in LEVELS.items():
+        for severity in reversed(list(AInDiagnosticSeverity)):
+            level = severity.default_catalog_file_name_postfix
+            letter = severity.code[0]
             catalog = next(artifact.rglob(f'catalog-{level}.yml'))
             data = yaml.safe_load(catalog.read_text())
-            prefix = f'ALG-CDG-{AREA_CODES[category]}-{LEVEL_CODES[level]}'
+            prefix = f'ALG-CDG-{AREA_CODES[category]}-{severity.code}'
             if data['Id'] != prefix:
                 raise ValueError(f'Unexpected category: {catalog}')
-            group = level.title()
+            group = severity.name.title()
             java.extend(['', f'    public static final class {group} {{', f'        private {group}() {{}}'])
             python.extend(['', f'    class {group}:'])
             if not data['Definitions']:
@@ -46,8 +50,8 @@ def generate(root, check=False, lib_root=None):
                 if item['LifecycleStatus'] == 'RETIRED':
                     java.append('        /** Retired; historical use only. */')
                     python.append('        # Retired; historical use only.')
-                java.append(f'        public static final String {constant} = "{identifier}";')
-                python.append(f'        {constant} = "{identifier}"')
+                java.append(f'        public static final String {constant} = "{prefix.rsplit("-", 1)[0]}-" + AInDiagnosticSeverity.{severity.name}.getCode() + "-{identifier.rsplit("-", 1)[1]}";')
+                python.append(f'        {constant} = "{prefix.rsplit("-", 1)[0]}-" + AInDiagnosticSeverity.{severity.name}.code + "-{identifier.rsplit("-", 1)[1]}"')
             java.append('    }')
         java.append('}')
         # Persistent generated sources participate in both normal and seed builds;
@@ -67,15 +71,17 @@ def generate_runtime(root, check=False):
     name = 'AIsSdoDiagnosticIds'
     java = ['// Generated from diagnostic catalogs; do not edit.', f'package {package};', '', f'public final class {name} {{', f'    private {name}() {{}}']
     python = ['"""Generated from diagnostic catalogs; do not edit."""', '', f'class {name}:']
-    for level, letter in LEVELS.items():
+    for severity in reversed(list(AInDiagnosticSeverity)):
+        level = severity.default_catalog_file_name_postfix
+        letter = severity.code[0]
         catalog = artifact / 'src/product/config' / package.replace('.', '/') / f'catalog-{level}.yml'
         if not catalog.exists():
             continue
         data = yaml.safe_load(catalog.read_text())
-        prefix = f'ALG-SDO-{LEVEL_CODES[level]}'
+        prefix = f'ALG-SDO-{severity.code}'
         if data['Id'] != prefix:
             raise ValueError(f'Unexpected category: {catalog}')
-        group = level.title()
+        group = severity.name.title()
         java.extend(['', f'    public static final class {group} {{', f'        private {group}() {{}}'])
         python.extend(['', f'    class {group}:'])
         if not data['Definitions']:

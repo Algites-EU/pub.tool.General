@@ -207,13 +207,13 @@ public final class AIcSdoCodegenCli {
         if (locMutableRoot == null || locConcreteRoot == null)
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00115__CONFIGURE_BOTH_JAVA_SDO_OUTPUT_ROOTS, new String[]{});
         var locValidation = new eu.algites.tool.codegen.common.AIcCodegenValidationBatch(locOneAtATime);
-        AIcNameConventionCatalog locNames = eu.algites.tool.codegen.common.AIcCodegenNamingCatalogResolver.resolve(
+        AIiNameConventionCatalog locNames = eu.algites.tool.codegen.common.AIcCodegenNamingCatalogResolver.resolve(
                 "java:sdocodegen", locCatalogSources, locRepository);
         if (locCommonCodegenProfile != null || locSdoCodegenProfile != null) {
             if (locCommonCodegenProfile == null || locSdoCodegenProfile == null
                     || locGeneratedMethodsProfile != null)
                 throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00116__SDO_NEEDS_BOTH_COMMON_AND_SDO_NAMING_PROFILES_AND, new String[]{});
-            locNames = locNames.withCodegenNamingProfiles(locCommonCodegenProfile, locSdoCodegenProfile, "sdo");
+            locNames = ((AIcNameConventionCatalog) locNames).withCodegenNamingProfiles(locCommonCodegenProfile, locSdoCodegenProfile, "sdo");
         }
         if (locInputNameConventionId == null || locMutableNameConventionId == null
                 || locConcreteNameConventionId == null)

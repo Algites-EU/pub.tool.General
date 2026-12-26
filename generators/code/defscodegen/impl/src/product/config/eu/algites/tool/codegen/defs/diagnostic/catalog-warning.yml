@@ -153,3 +153,14 @@ Definitions:
     Type: STRING
   - Id: p2
     Type: STRING
+- Id: ALG-CDG-DEFS-WRN-00015
+  SymbolicName: UNSUPPORTED_SCHEMA_KEYWORD_IGNORED
+  LifecycleStatus: ACTIVE
+  Message: 'Ignoring unsupported schema keyword {p1} at {p2} in {p3}; generated contracts may be incomplete.'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING

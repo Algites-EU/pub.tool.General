@@ -54,7 +54,7 @@ def _effective(arguments: list[str]) -> dict[str, str]:
         remaining.append(arg)
     effective = {}
     for arg in expand_settings(remaining, 'defscodegen', 'python', 'defs'):
-        if arg in {'--check', '--clean-only', '--allow-unversioned-schemas'}:
+        if arg in {'--check', '--clean-only', '--allow-unversioned-schemas', '--ignore-unsupported-schema-keywords'}:
             effective[arg[2:]] = 'true'
         else:
             key, value = arg[2:].split('=', 1)
@@ -66,7 +66,7 @@ def _effective(arguments: list[str]) -> dict[str, str]:
         effective[key] = ';'.join([*old, *items])
     supported_unqualified = {'repository-root', 'setter-inheritance-policy',
                              'codegen-validate-one-input-at-a-time-only',
-                             'check', 'clean-only', 'allow-unversioned-schemas',
+                             'check', 'clean-only', 'allow-unversioned-schemas', 'ignore-unsupported-schema-keywords',
                              'cleanup-output-folder-before-generation',
                              'schema-source-locations-property-file', 'schema-retrieval-locations-property-file',
                              'semantic-structure-identity-path-resolution-kind',
@@ -283,6 +283,7 @@ def _configurations(options: Mapping[str, str], repository: Path, selected: list
             **{key: options[key] for key in ('semantic-structure-identity-path-resolution-kind',
                   'semantic-name-conflict-resolution-kind', 'synthetic-type-name-disambiguation-kind')
                if key in options},
+            'ignore_unsupported_schema_keywords': options.get('ignore-unsupported-schema-keywords') == 'true',
             'repository_root': str(repository),
             'inputs': inputs,
             'input_naming': catalog_input,

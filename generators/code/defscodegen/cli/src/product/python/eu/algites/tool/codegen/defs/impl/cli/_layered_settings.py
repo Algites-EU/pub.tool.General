@@ -193,7 +193,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
     merged: dict[str, str] = {}
 
     def push(token: str) -> None:
-        if token in {'--check', '--clean-only', '--allow-unversioned-schemas'}:
+        if token in {'--check', '--clean-only', '--allow-unversioned-schemas', '--ignore-unsupported-schema-keywords'}:
             token += '=true'
         if not token.startswith('--') or '=' not in token:
             raise _catalog_validation(AIsDefsCodegenDiagnosticIds.Error.E00012__INVALID_SETTINGS_ARGUMENT, (f'{token}',))
@@ -224,7 +224,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
 
     expanded: list[str] = []
     for key, value in merged.items():
-        if key in {'--check', '--clean-only', '--allow-unversioned-schemas'}:
+        if key in {'--check', '--clean-only', '--allow-unversioned-schemas', '--ignore-unsupported-schema-keywords'}:
             if value.lower() not in {'true', 'false'}:
                 raise _catalog_validation(AIsDefsCodegenDiagnosticIds.Error.E00017__EXPECTED_BOOLEAN_FOR, (f'{key}', f'{value}'))
             if value.lower() == 'true':

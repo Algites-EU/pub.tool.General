@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
+
 import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -16,9 +18,9 @@ import java.util.Objects;
  * @param location XPath/JSON Pointer/declaration, or null if unknown
  * @author linhart1
  */
-public record AIcdCodegenDiagnostic(AInCodegenDiagnosticSeverity severity, String message,
+public record AIcdCodegenDiagnostic(AInDiagnosticSeverity severity, String message,
         String hint, String source, String location, String definitionId) {
-    public AIcdCodegenDiagnostic(AInCodegenDiagnosticSeverity severity, String message, String hint, String source, String location) {
+    public AIcdCodegenDiagnostic(AInDiagnosticSeverity severity, String message, String hint, String source, String location) {
         this(severity, message, hint, source, location, null);
     }
     /**
@@ -31,7 +33,7 @@ public record AIcdCodegenDiagnostic(AInCodegenDiagnosticSeverity severity, Strin
         Objects.requireNonNull(severity, "severity");
         Objects.requireNonNull(message, "message");
         if (message.isBlank()) throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00003__DIAGNOSTIC_MESSAGE_MUST_NOT_BE_BLANK, new String[]{});
-        if (severity == AInCodegenDiagnosticSeverity.ERROR && (hint == null || hint.isBlank()))
+        if (severity == AInDiagnosticSeverity.ERROR && (hint == null || hint.isBlank()))
             throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00004__ERROR_DIAGNOSTICS_REQUIRE_AN_ACTIONABLE_HINT, new String[]{});
     }
 
@@ -44,7 +46,7 @@ public record AIcdCodegenDiagnostic(AInCodegenDiagnosticSeverity severity, Strin
      */
     public static AIcdCodegenDiagnostic fromError(AIxCodegenValidationException error) {
         Objects.requireNonNull(error, "error");
-        return new AIcdCodegenDiagnostic(AInCodegenDiagnosticSeverity.ERROR,
+        return new AIcdCodegenDiagnostic(AInDiagnosticSeverity.ERROR,
                 error.getMessage(), error.getHint(), error.getSource(), error.getLocation(), error.getDefinitionId());
     }
 }

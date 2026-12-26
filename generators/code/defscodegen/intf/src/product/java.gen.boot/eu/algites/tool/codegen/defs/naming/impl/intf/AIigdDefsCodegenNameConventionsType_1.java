@@ -38,9 +38,9 @@ public interface AIigdDefsCodegenNameConventionsType_1<TIdentifierConventions ex
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "StandardConventionsFile", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 0, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = true, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Standard conventions file")
     @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StandardConventionsFile", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
-            @Override java.lang.String getStandardConventionsFile();
-    void setStandardConventionsFile(java.lang.String aStandardConventionsFile);
-    java.lang.String _getRaw_StandardConventionsFile();
+            @Override java.net.URI getStandardConventionsFile();
+    void setStandardConventionsFile(java.net.URI aStandardConventionsFile);
+    java.net.URI _getRaw_StandardConventionsFile();
     boolean _isPresent_StandardConventionsFile();
     void _unset_StandardConventionsFile();
     void _setEmpty_StandardConventionsFile();

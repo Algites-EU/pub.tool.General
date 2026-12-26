@@ -52,9 +52,9 @@ public final class AItcDefsCodegenSchemaIdentityTest {
                         new SchemaKey(locDomain, List.of("eu", "algites"), "example", "2"));
                 var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(locNaming);
                 @SuppressWarnings("unchecked")
-                var locRoot = locXml ? locFrontend.loadXsd((String) locContent, "example.xsd").getFirst()
+                var locRoot = locXml ? locFrontend.loadXsd((String) locContent, "example.xsd").get(0)
                         : locFrontend.loadJsonOrYaml((Map<String,Object>) locContent, "example.json", locKind);
-                Assert.assertEquals(locRoot.sourceBindings().get(locKind).getFirst().schemaId(), locId);
+                Assert.assertEquals(locRoot.sourceBindings().get(locKind).get(0).schemaId(), locId);
                 var locPayload = AIcDefsCodegenCanonicalContractPayload.emit(List.of(locRoot), declarationKeys(List.of(locRoot), Map.of(locXml ? "example.xsd" : "example.json", new SchemaKey(locDomain, List.of("eu", "algites"), "example", "2"))));
                 Assert.assertTrue(locPayload.toString().contains("schema_id=" + locId));
             }
@@ -172,7 +172,7 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         for (var docs : List.of(List.of(a,b,c),List.of(c,b,a))) {
             var result = pipeline().process(docs);
             Assert.assertEquals(result.types().size(),1);
-            var root = result.types().getFirst();
+            var root = result.types().get(0);
             Assert.assertEquals(root.sourceBindings().size(),3);
             Assert.assertEquals(result.identityKeys().get(root.identity()).schemaIdentity(),key);
         }
@@ -222,9 +222,9 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         for (var docs : List.of(List.of(a,b),List.of(b,a))) {
             var result = pipeline().process(docs);
             Assert.assertEquals(result.types().size(),1);
-            var root = result.types().getFirst();
+            var root = result.types().get(0);
             var group = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList)root.structure();
-            var element = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement)group.children().getFirst();
+            var element = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement)group.children().get(0);
             var reference = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType)element.structure();
             Assert.assertEquals(reference.targetIdentity(),root.identity());
             var locKey = new AIcDefsCodegenCanonicalIdentityIndex.TypeKey(key,List.of(),"Node");

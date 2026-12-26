@@ -520,3 +520,29 @@ def test_primary_schema_requires_explicit_identity_profile(tmp_path):
     input_naming = {'jsondefs': {'profile': 'algites-jsondef-schema-versioned-file-name_1'}}
     with pytest.raises(ValueError, match='ALG-CDG-DEFS-ERR-00756'):
         _documents(tmp_path, inputs, tmp_path / 'manifest.json', input_naming)
+
+
+def test_manifest_compilation_plans_python_enum(tmp_path, monkeypatch):
+    """The native Python path must allocate and publish a standalone enum."""
+    import json
+    import runpy
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main
+    tool = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
+    for path in (tool / 'generators/code/profile/algites/src/product/config',
+                 tool / 'generators/code/defscodegen/intf/src/product/config'):
+        monkeypatch.syspath_prepend(str(path))
+    for path in (tool.parent / 'pub.lib.General').glob('**/src/product/config'):
+        monkeypatch.syspath_prepend(str(path))
+    artifact = tmp_path / 'artifact'
+    source = artifact / 'src/product/jsondefs/demo'
+    source.mkdir(parents=True)
+    (artifact / 'modustro-artifact.yml').touch()
+    (source / 'status_1.jsondef.schema.json').write_text(json.dumps({
+        '$id': 'https://defs.dev.algites.eu/api/jsondefs/demo/status_1.jsondef.schema.json',
+        'type': 'string', 'enum': ['ready', 'pending']}))
+    assert main([f'--repository-root={tmp_path}',
+                 '--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1',
+                 '--defs-input-paths:python=artifact/src/product/jsondefs',
+                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen']) == 0
+    namespace = runpy.run_path(str(artifact / 'src/product/python.gen/demo/aing_status_1.py'))
+    assert {member.value for member in namespace['AIngStatus_1']} == {'ready', 'pending'}

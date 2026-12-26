@@ -10,8 +10,9 @@ import pytest
 
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 from eu.algites.tool.codegen.common.diagnostic_model import (
-    AIcdCodegenDiagnostic, AInCodegenDiagnosticSeverity as Severity,
+    AIcdCodegenDiagnostic,
 )
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity as Severity
 from eu.algites.tool.codegen.common.diagnostics import report_diagnostics, report_exception
 from eu.algites.tool.codegen.common.validation_batch import (
     AIcCodegenValidationBatch, AIxCodegenBatchValidationException,
@@ -19,7 +20,7 @@ from eu.algites.tool.codegen.common.validation_batch import (
 
 
 def test_each_severity_has_its_own_numbering_and_errors_are_last(monkeypatch):
-    monkeypatch.setenv('ALGITES_CODEGEN_DEBUG', 'true')
+    monkeypatch.setenv('ALGITES_DIAGNOSTIC_LOGLEVEL', 'DEBUG')
     batch = AIcCodegenValidationBatch(False)
     batch.add(AIxCodegenValidationException('error A1', 'correct A1', source='a.xsd'))
     batch.info('info A', source='a.xsd')
@@ -50,7 +51,7 @@ def test_each_severity_has_its_own_numbering_and_errors_are_last(monkeypatch):
 
 
 def test_warning_only_does_not_fail_and_debug_is_opt_in(monkeypatch):
-    monkeypatch.delenv('ALGITES_CODEGEN_DEBUG', raising=False)
+    monkeypatch.delenv('ALGITES_DIAGNOSTIC_LOGLEVEL', raising=False)
     batch = AIcCodegenValidationBatch(False)
     batch.warning('unsupported index', source='a.xsd')
     batch.info('continued generation', source='a.xsd')
@@ -80,7 +81,14 @@ def test_one_input_policy_preserves_prior_messages_and_reports_first_invalid_inp
     assert '[2/2] (2/2) two' in output.getvalue()
 
 
-def test_invalid_severity_or_error_hint_is_rejected():
+def test_invalid_severity_or_error_hint_is_rejected(monkeypatch):
+    from eu.algites.lib.factory.cpdiscovery.ais_category_provider_discovery import AIsCategoryProviderDiscovery
+    from eu.algites.lib.factory.cpdiscovery.impl.standard.aic_category_provider_registry import AIcCategoryProviderRegistry
+    from eu.algites.tool.codegen.common.aic_common_diagnostic_catalog_provider_factory import AIcCommonDiagnosticCatalogProviderFactory
+
+    registry = AIcCategoryProviderRegistry()
+    registry.register_factories('test', (AIcCommonDiagnosticCatalogProviderFactory(),))
+    monkeypatch.setattr(AIsCategoryProviderDiscovery, '_registry', registry)
     with pytest.raises(AIxCodegenFatalException):
         AIcdCodegenDiagnostic('WARN', 'message')
     with pytest.raises(AIxCodegenFatalException, match='hint'):
@@ -90,7 +98,7 @@ def test_invalid_severity_or_error_hint_is_rejected():
 
 
 def test_uncategorized_sources_are_not_mistaken_for_same_file(monkeypatch):
-    monkeypatch.delenv('ALGITES_CODEGEN_DEBUG', raising=False)
+    monkeypatch.delenv('ALGITES_DIAGNOSTIC_LOGLEVEL', raising=False)
     output = StringIO()
     messages = [AIcdCodegenDiagnostic(Severity.WARNING, 'unknown1'),
                 AIcdCodegenDiagnostic(Severity.WARNING, 'unknown2')]
@@ -132,3 +140,8 @@ def test_optimized_mode_at_finish_does_not_report_errors_from_other_files():
     assert 'first error' in rendered
     assert 'later error' not in rendered
     assert '[1/1] (1/1) first error' in rendered
+
+@pytest.mark.parametrize('level', list(Severity))
+def test_log_threshold(monkeypatch, level):
+    monkeypatch.setenv('ALGITES_DIAGNOSTIC_LOGLEVEL', level.name)
+    assert [item for item in Severity if item.is_log_enabled()] == list(Severity)[list(Severity).index(level):]

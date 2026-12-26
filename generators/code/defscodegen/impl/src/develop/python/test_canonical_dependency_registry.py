@@ -143,9 +143,9 @@ class TestCanonicalDependencyRegistry(unittest.TestCase):
             manifest = {'repository_root': directory, 'reference_roots': [directory],
                         'external_contracts': {ref: binding}, 'schema_cache': str(root / 'cache')}
             documents = []
-            external, _, _, _ = _external_parents(manifest, root / 'manifest.json',
+            parents = _external_parents(manifest, root / 'manifest.json',
                                                   (source,), dependency_documents=documents)
-            self.assertEqual(external[ref], binding)
+            self.assertEqual(parents.contracts[ref], binding)
             self.assertEqual(len(documents), 1)
             registry = Registry(profile(), documents)
             self.assertEqual(registry.resolve(ref).structure.children[0].name, 'TechnologyKind')

@@ -199,6 +199,7 @@ public final class AIcDefsCodegenStandardCli {
                     for(String key:List.of("semantic-structure-identity-path-resolution-kind",
                             "semantic-name-conflict-resolution-kind","synthetic-type-name-disambiguation-kind"))
                         if(options.containsKey(key)) configs.put(key,options.get(key));
+                    configs.put("ignore_unsupported_schema_keywords", parseBoolean(options.getOrDefault("ignore-unsupported-schema-keywords", "false")));
                     configs.put("repository_root", repository.toString());
                     List<Map<String, String>> files = new ArrayList<>();
                     for (Source source : group) files.add(Map.of("kind", source.kind(),
@@ -281,7 +282,7 @@ public final class AIcDefsCodegenStandardCli {
 
     private static void put(Map<String, String> values, String token, boolean fromFile) {
         if (fromFile && (token.isBlank() || token.startsWith("#"))) return;
-        if (token.equals("--check") || token.equals("--clean-only")) token += "=true";
+        if (token.equals("--check") || token.equals("--clean-only") || token.equals("--ignore-unsupported-schema-keywords")) token += "=true";
         if (!token.startsWith("--") || !token.contains("="))
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00491__INVALID_DEFS_SETTING, String.valueOf(token)));
         String[] parts = token.substring(2).split("=", 2);

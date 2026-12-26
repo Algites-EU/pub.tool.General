@@ -8,8 +8,10 @@ The deprecated generator has no runtime dependency on or from this module.
 from __future__ import annotations
 
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
+import warnings
 from dataclasses import dataclass, field
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -89,14 +91,43 @@ class AIcDefsCodegenCanonicalPipeline:
                  *, external_xsd_types: frozenset[str] = frozenset(),
                  external_xsd_documents: Mapping[str, bytes] | None = None,
                  external_scalar_schemas: Mapping[str, Mapping[str, Any]] | None = None,
-                 dependency_documents=()):
+                 dependency_documents=(), ignore_unsupported_schema_keywords=False):
         """Require an explicit resolved naming profile and a generated contract schema."""
         if not isinstance(schema, Mapping) or not schema:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00171__CANONICAL_CONTRACT_JSON_SCHEMA_IS_MANDATORY))
+        self.ignore_unsupported_schema_keywords = ignore_unsupported_schema_keywords
         self.frontend = AIcDefsCodegenCanonicalSchemaFrontend(
             naming, external_xsd_types=external_xsd_types,
             external_xsd_documents=external_xsd_documents,
-            external_scalar_schemas=external_scalar_schemas)
+            external_scalar_schemas=external_scalar_schemas,
+            ignore_unsupported_schema_keywords=ignore_unsupported_schema_keywords)
+        if ignore_unsupported_schema_keywords:
+            from jsonschema import Draft202012Validator
+            known = set(Draft202012Validator.VALIDATORS) | {
+                '$schema', '$id', '$defs', '$anchor', '$comment', '$vocabulary',
+                'title', 'description', 'default', 'examples', 'deprecated', 'readOnly', 'writeOnly',
+                'x-algites-schema-id', 'x-algites-schema-version', 'x-algites-schema-source-location',
+                'x-algites-defscodegen-choice'}
+
+            def warn_unknown(node, path):
+                if not isinstance(node, Mapping):
+                    return
+                for keyword, value in node.items():
+                    if keyword not in known:
+                        if AInDiagnosticSeverity.WARNING.is_log_enabled():
+                            warnings.warn(_catalog_text(AIsDefsCodegenDiagnosticIds.Warning.W00015__UNSUPPORTED_SCHEMA_KEYWORD_IGNORED,
+                                str(keyword), path, str(schema.get('$id', 'canonical-model'))), UserWarning, stacklevel=2)
+                    elif keyword in {'properties', '$defs', 'patternProperties', 'dependentSchemas'} and isinstance(value, Mapping):
+                        for name, child in value.items():
+                            warn_unknown(child, f'{path}/{keyword}/{name}')
+                    elif keyword in {'items', 'additionalProperties', 'not', 'if', 'then', 'else', 'contains',
+                                     'propertyNames', 'unevaluatedItems', 'unevaluatedProperties'}:
+                        warn_unknown(value, f'{path}/{keyword}')
+                    elif keyword in {'oneOf', 'anyOf', 'allOf', 'prefixItems'} and isinstance(value, list):
+                        for index, child in enumerate(value):
+                            warn_unknown(child, f'{path}/{keyword}/{index}')
+
+            warn_unknown(schema, '#')
         self.schema = schema
         self.naming = naming
         self.dependency_documents = tuple(dependency_documents)
@@ -174,7 +205,8 @@ class AIcDefsCodegenCanonicalPipeline:
             self.naming, self.dependency_documents, primary_documents=documents,
             external_xsd_types=self.external_xsd_types,
             external_xsd_documents=self.external_xsd_documents,
-            external_scalar_schemas=self.external_scalar_schemas, identity_kind=identity_kind)
+            external_scalar_schemas=self.external_scalar_schemas, identity_kind=identity_kind,
+            ignore_unsupported_schema_keywords=self.ignore_unsupported_schema_keywords)
         linked = AIcDefsCodegenCanonicalModelLinker.link(
             merged, schema=self.schema, external_parents=external_parents,
             document_uris=document_uris, document_aliases=document_aliases, a_identity_keys=keys,

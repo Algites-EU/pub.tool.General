@@ -6,6 +6,7 @@ and preserve configurable helper segments, including tuple position numbering.
 """
 from __future__ import annotations
 
+from eu.algites.lib.naming.convention.aii_name_convention_catalog import AIiNameConventionCatalog
 from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
 
 from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
@@ -20,7 +21,7 @@ from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _
 from dataclasses import dataclass
 import re
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any, Mapping, cast
 
 COMMON_ROLES = frozenset(('standard_getter', 'standard_setter', 'list_getter', 'set_getter',
     'multi_mapped_list_key_synthetic_getter',
@@ -86,7 +87,7 @@ class AIcdCodegenNamingProfile:
     schema_metadata: Mapping[str, str]
     indexes_starting_from: int
     name_compositions: Mapping[str, Mapping[str, Any]]
-    catalog: AIcNameConventionCatalog | None = None
+    catalog: AIiNameConventionCatalog | None = None
     defs_profile_id: str | None = None
 
     def positional_number(self, zero_based_index: int) -> int:
@@ -212,7 +213,7 @@ class AIcdCodegenNamingProfile:
         """Use configurable semantic segments and optional position to name a synthetic type."""
         if role not in DEFS_ROLES or not role.startswith('synthetic_'):
             raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00005__EXPECTED_A_SYNTHETIC_DEFS_ROLE, ())
-        variables = {'owner_type': AIcdSingleNameComponentValue(owner_type)}
+        variables = {'ownerType': AIcdSingleNameComponentValue(owner_type)}
         if zero_based_index is not None:
             variables['position'] = AIcdSingleNameComponentValue(str(self.positional_number(zero_based_index)))
         return self.method_name(role, identifier, **variables)
@@ -252,19 +253,20 @@ def _profile_roles(profile: Mapping[str, Any], collection: str, location: str) -
             raise ValueError(_catalog_text(AIsCommonCodegenDiagnosticIds.Error.E00034__INVALID_VALUE, f'{location}', f'{collection}', f'{kind}'))
     return roles
 
-def resolve_catalog_codegen_naming_profile(catalog: AIcNameConventionCatalog, common_id: str,
+def resolve_catalog_codegen_naming_profile(catalog: AIiNameConventionCatalog, common_id: str,
                                            defs_id: str) -> AIcdCodegenNamingProfile:
     """Select codegen roles and metadata from the effective naming catalog."""
-    catalog.with_codegen_naming_profiles(common_id, defs_id, 'defs')
-    common = {role: catalog.composition_reference(common_id, role) for role in COMMON_ROLES
+    implementation = cast(AIcNameConventionCatalog, catalog)
+    implementation.with_codegen_naming_profiles(common_id, defs_id, 'defs')
+    common = {role: implementation.composition_reference(common_id, role) for role in COMMON_ROLES
               if catalog.has_structural_role(common_id, role)}
-    defs = {role: catalog.composition_reference(defs_id, role) for role in DEFS_ROLES
+    defs = {role: implementation.composition_reference(defs_id, role) for role in DEFS_ROLES
             if catalog.has_structural_role(defs_id, role)}
     metadata = {role: value for role in METADATA_ROLES
-                if (value := catalog.profile_value(common_id, 'SchemaMetadataNaming', role))}
+                if (value := implementation.profile_value(common_id, 'SchemaMetadataNaming', role))}
     if not {'standard_getter', 'standard_setter', 'list_getter'} <= common.keys():
         raise ValueError('Required common codegen naming roles are missing')
-    start = catalog.profile_value(common_id, '', 'IndexesStartingFrom')
+    start = implementation.profile_value(common_id, '', 'IndexesStartingFrom')
     start = 1 if start == '' else start
     if isinstance(start, bool) or not isinstance(start, int) or start < 0:
         raise ValueError('IndexesStartingFrom must be a non-negative integer')

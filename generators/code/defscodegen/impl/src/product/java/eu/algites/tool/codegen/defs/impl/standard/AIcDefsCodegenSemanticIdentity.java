@@ -1,5 +1,6 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
 import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -86,7 +87,7 @@ public final class AIcDefsCodegenSemanticIdentity {
                     AIsDefsCodegenDiagnosticIds.Error.E00354__MISSING_SCHEMA_NAMESPACE_IDENTITY, aDocument.resource()));
         var locParts = List.of(folder(aDocument).split("/"));
         return new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null,
-                locParts.subList(0, locParts.size()-1), locParts.getLast(), null);
+                locParts.subList(0, locParts.size()-1), locParts.get(locParts.size() - 1), null);
     }
 
     /* A semantic naming path component, not a registry key. */
@@ -208,6 +209,12 @@ public final class AIcDefsCodegenSemanticIdentity {
             locResult.put(locNode.identity(),new Description(locPath.semantic(),locPath.folder(),
                     hash(json(locPath.semantic())),hash(locShape),locShape,
                     locNode.origin()==AIngTypeOrigin_1.SYNTHETIC,locChoices.contains(locNode.identity())));
+        }
+        if (AInDiagnosticSeverity.TRACE.isLogEnabled()) {
+            for (var locEntry : locResult.entrySet()) {
+                AIsCatalogDiagnostics.trace(AIsDefsCodegenDiagnosticIds.Trace.T00003__TECHNOLOGY_NAME_ALLOCATION,
+                        String.valueOf(locEntry.getKey()), String.valueOf(locEntry.getValue()));
+            }
         }
         return Map.copyOf(locResult);
     }
@@ -348,6 +355,14 @@ public final class AIcDefsCodegenSemanticIdentity {
                         ||same.stream().map(c->c.structure().structuralKey()).distinct().count()!=1))
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00358__INCOMPATIBLE_CANONICAL_IDENTITIES_IN_SEMANTIC_NAME_GROUP, String.valueOf(same)));
             }
+            if (AInDiagnosticSeverity.TRACE.isLogEnabled()) {
+                for (int locIndex = 0; locIndex < locGroups.size(); locIndex++) {
+                    for (var locMember : locGroups.get(locIndex)) {
+                        AIsCatalogDiagnostics.trace(AIsDefsCodegenDiagnosticIds.Trace.T00002__IDENTITY_ALLOCATION_GROUP,
+                                String.valueOf(locIndex), String.valueOf(locMember));
+                    }
+                }
+            }
             locGroups.sort(Comparator.<List<Candidate>,Boolean>comparing(g->g.stream().allMatch(c->c.structure().synthetic()))
                     .thenComparing(g->g.stream().map(AIcDefsCodegenSemanticIdentity::path).min(String::compareTo).orElse("")));
             if(locGroups.size()>1&&aStrategy==ConflictKind.FAIL)
@@ -393,6 +408,12 @@ public final class AIcDefsCodegenSemanticIdentity {
                     for(var c:members)locResult.put(new CandidateKey(c.batch(),c.identity()),
                             new Assignment(suffix,sub,c.batch()==p.batch()&&!c.identity().equals(p.identity())?p.identity():""));
                 }
+            }
+        }
+        if (AInDiagnosticSeverity.TRACE.isLogEnabled()) {
+            for (var locEntry : locResult.entrySet()) {
+                AIsCatalogDiagnostics.trace(AIsDefsCodegenDiagnosticIds.Trace.T00003__TECHNOLOGY_NAME_ALLOCATION,
+                        String.valueOf(locEntry.getKey()), String.valueOf(locEntry.getValue()));
             }
         }
         return Map.copyOf(locResult);

@@ -215,9 +215,11 @@ def test_structured_contract_pairs_distinct_source_aliases(tmp_path, native_cont
 
 
 def test_selected_contract_finalization_preserves_complete_identity():
+    from pathlib import Path
     from types import SimpleNamespace
     from unittest.mock import patch
-    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _finalize_selected_contracts
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
+        AIcdDefsCodegenCompilationBatch, AIcdDefsCodegenManifestCompilation, _finalize_selected_contracts)
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
 
     identity = TypeIdentityKey(SchemaIdentityKey('public', ('domain', 'sub'), 'Schema', '2'),
@@ -231,13 +233,18 @@ def test_selected_contract_finalization_preserves_complete_identity():
     registry = SimpleNamespace(pending=pending, matches=lambda key, candidate: key == alias and candidate is node)
     compositions = {language: {'common_interface': 'interface', 'common_interface_file': 'file'}
                     for language in ('java', 'python')}
-    batches = [(language, None, compiled, [node], {}) for language in ('java', 'python')]
+    batches = [AIcdDefsCodegenCompilationBatch(language=language, naming=None, compiled=compiled,
+        declarations=(node,), identities={}) for language in ('java', 'python')]
     external = {alias: dict(pending)}
     existing = {alias: {'java': 'other.Existing', 'python_type': 'Existing',
                         'python_module': 'other.existing', 'identity': identity}}
     manifest = {'output_compositions': compositions}
-    producer = (None, manifest, None, 'demo', (), {}, external, {}, batches)
-    consumer = (None, manifest, None, 'other', (), {}, existing, {}, [])
+    producer = AIcdDefsCodegenManifestCompilation(
+        manifest_file=Path('producer.json'), manifest=manifest, repository=Path('.'),
+        package='demo', documents=(), schema_urls={}, external=external, batches=batches)
+    consumer = AIcdDefsCodegenManifestCompilation(
+        manifest_file=Path('consumer.json'), manifest=manifest, repository=Path('.'),
+        package='other', documents=(), schema_urls={}, external=existing, batches=[])
     plans = {(0, language): {} for language in ('java', 'python')}
     with patch('eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli._names',
                return_value={node.identity: ('Read', 'read')}):

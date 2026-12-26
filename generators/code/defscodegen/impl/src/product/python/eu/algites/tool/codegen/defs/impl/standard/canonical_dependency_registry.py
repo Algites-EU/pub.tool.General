@@ -17,7 +17,8 @@ from .canonical_schema_frontend import AIcDefsCodegenCanonicalSchemaFrontend
 class AIcDefsCodegenCanonicalDependencyRegistry:
     def __init__(self, naming, documents=(), *, primary_documents=(),
                  external_xsd_types=frozenset(), external_xsd_documents=None,
-                 external_scalar_schemas=None, identity_kind="SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH"):
+                 external_scalar_schemas=None, identity_kind="SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH",
+                 ignore_unsupported_schema_keywords=False):
         # Import locally because the source document is owned by the pipeline.
         from .canonical_pipeline import AIcdDefsCodegenSourceDocument
         self._naming = naming
@@ -27,6 +28,7 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
         self._merged = None
         self._identity_index = None
         self._identity_kind = identity_kind
+        self._ignore_unsupported_schema_keywords = ignore_unsupported_schema_keywords
         self._external_xsd_types = external_xsd_types
         self._xsd_documents = dict(external_xsd_documents or {})
         self._scalars = dict(external_scalar_schemas or {})
@@ -97,7 +99,8 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
             frontend = AIcDefsCodegenCanonicalSchemaFrontend(
                 self._naming, external_xsd_types=self._external_xsd_types,
                 external_xsd_documents=self._xsd_documents,
-                external_scalar_schemas=self._scalars)
+                external_scalar_schemas=self._scalars,
+                ignore_unsupported_schema_keywords=self._ignore_unsupported_schema_keywords)
             for source in self._documents.values():
                 if isinstance(source.content, Mapping):
                     frontend.register_json_schema(source.content, source.resource)

@@ -2,6 +2,7 @@ package eu.algites.tool.codegen.defs.impl.standard;
 
 import eu.algites.lib.naming.convention.AIiNameComponentValue;
 import eu.algites.lib.naming.convention.AIcdMultipleNameComponentValue;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
@@ -106,14 +107,14 @@ public final class AIcDefsCodegenSchemaIdentity {
 
     public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey extract(
             AIngSourceInputKind_1 aKind, Object aContent, String aResource,
-            AIcNameConventionCatalog aCatalog, String aProfile) {
+            AIiNameConventionCatalog aCatalog, String aProfile) {
         return extract(aKind, aContent, aResource, aCatalog, aProfile, null, null);
     }
 
     /** Resolve the declared identifier first, or the configured source location. */
     public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey extract(
             AIngSourceInputKind_1 aKind, Object aContent, String aResource,
-            AIcNameConventionCatalog aCatalog, String aProfile,
+            AIiNameConventionCatalog aCatalog, String aProfile,
             String aSourceLocation, String aLocationProfile) {
         String locRaw = aProfile != null
                 ? declaredSchemaId(aKind, aContent) : null;
@@ -132,7 +133,7 @@ public final class AIcDefsCodegenSchemaIdentity {
 
     /** Resolve an already extracted document-level identifier or source location. */
     public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey extractDeclared(
-            String aRaw, String aResource, AIcNameConventionCatalog aCatalog, String aProfile) {
+            String aRaw, String aResource, AIiNameConventionCatalog aCatalog, String aProfile) {
         String locRaw = aRaw, locProfile = aProfile;
         if (locRaw == null || locProfile == null) return null;
         try {

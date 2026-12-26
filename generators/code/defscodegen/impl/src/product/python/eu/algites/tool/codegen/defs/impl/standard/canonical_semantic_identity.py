@@ -9,6 +9,8 @@ from __future__ import annotations
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
 
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_trace
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
 from collections import defaultdict
@@ -357,6 +359,10 @@ def allocate(candidates, strategy, disambiguation):
                 if len(same) > 1 and (not all((c.structure.synthetic or c.identity.startswith('local:')) and not c.structure.choice_member for c in same)
                                       or len({c.structure.structural_key for c in same}) != 1):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00358__INCOMPATIBLE_CANONICAL_IDENTITIES_IN_SEMANTIC_NAME_GROUP, str(', '.join((c.identity for c in same)))))
+        if AInDiagnosticSeverity.TRACE.is_log_enabled():
+            for group_index, group in enumerate(groups):
+                for member in group:
+                    catalog_trace(AIsDefsCodegenDiagnosticIds.Trace.T00002__IDENTITY_ALLOCATION_GROUP, group_index, member)
         groups.sort(key=lambda g: (not any(not c.structure.synthetic for c in g),
                                   min(c.structure.semantic_path for c in g)))
         if len(groups) > 1 and strategy is SemanticNameConflictResolutionKind.FAIL:
@@ -417,4 +423,7 @@ def allocate(candidates, strategy, disambiguation):
                 for c in members:
                     result[c.batch, c.identity] = Assignment(suffix, package,
                         primary.identity if c.identity != primary.identity and c.batch == primary.batch else '')
+    if AInDiagnosticSeverity.TRACE.is_log_enabled():
+        for key, assignment in result.items():
+            catalog_trace(AIsDefsCodegenDiagnosticIds.Trace.T00003__TECHNOLOGY_NAME_ALLOCATION, key, assignment)
     return result

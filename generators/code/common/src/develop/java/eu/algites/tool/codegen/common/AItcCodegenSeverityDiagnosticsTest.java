@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
+
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -17,11 +19,11 @@ public class AItcCodegenSeverityDiagnosticsTest {
     @Test
     public void severitySectionsAndCounters() {
         var batch = new AIcCodegenValidationBatch(false);
-        batch.addDiagnostic(AInCodegenDiagnosticSeverity.WARNING, "warning A1", "fix A", "a.xsd", "/one");
+        batch.addDiagnostic(AInDiagnosticSeverity.WARNING, "warning A1", "fix A", "a.xsd", "/one");
         batch.add(new AIxCodegenValidationException("error A1", "fix", "a.xsd", "/two"), "a.xsd");
-        batch.addDiagnostic(AInCodegenDiagnosticSeverity.INFO, "info B", null, "b.json", null);
-        batch.addDiagnostic(AInCodegenDiagnosticSeverity.WARNING, "warning B", null, "b.json", null);
-        batch.addDiagnostic(AInCodegenDiagnosticSeverity.WARNING, "warning A2", null, "a.xsd", null);
+        batch.addDiagnostic(AInDiagnosticSeverity.INFO, "info B", null, "b.json", null);
+        batch.addDiagnostic(AInDiagnosticSeverity.WARNING, "warning B", null, "b.json", null);
+        batch.addDiagnostic(AInDiagnosticSeverity.WARNING, "warning A2", null, "a.xsd", null);
         batch.add(new AIxCodegenValidationException("error A2", "fix", "a.xsd", "/three"), "a.xsd");
         var bytes = new ByteArrayOutputStream();
         try {
@@ -46,7 +48,7 @@ public class AItcCodegenSeverityDiagnosticsTest {
     @Test
     public void warningOnlyIsSuccessful() {
         var batch = new AIcCodegenValidationBatch(false);
-        batch.addDiagnostic(AInCodegenDiagnosticSeverity.WARNING, "unsupported selector",
+        batch.addDiagnostic(AInDiagnosticSeverity.WARNING, "unsupported selector",
                 "Skip index generation", "schema.xsd", "/xs:key");
         batch.finish();
         var bytes = new ByteArrayOutputStream();
@@ -101,7 +103,7 @@ public class AItcCodegenSeverityDiagnosticsTest {
     @Test
     public void oneInputAtATimeGroupsAllErrorsWithinFirstFile() {
         var batch = new AIcCodegenValidationBatch(true);
-        batch.addDiagnostic(AInCodegenDiagnosticSeverity.WARNING, "warning", null, "a.xsd", null);
+        batch.addDiagnostic(AInDiagnosticSeverity.WARNING, "warning", null, "a.xsd", null);
         batch.finishInput("a.xsd");
         batch.add(new AIxCodegenValidationException("first", "fix", "b.xsd", null), "b.xsd");
         batch.add(new AIxCodegenValidationException("second", "fix", "b.xsd", null), "b.xsd");

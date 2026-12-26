@@ -10,6 +10,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.common.AIcCodegenNamingCatalogResolver;
 import eu.algites.tool.codegen.common.AIcCodegenWorkspace;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalCompiler;
@@ -184,7 +185,7 @@ public final class AIcDefsCodegenCanonicalCli {
     private static List<AIcdDefsCodegenSourceDocument> documents(Path manifest, Map<String,Object> options, Path root) throws Exception {
         var documents = new ArrayList<AIcdDefsCodegenSourceDocument>();
         Map<String, Object> inputNaming = mapping(options.get("input_naming"), "input_naming");
-        var inputCatalogs = new LinkedHashMap<String, AIcNameConventionCatalog>();
+        var inputCatalogs = new LinkedHashMap<String, AIiNameConventionCatalog>();
         var locLocations = options.containsKey("schema_source_locations_property_file")
                 ? AIcDefsCodegenSchemaReferenceResolver.readSourceLocations(absolute(manifest, string(options, "schema_source_locations_property_file")))
                 : Map.<String,String>of();
@@ -208,7 +209,7 @@ public final class AIcDefsCodegenCanonicalCli {
                 catalog = AIcCodegenNamingCatalogResolver.resolve(family, catalogPath == null ? List.of() : List.of(catalogPath), manifest.toAbsolutePath().getParent());
                 inputCatalogs.put(locCatalogKey, catalog);
             }
-            var matched = catalog.recognizeFilename(file.getFileName().toString(), Set.of(sourceProfile));
+            var matched = ((AIcNameConventionCatalog) catalog).recognizeFilename(file.getFileName().toString(), Set.of(sourceProfile));
             if (matched == null || !matched.variables().containsKey("identifier")) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00711__FILENAME_DOES_NOT_MATCH_WITH_IDENTIFIER_AND_VERSION, String.valueOf(file), String.valueOf(sourceProfile)));
             }
@@ -415,14 +416,15 @@ public final class AIcDefsCodegenCanonicalCli {
         String packageName = string(options, "package_name");
         // The Java adapter validates the same published canonical-model schema
         // as the Python native pipeline; unknown schema keywords fail closed.
-        var schemaValidator = new AIcDefsCodegenCanonicalSchemaValidator(canonicalSchema);
+        boolean locIgnoreUnsupported = Boolean.TRUE.equals(options.get("ignore_unsupported_schema_keywords"));
+        var schemaValidator = new AIcDefsCodegenCanonicalSchemaValidator(canonicalSchema, locIgnoreUnsupported);
         var compiler = new AIcDefsCodegenCanonicalCompiler(javaNaming, pythonNaming,
                 schemaValidator::validate,
                 stringMap(mapping(compositions.containsKey("java") ? compositions.get("java")
                         : compositions.get("python"), "java output compositions"), "java"),
                 stringMap(mapping(compositions.containsKey("python") ? compositions.get("python")
                         : compositions.get("java"), "python output compositions"), "python"),
-                packageName).withTargetLanguages(compositions.keySet()).withSemanticNaming(
+                packageName).withIgnoreUnsupportedSchemaKeywords(locIgnoreUnsupported).withTargetLanguages(compositions.keySet()).withSemanticNaming(
                     IdentityKind.valueOf(String.valueOf(options.getOrDefault(
                         "semantic-structure-identity-path-resolution-kind","SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH"))),
                     ConflictKind.valueOf(String.valueOf(options.getOrDefault(
@@ -575,7 +577,7 @@ public final class AIcDefsCodegenCanonicalCli {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00757__UNRECOGNIZED_SCHEMA_KIND, aResource));
         if (locMatches.size() > 1)
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00758__AMBIGUOUS_SCHEMA_KIND, aResource, String.join(", ", locMatches.stream().map(locDocument -> locDocument.kind().name()).toList())));
-        return locMatches.getFirst();
+        return locMatches.get(0);
     }
 
     private static AIcdDefsCodegenSourceDocument dependencyDocument(AIngSourceInputKind_1 aKind,
@@ -721,7 +723,7 @@ public final class AIcDefsCodegenCanonicalCli {
      */
     private static AIcDefsCodegenExternalContractIndex.NativeNaming nativeNaming(Path aManifest,
             Map<String, Object> aOptions, Map<String, Object> aProfiles, Map<String, Object> aCompositions) throws IOException {
-        Map<String, AIcNameConventionCatalog> locCatalogs = new LinkedHashMap<>();
+        Map<String, AIiNameConventionCatalog> locCatalogs = new LinkedHashMap<>();
         Map<String, Map<String, String>> locConventions = new LinkedHashMap<>();
         for (String locLanguage : aProfiles.keySet()) {
             locCatalogs.put(locLanguage, profile(aManifest, locLanguage, mapping(aProfiles.get(locLanguage), locLanguage)).catalog());

@@ -57,7 +57,7 @@ public final class AItcDefsCodegenCanonicalDependencyRegistryTest {
         Assert.assertSame(registry.resolve(URL + "#base").orElseThrow(), node);
         Assert.assertSame(registry.resolve(URL + "#").orElseThrow(), node);
         Assert.assertEquals(((AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)node.structure())
-                .children().getFirst()).name(), "TechnologyKind");
+                .children().get(0)).name(), "TechnologyKind");
         Assert.assertNotSame(registry.resolve(URL + "#/$defs/Other").orElseThrow(), node);
         Assert.assertTrue(registry.resolve(URL + "#/$defs/Unknown").isEmpty());
     }
@@ -70,7 +70,7 @@ public final class AItcDefsCodegenCanonicalDependencyRegistryTest {
         var child = registry.resolve("{urn:base}Child").orElseThrow();
         Assert.assertEquals(child.inheritedFromTypes(), List.of("{urn:base}Base"));
         Assert.assertEquals(((AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)base.structure())
-                .children().getFirst()).name(), "TechnologyKind");
+                .children().get(0)).name(), "TechnologyKind");
         Assert.assertSame(registry.resolve("xml:type:{urn:base}Base").orElseThrow(), base);
         Assert.assertTrue(registry.resolve("xml:element:{urn:base}Base").isEmpty());
     }

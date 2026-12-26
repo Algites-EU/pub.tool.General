@@ -15,7 +15,8 @@ import os
 from typing import Iterable
 
 from .aix_codegen_validation_exception import AIxCodegenValidationException
-from .diagnostic_model import AIcdCodegenDiagnostic, AInCodegenDiagnosticSeverity
+from .diagnostic_model import AIcdCodegenDiagnostic
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
 
 OPTION = '--codegen-validate-one-input-at-a-time-only'
 ENVIRONMENT = 'MODUSTRO_CODEGEN_VALIDATE_ONE_INPUT_AT_A_TIME_ONLY'
@@ -52,7 +53,7 @@ class AIxCodegenBatchValidationException(ValueError):
         if not self.errors:
             raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00006__BATCH_ERROR_REQUIRES_AT_LEAST_ONE_ISSUE, ())
         self.diagnostics = tuple(diagnostics) if diagnostics is not None else tuple(
-            AIcdCodegenDiagnostic(AInCodegenDiagnosticSeverity.ERROR, error.message,
+            AIcdCodegenDiagnostic(AInDiagnosticSeverity.ERROR, error.message,
                                   error.hint, error.source, error.location, error.definition_id)
             for error in self.errors)
         super().__init__(f'{len(self.errors)} input validation error(s)')
@@ -78,17 +79,17 @@ class AIcCodegenValidationBatch:
         enriched.definition_id = exc.definition_id
         self.errors.append(enriched)
         self.diagnostics.append(AIcdCodegenDiagnostic(
-            AInCodegenDiagnosticSeverity.ERROR, enriched.message, enriched.hint,
+            AInDiagnosticSeverity.ERROR, enriched.message, enriched.hint,
             enriched.source, enriched.location, enriched.definition_id))
 
-    def add_diagnostic(self, severity: AInCodegenDiagnosticSeverity, message: str,
+    def add_diagnostic(self, severity: AInDiagnosticSeverity, message: str,
                        *, hint: str | None = None, source: str | None = None,
                        location: str | None = None) -> None:
         """Collect a structured event; ERROR uses normal typed validation handling."""
-        if severity is AInCodegenDiagnosticSeverity.FATAL:
+        if severity is AInDiagnosticSeverity.FATAL:
             from .aix_codegen_fatal_exception import AIxCodegenFatalException
             raise AIxCodegenFatalException(message, hint, source=source, location=location)
-        if severity is AInCodegenDiagnosticSeverity.ERROR:
+        if severity is AInDiagnosticSeverity.ERROR:
             self.add(AIxCodegenValidationException(message, hint or '',
                      source=source, location=location))
         else:
@@ -98,26 +99,26 @@ class AIcCodegenValidationBatch:
     def debug(self, message: str, *, source: str | None = None,
               location: str | None = None) -> None:
         """Record a developer-level event (rendered only when debug is enabled)."""
-        self.add_diagnostic(AInCodegenDiagnosticSeverity.DEBUG, message,
+        self.add_diagnostic(AInDiagnosticSeverity.DEBUG, message,
                             source=source, location=location)
 
     def info(self, message: str, *, source: str | None = None,
              location: str | None = None) -> None:
         """Record an informational event without changing run success."""
-        self.add_diagnostic(AInCodegenDiagnosticSeverity.INFO, message,
+        self.add_diagnostic(AInDiagnosticSeverity.INFO, message,
                             source=source, location=location)
 
     def warning(self, message: str, *, hint: str | None = None,
                 source: str | None = None, location: str | None = None) -> None:
         """Record a recoverable issue that does not cause failure."""
-        self.add_diagnostic(AInCodegenDiagnosticSeverity.WARNING, message,
+        self.add_diagnostic(AInDiagnosticSeverity.WARNING, message,
                             hint=hint, source=source, location=location)
 
     def report_non_errors(self, *, generator: str = 'Codegen', stream=None) -> None:
         """Flush all collected non-error messages after successful validation."""
         from .diagnostics import report_diagnostics
         report_diagnostics((item for item in self.diagnostics
-                            if item.severity is not AInCodegenDiagnosticSeverity.ERROR),
+                            if item.severity is not AInDiagnosticSeverity.ERROR),
                            generator=generator, stream=stream)
 
     def finish_input(self, source: str) -> None:
@@ -130,7 +131,7 @@ class AIcCodegenValidationBatch:
             errors = [error for error in self.errors if error.source == source]
             if errors:
                 diagnostics = [item for item in self.diagnostics
-                               if item.severity is not AInCodegenDiagnosticSeverity.ERROR
+                               if item.severity is not AInDiagnosticSeverity.ERROR
                                or item.source == source]
                 if len(errors) == 1 and len(diagnostics) == 1:
                     raise errors[0]
@@ -146,7 +147,7 @@ class AIcCodegenValidationBatch:
             else:
                 selected = self.errors
             diagnostics = ([item for item in self.diagnostics
-                            if item.severity is not AInCodegenDiagnosticSeverity.ERROR
+                            if item.severity is not AInDiagnosticSeverity.ERROR
                             or item.source == first]
                            if self.fail_fast else self.diagnostics)
             # Preserve the existing single-error API for clients that catch

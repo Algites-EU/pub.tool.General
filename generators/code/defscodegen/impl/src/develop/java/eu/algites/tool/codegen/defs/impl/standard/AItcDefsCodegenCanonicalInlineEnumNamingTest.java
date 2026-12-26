@@ -25,7 +25,7 @@ public final class AItcDefsCodegenCanonicalInlineEnumNamingTest {
      */
     private static AIcCodegenNamingProfileResolver.Profile profile() {
         var owner = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
-                "Kind", "variable", "Name", "owner_type", "Regexp", ".+"));
+                "Kind", "variable", "Name", "ownerType", "Regexp", ".+"));
         var member = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(
                 "Kind", "variable", "Name", "identifier", "Convention", "upper_camel"));
         var marker = Map.<String, Object>of("NameFragmentsSegmentValue", Map.of(

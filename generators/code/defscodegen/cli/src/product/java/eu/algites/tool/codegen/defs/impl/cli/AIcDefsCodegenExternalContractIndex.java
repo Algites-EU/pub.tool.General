@@ -9,7 +9,7 @@ import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonical
 import eu.algites.tool.codegen.defs.impl.cli.AIcDefsCodegenCompiledContractReader.Contract;
 
 import eu.algites.lib.naming.convention.AIiNameComponentValue;
-import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,7 +62,7 @@ public final class AIcDefsCodegenExternalContractIndex {
     private static final Set<String> PY_ENUM_BASES = Set.of("enum.Enum", "enum.IntEnum", "enum.StrEnum");
 
     /** Naming configurations already selected by the Defs CLI. */
-    public record NativeNaming(Map<String, AIcNameConventionCatalog> catalogs,
+    public record NativeNaming(Map<String, AIiNameConventionCatalog> catalogs,
             Map<String, Map<String, String>> conventions, Set<String> formats,
             java.util.function.BiFunction<String, String, SchemaKey> xmlIdentity) {
 
@@ -130,7 +130,7 @@ public final class AIcDefsCodegenExternalContractIndex {
                     List<String> locPath = List.of(locParts[0].split("\\.", -1));
                     String locVersion = String.valueOf(locFields.getOrDefault("schemaVersion", "-1"));
                     locSchema = new SchemaKey(locPrefix.isBlank() ? null : locPrefix,
-                            locPath.subList(0, locPath.size() - 1), locPath.getLast(),
+                            locPath.subList(0, locPath.size() - 1), locPath.get(locPath.size() - 1),
                             locVersion.equals("-1") ? null : locVersion);
                     if (locParts.length == 2 && locParts[1].matches("/(?:\\$defs|definitions)/[^/]+")) {
                         locType = locParts[1].substring(locParts[1].lastIndexOf('/') + 1).replace("~1", "/").replace("~0", "~");

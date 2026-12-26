@@ -1,5 +1,6 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
 import eu.algites.tool.codegen.defs.impl.standard.AIsDefsCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -141,7 +142,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (locResources.size() > 1)
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
                     AIsDefsCodegenDiagnosticIds.Error.E00375__CONFLICTING_PUBLISHED_SCHEMA_URLS_FOR, String.valueOf(node.identity())));
-        return new XmlDeclaration(kind, namespace, localName, locResources.isEmpty() ? "" : locResources.getFirst());
+        return new XmlDeclaration(kind, namespace, localName, locResources.isEmpty() ? "" : locResources.get(0));
     }
 
     /** True when rendering the schema-neutral base contract. */
@@ -184,13 +185,13 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         var locIdentities = new ArrayList<AIcDefsCodegenCanonicalIdentityIndex.TypeKey>();
         locIdentities.add(key);
         aContracts.values().stream().map(Names::identity).filter(key::equals).forEach(locIdentities::add);
-        var locNormalized = AIcDefsCodegenCanonicalIdentityIndex.normalizeTypeKeys(locIdentities).getFirst();
+        var locNormalized = AIcDefsCodegenCanonicalIdentityIndex.normalizeTypeKeys(locIdentities).get(0);
         var matches = aContracts.values().stream().filter(aName -> key.equals(aName.identity())).distinct().toList();
         if (matches.size() > 1)
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
                     AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, key + ": " + matches));
         if (!matches.isEmpty()) {
-            var locMatch = matches.getFirst();
+            var locMatch = matches.get(0);
             if (Objects.equals(locMatch.identity().schemaIdentity().schemaPathPrefix(), locNormalized.schemaIdentity().schemaPathPrefix()))
                 return locMatch;
             return new Names(locMatch.javaType(), locMatch.pythonType(), locMatch.pythonModule(),
@@ -433,7 +434,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
                     AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
                     aType.identity() + ": " + locPointers));
-        return locId + (locPointers.isEmpty() || "#".equals(locPointers.getFirst()) ? "" : locPointers.getFirst());
+        return locId + (locPointers.isEmpty() || "#".equals(locPointers.get(0)) ? "" : locPointers.get(0));
     }
 
     private String identityMetadata(AIcDefsCanonicalType aType, boolean aJava) {
@@ -671,6 +672,15 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 Member alternative = maps.get(index).get(name);
                 if (!original.getter().equals(alternative.getter())
                         || !original.type().equals(alternative.type())) {
+                    if (AInDiagnosticSeverity.TRACE.isLogEnabled()) {
+                        for (var locContext : contexts) {
+                            AIsCatalogDiagnostics.trace(AIsDefsCodegenDiagnosticIds.Trace.T00004__COMMON_FIELD_MERGE,
+                                    String.valueOf(path), name, locContext.type().identity(),
+                                    String.valueOf(locContext.type().sourceBindings()),
+                                    String.valueOf(locContext.renderer().members(locContext.type(),
+                                            locContext.declarations(), locContext.language().equals("java"))));
+                        }
+                    }
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00741__INCOMPATIBLE_TYPES_FOR_SEMANTIC_FIELD_VERSUS_HARMONIZE_THE_XML, String.valueOf(path), String.valueOf(name), String.valueOf(original.getter()), String.valueOf(original.type()), String.valueOf(alternative.getter()), String.valueOf(alternative.type())));
                 }
             }

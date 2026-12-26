@@ -23,7 +23,7 @@ public final class AItcDefsCodegenOccurrencesTest {
                 Map.of("standard_getter", "unused", "standard_setter", "unused"),
                 Map.of("synthetic_choice_variant_type", "test-choice"), Map.of(), Map.of(), 1,
                 Map.of("test-choice", Map.of("Segments", List.of(
-                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
+                        Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "ownerType", "Regexp", ".+")),
                         Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Variant")),
                         Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "position", "Regexp", "[0-9]+"))))));
     }

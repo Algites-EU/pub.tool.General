@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
+
 import java.io.PrintStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +50,7 @@ public final class AIcCodegenDiagnostics {
             current = current.getCause();
         }
         if (!(current instanceof AIxCodegenValidationException diagnostic)) return false;
+        if (!AInDiagnosticSeverity.ERROR.isLogEnabled()) return true;
         output.println();
         output.println("  VALIDATION ERROR - " + generator);
         output.println();
@@ -59,14 +62,13 @@ public final class AIcCodegenDiagnostics {
         output.println();
         output.println("  Hint: " + diagnostic.getHint());
         output.println();
-        String debug = System.getenv("ALGITES_CODEGEN_DEBUG");
-        if ("1".equals(debug) || "true".equalsIgnoreCase(debug)) error.printStackTrace(output);
+        if (AInDiagnosticSeverity.DEBUG.isLogEnabled()) error.printStackTrace(output);
         return true;
     }
 
     /**
      * Write collected diagnostics in severity order, with counters local to each
-     * section and to each source file. Debug is suppressed unless explicitly enabled.
+     * section and to each source file. Messages below the configured severity are suppressed.
      * Unknown sources are not grouped together as a fictitious common file.
      *
      * @param diagnostics possibly empty structured messages from one generator run
@@ -80,8 +82,8 @@ public final class AIcCodegenDiagnostics {
         java.util.Objects.requireNonNull(diagnostics, "diagnostics");
         java.util.Objects.requireNonNull(output, "output");
         boolean printed = false;
-        for (AInCodegenDiagnosticSeverity level : AInCodegenDiagnosticSeverity.values()) {
-            if ((level == AInCodegenDiagnosticSeverity.TRACE || level == AInCodegenDiagnosticSeverity.DEBUG) && !debugEnabled()) continue;
+        for (AInDiagnosticSeverity level : AInDiagnosticSeverity.values()) {
+            if (!level.isLogEnabled()) continue;
             List<AIcdCodegenDiagnostic> issues = new ArrayList<>();
             for (AIcdCodegenDiagnostic issue : diagnostics)
                 if (issue.severity() == level) issues.add(issue);
@@ -95,8 +97,8 @@ public final class AIcCodegenDiagnostics {
                 case ERROR -> "VALIDATION ERRORS";
                 case FATAL -> "FATAL";
             };
-            String unit = level == AInCodegenDiagnosticSeverity.DEBUG
-                    || level == AInCodegenDiagnosticSeverity.INFO ? "message(s)" : "issue(s)";
+            String unit = level == AInDiagnosticSeverity.DEBUG
+                    || level == AInDiagnosticSeverity.INFO ? "message(s)" : "issue(s)";
             output.println("\n  " + title + " - " + generator + ": " + issues.size() + " " + unit);
             Map<String, Integer> totalBySource = new HashMap<>();
             for (AIcdCodegenDiagnostic issue : issues)
@@ -138,12 +140,6 @@ public final class AIcCodegenDiagnostics {
         return null;
     }
 
-    /** @return whether developer debug diagnostics were enabled explicitly */
-    private static boolean debugEnabled() {
-        String value = System.getenv("ALGITES_CODEGEN_DEBUG");
-        return "1".equals(value) || "true".equalsIgnoreCase(value)
-                || "yes".equalsIgnoreCase(value) || "on".equalsIgnoreCase(value);
-    }
 
     /**
      * Reports a validation failure at the standalone CLI boundary and exits

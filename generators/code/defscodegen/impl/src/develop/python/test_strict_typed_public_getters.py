@@ -49,7 +49,7 @@ def test_native_java_emitter_rejects_unknown_instead_of_generating_object():
 @pytest.mark.parametrize('kind', ('missing', 'incompatible'))
 def test_common_merger_does_not_silently_lose_business_getter(kind):
     """Real schema source kinds must never disappear through field intersection."""
-    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _merge_common_contract
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import AIcdDefsCodegenCommonContext, _merge_common_contract
     from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
         AIcgdType_1 as Type,
         AIcgdElementList_1 as Group,
@@ -78,8 +78,8 @@ def test_common_merger_does_not_silently_lose_business_getter(kind):
         node = Type('schema.identity', 'CommonNamingConventions', source,
                     structure=Group(Composition.SEQUENCE, (
                         Element('IdentifierConventions', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)),)))
-        contexts.append((node, {'schema.identity': node}, StubEmitter(field_type),
-                         (), 'java', source.name))
+        contexts.append(AIcdDefsCodegenCommonContext(node=node, nodes={'schema.identity': node},
+                        emitter=StubEmitter(field_type), language='java', original=source.name))
     with pytest.raises(ValueError, match='IdentifierConventions') as failure:
         _merge_common_contract('naming/convention/AIigCommonNamingConventions_1.java', contexts)
     assert ('absent' if kind == 'missing' else 'incompatible types') in str(failure.value)

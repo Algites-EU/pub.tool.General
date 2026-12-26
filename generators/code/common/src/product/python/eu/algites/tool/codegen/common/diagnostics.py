@@ -13,7 +13,8 @@ from pathlib import Path
 from collections import Counter
 from typing import TextIO, Iterable
 from .aix_codegen_fatal_exception import AIxCodegenFatalException
-from .diagnostic_model import AIcdCodegenDiagnostic, AInCodegenDiagnosticSeverity
+from .diagnostic_model import AIcdCodegenDiagnostic
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
 
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 from eu.algites.tool.codegen.common.validation_batch import AIxCodegenBatchValidationException
@@ -21,7 +22,7 @@ from eu.algites.tool.codegen.common.validation_batch import AIxCodegenBatchValid
 
 def debug_enabled() -> bool:
     """Return whether the operator requested validation tracebacks."""
-    return os.environ.get('ALGITES_CODEGEN_DEBUG', '').lower() in ('1', 'true', 'yes', 'on')
+    return AInDiagnosticSeverity.DEBUG.is_log_enabled()
 
 
 def format_diagnostic(error: AIxCodegenValidationException | AIxCodegenFatalException, *, generator: str = 'Codegen') -> str:
@@ -53,7 +54,7 @@ def report_diagnostics(diagnostics: Iterable[AIcdCodegenDiagnostic], *,
 
     Every section has independent global and per-file counters, even when the
     underlying diagnostic records from different source files are interleaved.
-    DEBUG is suppressed unless ALGITES_CODEGEN_DEBUG is enabled; FATAL is last.
+    Messages below the configured severity are suppressed; FATAL is last.
 
     Args:
         diagnostics: Structured events produced during the current Codegen run.
@@ -66,16 +67,16 @@ def report_diagnostics(diagnostics: Iterable[AIcdCodegenDiagnostic], *,
     output = stream if stream is not None else sys.stderr
     entries = tuple(diagnostics)
     headers = {
-        AInCodegenDiagnosticSeverity.TRACE: 'TRACE',
-        AInCodegenDiagnosticSeverity.DEBUG: 'DEBUG',
-        AInCodegenDiagnosticSeverity.INFO: 'INFO',
-        AInCodegenDiagnosticSeverity.WARNING: 'VALIDATION WARNINGS',
-        AInCodegenDiagnosticSeverity.ERROR: 'VALIDATION ERRORS',
-        AInCodegenDiagnosticSeverity.FATAL: 'FATAL',
+        AInDiagnosticSeverity.TRACE: 'TRACE',
+        AInDiagnosticSeverity.DEBUG: 'DEBUG',
+        AInDiagnosticSeverity.INFO: 'INFO',
+        AInDiagnosticSeverity.WARNING: 'VALIDATION WARNINGS',
+        AInDiagnosticSeverity.ERROR: 'VALIDATION ERRORS',
+        AInDiagnosticSeverity.FATAL: 'FATAL',
     }
     printed = False
-    for level in AInCodegenDiagnosticSeverity:
-        if level in (AInCodegenDiagnosticSeverity.TRACE, AInCodegenDiagnosticSeverity.DEBUG) and not debug_enabled():
+    for level in AInDiagnosticSeverity:
+        if not level.is_log_enabled():
             continue
         issues = [item for item in entries if item.severity is level]
         if not issues:
@@ -85,7 +86,7 @@ def report_diagnostics(diagnostics: Iterable[AIcdCodegenDiagnostic], *,
         seen: Counter[str] = Counter()
         total = len(issues)
         output.write(f'\n  {headers[level]} - {generator}: {total} message(s)\n'
-                     if level in (AInCodegenDiagnosticSeverity.DEBUG, AInCodegenDiagnosticSeverity.INFO)
+                     if level in (AInDiagnosticSeverity.DEBUG, AInDiagnosticSeverity.INFO)
                      else f'\n  {headers[level]} - {generator}: {total} issue(s)\n')
         for index, item in enumerate(issues, 1):
             if item.source and item.source.strip():
@@ -148,6 +149,8 @@ def report_exception(exc: BaseException, *, generator: str = 'Codegen',
     if not isinstance(exc, AIxCodegenValidationException):
         return False
     output = stream if stream is not None else sys.stderr
+    if not AInDiagnosticSeverity.ERROR.is_log_enabled():
+        return True
     if source is not None or location is not None:
         definition_id = exc.definition_id
         exc = AIxCodegenValidationException(exc.message, exc.hint,

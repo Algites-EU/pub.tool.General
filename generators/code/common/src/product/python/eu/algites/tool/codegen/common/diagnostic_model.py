@@ -7,18 +7,7 @@ from eu.algites.tool.codegen.common.ais_common_codegen_diagnostic_ids import AIs
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
 from dataclasses import dataclass
-from enum import Enum
-
-
-class AInCodegenDiagnosticSeverity(str, Enum):
-    """Ordered diagnostic severity; ERROR invalidates input; FATAL aborts the operation."""
-
-    TRACE = 'TRACE'
-    DEBUG = 'DEBUG'
-    INFO = 'INFO'
-    WARNING = 'WARNING'
-    ERROR = 'ERROR'
-    FATAL = 'FATAL'
+from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,7 +22,7 @@ class AIcdCodegenDiagnostic:
         location: Field, JSON Pointer, XPath or CLI option, if known.
     """
 
-    severity: AInCodegenDiagnosticSeverity
+    severity: AInDiagnosticSeverity
     message: str
     hint: str | None = None
     source: str | None = None
@@ -41,10 +30,10 @@ class AIcdCodegenDiagnostic:
     definition_id: str | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.severity, AInCodegenDiagnosticSeverity):
+        if not isinstance(self.severity, AInDiagnosticSeverity):
             raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00002__DIAGNOSTIC_SEVERITY_MUST_BE_AN_AINCODEGENDIAGNOSTICSEVERITY, ())
         if not self.message or not self.message.strip():
             raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00003__DIAGNOSTIC_MESSAGE_MUST_NOT_BE_BLANK, ())
-        if self.severity is AInCodegenDiagnosticSeverity.ERROR and (
+        if self.severity is AInDiagnosticSeverity.ERROR and (
                 self.hint is None or not self.hint.strip()):
             raise _catalog_fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00004__ERROR_DIAGNOSTICS_REQUIRE_AN_ACTIONABLE_HINT, ())

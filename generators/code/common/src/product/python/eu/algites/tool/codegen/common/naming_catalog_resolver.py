@@ -9,6 +9,7 @@ from eu.algites.lib.factory.cpdiscovery.aix_category_provider_unavailable_except
 from eu.algites.lib.factory.cpdiscovery.impl.standard.aic_category_provider_registry import AIcCategoryProviderRegistry
 from eu.algites.lib.naming.convention.aii_name_convention_catalog_provider_factory import AIiNameConventionCatalogProviderFactory
 from eu.algites.lib.naming.convention.impl.standard.aic_custom_name_convention_catalog import AIcCustomNameConventionCatalog
+from eu.algites.lib.naming.convention.aii_name_convention_catalog import AIiNameConventionCatalog
 from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
 
 
@@ -32,7 +33,7 @@ def _resource_urls(name: str) -> list[str]:
     return list(dict.fromkeys(matches))
 
 
-def resolve_naming_catalog(category: str, sources: Sequence[str], base: Path) -> AIcNameConventionCatalog:
+def resolve_naming_catalog(category: str, sources: Sequence[str], base: Path) -> AIiNameConventionCatalog:
     """Use the configured default/sole provider and apply optional custom URL sources."""
     try:
         AIsCategoryProviderDiscovery.get_available_factory_metadata(AIiNameConventionCatalogProviderFactory)

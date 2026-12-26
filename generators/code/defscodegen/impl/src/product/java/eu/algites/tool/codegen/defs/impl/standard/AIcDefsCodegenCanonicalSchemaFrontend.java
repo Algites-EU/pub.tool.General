@@ -138,12 +138,21 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     public AIcDefsCodegenCanonicalSchemaFrontend(AIcCodegenNamingProfileResolver.Profile naming,
             java.util.Set<String> importedTypes, Map<String, String> importedDocuments,
             Map<String, Map<String, Object>> aExternalScalarSchemas) {
+        this(naming, importedTypes, importedDocuments, aExternalScalarSchemas, false);
+    }
+
+    private final boolean ignoreUnsupportedSchemaKeywords;
+
+    public AIcDefsCodegenCanonicalSchemaFrontend(AIcCodegenNamingProfileResolver.Profile aNaming,
+            java.util.Set<String> aImportedTypes, Map<String, String> aImportedDocuments,
+            Map<String, Map<String, Object>> aExternalScalarSchemas, boolean aIgnoreUnsupported) {
+        ignoreUnsupportedSchemaKeywords = aIgnoreUnsupported;
         this.externalScalarSchemas = Map.copyOf(aExternalScalarSchemas);
-        this.naming = Objects.requireNonNull(naming, "naming");
-        var locImportedTypes = new java.util.LinkedHashSet<>(Objects.requireNonNull(importedTypes, "importedTypes"));
+        this.naming = Objects.requireNonNull(aNaming, "naming");
+        var locImportedTypes = new java.util.LinkedHashSet<>(Objects.requireNonNull(aImportedTypes, "importedTypes"));
         var indexed = new java.util.LinkedHashMap<String, Element>();
         var locIndexedSimple = new java.util.LinkedHashMap<String, Element>();
-        for (var entry : Objects.requireNonNull(importedDocuments, "importedDocuments").entrySet()) {
+        for (var entry : Objects.requireNonNull(aImportedDocuments, "importedDocuments").entrySet()) {
             try {
                 var factory = DocumentBuilderFactory.newInstance();
                 factory.setNamespaceAware(true);
@@ -1054,7 +1063,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00532__INDEXED_MAP_VALUE_HAS_A_DIFFERENT_STRUCTURAL_TYPE_AT, String.valueOf(propertyPath)));
                 }
                 if (!definition.equals(schema.get("additionalProperties"))) {
-                    System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+                    if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                        System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                             .log(System.Logger.Level.WARNING,
                                     AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00009__VALIDATION_ONLY_INDEXED_MAP_KEY_CONSTRAINTS_ARE_NOT_ENFORCED, String.valueOf(resource), String.valueOf(propertyPath)));
                 }
@@ -1067,7 +1077,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         && branches.stream().allMatch(part -> part instanceof Map<?, ?> conditional
                                 && java.util.Set.of("if", "then", "else", "contains", "minContains", "maxContains", "not", "anyOf", "oneOf").containsAll(conditional.keySet()));
                 if (INDEXED_VALUE_VALIDATION_FACETS.contains(entry) || conditionalAllOf) {
-                    System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+                    if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                        System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                             .log(System.Logger.Level.WARNING,
                                     AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00010__VALIDATION_ONLY_INDEXED_MAP_CONSTRAINT_IS_NOT_ENFORCED_BY, String.valueOf(entry), String.valueOf(resource), String.valueOf(path)));
                 } else {
@@ -1085,7 +1096,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         Object externalKeyRef = keySchema.get("$ref");
         AIiDefsCanonicalStructure keyType;
         if (externalKeyRef instanceof String uri && uri.startsWith("https://")) {
-            System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+            if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                     .log(System.Logger.Level.WARNING,
                             AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00002__VALIDATION_ONLY_EXTERNAL_PROPERTYNAMES_IS_NOT_ENFORCED_BY_GENERATED, String.valueOf(resource), String.valueOf(keyPath), String.valueOf(uri)));
             keyType = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, "");
@@ -1672,7 +1684,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     private static void warnVariantFacets(Map<String, Object> aSchema, String aResource, String aPath) {
         for (String locKeyword : new java.util.TreeSet<>(VARIANT_FACETS)) {
             if (aSchema.containsKey(locKeyword))
-                System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName()).log(System.Logger.Level.WARNING,
+                if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                    System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName()).log(System.Logger.Level.WARNING,
                         AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00003__VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY,
                                 locKeyword, aResource, aPath));
         }
@@ -1698,7 +1711,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, String.valueOf(assertion), String.valueOf(path)));
                 }
                 if ("oneOf".equals(assertion) && isEnumDocumentationOneOf(schema, branches)) continue;
-                System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+                if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                    System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                         .log(System.Logger.Level.WARNING, AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00006__VALIDATION_ONLY_JSON_SCHEMA_IS_NOT_ENFORCED_BY_GENERATED, String.valueOf(assertion), String.valueOf(resource), String.valueOf(path)));
             }
         }
@@ -1726,13 +1740,18 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 "dependencies", "contentEncoding", "contentMediaType", "contentSchema",
                 "dependentRequired", "minContains", "maxContains", "readOnly", "writeOnly")) {
             if (schema.containsKey(keyword)) {
-                System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+                if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                    System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                         .log(System.Logger.Level.WARNING, AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00003__VALIDATION_ONLY_JSON_SCHEMA_KEYWORD_IS_NOT_ENFORCED_BY, String.valueOf(keyword), String.valueOf(resource), String.valueOf(path)));
             }
         }
         for (String keyword : List.of("patternProperties", "$dynamicRef", "$recursiveRef", "additionalItems")) {
             if (schema.containsKey(keyword)) {
-                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00539__UNSUPPORTED_STRUCTURAL_SCHEMA_KEYWORD_AT, String.valueOf(keyword), String.valueOf(path)));
+                String locMessage = AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00539__UNSUPPORTED_STRUCTURAL_SCHEMA_KEYWORD_AT, keyword, path);
+                if (!ignoreUnsupportedSchemaKeywords) throw new UnsupportedOperationException(locMessage);
+                if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                    System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
+                        AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00015__UNSUPPORTED_SCHEMA_KEYWORD_IGNORED, keyword, path, resource));
             }
         }
         boolean conditionalAllOf = schema.get("allOf") instanceof List<?> parts &&
@@ -1748,7 +1767,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     "type", "properties", "items", "prefixItems", "additionalProperties", "$ref", "enum", "const"))) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00240__MISSING_STRUCTURAL_SCHEMA_DECLARATION_AT_HINT_DECLARE_TYPE_AND, String.valueOf(resource), String.valueOf(path)));
             }
-            System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+            if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                     .log(System.Logger.Level.WARNING,
                             AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00004__VALIDATION_ONLY_ALLOF_ASSERTIONS_ARE_NOT_ENFORCED_BY_GENERATED, String.valueOf(resource), String.valueOf(path)));
         } else {
@@ -2010,7 +2030,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     java.util.Set.of("title", "description", "examples", "default", "$comment")
                             .containsAll(meta.keySet());
             if (unrestricted) {
-                System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+                if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                    System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                         .log(System.Logger.Level.WARNING,
                                 AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00011__WARNING_DEFS_UNTYPED_ADDITIONAL_PROPERTIES_AT_ADDITIONALPROPERTIES_UNCONSTRAINED_ADDITIONALPROPERTIES, String.valueOf(resource), String.valueOf(path)));
             }
@@ -2443,7 +2464,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     ? "<xs:attribute name=\"Extra\" type=\"xs:string\"/>"
                     : "<xs:element name=\"Extra\" type=\"xs:string\" minOccurs=\"0\"/>";
             String diagnostic = AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00013__OPTIONAL_XML_WILDCARD_IGNORED, tag, resource, path, original, hint);
-            System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
+            if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName())
                     .log(System.Logger.Level.WARNING, diagnostic);
             ignoredWildcards.add(diagnostic);
             return null;
@@ -2477,7 +2499,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, baseReference));
                 if (base == AIngResolutionTerminalTypeNodeKind_1.VARIANT_SCALAR) {
                     if (elements(restriction).stream().anyMatch(aPart -> !is(aPart, "annotation") && !is(aPart, "simpleType")))
-                        System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName()).log(System.Logger.Level.WARNING,
+                        if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                            System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName()).log(System.Logger.Level.WARNING,
                                 AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION, resource, path));
                     return inheritedScalar;
                 }
@@ -2514,7 +2537,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                             if (facet.endsWith("Exclusive"))
                                 facets.put(lower ? "exclusiveMinimum" : "exclusiveMaximum", Boolean.TRUE);
                         }
-                        default -> throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00565__UNSUPPORTED_XML_RESTRICTION_FACET, String.valueOf(facet)));
+                        default -> {
+                            String locMessage = AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00565__UNSUPPORTED_XML_RESTRICTION_FACET, facet);
+                            if (!ignoreUnsupportedSchemaKeywords) throw new UnsupportedOperationException(locMessage);
+                            if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+                                System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
+                                    AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00015__UNSUPPORTED_SCHEMA_KEYWORD_IGNORED, facet, path, resource));
+                        }
                     }
                 }
                 if (!values.isEmpty()) {
@@ -3290,7 +3319,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         }
         if (locKinds.isEmpty())
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00304__UNSUPPORTED_XSD_SCALAR_BASE, aPath + "/union"));
-        System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName()).log(System.Logger.Level.WARNING,
+        if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
+            System.getLogger(AIcDefsCodegenCanonicalSchemaFrontend.class.getName()).log(System.Logger.Level.WARNING,
                 AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Warning.W00014__VALIDATION_ONLY_XSD_UNION, aResource, aPath));
         // Member-specific restrictions are not a conjunctive field constraint.
         var locKind = locKinds.size() == 1 ? locKinds.iterator().next()

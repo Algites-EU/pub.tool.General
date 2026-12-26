@@ -34,11 +34,11 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "set")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var choice = Map.<String, Object>of("Segments", List.of(
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "ownerType", "Regexp", ".+")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Variant")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "position", "Regexp", "[0-9]+"))));
         var property = Map.<String, Object>of("Segments", List.of(
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "ownerType", "Regexp", ".+")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Property")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var item = Map.<String, Object>of("Segments", List.of(
@@ -48,7 +48,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "CONST")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var collectionItem = Map.<String, Object>of("Segments", List.of(
-                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "owner_type", "Regexp", ".+")),
+                Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "ownerType", "Regexp", ".+")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "constant_string", "Value", "Item")),
                 Map.of("NameFragmentsSegmentValue", Map.of("Kind", "variable", "Name", "identifier", "Convention", "upper_camel_case_1"))));
         var setGetter = Map.<String, Object>of("Segments", List.of(
@@ -347,7 +347,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             var locResult = new AIcDefsCodegenCanonicalPipeline(profile(), aPayload -> { }).process(
                     List.of(new AIcdDefsCodegenSourceDocument(locKind, locResource, locContent,
                             "Sample", "", locKey)));
-            var locType = locResult.types().getFirst();
+            var locType = locResult.types().get(0);
             var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
                     "AIigSample", "AIigSample", "aiig_sample"));
             for (var locUrls : List.of(Map.of(locResource, locUrl), Map.<String, String>of())) {

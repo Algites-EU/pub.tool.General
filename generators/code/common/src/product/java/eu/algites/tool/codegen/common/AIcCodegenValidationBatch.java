@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
+
 import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
@@ -77,12 +79,12 @@ public final class AIcCodegenValidationBatch {
      * @throws IllegalArgumentException if message/hint is invalid
      * @throws NullPointerException if severity or message is null
      */
-    public void addDiagnostic(AInCodegenDiagnosticSeverity severity, String message,
+    public void addDiagnostic(AInDiagnosticSeverity severity, String message,
             String hint, String source, String location) {
-        if (severity == AInCodegenDiagnosticSeverity.FATAL)
+        if (severity == AInDiagnosticSeverity.FATAL)
             throw new AIxCodegenFatalException(message, hint, source, location, null, null);
         var diagnostic = new AIcdCodegenDiagnostic(severity, message, hint, source, location);
-        if (severity == AInCodegenDiagnosticSeverity.ERROR)
+        if (severity == AInDiagnosticSeverity.ERROR)
             add(new AIxCodegenValidationException(message, hint, source, location), source);
         else diagnostics.add(diagnostic);
     }
@@ -95,7 +97,7 @@ public final class AIcCodegenValidationBatch {
      * @param location source location, or null
      */
     public void debug(String message, String source, String location) {
-        addDiagnostic(AInCodegenDiagnosticSeverity.DEBUG, message, null, source, location);
+        addDiagnostic(AInDiagnosticSeverity.DEBUG, message, null, source, location);
     }
 
     /**
@@ -106,7 +108,7 @@ public final class AIcCodegenValidationBatch {
      * @param location source location, or null
      */
     public void info(String message, String source, String location) {
-        addDiagnostic(AInCodegenDiagnosticSeverity.INFO, message, null, source, location);
+        addDiagnostic(AInDiagnosticSeverity.INFO, message, null, source, location);
     }
 
     /**
@@ -118,7 +120,7 @@ public final class AIcCodegenValidationBatch {
      * @param location source location, or null
      */
     public void warning(String message, String hint, String source, String location) {
-        addDiagnostic(AInCodegenDiagnosticSeverity.WARNING, message, hint, source, location);
+        addDiagnostic(AInDiagnosticSeverity.WARNING, message, hint, source, location);
     }
 
     /**
@@ -130,7 +132,7 @@ public final class AIcCodegenValidationBatch {
      */
     public void reportNonErrors(String generator, PrintStream output) {
         AIcCodegenDiagnostics.reportDiagnostics(diagnostics.stream()
-                .filter(aDiagnostic -> aDiagnostic.severity() != AInCodegenDiagnosticSeverity.ERROR)
+                .filter(aDiagnostic -> aDiagnostic.severity() != AInDiagnosticSeverity.ERROR)
                 .toList(), generator, output);
     }
 
@@ -147,7 +149,7 @@ public final class AIcCodegenValidationBatch {
                 .filter(aError -> java.util.Objects.equals(aError.getSource(), aSource)).toList();
         if (!locMatches.isEmpty()) {
             List<AIcdCodegenDiagnostic> locIncluded = diagnostics.stream()
-                    .filter(aDiagnostic -> aDiagnostic.severity() != AInCodegenDiagnosticSeverity.ERROR
+                    .filter(aDiagnostic -> aDiagnostic.severity() != AInDiagnosticSeverity.ERROR
                             || java.util.Objects.equals(aDiagnostic.source(), aSource)).toList();
             if (locMatches.size() == 1 && locIncluded.size() == 1) throw locMatches.get(0);
             throw new AIxCodegenBatchValidationException(locMatches, locIncluded);
@@ -168,7 +170,7 @@ public final class AIcCodegenValidationBatch {
                 : errors;
         List<AIcdCodegenDiagnostic> locIncluded = failFast
                 ? diagnostics.stream().filter(aDiagnostic ->
-                        aDiagnostic.severity() != AInCodegenDiagnosticSeverity.ERROR
+                        aDiagnostic.severity() != AInDiagnosticSeverity.ERROR
                         || java.util.Objects.equals(aDiagnostic.source(), errors.get(0).getSource())).toList()
                 : diagnostics;
         if (locReported.size() == 1 && locIncluded.size() == 1) throw locReported.get(0);

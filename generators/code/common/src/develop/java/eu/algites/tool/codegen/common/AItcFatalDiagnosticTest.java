@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.common;
 
+import eu.algites.lib.diagnostic.AInDiagnosticSeverity;
+
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -29,6 +31,6 @@ public final class AItcFatalDiagnosticTest {
     @Test public void fatalIsNotAggregated() {
         var locBatch = new AIcCodegenValidationBatch(false);
         expectThrows(AIxCodegenFatalException.class, () -> locBatch.addDiagnostic(
-                AInCodegenDiagnosticSeverity.FATAL, "internal failure", "inspect implementation", null, null));
+                AInDiagnosticSeverity.FATAL, "internal failure", "inspect implementation", null, null));
     }
 }

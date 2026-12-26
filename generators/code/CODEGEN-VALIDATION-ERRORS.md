@@ -59,7 +59,7 @@ Cloudsmith build logs, CI output and redirected stderr are readable.
 A typed validation exception exits a standalone CLI with status 2. Unexpected
 failures (e.g. `NullPointerException`, `TypeError`, `IndexError`) are not
 converted into user errors and retain normal stack traces. Set
-`ALGITES_CODEGEN_DEBUG=1` to also print a stack trace for a validation error.
+`ALGITES_DIAGNOSTIC_LOGLEVEL=DEBUG` to also print a stack trace for a validation error.
 
 ## Writing new validation checks
 

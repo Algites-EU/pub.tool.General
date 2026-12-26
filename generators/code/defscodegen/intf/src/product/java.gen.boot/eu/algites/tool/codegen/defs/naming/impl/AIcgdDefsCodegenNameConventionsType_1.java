@@ -30,9 +30,9 @@ public class AIcgdDefsCodegenNameConventionsType_1 extends eu.algites.lib.data.s
     @Override public eu.algites.lib.naming.convention.impl.intf.AIigdNameFragments_1<?> _getRaw_NameFragments() { return (eu.algites.lib.naming.convention.impl.intf.AIigdNameFragments_1<?>) get_RawField("NameFragments"); }
     @Override public boolean _isPresent_NameFragments() { return isPresent_Field("NameFragments"); }
     @Override public void _unset_NameFragments() { unset_Field("NameFragments"); }
-    @Override public java.lang.String getStandardConventionsFile() { return (java.lang.String) get_EffectiveField("StandardConventionsFile"); }
-    @Override public void setStandardConventionsFile(java.lang.String aStandardConventionsFile) { set_RawField("StandardConventionsFile", aStandardConventionsFile); }
-    @Override public java.lang.String _getRaw_StandardConventionsFile() { return (java.lang.String) get_RawField("StandardConventionsFile"); }
+    @Override public java.net.URI getStandardConventionsFile() { return (java.net.URI) get_EffectiveField("StandardConventionsFile"); }
+    @Override public void setStandardConventionsFile(java.net.URI aStandardConventionsFile) { set_RawField("StandardConventionsFile", aStandardConventionsFile); }
+    @Override public java.net.URI _getRaw_StandardConventionsFile() { return (java.net.URI) get_RawField("StandardConventionsFile"); }
     @Override public boolean _isPresent_StandardConventionsFile() { return isPresent_Field("StandardConventionsFile"); }
     @Override public void _unset_StandardConventionsFile() { unset_Field("StandardConventionsFile"); }
     @Override public void _setEmpty_StandardConventionsFile() { set_EmptyField("StandardConventionsFile"); }
@@ -68,7 +68,7 @@ public class AIcgdDefsCodegenNameConventionsType_1 extends eu.algites.lib.data.s
         /** Read StandardConventionsFile without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public java.lang.String getStandardConventionsFile() { return (java.lang.String) getReadOnlyEffectiveField("StandardConventionsFile"); }
+        @Override @SuppressWarnings("unchecked") public java.net.URI getStandardConventionsFile() { return (java.net.URI) getReadOnlyEffectiveField("StandardConventionsFile"); }
         /** Read VersionConventions without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
