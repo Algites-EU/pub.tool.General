@@ -50,7 +50,7 @@ def _common_manifests(tmp_path):
     return paths
 
 
-def test_three_representations_share_one_common_contract_and_compile(tmp_path):
+def test_three_representations_share_one_common_contract_and_compile(tmp_path, native_contract_resolver):
     """No last-writer-wins common projection; all representations still compile."""
     outputs = {}
     contexts = defaultdict(list)
@@ -77,9 +77,9 @@ def test_three_representations_share_one_common_contract_and_compile(tmp_path):
         output = source_tree / path
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(source)
-    contracts = _existing_contracts((source_tree,))
+    contracts = _existing_contracts((source_tree,), native_resolver=native_contract_resolver)
     identities = [value for key, value in contracts.items()
-                  if 'common-naming-conventions_1.' in key
+                  if isinstance(key, str) and 'common-naming-conventions_1.' in key
                   and value.get('python_type') == 'AIigCommonNamingConventions_1']
     assert identities
     assert all(value['java'].endswith('.AIigCommonNamingConventions_1')
@@ -135,10 +135,10 @@ def _xml_reference_files(tmp_path):
     return '{' + ns + '}CommonNamingConventions'
 
 
-def test_external_xsd_contract_is_selected_without_generic_schema_id(tmp_path):
+def test_external_xsd_contract_is_selected_without_generic_schema_id(tmp_path, native_contract_resolver):
     """The XML type's own annotation, not AIaDataObject, supplies identity."""
     key = _xml_reference_files(tmp_path)
-    selected = _existing_contracts((tmp_path,), frozenset({key}))
+    selected = _existing_contracts((tmp_path,), frozenset({key}), native_resolver=native_contract_resolver)
     assert selected[key]['java'].endswith('.AIigCommonNamingConventions_1')
     assert selected[key]['python_type'] == 'AIigCommonNamingConventions_1'
     assert selected[key]['python_module'].endswith('.aiig_common_naming_conventions_1')

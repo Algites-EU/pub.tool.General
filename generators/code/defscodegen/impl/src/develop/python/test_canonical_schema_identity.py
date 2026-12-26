@@ -9,6 +9,7 @@ from eu.algites.tool.codegen.common.naming_profiles import resolve_codegen_namin
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import (
     extract_schema_identity, Kind, SchemaIdentityKey, declared_schema_id)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import AIcDefsCodegenCanonicalSchemaFrontend
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import declaration_keys
 from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload import AIcDefsCodegenCanonicalContractPayload
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcdDefsCodegenSourceDocument, AIcDefsCodegenCanonicalPipeline)
@@ -59,7 +60,7 @@ def test_algites_identity_and_source_binding_for_three_formats():
             root = (frontend.load_xsd(source, 'example.xsd')[0] if kind is Kind.XMLDEFS
                     else frontend.load_json_or_yaml(source, 'example.json', kind))
             assert root.source_bindings[kind][0].schema_id == raw
-            payload = AIcDefsCodegenCanonicalContractPayload.emit((root,))
+            payload = AIcDefsCodegenCanonicalContractPayload.emit((root,), declaration_keys((root,), {"example.xsd" if kind is Kind.XMLDEFS else "example.json": key}))
             assert payload['types'][0]['source_bindings']['SourceBindingGroup'][0]['Binding'][0]['schema_id'] == raw
             assert raw in str(payload['types'][0]['content'])
         assert keys == [SchemaIdentityKey(domain, ('eu', 'algites'), 'example', '2')] * 3

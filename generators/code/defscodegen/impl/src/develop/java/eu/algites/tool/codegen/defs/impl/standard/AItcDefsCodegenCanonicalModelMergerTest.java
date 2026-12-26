@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.declarationKeys;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
@@ -60,7 +62,7 @@ public final class AItcDefsCodegenCanonicalModelMergerTest {
         Assert.assertEquals(member.sourceBindings().size(), 2);
         Assert.assertEquals(member.sourceBindings().get(AIngSourceInputKind_1.YAMLDEFS)
                 .get(0).sourceResource(), "b.yaml");
-        Assert.assertEquals(AIcDefsCodegenCanonicalModelLinker.link(merged).size(), 1);
+        Assert.assertEquals(AIcDefsCodegenCanonicalModelLinker.link(merged, aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(merged, Map.of("a.json", new SchemaKey(null, List.of("test"), "merged", null), "b.yaml", new SchemaKey(null, List.of("test"), "merged", null)))).size(), 1);
     }
 
     /**

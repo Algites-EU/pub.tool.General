@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.declarationKeys;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
 import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
@@ -53,7 +55,7 @@ public final class AItcDefsCodegenSchemaIdentityTest {
                 var locRoot = locXml ? locFrontend.loadXsd((String) locContent, "example.xsd").getFirst()
                         : locFrontend.loadJsonOrYaml((Map<String,Object>) locContent, "example.json", locKind);
                 Assert.assertEquals(locRoot.sourceBindings().get(locKind).getFirst().schemaId(), locId);
-                var locPayload = AIcDefsCodegenCanonicalContractPayload.emit(List.of(locRoot));
+                var locPayload = AIcDefsCodegenCanonicalContractPayload.emit(List.of(locRoot), declarationKeys(List.of(locRoot), Map.of(locXml ? "example.xsd" : "example.json", new SchemaKey(locDomain, List.of("eu", "algites"), "example", "2"))));
                 Assert.assertTrue(locPayload.toString().contains("schema_id=" + locId));
             }
         }

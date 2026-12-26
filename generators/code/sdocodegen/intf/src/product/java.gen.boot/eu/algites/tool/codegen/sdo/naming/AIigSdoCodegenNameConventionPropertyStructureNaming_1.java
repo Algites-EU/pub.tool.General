@@ -1,0 +1,26 @@
+package eu.algites.tool.codegen.sdo.naming;
+
+/**
+ * Contract for SdoCodegenNameConventionPropertyStructureNaming.
+ *
+ * <p>Canonical identity: generators/code/sdocodegen/intf/src/product/xmldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.xsd/schema/SdoCodegenNameConvention/sequence/sequence/1#synthetic:synthetic_property_type; version: 1.</p>
+ */
+@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "generators/code/sdocodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.jsondef.schema.json#/$defs/SdoCodegenNameConvention/properties/StructureNaming#synthetic:synthetic_property_type", schemaVersion = 1)
+@eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "generators/code/sdocodegen/intf/src/product/yamldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.yamldef.schema.json#/$defs/SdoCodegenNameConvention/properties/StructureNaming#synthetic:synthetic_property_type", schemaVersion = 1)
+@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "", namespaceLocalName = "generators/code/sdocodegen/intf/src/product/xmldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.xsd/schema/SdoCodegenNameConvention/sequence/sequence/1#synthetic:synthetic_property_type")
+@eu.algites.lib.data.dataobject.AIaDataObject(description = "SdoCodegenNameConventionPropertyStructureNaming")
+public interface AIigSdoCodegenNameConventionPropertyStructureNaming_1 extends eu.algites.lib.data.dataobject.AIiDataObject {
+    /** Canonical key IDs and field names for this DataObject. */
+    interface CONST {
+        /** Source identifier Rule. */
+        String FIELD_NAME___RULE = "Rule";
+    }
+
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "Rule", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "Rule", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 0, minItemCount = 0, maxItemCount = -1)
+    /** Value of schema field Rule. Field is optional; cardinality 0..-1.
+     * @return field value in its canonical representation
+     */
+    eu.algites.lib.common.list.AIiMultiMappedList<? extends AIigSdoCodegenStructureNamingRule_1> getRuleList();
+
+}

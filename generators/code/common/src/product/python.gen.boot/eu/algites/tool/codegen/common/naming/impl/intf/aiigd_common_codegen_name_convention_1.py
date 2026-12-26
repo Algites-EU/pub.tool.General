@@ -5,6 +5,8 @@ from abc import abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from eu.algites.tool.codegen.common.naming.aiig_common_codegen_name_convention_property_schema_metadata_naming_1 import AIigCommonCodegenNameConventionPropertySchemaMetadataNaming_1
+    from eu.algites.tool.codegen.common.naming.aiig_common_codegen_name_convention_property_structure_naming_1 import AIigCommonCodegenNameConventionPropertyStructureNaming_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_common_codegen_name_convention_property_schema_metadata_naming_1 import AIigdCommonCodegenNameConventionPropertySchemaMetadataNaming_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_common_codegen_name_convention_property_structure_naming_1 import AIigdCommonCodegenNameConventionPropertyStructureNaming_1
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
@@ -24,7 +26,7 @@ TSchemaMetadataNaming = TypeVar('TSchemaMetadataNaming', bound='AIigdCommonCodeg
 @AIcdDataObject(title='', description='CommonCodegenNameConvention', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenNameConvention')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenNameConvention', schema_location='')
 class AIigdCommonCodegenNameConvention_1(AIigCommonCodegenNameConvention_1, AIiTypedSmartDataObject, Generic[TStructureNaming, TSchemaMetadataNaming], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigCommonCodegenNameConvention_1, '__field_labels__', {}),
@@ -50,10 +52,10 @@ class AIigdCommonCodegenNameConvention_1(AIigCommonCodegenNameConvention_1, AIiT
     def _unset_StructureNaming(self) -> None: ...
 
     @abstractmethod
-    def setIndexesStartingFrom(self, a_value: object) -> None: ...
+    def setIndexesStartingFrom(self, a_value: int) -> None: ...
 
     @abstractmethod
-    def _getRaw_IndexesStartingFrom(self) -> object: ...
+    def _getRaw_IndexesStartingFrom(self) -> int: ...
 
     @abstractmethod
     def _isPresent_IndexesStartingFrom(self) -> bool: ...
@@ -77,10 +79,10 @@ class AIigdCommonCodegenNameConvention_1(AIigCommonCodegenNameConvention_1, AIiT
     def _unset_SchemaMetadataNaming(self) -> None: ...
 
     @abstractmethod
-    def setName(self, a_value: object) -> None: ...
+    def setName(self, a_value: str) -> None: ...
 
     @abstractmethod
-    def _getRaw_Name(self) -> object: ...
+    def _getRaw_Name(self) -> str: ...
 
     @abstractmethod
     def _isPresent_Name(self) -> bool: ...

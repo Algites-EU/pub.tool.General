@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib
 from pathlib import Path
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_symbols import (
     _index, generated_type,
@@ -47,7 +48,7 @@ class ImplementationWithNonAlgitesName:
     assert selections['CompletelyCustomVariant'].typename == 'ArbitrarySelectedRecord'
 
 
-def test_external_contract_index_uses_annotations_not_generated_prefixes(tmp_path):
+def test_external_contract_index_uses_annotations_not_generated_prefixes(tmp_path, native_contract_resolver):
     """External inheritance recognizes generated contracts from any profile."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
         _existing_contracts,
@@ -58,18 +59,19 @@ def test_external_contract_index_uses_annotations_not_generated_prefixes(tmp_pat
     python.mkdir(parents=True)
     (java / 'SomeCustomContract.java').write_text('''package demo;
 @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(
-    schemaId = "demo.naming", schemaUrl = "https://example.org/demo.schema.json")
+    schemaId = "demo.naming#/$defs/ReadContract", schemaUrl = "https://example.org/demo.schema.json")
 public interface SomeCustomContract {}
 ''', encoding='utf-8')
-    (python / 'unconventional_module.py').write_text('''@AIaDataObjectJsonSchema(schema_id='demo.naming',
+    (python / 'unconventional_module.py').write_text('''@AIaDataObjectJsonSchema(schema_id='demo.naming#/$defs/ReadContract',
         schema_url='https://example.org/demo.schema.json')
 class CustomNamedReadContract:
     pass
 ''', encoding='utf-8')
-    assert _existing_contracts((tmp_path,)) == {
+    assert _existing_contracts((tmp_path,), frozenset({'https://example.org/demo.schema.json'}), native_resolver=native_contract_resolver) == {
         'https://example.org/demo.schema.json': {
             'java': 'demo.SomeCustomContract',
             'python_module': 'demo.unconventional_module',
             'python_type': 'CustomNamedReadContract',
+            'identity': TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'naming'), (), 'ReadContract'),
         },
     }

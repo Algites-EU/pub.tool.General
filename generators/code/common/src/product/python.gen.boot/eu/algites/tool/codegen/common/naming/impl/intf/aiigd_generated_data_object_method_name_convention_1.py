@@ -5,6 +5,8 @@ from abc import abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from eu.algites.tool.codegen.common.naming.aiig_generated_data_object_method_name_convention_property_schema_metadata_naming_1 import AIigGeneratedDataObjectMethodNameConventionPropertySchemaMetadataNaming_1
+    from eu.algites.tool.codegen.common.naming.aiig_generated_data_object_method_name_convention_property_structure_naming_1 import AIigGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_generated_data_object_method_name_convention_property_schema_metadata_naming_1 import AIigdGeneratedDataObjectMethodNameConventionPropertySchemaMetadataNaming_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_generated_data_object_method_name_convention_property_structure_naming_1 import AIigdGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
@@ -24,7 +26,7 @@ TSchemaMetadataNaming = TypeVar('TSchemaMetadataNaming', bound='AIigdGeneratedDa
 @AIcdDataObject(title='', description='GeneratedDataObjectMethodNameConvention', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions#/$defs/GeneratedDataObjectMethodNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.data-object-naming-conventions#/$defs/GeneratedDataObjectMethodNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.xsd', namespace_local_name='GeneratedDataObjectMethodNameConvention')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.xsd', namespace_local_name='GeneratedDataObjectMethodNameConvention', schema_location='')
 class AIigdGeneratedDataObjectMethodNameConvention_1(AIigGeneratedDataObjectMethodNameConvention_1, AIiTypedSmartDataObject, Generic[TStructureNaming, TSchemaMetadataNaming], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigGeneratedDataObjectMethodNameConvention_1, '__field_labels__', {}),
@@ -64,10 +66,10 @@ class AIigdGeneratedDataObjectMethodNameConvention_1(AIigGeneratedDataObjectMeth
     def _unset_SchemaMetadataNaming(self) -> None: ...
 
     @abstractmethod
-    def setName(self, a_value: object) -> None: ...
+    def setName(self, a_value: str) -> None: ...
 
     @abstractmethod
-    def _getRaw_Name(self) -> object: ...
+    def _getRaw_Name(self) -> str: ...
 
     @abstractmethod
     def _isPresent_Name(self) -> bool: ...

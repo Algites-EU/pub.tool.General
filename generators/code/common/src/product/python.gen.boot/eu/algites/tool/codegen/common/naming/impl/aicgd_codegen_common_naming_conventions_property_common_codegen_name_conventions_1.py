@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from eu.algites.tool.codegen.common.naming.aiig_codegen_common_naming_conventions_property_name_conventions_1 import AIigCodegenCommonNamingConventionsPropertyNameConventions_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_codegen_common_naming_conventions_property_name_conventions_1 import AIigdCodegenCommonNamingConventionsPropertyNameConventions_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
@@ -20,21 +21,21 @@ from eu.algites.tool.codegen.common.naming.aiig_codegen_common_naming_convention
 @AIaDataObjectJsonSchema(schema_id='generators/code/common/src/product/jsondefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.jsondef.schema.json#/properties/CommonCodegenNameConventions#synthetic:synthetic_property_type', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='generators/code/common/src/product/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json#/properties/CommonCodegenNameConventions#synthetic:synthetic_property_type', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 class AIcgdCodegenCommonNamingConventionsPropertyCommonCodegenNameConventions_1(AIcTypedSmartDataObject, AIigdCodegenCommonNamingConventionsPropertyCommonCodegenNameConventions_1['AIigdCodegenCommonNamingConventionsPropertyNameConventions_1']):
-    """Generated implementation; inherited fields use parent behavior."""
+    """Generated implementation of all effective contract fields."""
 
     def getNameConventions(self) -> AIigdCodegenCommonNamingConventionsPropertyNameConventions_1:
         return self.get_EffectiveField('NameConventions')
 
-    def setNameConventions(self, a_value: AIigdCodegenCommonNamingConventionsPropertyNameConventions_1):
+    def setNameConventions(self, a_value: AIigdCodegenCommonNamingConventionsPropertyNameConventions_1) -> None:
         self.set_RawField('NameConventions', a_value)
 
     def _getRaw_NameConventions(self) -> AIigdCodegenCommonNamingConventionsPropertyNameConventions_1:
         return self.get_RawField('NameConventions')
 
-    def _isPresent_NameConventions(self):
+    def _isPresent_NameConventions(self) -> bool:
         return self.isPresent_Field('NameConventions')
 
-    def _unset_NameConventions(self):
+    def _unset_NameConventions(self) -> None:
         self.unset_Field('NameConventions')
 
     def __init__(self, aMapping=None):
@@ -52,6 +53,6 @@ class AIcgdCodegenCommonNamingConventionsPropertyCommonCodegenNameConventions_1(
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getNameConventions(self):
+        def getNameConventions(self) -> AIigCodegenCommonNamingConventionsPropertyNameConventions_1:
             """Return a non-mutating read-only view of NameConventions."""
             return self._getReadOnlyEffectiveField('NameConventions')

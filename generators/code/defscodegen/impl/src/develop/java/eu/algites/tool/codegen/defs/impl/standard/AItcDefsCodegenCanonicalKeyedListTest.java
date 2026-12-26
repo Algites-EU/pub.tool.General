@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalStructureNormalizer;
@@ -52,7 +54,7 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
     @Test
     public void AIcCanonicalKeyedListPreservesCompositePaths() {
         var original = sample();
-        var linked = AIcDefsCodegenCanonicalModelLinker.link(List.of(original));
+        var linked = AIcDefsCodegenCanonicalModelLinker.link(List.of(original), aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), Map.of(original.identity(), new TypeKey(new SchemaKey(null, List.of("test"), "organization", null), List.of(), "Organization")));
         Assert.assertEquals(linked.size(), 1);
         var root = linked.get(0);
         var group = (AIcDefsCanonicalElementList) root.structure();
@@ -63,7 +65,7 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
         Assert.assertEquals(AIcDefsCanonicalStructureNormalizer.normalize(original), original);
         var merged = AIcDefsCodegenCanonicalModelMerger.merge(List.of(original, original));
         Assert.assertEquals(merged.get(0).structure(), original.structure());
-        var payload = AIcDefsCodegenCanonicalContractPayload.emit(linked);
+        var payload = AIcDefsCodegenCanonicalContractPayload.emit(linked, Map.of(original.identity(), new TypeKey(new SchemaKey(null, List.of("test"), "organization", null), List.of(), "Organization")));
         String rendered = payload.toString();
         Assert.assertTrue(rendered.contains("@department"));
         Assert.assertTrue(rendered.contains("personal/code"));

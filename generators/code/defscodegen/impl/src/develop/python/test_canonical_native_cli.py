@@ -694,7 +694,7 @@ def test_multi_source_enum_merges_only_provenance_not_different_api():
                                           'pkg/Shared.java')
 
 
-def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path):
+def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path, native_contract_resolver):
     """External inheritance must locate the published root in both languages.
 
     A $defs contract has its own fragment URI, distinct from the root. The logical schema ID must remain
@@ -728,7 +728,7 @@ def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path):
     assert f"schema_url='{published_url}'" in python_root
     child = (root / 'intf/src/product/python.gen/example/api/aiig_child_1.py').read_text()
     assert "schema_id='example.records#/$defs/Child'" in child
-    contracts = _existing_contracts((root,))
+    contracts = _existing_contracts((root,), native_resolver=native_contract_resolver)
     for alias, class_name, module_name in (
             (published_url + '#/$defs/Child', 'AIigChild_1', 'aiig_child_1'),
             (published_url, 'AIigRecords_1', 'aiig_records_1')):

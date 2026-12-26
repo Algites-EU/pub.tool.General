@@ -48,12 +48,14 @@ class _Reader:
         return struct.unpack('>I', self.take(4))[0]
 
 
-def read_class_contracts(path: Path) -> tuple[Contract, ...]:
+def read_class_contracts(path: Path, native_resolver) -> tuple[Contract, ...]:
     """Return compiled contracts with source aliases and optional canonical keys.
 
     Ignore compiled SDO contracts and unrelated classes. Reject malformed
     class files rather than silently accepting a possibly misleading identity.
     """
+    if native_resolver is None:
+        raise TypeError("native_resolver is required")
     if path.stat().st_size > 8_000_000:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00001__OVERSIZED_CLASS_FILE_METADATA, f'{path}'))
     reader = _Reader(path.read_bytes(), path)
@@ -153,22 +155,11 @@ def read_class_contracts(path: Path) -> tuple[Contract, ...]:
         return ()
     # One unified read-only interface can provide independent identities for
     # all three formats. Never select only XML because its annotation appears.
-    if access & 0x4000:
+    is_enum = bool(access & 0x4000)
+    if '.' not in this_class or (not is_enum and not any(name.startswith('AIaDataObject') for name in attributes)
+            and 'eu.algites.lib.data.dataobject.AIiDataObject' not in parents):
+        return ()
+    if is_enum:
         parents = frozenset()
-    identities: set[str] = set()
-    xml = attributes.get('AIaDataObjectXmlSchema')
-    if xml and xml.get('definitionKind', 'TYPE') in ('TYPE', 'ELEMENT'):
-        local = xml.get('namespaceLocalName', '')
-        if local:
-            namespace = str(xml.get('namespace', ''))
-            qname = ('{' + namespace + '}' if namespace else '') + str(local)
-            identities.add('xml:element:' + qname if xml.get('definitionKind') == 'ELEMENT'
-                           else '{' + namespace + '}' + str(local))
-    for name in ('AIaDataObjectJsonSchema', 'AIaDataObjectYamlSchema'):
-        form = attributes.get(name)
-        if form and str(form.get('schemaUrl', '')).startswith('https://'):
-            identities.add(str(form['schemaUrl']))
-    metadata = [attributes.get('AIaDataObject', {}), *attributes.get('AIaDataObjects', {}).get('value', ())]
-    keys = [key for values in metadata if (key := TypeIdentityKey.from_metadata(values)) is not None]
-    return tuple(Contract(alias, key, this_class, parents)
-                 for key in keys for alias in (sorted(identities) if identities else [None]))
+    package, name = this_class.rsplit('.', 1)
+    return tuple(native_resolver('java', package, name, is_enum, parents, this_class, attributes))

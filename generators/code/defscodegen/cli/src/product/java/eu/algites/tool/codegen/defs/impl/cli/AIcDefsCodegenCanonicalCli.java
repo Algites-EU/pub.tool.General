@@ -448,7 +448,9 @@ public final class AIcDefsCodegenCanonicalCli {
         var existingRequired = new java.util.LinkedHashSet<>(required);
         existingRequired.removeAll(selectedContracts.keySet());
         existingRequired.removeAll(registry.uris.keySet());
-        var discovered = new LinkedHashMap<>(existingContracts(roots, existingRequired));
+        var discovered = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+        if (!existingRequired.isEmpty())
+            discovered.putAll(existingContracts(roots, existingRequired, nativeNaming(manifest, options, profiles, compositions)));
         discovered.putAll(selectedContracts);
         for (var entry : declarations.entrySet()) {
             var binding = mapping(entry.getValue(), "external contract " + entry.getKey());
@@ -717,10 +719,44 @@ public final class AIcDefsCodegenCanonicalCli {
      * @return public URI/QName to both compiled technology names
      * @throws IOException on unreadable declared source roots
      */
+    private static AIcDefsCodegenExternalContractIndex.NativeNaming nativeNaming(Path aManifest,
+            Map<String, Object> aOptions, Map<String, Object> aProfiles, Map<String, Object> aCompositions) throws IOException {
+        Map<String, AIcNameConventionCatalog> locCatalogs = new LinkedHashMap<>();
+        Map<String, Map<String, String>> locConventions = new LinkedHashMap<>();
+        for (String locLanguage : aProfiles.keySet()) {
+            locCatalogs.put(locLanguage, profile(aManifest, locLanguage, mapping(aProfiles.get(locLanguage), locLanguage)).catalog());
+            locConventions.put(locLanguage, stringMap(mapping(aCompositions.get(locLanguage), locLanguage), locLanguage));
+        }
+        var locInput = mapping(aOptions.getOrDefault("input_naming", Map.of()), "input_naming");
+        Set<String> locFormats = new java.util.LinkedHashSet<>();
+        for (String locFormat : locInput.keySet()) {
+            var locSettings = mapping(locInput.get(locFormat), locFormat);
+            if (locSettings.get("identity_from_identifier_profile") != null || locSettings.get("identity_from_source_location_profile") != null)
+                locFormats.add(locFormat);
+        }
+        var locXml = mapping(locInput.getOrDefault("xmldefs", Map.of()), "xmldefs");
+        String locIdentifier = (String) locXml.get("identity_from_identifier_profile");
+        String locLocation = (String) locXml.get("identity_from_source_location_profile");
+        var locXmlCatalog = locFormats.contains("xmldefs") ? AIcCodegenNamingCatalogResolver.resolve("xmldefs",
+                locXml.get("catalog") instanceof String locPath ? List.of(locPath) : List.of(), aManifest.toAbsolutePath().getParent()) : null;
+        var locStandard = AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE.equals(locIdentifier)
+                || AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE.equals(locLocation)
+                ? AIcNameConventionCatalog.loadResource("standard-schema-identity-conventions.yml") : null;
+        return new AIcDefsCodegenExternalContractIndex.NativeNaming(locCatalogs, locConventions, locFormats,
+                (aNamespace, aLocation) -> {
+                    String locRaw = locIdentifier != null && !aNamespace.isBlank() ? aNamespace : aLocation;
+                    String locProfile = locIdentifier != null && !aNamespace.isBlank() ? locIdentifier : locLocation;
+                    if (locProfile == null || locRaw.isBlank()) return null;
+                    var locCatalog = AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE.equals(locProfile) ? locStandard : locXmlCatalog;
+                    if (!locCatalog.isNameValueMatchingConvention(locProfile, "schema_identity", locRaw)) return null;
+                    return AIcDefsCodegenSchemaIdentity.extractDeclared(locRaw, locRaw, locCatalog, locProfile);
+                });
+    }
+
     private static Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> existingContracts(
-            List<Path> roots, Set<String> required) throws IOException {
+            List<Path> roots, Set<String> required, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming) throws IOException {
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> result = new LinkedHashMap<>();
-        for (var entry : AIcDefsCodegenExternalContractIndex.resolve(roots, required).entrySet()) {
+        for (var entry : AIcDefsCodegenExternalContractIndex.resolve(roots, required, aNaming).entrySet()) {
             var symbols = entry.getValue();
             if (symbols.javaType() == null || symbols.pythonModule() == null ||
                     symbols.pythonType() == null) continue;

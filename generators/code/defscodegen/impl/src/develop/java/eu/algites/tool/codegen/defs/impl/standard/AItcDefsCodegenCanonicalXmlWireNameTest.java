@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.declarationKeys;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
@@ -69,7 +71,7 @@ public final class AItcDefsCodegenCanonicalXmlWireNameTest {
         var again = ((AIcDefsCanonicalElementList) merged.get(0).structure()).children();
         Assert.assertEquals(((AIcDefsCanonicalElement) again.get(3)).xmlWire(),
                 ((AIcDefsCanonicalElement) fields.get(3)).xmlWire());
-        var payload = AIcDefsCodegenCanonicalContractPayload.emit(merged).toString();
+        var payload = AIcDefsCodegenCanonicalContractPayload.emit(merged, declarationKeys(merged, Map.of("doc.xsd", new SchemaKey(null, List.of("test"), "doc", null)))).toString();
         Assert.assertTrue(payload.contains("xml_wire"));
         Assert.assertTrue(payload.contains("ATTRIBUTE"));
         Assert.assertTrue(payload.contains("namespace_uri=urn:doc"));

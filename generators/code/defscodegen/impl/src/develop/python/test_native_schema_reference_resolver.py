@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 import pytest
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
 
 TOOL = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
 for location in ('generators/code/common/src/product/python',
@@ -168,7 +169,7 @@ def test_external_xsd_extension_uses_existing_contract_and_local_import(tmp_path
                for path, source in outputs.items() if path.endswith('.java'))
 
 
-def test_external_xsd_prefers_readonly_derived_contract_over_common_and_sdo(tmp_path):
+def test_external_xsd_prefers_readonly_derived_contract_over_common_and_sdo(tmp_path, native_contract_resolver):
     """Real output hierarchy: generic Defs, XML Defs, and writable SDO share IDs."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
         _existing_contracts,
@@ -213,14 +214,15 @@ def test_external_xsd_prefers_readonly_derived_contract_over_common_and_sdo(tmp_
         ('from example.contracts.xml_derived_contract import XmlDerivedContract\nfrom eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject\n@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace_local_name="SharedType")\nclass WritableLayer(XmlDerivedContract, AIiTypedSmartDataObject):\n    """Generated mutable contract for XmlDerivedContract."""\n    __data_object__ = Metadata(schema_id=' +
          f'{uri!r}' +
          ', schema_url="")\n    def setField(self, value): ...\n'), encoding='utf-8')
-    assert _existing_contracts((tmp_path,))[key] == {
+    assert _existing_contracts((tmp_path,), native_resolver=native_contract_resolver)[key] == {
         'java': 'example.contracts.XmlDerivedContract',
         'python_module': 'example.contracts.xml_derived_contract',
         'python_type': 'XmlDerivedContract',
+        'identity': TypeIdentityKey(SchemaIdentityKey(None, ('example.org', 'contracts'), 'common_1.xsd'), (), 'SharedType'),
     }
 
 
-def test_external_xsd_unrelated_same_identity_still_errors(tmp_path):
+def test_external_xsd_unrelated_same_identity_still_errors(tmp_path, native_contract_resolver):
     """Never silently pick between unrelated declarations for one XSD type."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
         _existing_contracts,
@@ -236,10 +238,10 @@ def test_external_xsd_unrelated_same_identity_still_errors(tmp_path):
             f'namespace = "{uri}", namespaceLocalName = "SharedType")\n'
             f'public interface {classname} {{}}\n', encoding='utf-8')
     with pytest.raises(ValueError, match='unrelated candidates'):
-        _existing_contracts((tmp_path,))
+        _existing_contracts((tmp_path,), native_resolver=native_contract_resolver)
 
 
-def test_unreferenced_security_duplicate_does_not_block_xsd_contract_index(tmp_path):
+def test_unreferenced_security_duplicate_does_not_block_xsd_contract_index(tmp_path, native_contract_resolver):
     """Only actually imported parent QNames are candidates for ambiguity checks."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
         _existing_contracts, _required_external_contract_ids,
@@ -277,11 +279,11 @@ def test_unreferenced_security_duplicate_does_not_block_xsd_contract_index(tmp_p
         AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS,
                                       'child.xsd', source),))
     assert needed == frozenset({'{' + parent_url + '}CommonNamingConventions'})
-    resolved = _existing_contracts((tmp_path,), needed)
+    resolved = _existing_contracts((tmp_path,), needed, native_resolver=native_contract_resolver)
     assert list(resolved) == ['{' + parent_url + '}CommonNamingConventions']
     with pytest.raises(ValueError, match='unrelated candidates'):
         _existing_contracts((tmp_path,), frozenset(
-            {'{' + security_url + '}ConfigurationNameType'}))
+            {'{' + security_url + '}ConfigurationNameType'}), native_resolver=native_contract_resolver)
 
 
 def test_packaged_schema_resources_resolve_offline_without_source_tree(tmp_path):
@@ -303,7 +305,7 @@ def test_packaged_schema_resources_resolve_offline_without_source_tree(tmp_path)
     assert requested == []
 
 
-def test_compiled_java_dependency_classes_indexed_without_sources(tmp_path):
+def test_compiled_java_dependency_classes_indexed_without_sources(tmp_path, native_contract_resolver):
     """JAR-resolved .class annotations provide external QName/API linkage."""
     import shutil
     import subprocess
@@ -355,11 +357,11 @@ def test_compiled_java_dependency_classes_indexed_without_sources(tmp_path):
     subprocess.run(['javac', '-d', str(classes), *(str(p) for p in src.rglob('*.java'))],
                    check=True, capture_output=True, text=True)
     # Deliberately do NOT expose the Java sources to the indexer.
-    assert _existing_contracts((classes,), frozenset({'{urn:contracts}SomeType'})) == {
-        '{urn:contracts}SomeType': {'java': 'example.contracts.XmlSpecific'}}
+    assert _existing_contracts((classes,), frozenset({'{urn:contracts}SomeType'}), native_resolver=native_contract_resolver) == {
+        '{urn:contracts}SomeType': {'java': 'example.contracts.XmlSpecific', 'identity': TypeIdentityKey(SchemaIdentityKey(None, (), 'contracts'), (), 'SomeType')}}
 
 
-def test_wheel_module_index_without_python_gen_layout(tmp_path):
+def test_wheel_module_index_without_python_gen_layout(tmp_path, native_contract_resolver):
     """Published wheel module paths participate in the external contract index."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
         _existing_contracts,
@@ -369,13 +371,13 @@ def test_wheel_module_index_without_python_gen_layout(tmp_path):
     module.parent.mkdir(parents=True)
     module.write_text(('from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\nfrom eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema\n@AIaDataObjectJsonSchema(schema_id="source", schema_url="https://example.org/source_1.jsondef.schema.json")\n@AIcdDataObject()\nclass AIigSource_1(object):\n    pass\n'))
     assert _existing_contracts((root,), frozenset({
-        'https://example.org/source_1.jsondef.schema.json'})) == {
+        'https://example.org/source_1.jsondef.schema.json'}), native_resolver=native_contract_resolver) == {
         'https://example.org/source_1.jsondef.schema.json': {
             'python_module': 'eu.algites.lib.naming.convention.aiig_source_1',
-            'python_type': 'AIigSource_1'}}
+            'python_type': 'AIigSource_1', 'identity': TypeIdentityKey(SchemaIdentityKey(None, (), 'source'), (), 'Source')}}
 
 
-def test_duplicate_of_unreferenced_contract_does_not_block_index(tmp_path):
+def test_duplicate_of_unreferenced_contract_does_not_block_index(tmp_path, native_contract_resolver):
     """Only external identities used by this batch may produce conflicts."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _existing_contracts
     unrelated = '{urn:unrelated}FieldBindingType'
@@ -395,17 +397,17 @@ def test_duplicate_of_unreferenced_contract_does_not_block_index(tmp_path):
         '@AIaDataObjectXmlSchema(definitionKind=K.TYPE, namespace="urn:needed", '
         'namespaceLocalName="ParentType")\n'
         'public interface Parent {}\n')
-    assert _existing_contracts((tmp_path,), frozenset()) == {}
-    assert _existing_contracts((tmp_path,), frozenset({needed})) == {
-        needed: {'java': 'example.contracts.Parent'}}
+    assert _existing_contracts((tmp_path,), frozenset(), native_resolver=native_contract_resolver) == {}
+    assert _existing_contracts((tmp_path,), frozenset({needed}), native_resolver=native_contract_resolver) == {
+        needed: {'java': 'example.contracts.Parent', 'identity': TypeIdentityKey(SchemaIdentityKey(None, (), 'needed'), (), 'ParentType')}}
     with pytest.raises(ValueError, match='Conflicting generated contract definitions') as error:
-        _existing_contracts((tmp_path,), frozenset({unrelated}))
+        _existing_contracts((tmp_path,), frozenset({unrelated}), native_resolver=native_contract_resolver)
     assert 'FirstParent' in str(error.value) and 'SecondParent' in str(error.value)
     assert 'AIigFieldBindingType_1.java' in str(error.value)
     assert 'src/product/java.gen' in str(error.value)
 
 
-def test_java_source_and_class_imports_resolve_to_same_contract(tmp_path):
+def test_java_source_and_class_imports_resolve_to_same_contract(tmp_path, native_contract_resolver):
     """Matching published .class and source .java must use fully qualified bases."""
     import shutil
     import subprocess
@@ -444,11 +446,11 @@ def test_java_source_and_class_imports_resolve_to_same_contract(tmp_path):
     subprocess.run(['javac', '-d', str(classes), *map(str, root.rglob('*.java'))],
                    check=True, capture_output=True, text=True)
     key = '{urn:fields}FieldBindingType'
-    assert _existing_contracts((root, classes), frozenset({key})) == {
-        key: {'java': 'example.contracts.AIigFieldBindingType_1'}}
+    assert _existing_contracts((root, classes), frozenset({key}), native_resolver=native_contract_resolver) == {
+        key: {'java': 'example.contracts.AIigFieldBindingType_1', 'identity': TypeIdentityKey(SchemaIdentityKey(None, (), 'fields'), (), 'FieldBindingType')}}
 
 
-def test_migrated_schema_metadata_indexed_without_generic_annotation(tmp_path):
+def test_migrated_schema_metadata_indexed_without_generic_annotation(tmp_path, native_contract_resolver):
     """New JSON/YAML and XML metadata live only on technology interfaces.
 
     The companion common interface owns __data_object__ / AIaDataObject, but
@@ -468,7 +470,7 @@ def test_migrated_schema_metadata_indexed_without_generic_annotation(tmp_path):
     (java / 'JsonSpecific.java').write_text(
         'package demo;\n'
         '@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema('
-        'schemaId="common", schemaVersion=1, schemaUrl="' + url + '")\n'
+        'schemaId="common#/$defs/Common", schemaVersion=1, schemaVersion=1, schemaUrl="' + url + '")\n'
         'public interface JsonSpecific extends Common {}')
     (java / 'XmlSpecific.java').write_text(
         'package demo;\n'
@@ -478,21 +480,21 @@ def test_migrated_schema_metadata_indexed_without_generic_annotation(tmp_path):
     (python / 'common.py').write_text(
         '@AIcdDataObject()\nclass Common:\n    pass\n')
     (python / 'json_specific.py').write_text(
-        ('from demo.common import Common\n@AIaDataObjectJsonSchema(schema_id="common", schema_version=1, schema_url="' +
+        ('from demo.common import Common\n@AIaDataObjectJsonSchema(schema_id="common#/$defs/Common", schema_version=1, schema_version=1, schema_url="' +
          url +
          '")\nclass JsonSpecific(Common):\n    pass\n'))
     (python / 'xml_specific.py').write_text(
         ('from demo.common import Common\n@AIaDataObjectXmlSchema(definition_kind=K.TYPE, namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/test_1.xsd", namespace_local_name="Common")\nclass XmlSpecific(Common):\n    pass\n'))
-    result = _existing_contracts((root,), frozenset({url, xml_id}))
+    result = _existing_contracts((root,), frozenset({url, xml_id}), native_resolver=native_contract_resolver)
     assert result[url] == {
         'java': 'demo.JsonSpecific',
-        'python_module': 'demo.json_specific', 'python_type': 'JsonSpecific'}
+        'python_module': 'demo.json_specific', 'python_type': 'JsonSpecific', 'identity': TypeIdentityKey(SchemaIdentityKey(None, (), 'common', '1'), (), 'Common')}
     assert result[xml_id] == {
         'java': 'demo.XmlSpecific',
-        'python_module': 'demo.xml_specific', 'python_type': 'XmlSpecific'}
+        'python_module': 'demo.xml_specific', 'python_type': 'XmlSpecific', 'identity': TypeIdentityKey(SchemaIdentityKey(None, ('defs.dev.algites.eu', 'api', 'xmldefs', 'eu', 'algites', 'tool', 'codegen', 'testdata'), 'test_1.xsd'), (), 'Common')}
 
 
-def test_new_annotation_class_reader_without_generic_marker(tmp_path):
+def test_new_annotation_class_reader_without_generic_marker(tmp_path, native_contract_resolver):
     """Compiled Java contract metadata can be indexed without AIaDataObject."""
     import shutil
     import subprocess
@@ -504,7 +506,7 @@ def test_new_annotation_class_reader_without_generic_marker(tmp_path):
     units = {
         'demo/AIaDataObjectJsonSchema.java':
             'package demo; import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) '
-            'public @interface AIaDataObjectJsonSchema { String schemaId(); String schemaUrl(); }',
+            'public @interface AIaDataObjectJsonSchema { String schemaId(); String schemaUrl(); int schemaVersion() default -1; }',
         'demo/AIaDataObjectXmlSchema.java':
             'package demo; import java.lang.annotation.*; @Retention(RetentionPolicy.RUNTIME) '
             'public @interface AIaDataObjectXmlSchema { Kind definitionKind(); '
@@ -512,7 +514,7 @@ def test_new_annotation_class_reader_without_generic_marker(tmp_path):
         'demo/Kind.java': 'package demo; public enum Kind { TYPE, ELEMENT }',
         'demo/ReadOnly.java': 'package demo; public interface ReadOnly {}',
         'demo/JsonSpecific.java':
-            'package demo; @AIaDataObjectJsonSchema(schemaId="common", '
+            'package demo; @AIaDataObjectJsonSchema(schemaId="common#/$defs/Common", schemaVersion=1, '
             'schemaUrl="https://example.org/common_1.json") '
             'public interface JsonSpecific extends ReadOnly {}',
         'demo/XmlSpecific.java':
@@ -526,12 +528,12 @@ def test_new_annotation_class_reader_without_generic_marker(tmp_path):
     subprocess.run(['javac', '-d', str(classes), *map(str, src.rglob('*.java'))],
                    check=True, capture_output=True, text=True)
     result = _existing_contracts((classes,), frozenset({
-        '{urn:test}Common', 'https://example.org/common_1.json'}))
+        '{urn:test}Common', 'https://example.org/common_1.json'}), native_resolver=native_contract_resolver)
     assert result['{urn:test}Common']['java'] == 'demo.XmlSpecific'
     assert result['https://example.org/common_1.json']['java'] == 'demo.JsonSpecific'
 
 
-def test_live_python_contract_beats_stale_packaging_copy(tmp_path):
+def test_live_python_contract_beats_stale_packaging_copy(tmp_path, native_contract_resolver):
     """Source profiles change without stale setuptools build/lib becoming parents."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _existing_contracts
     uri = 'https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/common-naming-conventions_1.xsd'
@@ -550,15 +552,15 @@ def test_live_python_contract_beats_stale_packaging_copy(tmp_path):
                          ':\n    pass\n'),
                         encoding='utf-8')
     key = '{' + uri + '}CommonNamingConventions'
-    assert _existing_contracts((tmp_path,), frozenset({key}))[key] == {
+    assert _existing_contracts((tmp_path,), frozenset({key}), native_resolver=native_contract_resolver)[key] == {
         'python_module': 'eu.algites.lib.naming.convention.aiig_common_naming_conventions_1',
-        'python_type': 'AIigCommonNamingConventions_1'}
+        'python_type': 'AIigCommonNamingConventions_1', 'identity': TypeIdentityKey(SchemaIdentityKey(None, ('defs.dev.algites.eu', 'api', 'xmldefs', 'eu', 'algites', 'lib', 'naming', 'convention'), 'common-naming-conventions_1.xsd'), (), 'CommonNamingConventions')}
     # A packaged dependency alone remains a valid external reference.
-    assert _existing_contracts((tmp_path / 'build/run/bootstrap/python-projects/pub-lib-General_naming-convention-intf/build/lib',), frozenset({key}))[key]['python_type'] == 'AIigCommonNamingConventions_1'
+    assert _existing_contracts((tmp_path / 'build/run/bootstrap/python-projects/pub-lib-General_naming-convention-intf/build/lib',), frozenset({key}), native_resolver=native_contract_resolver)[key]['python_type'] == 'AIigCommonNamingConventions_1'
 
 
 
-def test_prior_bootstrap_run_staging_is_not_external_contract_source(tmp_path):
+def test_prior_bootstrap_run_staging_is_not_external_contract_source(tmp_path, native_contract_resolver):
     """A dependency checkout must not index old releases from other run UUIDs.
 
     Unlike a separately supplied wheel, the checkout's build/run workspace is
@@ -583,42 +585,42 @@ def test_prior_bootstrap_run_staging_is_not_external_contract_source(tmp_path):
     ]:
         source = base / 'eu/algites/lib/naming/convention' / (module_name + '.py')
         source.parent.mkdir(parents=True)
-        source.write_text(('@AIaDataObjectJsonSchema(schema_id="common", schema_url="' +
+        source.write_text(('@AIaDataObjectJsonSchema(schema_id="common#/$defs/Common", schema_version=1, schema_url="' +
                            f'{url}' +
                            '")\nclass ' +
                            f'{typename}' +
                            ':\n    pass\n'))
 
     # Staging must not become an external contract when the source is absent.
-    assert _existing_contracts((checkout,), frozenset({url})) == {}
+    assert _existing_contracts((checkout,), frozenset({url}), native_resolver=native_contract_resolver) == {}
 
     current = (checkout / 'naming/convention/intf/src/product/python.gen'
                / 'eu/algites/lib/naming/convention/aiig_common_naming_conventions_1.py')
     current.parent.mkdir(parents=True)
     current.write_text(
-        ('@AIaDataObjectJsonSchema(schema_id="common", schema_url="' +
+        ('@AIaDataObjectJsonSchema(schema_id="common#/$defs/Common", schema_version=1, schema_url="' +
          f'{url}' +
          '")\nclass AIigCommonNamingConventions_1:\n    pass\n'))
-    assert _existing_contracts((checkout,), frozenset({url})) == {
+    assert _existing_contracts((checkout,), frozenset({url}), native_resolver=native_contract_resolver) == {
         url: {'python_module':
               'eu.algites.lib.naming.convention.aiig_common_naming_conventions_1',
-              'python_type': 'AIigCommonNamingConventions_1'}}
+              'python_type': 'AIigCommonNamingConventions_1', 'identity': TypeIdentityKey(SchemaIdentityKey(None, (), 'common', '1'), (), 'Common')}}
     # A package explicitly selected as a dependency (not its source checkout)
     # still provides its published contract metadata.
-    assert _existing_contracts((old_bases[0],), frozenset({url}))[url][
+    assert _existing_contracts((old_bases[0],), frozenset({url}), native_resolver=native_contract_resolver)[url][
         'python_type'] == 'AIigCommonNamingConventions_1'
 
 
-def test_checkout_build_class_files_are_not_implicit_external_dependencies(tmp_path):
+def test_checkout_build_class_files_are_not_implicit_external_dependencies(tmp_path, native_contract_resolver):
     """Untrusted .class bytes from an old Gradle build cannot taint discovery."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _existing_contracts
     checkout = tmp_path / 'pub.lib.General'
     stale = checkout / 'build/run/bootstrap/old-run/gradle-build/classes/Bad.class'
     stale.parent.mkdir(parents=True)
     stale.write_bytes(b'not a valid Java class file')
-    assert _existing_contracts((checkout,), frozenset({'{urn:demo}Example'})) == {}
+    assert _existing_contracts((checkout,), frozenset({'{urn:demo}Example'}), native_resolver=native_contract_resolver) == {}
 
-def test_real_live_python_contract_ambiguity_is_not_hidden(tmp_path):
+def test_real_live_python_contract_ambiguity_is_not_hidden(tmp_path, native_contract_resolver):
     """Two unrelated checked-out source contracts still cause an error."""
     from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _existing_contracts
     key = '{urn:test}Shared'
@@ -629,7 +631,7 @@ def test_real_live_python_contract_ambiguity_is_not_hidden(tmp_path):
                          name.title() +
                          ':\n    pass\n'))
     with pytest.raises(ValueError, match='unrelated candidates'):
-        _existing_contracts((tmp_path,), frozenset({key}))
+        _existing_contracts((tmp_path,), frozenset({key}), native_resolver=native_contract_resolver)
 
 
 def test_external_field_uses_existing_interfaces_without_duplicate_output(tmp_path):
@@ -669,3 +671,74 @@ def test_external_field_uses_existing_interfaces_without_duplicate_output(tmp_pa
                in source for source in python_files)
     assert all('class AIig' in source for source in python_files)
     assert all('def getExternal(self) -> AIigCommonNamingConventions_1' in source for source in python_files)
+
+
+@pytest.mark.parametrize('language', ['java', 'python'], ids=['java-only', 'python-only'])
+def test_external_contract_with_single_target_language(tmp_path, language):
+    """A reference-only contract needs a binding only for the configured target."""
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
+        _existing_contracts, _native_contract_resolver)
+    from test_canonical_native_cli import _run_private_batches
+
+    manifest, root = _manifest(tmp_path)
+    model = json.loads(manifest.read_text())
+    other = 'python' if language == 'java' else 'java'
+    for section in ('profiles', 'output_compositions', 'output_dirs'):
+        del model[section][other]
+    model['input_naming']['jsondefs']['identity_from_identifier_profile'] = (
+        'algites-jsondef-schema-versioned-identity_1')
+    dependency = tmp_path / 'library'
+    parent_url = 'https://defs.dev.algites.eu/api/jsondefs/demo/contracts/dependency_1.jsondef.schema.json'
+    parent_schema = dependency / 'src/product/jsondefs/demo/contracts/dependency_1.jsondef.schema.json'
+    parent_schema.parent.mkdir(parents=True)
+    parent_schema.write_text(json.dumps({'$id': parent_url, 'type': 'object',
+        'properties': {'Shared': {'type': 'string'}}}), encoding='utf-8')
+
+    # Publish only the target language's native contract, with a package distinct
+    # from the consumer so that an accidental locally generated type cannot pass.
+    if language == 'java':
+        contract = dependency / 'src/product/java.gen/demo/contracts/AIigDependency_1.java'
+        source = ('package demo.contracts;\n'
+                  '@AIaDataObjectJsonSchema(schemaId="demo.contracts.dependency", schemaVersion=1, '
+                  f'schemaUrl="{parent_url}")\n'
+                  'public interface AIigDependency_1 {}\n')
+        symbols = {'java': 'demo.contracts.AIigDependency_1'}
+    else:
+        contract = dependency / 'src/product/python.gen/demo/contracts/aiig_dependency_1.py'
+        source = (f'@AIaDataObjectJsonSchema(schema_id="demo.contracts.dependency", '
+                  f'schema_version=1, schema_url="{parent_url}")\n'
+                  'class AIigDependency_1:\n    pass\n')
+        symbols = {'python_module': 'demo.contracts.aiig_dependency_1',
+                   'python_type': 'AIigDependency_1'}
+    contract.parent.mkdir(parents=True)
+    contract.write_text(source, encoding='utf-8')
+
+    child = root / model['inputs'][0]['path']
+    child.write_text(json.dumps({
+        '$id': 'https://defs.dev.algites.eu/api/jsondefs/example/api/records_1.jsondef.schema.json',
+        'type': 'object', 'properties': {'External': {'$ref': parent_url}},
+    }), encoding='utf-8')
+    model['reference_roots'] = [str(dependency)]
+    model['schema_cache'] = str(tmp_path / 'cache')
+    manifest.write_text(json.dumps(model), encoding='utf-8')
+
+    resolver = _native_contract_resolver(model, manifest)
+    key = TypeIdentityKey(SchemaIdentityKey(None, ('demo', 'contracts'), 'dependency', '1'),
+                          (), 'Dependency')
+    indexed = _existing_contracts((dependency,), frozenset({parent_url, key}), resolver)
+    assert indexed[parent_url] == {'identity': key, **symbols}
+    assert indexed[key] == indexed[parent_url]
+
+    assert _run_private_batches(['--manifest', str(manifest)]) == 0
+    output = root / model['output_dirs'][language] / 'example/api'
+    assert not (root / f'intf/src/product/{other}.gen').exists()
+    if language == 'java':
+        generated = (output / 'AIigRecords_1.java').read_text(encoding='utf-8')
+        assert 'demo.contracts.AIigDependency_1' in generated
+        assert 'AIigDependency_1 getExternal()' in generated
+        assert not list((root / model['output_dirs'][language]).rglob('AIigDependency_1.java'))
+    else:
+        generated = (output / 'aiig_records_1.py').read_text(encoding='utf-8')
+        assert 'from demo.contracts.aiig_dependency_1 import AIigDependency_1' in generated
+        assert 'def getExternal(self) -> AIigDependency_1' in generated
+        assert not list((root / model['output_dirs'][language]).rglob('aiig_dependency_1.py'))

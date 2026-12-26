@@ -4,10 +4,13 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
+    from eu.algites.tool.codegen.common.naming.aiig_generated_data_object_method_structure_naming_rule_1 import AIigGeneratedDataObjectMethodStructureNamingRule_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_generated_data_object_method_structure_naming_rule_1 import AIigdGeneratedDataObjectMethodStructureNamingRule_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_generated_data_object_method_name_convention_property_structure_naming_1 import AIigdGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1
@@ -20,8 +23,9 @@ from eu.algites.tool.codegen.common.naming.aiig_generated_data_object_method_nam
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='generators/code/common/src/product/jsondefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.jsondef.schema.json#/$defs/GeneratedDataObjectMethodNameConvention/properties/StructureNaming#synthetic:synthetic_property_type', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='generators/code/common/src/product/yamldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.yamldef.schema.json#/$defs/GeneratedDataObjectMethodNameConvention/properties/StructureNaming#synthetic:synthetic_property_type', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='', namespace_local_name='generators/code/common/src/product/xmldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.xsd/schema/GeneratedDataObjectMethodNameConvention/sequence/sequence/0#synthetic:synthetic_property_type', schema_location='')
 class AIcgdGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1(AIcTypedSmartDataObject, AIigdGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1['AIigdGeneratedDataObjectMethodStructureNamingRule_1']):
-    """Generated implementation; inherited fields use parent behavior."""
+    """Generated implementation of all effective contract fields."""
 
     def getRuleList(self) -> AIiMultiMappedList[AIigdGeneratedDataObjectMethodStructureNamingRule_1]:
         return self.get_OrCreateCollectionField('RuleList', True)
@@ -29,10 +33,10 @@ class AIcgdGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1(AIcT
     def _getRaw_RuleList(self) -> AIiMultiMappedList[AIigdGeneratedDataObjectMethodStructureNamingRule_1]:
         return self.get_RawField('RuleList')
 
-    def _isPresent_RuleList(self):
+    def _isPresent_RuleList(self) -> bool:
         return self.isPresent_Field('RuleList')
 
-    def _unset_RuleList(self):
+    def _unset_RuleList(self) -> None:
         self.unset_Field('RuleList')
 
     def __init__(self, aMapping=None):
@@ -50,6 +54,6 @@ class AIcgdGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1(AIcT
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getRuleList(self):
+        def getRuleList(self) -> AIiMultiMappedList[AIigGeneratedDataObjectMethodStructureNamingRule_1]:
             """Return a non-mutating read-only view of RuleList."""
             return self._getReadOnlyCollectionField('RuleList', True)

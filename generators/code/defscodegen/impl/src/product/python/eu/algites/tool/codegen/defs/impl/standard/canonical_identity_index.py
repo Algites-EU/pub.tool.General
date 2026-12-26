@@ -58,20 +58,6 @@ class TypeIdentityKey:
             raise ValueError(catalog_text(D.Error.E00119__TYPE_IDENTITY_MUST_NOT_BE_EMPTY))
         object.__setattr__(self, "type_path_components", _components(self.type_path_components))
 
-    @classmethod
-    def from_metadata(cls, values):
-        """Decode directly declared identity metadata, without parsing aliases."""
-        prefix = values.get('schemaPathPrefix', '')
-        path = values.get('schemaPathComponents', ())
-        name = values.get('schemaName', '')
-        version = values.get('schemaIdentityVersion', '')
-        type_path = values.get('typePathComponents', ())
-        type_name = values.get('typeName', '')
-        if not any((path, name, version, type_path, type_name)):
-            return None
-        return cls(SchemaIdentityKey(prefix or None, path, name, version or None),
-                   type_path, type_name)
-
 def register_schema(a_schemas, a_schema):
     """Retain the most specific prefix for one logical schema; reject conflicts."""
     previous = a_schemas.get(a_schema)
@@ -102,7 +88,7 @@ def normalize_schemas(a_resources):
 
 
 
-def declaration_keys(a_roots, a_schema_identities, *, a_legacy_fallback=False, a_legacy_schema_names=None):
+def declaration_keys(a_roots, a_schema_identities):
     """Build identity snapshots before output naming mutates declaration names.
 
     The result maps current source-local declaration identifiers to structural
@@ -163,17 +149,6 @@ def declaration_keys(a_roots, a_schema_identities, *, a_legacy_fallback=False, a
                    if b.source_resource in a_schema_identities}
         if len(schemas) > 1:
             raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, f"{root.identity!r}: {schemas!r}"))
-        if not schemas and a_legacy_fallback:
-            # Until identity naming configuration reaches every caller, preserve
-            # the old logical identity as one opaque component. Never infer a
-            # URI path, prefix, or version from its spelling.
-            legacy_names = {a_legacy_schema_names[b.source_resource]
-                            for bindings in root.source_bindings.values() for b in bindings
-                            if a_legacy_schema_names and b.source_resource in a_legacy_schema_names}
-            if len(legacy_names) > 1:
-                raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, f"{root.identity!r}: {legacy_names!r}"))
-            schemas.add(SchemaIdentityKey(None, (), next(iter(legacy_names), root.identity),
-                                          root.schema_version or None))
         if schemas:
             visit(root, next(iter(schemas)), (), defaultdict(int))
     return result

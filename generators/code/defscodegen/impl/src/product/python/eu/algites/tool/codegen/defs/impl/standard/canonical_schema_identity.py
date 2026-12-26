@@ -83,7 +83,12 @@ def extract_schema_identity(a_kind, a_content, a_resource, a_catalog=None, a_pro
         if not raw:
             raise ValueError(catalog_text(D.Error.E00746__INVALID_SCHEMA_IDENTITY,
                 a_resource, str(raw), profile, "Missing schema source location"))
-    if raw is None:
+    return extract_declared_schema_identity(raw, a_resource, a_catalog, profile)
+
+
+def extract_declared_schema_identity(raw, a_resource, a_catalog, profile):
+    """Resolve an already extracted document identifier or source location."""
+    if raw is None or profile is None:
         return None
     try:
         catalog = a_catalog if a_catalog is not None and profile != STANDARD_PROFILE else _standard_catalog()

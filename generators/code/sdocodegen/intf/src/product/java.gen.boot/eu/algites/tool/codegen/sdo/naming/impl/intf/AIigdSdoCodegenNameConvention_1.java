@@ -1,0 +1,42 @@
+package eu.algites.tool.codegen.sdo.naming.impl.intf;
+
+/** Generated mutable contract derived from AIigSdoCodegenNameConvention_1. */
+@eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "SdoCodegenNameConvention", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions#/$defs/SdoCodegenNameConvention", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions#/$defs/SdoCodegenNameConvention", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.xsd", namespaceLocalName = "SdoCodegenNameConvention")
+public interface AIigdSdoCodegenNameConvention_1<TStructureNaming extends eu.algites.tool.codegen.sdo.naming.impl.intf.AIigdSdoCodegenNameConventionPropertyStructureNaming_1<?>> extends eu.algites.tool.codegen.sdo.naming.AIigSdoCodegenNameConvention_1, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {
+    /** Typed writable access to field CommonNamingConvention under the published setter policy. */
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "CommonNamingConvention", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = true, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+        @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Common naming convention")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "CommonNamingConvention", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+            @Override java.lang.String getCommonNamingConvention();
+    void setCommonNamingConvention(java.lang.String aCommonNamingConvention);
+    java.lang.String _getRaw_CommonNamingConvention();
+    boolean _isPresent_CommonNamingConvention();
+    void _unset_CommonNamingConvention();
+    void _setEmpty_CommonNamingConvention();
+    boolean _isEmpty_CommonNamingConvention();
+    /** Typed writable access to field Name under the published setter policy. */
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "name", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 2, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = true, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+    @eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 1, maxLength = -1, pattern = "")
+        @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Name")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "name", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+            @Override java.lang.String getName();
+    void setName(java.lang.String aName);
+    java.lang.String _getRaw_Name();
+    boolean _isPresent_Name();
+    void _unset_Name();
+    void _setEmpty_Name();
+    boolean _isEmpty_Name();
+    /** Typed writable access to field StructureNaming under the published setter policy. */
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "StructureNaming", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+        @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Structure naming")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StructureNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = "UniqueStructureRoles", selector = "Rule", fields = {"kind"}, required = true)
+            @Override TStructureNaming getStructureNaming();
+    void setStructureNaming(TStructureNaming aStructureNaming);
+    TStructureNaming _getRaw_StructureNaming();
+    boolean _isPresent_StructureNaming();
+    void _unset_StructureNaming();
+}

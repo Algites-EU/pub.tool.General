@@ -154,7 +154,7 @@ class AIcDefsCodegenCanonicalContractPayload:
     """Serialize only the generated canonical model contract with source provenance."""
 
     @staticmethod
-    def emit(types: Iterable[AIcgdType_1], a_identity_keys: Mapping | None = None, a_external_aliases=()) -> dict[str, Any]:
+    def emit(types: Iterable[AIcgdType_1], a_identity_keys: Mapping, a_external_aliases=()) -> dict[str, Any]:
         """Serialize linked definitions as one generated canonical document.
 
         Args:
@@ -176,11 +176,13 @@ class AIcDefsCodegenCanonicalContractPayload:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, f'{declared.identity}'))
             seen.add(declared.identity)
             _require_linked(declared)
-        from .canonical_identity_index import declaration_keys
-        keys = dict(a_identity_keys or {})
-        keys.update(declaration_keys((root for root in roots if root.identity not in keys), {}, a_legacy_fallback=True))
+        keys = dict(a_identity_keys)
         from .canonical_identity_index import declarations
-        declaration_keys_only = {alias: keys[alias] for alias in declarations(roots) if alias in keys}
+        declared = declarations(roots)
+        for alias in declared:
+            if keys.get(alias) is None:
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00119__TYPE_IDENTITY_MUST_NOT_BE_EMPTY))
+        declaration_keys_only = {alias: keys[alias] for alias in declared}
         if len(set(declaration_keys_only.values())) != len(declaration_keys_only):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, str(keys)))
         document = AIcgdCanonicalModel_1()

@@ -1,5 +1,8 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.declarationKeys;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
@@ -285,7 +288,7 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
                         "$defs", Map.of("Content", Map.of("$anchor", "EmbeddedContent", "type", "object")));
                 locTypes.addAll(locFrontend.loadJsonOrYamlTypes(locSchema, locName + ".json", locKind));
             }
-            var locLinked = AIcDefsCodegenCanonicalModelLinker.link(locTypes);
+            var locLinked = AIcDefsCodegenCanonicalModelLinker.link(locTypes, aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(locTypes, Map.of("A.json", new SchemaKey(null, List.of("test"), "A", null), "B.json", new SchemaKey(null, List.of("test"), "B", null))));
             for (int locIndex = 0; locIndex < 2; locIndex++) {
                 String locName = locIndex == 0 ? "A" : "B";
                 String locOther = locIndex == 0 ? "B" : "A";
@@ -316,13 +319,15 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
     @Test
     public void xmlTypeAndElementReferenceAliasesRemainDistinct() {
         var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
-        var locTypes = AIcDefsCodegenCanonicalModelLinker.link(locFrontend.loadXsd("""
+        var locRoots = locFrontend.loadXsd("""
                 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="urn:example"
                            targetNamespace="urn:example">
                   <xs:complexType name="Node"><xs:sequence><xs:element name="child" type="tns:Node"/>
                     </xs:sequence></xs:complexType>
                   <xs:element name="Node" type="tns:Node"/>
-                </xs:schema>""", "sample.xsd"));
+                </xs:schema>""", "sample.xsd");
+        var locSchema = new SchemaKey(null, List.of("test"), "sample", null);
+        var locTypes = AIcDefsCodegenCanonicalModelLinker.link(locRoots, aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), Map.of("{urn:example}Node", new TypeKey(locSchema, List.of(), "Node"), "{urn:example}Node#element", new TypeKey(locSchema, List.of(), "NodeElement")));
         var locType = locTypes.stream().filter(locNode -> locNode.identity().equals("{urn:example}Node")).findFirst().orElseThrow();
         var locElement = locTypes.stream().filter(locNode -> locNode.identity().equals("{urn:example}Node#element")).findFirst().orElseThrow();
         Assert.assertEquals(locType.sourceBindings().get(AIngSourceInputKind_1.XMLDEFS).get(0).referenceIdentities(),

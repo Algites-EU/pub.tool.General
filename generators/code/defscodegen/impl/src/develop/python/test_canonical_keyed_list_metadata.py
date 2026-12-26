@@ -1,4 +1,6 @@
 """Keyed LIST metadata remains lossless until the dedicated index emitter exists."""
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey, declaration_keys
+
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import replace
 import json
 from pathlib import Path
@@ -60,13 +62,14 @@ def roots():
 def test_keyed_list_preserves_multiple_field_paths_through_link_and_payload():
     """No intermediate step is allowed to discard key fields or requiredness."""
     original, = roots()
-    linked, = Linker.link((original,), schema=json.loads(SCHEMA_PATH.read_text()))
+    identity_keys = {original.identity: TypeIdentityKey(SchemaIdentityKey(None, ("test",), "organization"), (), "Organization")}
+    linked, = Linker.link((original,), schema=json.loads(SCHEMA_PATH.read_text()), a_identity_keys=identity_keys)
     normalized = normalize_structure(linked)
     keys = normalized.structure.children[0].key_definitions
     assert keys == original.structure.children[0].key_definitions
     assert keys[0].fields == ('@department', 'personal/code')
     assert keys[1].required is False
-    payload = Payload.emit((normalized,))
+    payload = Payload.emit((normalized,), identity_keys)
     jsonschema.Draft202012Validator(json.loads(SCHEMA_PATH.read_text())).validate(payload)
     exported = payload['types'][0]['content']['structure']['ElementList']['children'][0]['List']['key_definitions']
     assert exported[0]['fields'] == ['@department', 'personal/code']

@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
@@ -80,7 +82,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         var sourceGroup = type.getSourceBindings().getSourceBindingGroupList().get(0);
         Assert.assertEquals(sourceGroup.getInputKind(), AIngSourceInputKind_1.JSONDEFS);
         Assert.assertEquals(sourceGroup.getBindingList().size(), 1);
-        Assert.assertEquals(AIcDefsCodegenCanonicalContractPayload.emit(List.of(type))
+        Assert.assertEquals(AIcDefsCodegenCanonicalContractPayload.emit(List.of(type), Map.of(type.identity(), new TypeKey(new SchemaKey(null, List.of("test"), "person", null), List.of(), "Person")))
                 .get("types") instanceof List<?>, true);
     }
     /**
@@ -135,7 +137,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         var type = new AIcDefsCanonicalType("urn:empty", "Empty",
                 AIngTypeOrigin_1.DECLARED, List.of(), List.of(), group,
                 AIngResolutionState_1.RESOLVED, Map.of());
-        var document = AIcDefsCodegenCanonicalContractPayload.emit(List.of(type));
+        var document = AIcDefsCodegenCanonicalContractPayload.emit(List.of(type), Map.of(type.identity(), new TypeKey(new SchemaKey(null, List.of("test"), "empty", null), List.of(), "Empty")));
         var types = (List<?>) document.get("types");
         var payload = (Map<?, ?>) types.get(0);
         var content = (Map<?, ?>) payload.get("content");
@@ -144,4 +146,13 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         Assert.assertEquals(elementList.get("children"), List.of());
     }
 
+    @Test
+    public void missingDeclarationIdentityIsRejected() {
+        var locType = new AIcDefsCanonicalType("missing", "Missing", AIngTypeOrigin_1.DECLARED,
+                List.of(), List.of(), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of()),
+                AIngResolutionState_1.RESOLVED, Map.of());
+        var locError = Assert.expectThrows(IllegalArgumentException.class,
+                () -> AIcDefsCodegenCanonicalContractPayload.emit(List.of(locType), Map.of()));
+        Assert.assertTrue(locError.getMessage().contains("ALG-CDG-DEFS-ERR-00119"));
+    }
 }

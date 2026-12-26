@@ -1,9 +1,37 @@
-# The only repository-specific bootstrap policy; ordinary repos may omit it.
-# The self-hosted Defs contract artifact has identical FQCNs in the persistent
-# bootstrap ABI and newly generated source trees. Select exactly one source
-# tree for each compilation/staging phase, as in pub.lib.General naming.
-# Source compiler cycle described by artifact IDs rather than hard-coded engine logic.
+# Build both native compiler runtimes before regenerating their shared ABI.
+# Source compiler dependencies are expressed by artifact ID.
 SourceCompilerBootstraps:
+  - CliArtifactId: pub.tool.General_generators.code.defscodegen.cli
+    RuntimeArtifactIds:
+      - pub.tool.General_generators.code.profile.algites
+    SeedArtifactIds:
+      - pub.lib.General_common.util
+      - pub.lib.General_diagnostic.catalog.model
+      - pub.tool.General_generators.code.defscodegen.intf
+      - pub.lib.General_naming.convention.intf
+      - pub.tool.General_generators.code.sdocodegen.intf
+      - pub.tool.General_generators.code.common
+      - pub.lib.General_object.merging
+      - pub.lib.General_naming.convention.sourcecode
+    TriggerArtifactIds:
+      - pub.lib.General_common.util
+      - pub.lib.General_diagnostic.catalog.model
+      - pub.tool.General_generators.code.defscodegen.intf
+      - pub.lib.General_naming.convention.intf
+      - pub.tool.General_generators.code.sdocodegen.intf
+      - pub.tool.General_generators.code.common
+      - pub.lib.General_object.merging
+      - pub.lib.General_naming.convention.sourcecode
+      - pub.lib.General_data.dataobject.intf
+    RebuildAfterCliArtifactIds:
+      - pub.lib.General_common.util
+      - pub.lib.General_diagnostic.catalog.model
+      - pub.tool.General_generators.code.defscodegen.intf
+      - pub.lib.General_naming.convention.intf
+      - pub.tool.General_generators.code.sdocodegen.intf
+      - pub.tool.General_generators.code.common
+      - pub.lib.General_object.merging
+      - pub.lib.General_naming.convention.sourcecode
   - CliArtifactId: pub.tool.General_generators.code.sdocodegen.cli
     RuntimeArtifactIds:
       - pub.tool.General_generators.code.profile.algites
@@ -14,6 +42,8 @@ SourceCompilerBootstraps:
       - pub.lib.General_naming.convention.intf
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
+      - pub.lib.General_object.merging
+      - pub.lib.General_naming.convention.sourcecode
     TriggerArtifactIds:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
@@ -21,9 +51,15 @@ SourceCompilerBootstraps:
       - pub.lib.General_naming.convention.intf
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
+      - pub.lib.General_object.merging
+      - pub.lib.General_naming.convention.sourcecode
+      - pub.lib.General_data.dataobject.intf
     RebuildAfterCliArtifactIds:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
       - pub.tool.General_generators.code.defscodegen.intf
+      - pub.lib.General_naming.convention.intf
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
+      - pub.lib.General_object.merging
+      - pub.lib.General_naming.convention.sourcecode

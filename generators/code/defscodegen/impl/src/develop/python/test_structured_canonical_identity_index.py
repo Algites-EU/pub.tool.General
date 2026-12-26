@@ -173,13 +173,14 @@ def test_external_reference_without_structured_metadata_requires_verified_alias(
     bindings = freeze_bindings({Kind.JSONDEFS: [Binding("model.json", "#/$defs/Node", "type")]})
     node = Type("source-node", "Node", Origin.DECLARED, inherited_from_types=("external",),
                 structure=Terminal(Scalar.STRING), source_bindings=bindings)
+    keys = declaration_keys((node,), {"model.json": SchemaIdentityKey(None, ("test",), "model")})
     try:
-        Payload.emit((node,))
+        Payload.emit((node,), keys)
     except ValueError as exc:
         assert "ALG-CDG-DEFS-ERR-00702" in str(exc)
     else:
         raise AssertionError("An unverified external alias was accepted")
-    wire = Payload.emit((node,), a_external_aliases=("external",))["types"][0]
+    wire = Payload.emit((node,), keys, a_external_aliases=("external",))["types"][0]
     assert wire["inherited_from_types"] == [{"source_reference": {
         "source_kind": "JSONDEFS", "source_resource": "model.json",
         "source_pointer": "#/$defs/Node", "reference_identity": "external"}}]

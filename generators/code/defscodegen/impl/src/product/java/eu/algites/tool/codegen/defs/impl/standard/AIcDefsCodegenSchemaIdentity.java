@@ -127,7 +127,14 @@ public final class AIcDefsCodegenSchemaIdentity {
                         AIsDefsCodegenDiagnosticIds.Error.E00746__INVALID_SCHEMA_IDENTITY,
                         aResource, String.valueOf(locRaw), locProfile, "Missing schema source location"));
         }
-        if (locRaw == null) return null;
+        return extractDeclared(locRaw, aResource, aCatalog, locProfile);
+    }
+
+    /** Resolve an already extracted document-level identifier or source location. */
+    public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey extractDeclared(
+            String aRaw, String aResource, AIcNameConventionCatalog aCatalog, String aProfile) {
+        String locRaw = aRaw, locProfile = aProfile;
+        if (locRaw == null || locProfile == null) return null;
         try {
             var locValues = (aCatalog == null || STANDARD_PROFILE.equals(locProfile) ? standardCatalog() : aCatalog).extractVariableValues(locProfile, "schema_identity", locRaw);
             var locPath = locValues.get("schemaPath");

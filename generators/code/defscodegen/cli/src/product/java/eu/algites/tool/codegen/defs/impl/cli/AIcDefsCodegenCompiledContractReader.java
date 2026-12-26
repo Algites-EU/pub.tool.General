@@ -40,7 +40,7 @@ public final class AIcDefsCodegenCompiledContractReader {
      * An indexed read-only interface and the associated public schema identity.
      *
      * @param sourceAlias full JSON/YAML public URL or XML QName
-     * @param identity structured canonical identity, null for legacy metadata
+     * @param identity structured canonical identity
      * @param symbol fully qualified Java interface name
      * @param parents directly implemented/extended Java interface names
      */
@@ -49,16 +49,19 @@ public final class AIcDefsCodegenCompiledContractReader {
     /**
      * Index every independently declared schema identity of a compiled
      * unified DataObject, not just the first JSON/XML/YAML annotation.
-     * @param path compiled read-only interface
+     * @param aPath compiled read-only interface
+     * @param aNaming configured native naming resolver
      * @return zero or more identities on the same Java symbol
      * @throws IOException on malformed or unreadable class metadata
      */
-    public static java.util.List<Contract> readAll(Path path) throws IOException {
+    public static java.util.List<Contract> readAll(Path aPath, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming) throws IOException {
+        java.util.Objects.requireNonNull(aNaming);
+        Path path = aPath;
         if (Files.size(path) > MAX_BYTES) {
             throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00712__CLASS_FILE_METADATA_EXCEEDS_SIZE_LIMIT, String.valueOf(path)));
         }
         try {
-            return parseAll(path, Files.readAllBytes(path));
+            return parseAll(path, Files.readAllBytes(path), aNaming);
         } catch (RuntimeException exception) {
             var locFatal = eu.algites.tool.codegen.common.AIcCodegenDiagnostics.findFatal(exception);
             if (locFatal != null) throw locFatal;
@@ -74,7 +77,7 @@ public final class AIcDefsCodegenCompiledContractReader {
      * @return decoded read-only contract, or null when inapplicable
      * @throws IOException on an incomplete or invalid class file
      */
-    private static java.util.List<Contract> parseAll(Path path, byte[] bytes) throws IOException {
+    private static java.util.List<Contract> parseAll(Path path, byte[] bytes, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming) throws IOException {
         var in = new DataInputStream(new ByteArrayInputStream(bytes));
         if (in.readInt() != MAGIC) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00714__INVALID_CLASS_FILE_MAGIC, String.valueOf(path)));
         in.readUnsignedShort(); // minor version
@@ -141,44 +144,12 @@ public final class AIcDefsCodegenCompiledContractReader {
                 || !java.util.Collections.disjoint(parents, AIcDefsCodegenExternalContractIndex.JAVA_SDO_BASES)) {
             return java.util.List.of();
         }
-        if ((access & 0x4000) != 0) parents = Set.of();
-        Set<String> identities = new LinkedHashSet<>();
-        Map<String, Object> xml = annotations.get("AIaDataObjectXmlSchema");
-        if (xml != null && Set.of("TYPE", "ELEMENT").contains(xml.getOrDefault("definitionKind", "TYPE"))) {
-            String local = String.valueOf(xml.getOrDefault("namespaceLocalName", ""));
-            if (!local.isBlank()) {
-                String locNs = String.valueOf(xml.getOrDefault("namespace", ""));
-                String locQName = (locNs.isEmpty() ? "" : "{" + locNs + "}") + local;
-                identities.add("ELEMENT".equals(xml.get("definitionKind")) ? "xml:element:" + locQName
-                        : "{" + locNs + "}" + local);
-            }
-        }
-        for (String name : new String[] {"AIaDataObjectJsonSchema", "AIaDataObjectYamlSchema"}) {
-            Map<String, Object> format = annotations.get(name);
-            if (format == null) {
-                continue;
-            }
-            String uri = String.valueOf(format.getOrDefault("schemaUrl", ""));
-            if (uri.startsWith("https://")) identities.add(uri);
-        }
-        java.util.List<Contract> result = new java.util.ArrayList<>();
-        var locMetadata = new java.util.ArrayList<Map<String, Object>>();
-        locMetadata.add(annotations.getOrDefault("AIaDataObject", Map.of()));
-        var locRepeated = annotations.getOrDefault("AIaDataObjects", Map.of()).get("value");
-        if (locRepeated instanceof java.util.List<?> locValues)
-            for (Object locValue : locValues)
-                if (locValue instanceof Map<?, ?> locMap) {
-                    Map<String, Object> locFields = new java.util.LinkedHashMap<>();
-                    locMap.forEach((aKey, aValue) -> locFields.put(String.valueOf(aKey), aValue));
-                    locMetadata.add(locFields);
-                }
-        for (var locFields : locMetadata) {
-            TypeKey locIdentity = TypeKey.fromMetadata(locFields);
-            if (locIdentity == null) continue;
-            if (identities.isEmpty()) result.add(new Contract(null, locIdentity, symbol, Set.copyOf(parents)));
-            for (String locAlias : identities) result.add(new Contract(locAlias, locIdentity, symbol, Set.copyOf(parents)));
-        }
-        return java.util.List.copyOf(result);
+        boolean locEnum = (access & 0x4000) != 0;
+        int locSeparator = symbol.lastIndexOf('.');
+        if (locSeparator < 0 || !locEnum && annotations.keySet().stream().noneMatch(aName -> aName.startsWith("AIaDataObject"))
+                && !parents.contains("eu.algites.lib.data.dataobject.AIiDataObject")) return java.util.List.of();
+        return aNaming.resolve("java", symbol.substring(0, locSeparator), symbol.substring(locSeparator + 1),
+                locEnum, locEnum ? Set.of() : Set.copyOf(parents), symbol, annotations);
     }
 
     /**

@@ -34,24 +34,6 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
             typePathComponents = components(typePathComponents);
             required(typeName);
         }
-        /** Decode directly declared metadata; empty defaults denote a legacy contract. */
-        public static TypeKey fromMetadata(Map<String, Object> values) {
-            String prefix = (String) values.getOrDefault("schemaPathPrefix", "");
-            String name = (String) values.getOrDefault("schemaName", "");
-            String version = (String) values.getOrDefault("schemaIdentityVersion", "");
-            String type = (String) values.getOrDefault("typeName", "");
-            List<String> path = metadataPath(values, "schemaPathComponents");
-            List<String> typePath = metadataPath(values, "typePathComponents");
-            if (name.isEmpty() && version.isEmpty() && type.isEmpty()
-                    && path.isEmpty() && typePath.isEmpty()) return null;
-            return new TypeKey(new SchemaKey(prefix.isEmpty() ? null : prefix, path, name,
-                    version.isEmpty() ? null : version), typePath, type);
-        }
-
-        private static List<String> metadataPath(Map<String, Object> values, String name) {
-            return ((List<?>) values.getOrDefault(name, List.of())).stream().map(String.class::cast).toList();
-        }
-
     }
 
     /** Retain the most specific prefix for one logical schema; reject conflicts. */
@@ -163,16 +145,6 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
 
     /** Compute keys before output collision handling can change generated names. */
     public static Map<String,TypeKey> declarationKeys(List<AIcDefsCanonicalType> aRoots, Map<String,SchemaKey> aSchemas) {
-        return declarationKeys(aRoots, aSchemas, false);
-    }
-
-    static Map<String,TypeKey> declarationKeys(List<AIcDefsCanonicalType> aRoots, Map<String,SchemaKey> aSchemas,
-            boolean aLegacyFallback) {
-        return declarationKeys(aRoots, aSchemas, aLegacyFallback, Map.of());
-    }
-
-    static Map<String,TypeKey> declarationKeys(List<AIcDefsCanonicalType> aRoots, Map<String,SchemaKey> aSchemas,
-            boolean aLegacyFallback, Map<String,String> aLegacySchemaNames) {
         aSchemas = normalizeSchemas(aSchemas);
         var locKeys = new LinkedHashMap<String,TypeKey>();
         var locOwners = new HashMap<TypeKey,String>();
@@ -183,18 +155,6 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
                 if (locSchema != null) locSchemas.add(locSchema);
             }
             if (locSchemas.size() > 1) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, locRoot.identity() + ": " + locSchemas));
-            if (locSchemas.isEmpty() && aLegacyFallback) {
-                var locNames = new LinkedHashSet<String>();
-                for (var locBindings : locRoot.sourceBindings().values()) for (var locBinding : locBindings) {
-                    var locName = aLegacySchemaNames.get(locBinding.sourceResource());
-                    if (locName != null) locNames.add(locName);
-                }
-                if (locNames.size() > 1)
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
-                            locRoot.identity() + ": " + locNames));
-                var locName = locNames.isEmpty() ? locRoot.identity() : locNames.iterator().next();
-                locSchemas.add(new SchemaKey(null, List.of(), locName, locRoot.schemaVersion().isEmpty() ? null : locRoot.schemaVersion()));
-            }
             if (!locSchemas.isEmpty()) assign(locRoot, locSchemas.iterator().next(), List.of(), new HashMap<>(), locKeys, locOwners);
         }
         return Collections.unmodifiableMap(locKeys);

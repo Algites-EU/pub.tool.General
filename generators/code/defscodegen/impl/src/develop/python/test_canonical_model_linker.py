@@ -29,6 +29,8 @@ SCHEMA = json.loads((TOOL / 'generators/code/defscodegen/intf/src/product/jsonde
                      '/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json').read_text())
 
 
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey, declaration_keys
+
 def frontend():
     config = TOOL / 'generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
     common = yaml.safe_load((config / 'algites-java-common-codegen-conventions.yml').read_text())
@@ -42,8 +44,8 @@ def frontend():
 def test_self_recursive_local_pointer_is_symbolic_and_validated(kind):
     source = {'$id': 'urn:tree', 'title': 'Tree', 'type': 'object', 'properties': {
         'next': {'$ref': '#'}}}
-    linked, = AIcDefsCodegenCanonicalModelLinker.link(
-        frontend().load_json_or_yaml_types(source, 'tree.json', kind), schema=SCHEMA)
+    roots = frontend().load_json_or_yaml_types(source, 'tree.json', kind)
+    linked, = AIcDefsCodegenCanonicalModelLinker.link(roots, schema=SCHEMA, a_identity_keys=declaration_keys(roots, {'tree.json': SchemaIdentityKey(None, ("test",), 'tree')}))
     target = linked.structure.children[0].structure
     assert target.identity == 'urn:tree'
     assert target.target_identity == 'urn:tree'
@@ -58,12 +60,12 @@ def test_mutually_recursive_definitions_and_local_collisions():
     }}
     roots = frontend().load_json_or_yaml_types(src, 'a.json', SourceKind.JSONDEFS)
     assert len(roots) == 2
-    linked = AIcDefsCodegenCanonicalModelLinker.link(roots, schema=SCHEMA)
+    linked = AIcDefsCodegenCanonicalModelLinker.link(roots, schema=SCHEMA, a_identity_keys=declaration_keys(roots, {'a.json': SchemaIdentityKey(None, ("test",), 'a')}))
     assert linked[0].structure.children[0].structure.target_identity == 'a.json#/$defs/Beta'
     assert linked[1].structure.children[0].structure.target_identity == 'a.json#/$defs/Alpha'
     # An unrelated resource with equally named declarations must not override local pointers.
     more = frontend().load_json_or_yaml_types(src, 'b.json', SourceKind.YAMLDEFS)
-    both = AIcDefsCodegenCanonicalModelLinker.link(roots + more, schema=SCHEMA)
+    both = AIcDefsCodegenCanonicalModelLinker.link(roots + more, schema=SCHEMA, a_identity_keys=declaration_keys(roots + more, {'a.json': SchemaIdentityKey(None, ("test",), 'a'), 'b.json': SchemaIdentityKey(None, ("test",), 'b')}))
     assert both[2].structure.children[0].structure.target_identity == 'b.json#/$defs/Beta'
 
 
@@ -79,7 +81,7 @@ def test_xml_named_type_resolves_locally_despite_same_name_in_other_resource():
     # an identical type identity are rejected rather than silently overwritten.
     with pytest.raises(ValueError, match='Duplicate canonical TYPE declaration'):
         AIcDefsCodegenCanonicalModelLinker.link(a + b)
-    linked, = AIcDefsCodegenCanonicalModelLinker.link(a, schema=SCHEMA)
+    linked, = AIcDefsCodegenCanonicalModelLinker.link(a, schema=SCHEMA, a_identity_keys=declaration_keys(a, {'a.xsd': SchemaIdentityKey(None, ("test",), 'a')}))
     assert linked.structure.children[0].item.target_identity == 'Node'
 
 
@@ -94,7 +96,7 @@ def test_validation_runs_before_normalization():
         pass
     # The callback in Python uses the published schema; nested sequence is structurally
     # valid before normalization, and the normalized result has only one direct child.
-    linked, = AIcDefsCodegenCanonicalModelLinker.link((original,), schema=SCHEMA)
+    linked, = AIcDefsCodegenCanonicalModelLinker.link((original,), schema=SCHEMA, a_identity_keys={original.identity: TypeIdentityKey(SchemaIdentityKey(None, ("test",), "root"), (), "root")})
     assert len(linked.structure.children) == 1
     assert isinstance(linked.structure.children[0], AIcgdElement_1)
 
@@ -112,7 +114,7 @@ def test_inheritance_reference_resolution_and_cycle_rejection():
         'allOf': [{'$ref': '#/$defs/Parent'}], '$defs': {
             'Parent': {'type': 'object', 'properties': {'id': {'type': 'integer'}}}
         }}, 'derived.json', SourceKind.JSONDEFS)
-    linked = AIcDefsCodegenCanonicalModelLinker.link(types, schema=SCHEMA)
+    linked = AIcDefsCodegenCanonicalModelLinker.link(types, schema=SCHEMA, a_identity_keys=declaration_keys(types, {'derived.json': SchemaIdentityKey(None, ("test",), 'derived')}))
     assert linked[0].inherited_from_types == ('urn:child#/$defs/Parent',)
     a = AIcgdType_1('A', 'A', AIngTypeOrigin_1.DECLARED,
             inherited_from_types=('B',), structure=AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN))
@@ -154,7 +156,7 @@ def test_anchor_aliases_are_scoped_to_their_declaring_resource(kind):
                 'foreign': {'$ref': 'https://example.org/' + ('B' if locName == 'A' else 'A') + '#EmbeddedContent'}},
             '$defs': {'Content': {'$anchor': 'EmbeddedContent', 'type': 'object'}}},
             locName + '.json', kind))
-    locLinked = AIcDefsCodegenCanonicalModelLinker.link(locRoots, schema=SCHEMA)
+    locLinked = AIcDefsCodegenCanonicalModelLinker.link(locRoots, schema=SCHEMA, a_identity_keys=declaration_keys(locRoots, {'A.json': SchemaIdentityKey(None, ("test",), 'A'), 'B.json': SchemaIdentityKey(None, ("test",), 'B')}))
     for locIndex, locName in enumerate(('A', 'B')):
         locRoot, locContent = locLinked[locIndex * 2:locIndex * 2 + 2]
         locTargets = {item.name: item.structure.target_identity for item in locRoot.structure.children}
@@ -178,7 +180,10 @@ def test_xml_reference_alias_keeps_type_and_element_distinct():
         </xs:sequence></xs:complexType>
       <xs:element name="Node" type="tns:Node"/>
     </xs:schema>"""
-    locTypes = AIcDefsCodegenCanonicalModelLinker.link(frontend().load_xsd(locXml, 'sample.xsd'), schema=SCHEMA)
+    locRoots = frontend().load_xsd(locXml, 'sample.xsd')
+    locSchema = SchemaIdentityKey(None, ('test',), 'sample')
+    locKeys = {'{urn:example}Node': TypeIdentityKey(locSchema, (), 'Node'), '{urn:example}Node#element': TypeIdentityKey(locSchema, (), 'NodeElement')}
+    locTypes = AIcDefsCodegenCanonicalModelLinker.link(locRoots, schema=SCHEMA, a_identity_keys=locKeys)
     locByIdentity = {item.identity: item for item in locTypes}
     locType = locByIdentity['{urn:example}Node']
     locElement = locByIdentity['{urn:example}Node#element']

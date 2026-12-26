@@ -5,6 +5,7 @@ from abc import abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from eu.algites.tool.codegen.common.naming.aiig_common_codegen_name_conventions_type_property_name_conventions_1 import AIigCommonCodegenNameConventionsTypePropertyNameConventions_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_common_codegen_name_conventions_type_property_name_conventions_1 import AIigdCommonCodegenNameConventionsTypePropertyNameConventions_1
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
@@ -18,7 +19,7 @@ TNameConventions = TypeVar('TNameConventions', bound='AIigdCommonCodegenNameConv
 
 
 @AIcdDataObject(title='', description='CommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='', namespace_local_name='generators/code/common/src/product/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd/schema/CommonCodegenNameConventionsType/complexContent/extension/sequence/sequence/0#synthetic:synthetic_property_type')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='', namespace_local_name='generators/code/common/src/product/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd/schema/CommonCodegenNameConventionsType/complexContent/extension/sequence/sequence/0#synthetic:synthetic_property_type', schema_location='')
 class AIigdCommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions_1(AIigCommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions_1, AIiTypedSmartDataObject, Generic[TNameConventions], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigCommonCodegenNameConventionsTypePropertyCommonCodegenNameConventions_1, '__field_labels__', {}),

@@ -1,5 +1,8 @@
 """The source frontend output must fit the contract generated from canonical-model_1."""
+
 from __future__ import annotations
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey, declaration_keys
+
 
 from eu.algites.tool.codegen.common.aix_codegen_fatal_exception import AIxCodegenFatalException
 
@@ -50,7 +53,7 @@ def test_contract_payload_schema_validated_with_choice_map_and_synthetic_types(k
             'value': {'type': 'string'}}}}},
         'additionalProperties': {'type': 'boolean'}}
     root = _frontend().load_json_or_yaml(source, 'person.schema.json', kind)
-    payload = AIcDefsCodegenCanonicalContractPayload.emit((root,))
+    payload = AIcDefsCodegenCanonicalContractPayload.emit((root,), declaration_keys((root,), {"person.schema.json": SchemaIdentityKey(None, ("test",), "person")}))
     schema = json.loads(SCHEMA_FILE.read_text(encoding='utf-8'))
     Draft202012Validator(schema).validate(payload)
     fields = payload['types'][0]['content']['structure']['ElementList']['children']
@@ -70,7 +73,7 @@ def test_multiple_bindings_with_same_input_kind_and_duplicate_resource_paths():
         structure=AIcgdElementList_1(Composition.SEQUENCE,
             (AIcgdElement_1('a', AIcgdResolutionTerminalTypeNode_1(ResolutionTerminalTypeNodeKind.STRING), source_bindings=bindings),)),
         source_bindings=bindings)
-    emitted = AIcDefsCodegenCanonicalContractPayload.emit((node,))
+    emitted = AIcDefsCodegenCanonicalContractPayload.emit((node,), declaration_keys((node,), {"x.json": SchemaIdentityKey(None, ("test",), "bindings"), "y.yaml": SchemaIdentityKey(None, ("test",), "bindings")}))
     Draft202012Validator(json.loads(SCHEMA_FILE.read_text())).validate(emitted)
     groups = emitted['types'][0]['source_bindings']['SourceBindingGroup']
     by_kind = {group['InputKind']: group['Binding'] for group in groups}
@@ -83,20 +86,27 @@ def test_unresolved_refs_are_not_silently_serialized_as_any():
     root = _frontend().load_json_or_yaml({'type': 'object', 'properties': {
         'ref': {'$ref': '#/$defs/Node'}}}, 'recursive.json', Kind.JSONDEFS)
     with pytest.raises(AIxCodegenFatalException, match='Unresolved canonical TYPE'):
-        AIcDefsCodegenCanonicalContractPayload.emit((root,))
+        AIcDefsCodegenCanonicalContractPayload.emit((root,), {})
 
 
 def test_duplicate_type_identity_rejected():
     scalar = AIcgdType_1('id', 'Root', Origin.DECLARED, structure=AIcgdResolutionTerminalTypeNode_1(ResolutionTerminalTypeNodeKind.STRING))
     with pytest.raises(ValueError, match='Duplicate canonical TYPE identity'):
-        AIcDefsCodegenCanonicalContractPayload.emit([scalar, scalar])
+        AIcDefsCodegenCanonicalContractPayload.emit([scalar, scalar], {})
 
 
 def test_empty_element_list_is_explicit_and_schema_valid_like_java():
     """Absent lazy SDO list must serialize as required empty children array."""
     root = AIcgdType_1('empty-id', 'Empty', Origin.DECLARED,
                        structure=AIcgdElementList_1(Composition.SEQUENCE, ()))
-    payload = AIcDefsCodegenCanonicalContractPayload.emit((root,))
+    payload = AIcDefsCodegenCanonicalContractPayload.emit((root,), {root.identity: TypeIdentityKey(SchemaIdentityKey(None, ("test",), "empty"), (), "Empty")})
     structure = payload['types'][0]['content']['structure']['ElementList']
     assert structure['children'] == []
     Draft202012Validator(json.loads(SCHEMA_FILE.read_text())).validate(payload)
+
+
+def test_missing_declaration_identity_is_rejected():
+    root = AIcgdType_1('missing', 'Missing', Origin.DECLARED,
+                       structure=AIcgdElementList_1(Composition.SEQUENCE, ()))
+    with pytest.raises(ValueError, match='ALG-CDG-DEFS-ERR-00119'):
+        AIcDefsCodegenCanonicalContractPayload.emit((root,), {})

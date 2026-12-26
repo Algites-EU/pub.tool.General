@@ -2,6 +2,10 @@
 from __future__ import annotations
 from abc import abstractmethod
 from eu.algites.tool.codegen.common.naming.aiig_common_codegen_structure_naming_rule_1 import AIigCommonCodegenStructureNamingRule_1
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from eu.algites.tool.codegen.common.naming.aing_codegen_common_structure_kind_1 import AIngCodegenCommonStructureKind_1
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
@@ -15,7 +19,7 @@ from eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiT
 @AIcdDataObject(title='', description='CommonCodegenStructureNamingRule', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenStructureNamingRule')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenStructureNamingRule', schema_location='')
 class AIigdCommonCodegenStructureNamingRule_1(AIigCommonCodegenStructureNamingRule_1, AIiTypedSmartDataObject, abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigCommonCodegenStructureNamingRule_1, '__field_labels__', {}),
@@ -24,10 +28,10 @@ class AIigdCommonCodegenStructureNamingRule_1(AIigCommonCodegenStructureNamingRu
     }
 
     @abstractmethod
-    def setValue(self, a_value: object) -> None: ...
+    def setValue(self, a_value: str) -> None: ...
 
     @abstractmethod
-    def _getRaw_Value(self) -> object: ...
+    def _getRaw_Value(self) -> str: ...
 
     @abstractmethod
     def _isPresent_Value(self) -> bool: ...
@@ -42,10 +46,10 @@ class AIigdCommonCodegenStructureNamingRule_1(AIigCommonCodegenStructureNamingRu
     def _isEmpty_Value(self) -> bool: ...
 
     @abstractmethod
-    def setKind(self, a_value: object) -> None: ...
+    def setKind(self, a_value: AIngCodegenCommonStructureKind_1) -> None: ...
 
     @abstractmethod
-    def _getRaw_Kind(self) -> object: ...
+    def _getRaw_Kind(self) -> AIngCodegenCommonStructureKind_1: ...
 
     @abstractmethod
     def _isPresent_Kind(self) -> bool: ...

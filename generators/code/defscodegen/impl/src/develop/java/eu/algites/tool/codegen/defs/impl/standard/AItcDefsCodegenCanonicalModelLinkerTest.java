@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.declarationKeys;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
@@ -78,7 +80,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
                 new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(
                         new AIcDefsCanonicalElement("child", reference("#", "node.json",
                                 "#/properties/child"), List.of(), binding("node.json", "#/properties/child")))));
-        var result = AIcDefsCodegenCanonicalModelLinker.link(List.of(root));
+        var result = AIcDefsCodegenCanonicalModelLinker.link(List.of(root), aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(List.of(root), Map.of("node.json", new SchemaKey(null, List.of("test"), "node", null))));
         var member = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList)
                 result.get(0).structure()).children().get(0);
         var resolved = (AIcDefsCanonicalType) member.structure();
@@ -86,7 +88,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
         Assert.assertNull(resolved.structure());
         Assert.assertEquals(resolved.sourceBindings().get(AIngSourceInputKind_1.JSONDEFS)
                 .get(0).sourcePointer(), "#/properties/child");
-        Assert.assertNotNull(AIcDefsCodegenCanonicalContractPayload.emit(result));
+        Assert.assertNotNull(AIcDefsCodegenCanonicalContractPayload.emit(result, declarationKeys(result, Map.of("node.json", new SchemaKey(null, List.of("test"), "node", null)))));
     }
 
     /**
@@ -101,7 +103,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
                 reference("#/$defs/Node", "a.json", "#/$defs/Branch/properties/node"));
         var foreign = declared("b.json#/$defs/Branch", "Branch", "b.json", "#/$defs/Branch",
                 new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""));
-        var linked = AIcDefsCodegenCanonicalModelLinker.link(List.of(first, second, foreign));
+        var linked = AIcDefsCodegenCanonicalModelLinker.link(List.of(first, second, foreign), aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(List.of(first, second, foreign), Map.of("a.json", new SchemaKey(null, List.of("test"), "a", null), "b.json", new SchemaKey(null, List.of("test"), "b", null))));
         Assert.assertEquals(((AIcDefsCanonicalType) linked.get(0).structure()).targetIdentity(),
                 "a.json#/$defs/Branch");
         Assert.assertEquals(((AIcDefsCanonicalType) linked.get(1).structure()).targetIdentity(),
@@ -128,7 +130,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
             var first = (Map<?, ?>) ((List<?>) field.get("children")).get(0);
             Assert.assertTrue(first.containsKey("ElementList"));
             wasCalled.set(true);
-        });
+        }, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(List.of(root), Map.of("root.json", new SchemaKey(null, List.of("test"), "root", null))));
         Assert.assertTrue(wasCalled.get());
         var flat = (AIcDefsCanonicalElementList) normalized.get(0).structure();
         Assert.assertEquals(flat.children().size(), 1);

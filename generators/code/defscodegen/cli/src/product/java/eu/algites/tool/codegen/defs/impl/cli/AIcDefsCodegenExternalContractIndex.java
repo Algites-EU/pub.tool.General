@@ -8,6 +8,8 @@ import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentit
 import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.registerSchema;
 import eu.algites.tool.codegen.defs.impl.cli.AIcDefsCodegenCompiledContractReader.Contract;
 
+import eu.algites.lib.naming.convention.AIiNameComponentValue;
+import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,29 +45,10 @@ public final class AIcDefsCodegenExternalContractIndex {
     private static final Pattern JAVA_TYPE = Pattern.compile("\\bpublic\\s+interface\\s+(\\w+)");
     /** Match the package in a generated Java source file. */
     private static final Pattern JAVA_PACKAGE = Pattern.compile("(?m)^package\\s+([\\w.]+)\\s*;");
-    /** Recognize format-schema annotations, including deprecated equivalents.
-     * Generic AIaDataObject is declared on the common interface instead. */
-    private static final Pattern JAVA_ANNOTATION = Pattern.compile(
-            "@(?:[\\w.]+\\.)?(?:AIaDataObjectJsonSchema|AIaDataObjectYamlSchema|"
-            + "AIaDataObjectXmlSchema|AIaDataObject)\\s*\\(");
-    /** Extract XML TYPE metadata from the Java interface annotation. */
-    private static final Pattern JAVA_XML_TYPE = Pattern.compile("\\bdefinitionKind\\s*=\\s*[\\w.]+\\.(TYPE|ELEMENT)\\b");
     /** Extract Python metadata-bearing classes, not module-level helper functions. */
     private static final Pattern PY_CLASS = Pattern.compile("(?m)^class\\s+(\\w+)(?:\\s*\\(([^:]*?)\\))?\\s*:", Pattern.DOTALL);
     /** Extract Python absolute imports to resolve inheritance across modules. */
     private static final Pattern PY_IMPORT = Pattern.compile("(?m)^from\\s+([\\w.]+)\\s+import\\s+(\\w+)(?:\\s+as\\s+(\\w+))?");
-    /** Extract the Java URL representing a JSONDEFS/YAMLDEFS root contract. */
-    private static final Pattern JAVA_URL = Pattern.compile("\\bschemaUrl\\s*=\\s*\"(https://[^\"\\s]+)\"");
-    /** Extract the XML namespace independently from generic DataObject metadata. */
-    private static final Pattern JAVA_XML_NAMESPACE = Pattern.compile("\\bnamespace\\s*=\\s*\"([^\"]*)\"");
-    /** Extract the XML type's local name from Java annotations. */
-    private static final Pattern JAVA_XML_NAME = Pattern.compile("\\bnamespaceLocalName\\s*=\\s*\"([^\"]+)\"");
-    /** Extract the JSONDEFS/YAMLDEFS schema URL from Python metadata. */
-    private static final Pattern PY_URL = Pattern.compile("\\bschema_url\\s*=\\s*['\"](https://[^'\"\\s]+)['\"]");
-    /** Extract Python XML namespace metadata, not a generic schema ID. */
-    private static final Pattern PY_XML_NAMESPACE = Pattern.compile("\\bnamespace\\s*=\\s*['\"]([^'\"]*)['\"]");
-    /** Extract an XML type's local name from Python metadata. */
-    private static final Pattern PY_XML_NAME = Pattern.compile("\\bnamespace_local_name\\s*=\\s*['\"]([^'\"]+)['\"]");
     // Stable framework API identities, not names of generated types.
     static final Set<String> JAVA_SDO_BASES = Set.of(
             "eu.algites.lib.data.smartdataobject.AIiSmartDataObject",
@@ -77,6 +60,121 @@ public final class AIcDefsCodegenExternalContractIndex {
             "eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object.AIcTypedSmartDataObject",
             "eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy.AIcSmartDataObjectProxy");
     private static final Set<String> PY_ENUM_BASES = Set.of("enum.Enum", "enum.IntEnum", "enum.StrEnum");
+
+    /** Naming configurations already selected by the Defs CLI. */
+    public record NativeNaming(Map<String, AIcNameConventionCatalog> catalogs,
+            Map<String, Map<String, String>> conventions, Set<String> formats,
+            java.util.function.BiFunction<String, String, SchemaKey> xmlIdentity) {
+
+        private TypeKey nativeType(String aLanguage, String aPackage, String aName, boolean aEnum) {
+            var locCatalog = catalogs.get(aLanguage);
+            var locRoles = conventions.get(aLanguage);
+            if (locCatalog == null || locRoles == null) return null;
+            List<TypeKey> locMatches = new ArrayList<>();
+            Set<String> locProfiles = new LinkedHashSet<>();
+            for (String locRole : aEnum ? List.of("enum") : List.of("common_interface", "business_parent")) {
+                String locProfile = locRoles.get(locRole);
+                if (locProfile == null || !locProfiles.add(locProfile) || !locCatalog.isNameValueMatchingConvention(locProfile, "type_name", aName)) continue;
+                var locValues = locCatalog.extractVariableValues(locProfile, "type_name", aName);
+                String locIdentifier = AIiNameComponentValue.requireSingleValue(locValues, "identifier");
+                String locOrigin = locCatalog.resolveVariableConventionId(locProfile, "type_name", "identifier");
+                String locType = locCatalog.convertVariableValueBetweenConventions(locIdentifier, locOrigin, "upper_camel_case_1");
+                String locSchema = locCatalog.convertVariableValueBetweenConventions(locIdentifier, locOrigin, "lower_kebab_case_1");
+                List<String> locPath = new ArrayList<>();
+                if (java.util.Arrays.stream(aPackage.split("\\.")).anyMatch(aPart ->
+                        !locCatalog.isNameValueMatchingConvention(locProfile, "package_segment_name", aPart))) continue;
+                for (String locPart : aPackage.split("\\.")) {
+                    var locPackage = locCatalog.extractVariableValues(locProfile, "package_segment_name", locPart);
+                    locPath.add(AIiNameComponentValue.requireSingleValue(locPackage, "identifier"));
+                }
+                locMatches.add(new TypeKey(new SchemaKey(null, locPath, locSchema,
+                        AIiNameComponentValue.singleValueOrNull(locValues, "version")), List.of(), locType));
+            }
+            if (locMatches.size() > 1)
+                throw new IllegalArgumentException("Ambiguous native contract naming convention: " + aPackage + "." + aName);
+            return locMatches.stream().findFirst().orElse(null);
+        }
+
+        /** Resolve real format annotations; only unannotated contracts use native package/type naming. */
+        public List<Contract> resolve(String aLanguage, String aPackage, String aName,
+                boolean aEnum, Set<String> aParents, String aSymbol, Map<String, Map<String, Object>> aAnnotations) {
+            List<Contract> locResult = new ArrayList<>();
+            String locPrefix = String.valueOf(aAnnotations.getOrDefault("AIaDataObject", Map.of()).getOrDefault("schemaPathPrefix", ""));
+            boolean locAnnotated = false;
+            for (String locFormat : List.of("jsondefs", "yamldefs", "xmldefs")) {
+                String locAnnotation = switch (locFormat) {
+                    case "jsondefs" -> "AIaDataObjectJsonSchema";
+                    case "yamldefs" -> "AIaDataObjectYamlSchema";
+                    default -> "AIaDataObjectXmlSchema";
+                };
+                var locFields = aAnnotations.get(locAnnotation);
+                if (locFields == null) continue;
+                locAnnotated = true;
+                if (!formats.contains(locFormat)) continue;
+                SchemaKey locSchema;
+                String locType, locAlias;
+                if (locFormat.equals("xmldefs")) {
+                    String locNamespace = String.valueOf(locFields.getOrDefault("namespace", ""));
+                    String locLocation = String.valueOf(locFields.getOrDefault("schemaLocation", ""));
+                    locType = String.valueOf(locFields.getOrDefault("namespaceLocalName", ""));
+                    if (locType.isBlank()) continue;
+                    locSchema = xmlIdentity.apply(locNamespace, locLocation);
+                    locAlias = "ELEMENT".equals(locFields.get("definitionKind"))
+                            ? "xml:element:" + (locNamespace.isEmpty() ? "" : "{" + locNamespace + "}") + locType
+                            : "{" + locNamespace + "}" + locType;
+                } else {
+                    /* schemaId is the canonical dotted logical ID emitted by DefsCodegen, not a retrieval URL. */
+                    String locId = String.valueOf(locFields.getOrDefault("schemaId", ""));
+                    if (locId.isBlank()) continue;
+                    String[] locParts = locId.split("#", 2);
+                    List<String> locPath = List.of(locParts[0].split("\\.", -1));
+                    String locVersion = String.valueOf(locFields.getOrDefault("schemaVersion", "-1"));
+                    locSchema = new SchemaKey(locPrefix.isBlank() ? null : locPrefix,
+                            locPath.subList(0, locPath.size() - 1), locPath.getLast(),
+                            locVersion.equals("-1") ? null : locVersion);
+                    if (locParts.length == 2 && locParts[1].matches("/(?:\\$defs|definitions)/[^/]+")) {
+                        locType = locParts[1].substring(locParts[1].lastIndexOf('/') + 1).replace("~1", "/").replace("~0", "~");
+                    } else if (locParts.length == 1 || locParts[1].isEmpty()) {
+                        var locNative = nativeType(aLanguage, aPackage, aName, aEnum);
+                        if (locNative == null) continue;
+                        locType = locNative.typeName();
+                    } else continue;
+                    locAlias = String.valueOf(locFields.getOrDefault("schemaUrl", ""));
+                    if (locAlias.isBlank()) locAlias = null;
+                }
+                if (locSchema != null) locResult.add(new Contract(locAlias,
+                        new TypeKey(locSchema, List.of(), locType), aSymbol, aParents));
+            }
+            if (!locAnnotated) {
+                var locKey = nativeType(aLanguage, aPackage, aName, aEnum);
+                if (locKey != null) locResult.add(new Contract(null, locKey, aSymbol, aParents));
+            }
+            return List.copyOf(locResult);
+        }
+    }
+
+    /** Read literal fields of the actual schema annotations from a source declaration. */
+    private static Map<String, Map<String, Object>> nativeAnnotations(String aSource) {
+        Map<String, Map<String, Object>> locResult = new LinkedHashMap<>();
+        Matcher locAnnotations = Pattern.compile("(?:@|=\\s*)(?:[\\w.]+\\.)?(AIaDataObject(?:JsonSchema|YamlSchema|XmlSchema)?|AIcdDataObject)\\s*\\(([^)]*)\\)").matcher(aSource);
+        while (locAnnotations.find()) {
+            Map<String, Object> locFields = new LinkedHashMap<>();
+            Matcher locField = Pattern.compile("(\\w+)\\s*=\\s*(?:\"((?:\\\\.|[^\"\\\\])*)\"|'((?:\\\\.|[^'\\\\])*)'|(-?\\d+)|[\\w.]+\\.(TYPE|ELEMENT))").matcher(locAnnotations.group(2));
+            while (locField.find()) {
+                String locName = locField.group(1);
+                String[] locParts = locName.split("_");
+                locName = locParts[0];
+                for (int locIndex = 1; locIndex < locParts.length; locIndex++)
+                    locName += Character.toUpperCase(locParts[locIndex].charAt(0)) + locParts[locIndex].substring(1);
+                for (int locGroup = 2; locGroup <= 5; locGroup++)
+                    if (locField.group(locGroup) != null) {
+                        locFields.put(locName, locField.group(locGroup).translateEscapes()); break;
+                    }
+            }
+            locResult.put(locAnnotations.group(1).equals("AIcdDataObject") ? "AIaDataObject" : locAnnotations.group(1), locFields);
+        }
+        return locResult;
+    }
 
     /** Stateless utility; never instantiated. */
     private AIcDefsCodegenExternalContractIndex() { }
@@ -99,34 +197,20 @@ public final class AIcDefsCodegenExternalContractIndex {
      * Index contracts from declared dependency source checkouts, without executing
      * source files or fetching arbitrary additional paths.
      *
-     * @param roots configured local checkouts containing generated read-only contracts
+     * @param aRoots configured local checkouts containing generated read-only contracts
+     * @param aRequired requested source aliases, or null for a complete index
+     * @param aNaming configured native naming resolver
      * @return schema identities mapped to unambiguous Java/Python source symbols
      * @throws IOException if a generated source file cannot be read
      * @throws IllegalArgumentException on unrelated duplicate contracts or conflicting symbols
      */
-    public static Map<String, ContractSymbols> resolve(List<Path> roots) throws IOException {
-        return resolve(roots, null);
-    }
-
-    /**
-     * Resolve only contracts directly referenced by the current generation batch.
-     * Other checkouts may contain unrelated, even ambiguous, schema projections;
-     * their validation must not block an independent artifact's generation.
-     *
-     * @param roots declared local dependency checkouts
-     * @param requiredIdentities exact referenced schema or qualified XML type IDs;
-     *        null requests a complete index for standalone diagnostics
-     * @return resolved source symbols for the requested identities
-     * @throws IOException on unreadable input
-     * @throws IllegalArgumentException on conflicting required contracts
-     */
-    public static Map<String, ContractSymbols> resolve(List<Path> roots,
-            Set<String> requiredIdentities) throws IOException {
+    public static Map<String, ContractSymbols> resolve(List<Path> aRoots, Set<String> aRequired,
+            NativeNaming aNaming) throws IOException {
         Map<String, Set<TypeKey>> locAliases = new LinkedHashMap<>();
-        var locIndexed = resolveKeys(roots, null, requiredIdentities, locAliases);
+        var locIndexed = resolveKeys(aRoots, null, aRequired, locAliases, aNaming);
         Map<String, ContractSymbols> locResult = new LinkedHashMap<>();
         for (String locAlias : locAliases.keySet()) {
-            if (requiredIdentities != null && !requiredIdentities.contains(locAlias)) continue;
+            if (aRequired != null && !aRequired.contains(locAlias)) continue;
             var locKeys = locAliases.get(locAlias);
             if (locKeys.size() != 1)
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
@@ -138,14 +222,14 @@ public final class AIcDefsCodegenExternalContractIndex {
     }
 
     /** Resolve canonical identities directly, without deriving a schema alias. */
-    public static Map<TypeKey, ContractSymbols> resolveStructured(List<Path> aRoots, Set<TypeKey> aRequired)
-            throws IOException {
-        return resolveKeys(aRoots, aRequired, null, new LinkedHashMap<>());
+    public static Map<TypeKey, ContractSymbols> resolveStructured(List<Path> aRoots, Set<TypeKey> aRequired, NativeNaming aNaming) throws IOException {
+        return resolveKeys(aRoots, aRequired, null, new LinkedHashMap<>(), aNaming);
     }
 
     private static Map<TypeKey, ContractSymbols> resolveKeys(List<Path> roots, Set<TypeKey> aRequired,
             Set<String> aRequiredAliases,
-            Map<String, Set<TypeKey>> aliases) throws IOException {
+            Map<String, Set<TypeKey>> aliases, NativeNaming aNaming) throws IOException {
+        java.util.Objects.requireNonNull(aNaming);
         if (aRequired != null && aRequired.isEmpty() || aRequiredAliases != null && aRequiredAliases.isEmpty())
             return Map.of();
         var locSchemas = new LinkedHashMap<SchemaKey,SchemaKey>();
@@ -171,7 +255,7 @@ public final class AIcDefsCodegenExternalContractIndex {
                     }
                     if (ignored) continue;
                     if (file.getFileName().toString().endsWith(".class")) {
-                        for (var compiled : AIcDefsCodegenCompiledContractReader.readAll(file)) {
+                        for (var compiled : AIcDefsCodegenCompiledContractReader.readAll(file, aNaming)) {
                             recordCandidate(java, javaOrigins, aliases, locSchemas,
                                     compiled, file);
                         }
@@ -179,18 +263,18 @@ public final class AIcDefsCodegenExternalContractIndex {
                     }
                     if (Files.size(file) > MAX_SOURCE_BYTES) continue;
                     boolean isJava = path.endsWith(".java")
-                            && (path.contains("/java.gen/") || path.contains("/java.gen.boot/"));
+                            && (path.contains("/java.gen/") || path.contains("/java.gen.boot/") || path.contains("/src/product/java/"));
                     boolean publishedPython = Pattern.compile("(?:^|/)(?:site-packages|purelib|platlib)/")
                             .matcher(relativePath).find()
                             || (!Files.isDirectory(root.resolve("devops"))
                                 && !Files.exists(root.resolve("modustro-artifact.yml"))
                                 && !Pattern.compile("(?:^|/)src/(?:product|develop)/python/").matcher(relativePath).find());
                     boolean isPython = path.endsWith(".py") && (path.contains("/python.gen/")
-                            || path.contains("/python.gen.boot/") || publishedPython);
+                            || path.contains("/python.gen.boot/") || publishedPython || path.contains("/src/product/python/"));
                     if (!isJava && !isPython) continue;
                     String content = Files.readString(file);
-                    if (isJava) scanJava(content, file, java, javaOrigins, aliases, locSchemas);
-                    else scanPython(content, file, root, python, pythonOrigins, aliases, locSchemas);
+                    if (isJava) scanJava(content, file, java, javaOrigins, aliases, locSchemas, aNaming);
+                    else scanPython(content, file, root, python, pythonOrigins, aliases, locSchemas, aNaming);
                 }
             }
         }
@@ -230,26 +314,22 @@ public final class AIcDefsCodegenExternalContractIndex {
     private static void scanJava(String source, Path file,
             Map<TypeKey, Map<String, Set<String>>> index,
             Map<TypeKey, Map<String, Path>> origins, Map<String, Set<TypeKey>> aliases,
-            Map<SchemaKey,SchemaKey> aSchemas) {
+            Map<SchemaKey,SchemaKey> aSchemas, NativeNaming aNaming) {
         Matcher locEnum = Pattern.compile("\\bpublic\\s+enum\\s+(\\w+)").matcher(source);
         Matcher locPackage = JAVA_PACKAGE.matcher(source);
         if (locEnum.find() && locPackage.find()) {
-            for (TypeKey locKey : structuredIdentities(source.substring(0, locEnum.start()), true))
-                recordCandidate(index, origins, aliases, aSchemas, new Contract(null, locKey,
-                        locPackage.group(1) + "." + locEnum.group(1), Set.of()), file);
+            for (var locContract : aNaming.resolve("java", locPackage.group(1), locEnum.group(1), true,
+                    Set.of(), locPackage.group(1) + "." + locEnum.group(1), nativeAnnotations(source.substring(0, locEnum.start()))))
+                recordCandidate(index, origins, aliases, aSchemas, locContract, file);
             return;
         }
-        if (file.toString().contains("java.gen.boot") || !JAVA_ANNOTATION.matcher(source).find()) return;
+        if (file.toString().contains("java.gen.boot")) return;
         Matcher packageMatch = JAVA_PACKAGE.matcher(source), typeMatch = JAVA_TYPE.matcher(source);
         if (!packageMatch.find() || !typeMatch.find()) return;
         int brace = source.indexOf('{', typeMatch.end());
         if (brace < 0) return;
         String header = source.substring(typeMatch.end(), brace);
         String metadata = source.substring(0, typeMatch.start());
-        TypeKey key = structuredIdentity(metadata, true);
-        Set<String> identities = schemaIdentities(metadata, true);
-        if (identities.isEmpty() && key == null) return;
-        if (identities.isEmpty()) identities = java.util.Collections.singleton(null);
         String pack = packageMatch.group(1);
         Map<String, String> imports = new HashMap<>();
         Matcher importMatch = Pattern.compile("(?m)^import\\s+([\\w.]+)\\s*;").matcher(source);
@@ -269,10 +349,12 @@ public final class AIcDefsCodegenExternalContractIndex {
             }
         }
         if (!java.util.Collections.disjoint(parents, JAVA_SDO_BASES)) return;
-        for (String identity : identities) {
-            recordCandidate(index, origins, aliases, aSchemas, new Contract(identity, key,
-                    pack + "." + typeMatch.group(1), Set.copyOf(parents)), file);
-        }
+        var locAnnotations = nativeAnnotations(metadata);
+        if (locAnnotations.isEmpty() && !parents.contains("eu.algites.lib.data.dataobject.AIiDataObject")) return;
+        for (var locContract : aNaming.resolve("java", pack, typeMatch.group(1), false, Set.copyOf(parents),
+                pack + "." + typeMatch.group(1), locAnnotations))
+            recordCandidate(index, origins, aliases, aSchemas, locContract, file);
+        return;
     }
 
     /**
@@ -284,12 +366,15 @@ public final class AIcDefsCodegenExternalContractIndex {
     private static void scanPython(String source, Path file, Path root,
             Map<TypeKey, Map<String, Set<String>>> index,
             Map<TypeKey, Map<String, Path>> origins, Map<String, Set<TypeKey>> aliases,
-            Map<SchemaKey,SchemaKey> aSchemas) {
+            Map<SchemaKey,SchemaKey> aSchemas, NativeNaming aNaming) {
         String path = file.toString().replace('\\', '/');
         boolean boot = path.contains("/python.gen.boot/");
         int marker = path.lastIndexOf(boot ? "/python.gen.boot/" : "/python.gen/");
+        if (marker < 0 && path.contains("/src/product/python/")) {
+            marker = path.lastIndexOf("/src/product/python/");
+        }
         String module = marker >= 0
-                ? path.substring(marker + (boot ? "/python.gen.boot/" : "/python.gen/").length())
+                ? path.substring(marker + (path.startsWith("/src/product/python/", marker) ? "/src/product/python/" : boot ? "/python.gen.boot/" : "/python.gen/").length())
                 : root.relativize(file).toString().replace('\\', '/')
                     .replaceFirst("^(?:.*?/)?(?:site-packages|purelib|platlib)/", "");
         module = module.replace('/', '.').replaceAll("\\.py$", "");
@@ -333,12 +418,11 @@ public final class AIcDefsCodegenExternalContractIndex {
                 parents.add(imports.getOrDefault(first, module + "." + first)
                         + (dot < 0 ? "" : base.substring(dot)));
             }
-            Set<String> identities;
-            TypeKey key = null;
             if (!java.util.Collections.disjoint(parents, PY_ENUM_BASES)) {
-                for (TypeKey locKey : structuredIdentities(block, false))
-                    recordCandidate(index, origins, aliases, aSchemas, new Contract(null, locKey,
-                            module + "." + declaration.group(1), Set.of()), file);
+                if (!module.contains(".")) continue;
+                for (var locContract : aNaming.resolve("python", module.substring(0, module.lastIndexOf('.')), declaration.group(1), true,
+                        Set.of(), module + "." + declaration.group(1), nativeAnnotations(block)))
+                    recordCandidate(index, origins, aliases, aSchemas, locContract, file);
                 continue;
             } else {
                 if (boot || !java.util.Collections.disjoint(parents, PY_SDO_BASES)) continue;
@@ -361,96 +445,15 @@ public final class AIcDefsCodegenExternalContractIndex {
                 decorator.appendTail(resolved);
                 String body = block.split("(?m)^@", 2)[0];
                 String metadata = resolved + body;
-                identities = schemaIdentities(metadata, false);
-                key = structuredIdentity(metadata, false);
-                if (identities.isEmpty() && key != null) identities = java.util.Collections.singleton(null);
-            }
-            for (String identity : identities)
-                recordCandidate(index, origins, aliases, aSchemas, new Contract(identity, key,
-                        module + "." + declaration.group(1), Set.copyOf(parents)), file);
-        }
-    }
-
-    /**
-     * Collect independent format-specific schema identities from one unified
-     * read-only declaration. No equality is required between XML, JSON and YAML
-     * IDs or versions. Each source format retains independent metadata.
-     *
-     * @param source one Java compilation unit or Python class source block
-     * @param java true for Java annotation syntax, false for Python decorator syntax
-     * @return unique qualified XML type and JSON/YAML public URLs
-     */
-    private static TypeKey structuredIdentity(String aSource, boolean aJavaSyntax) {
-        return structuredIdentities(aSource, aJavaSyntax).stream().findFirst().orElse(null);
-    }
-
-    private static Set<TypeKey> structuredIdentities(String aSource, boolean aJavaSyntax) {
-        Set<TypeKey> locIdentities = new LinkedHashSet<>();
-        String locLiteral = "(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')";
-        Matcher locAnnotation = Pattern.compile("(?:@|=\\s*|[,(]\\s*)(?:[\\w.]+\\.)?(?:AIaDataObject|AIcdDataObject)\\s*\\(").matcher(aSource);
-        while (locAnnotation.find()) {
-            /* Match only the arguments of this annotation, respecting quoted strings and nested tuples. */
-            int locStart = locAnnotation.end(), locEnd = locStart, locDepth = 1;
-            char locQuote = 0;
-            for (; locEnd < aSource.length(); locEnd++) {
-                char locCharacter = aSource.charAt(locEnd);
-                if (locQuote != 0) {
-                    if (locCharacter == '\\') locEnd++;
-                    else if (locCharacter == locQuote) locQuote = 0;
-                } else if (locCharacter == '\'' || locCharacter == '"') locQuote = locCharacter;
-                else if (locCharacter == '(') locDepth++;
-                else if (locCharacter == ')' && --locDepth == 0) break;
-            }
-            String locArguments = aSource.substring(locStart, locEnd);
-            Map<String, Object> locValues = new LinkedHashMap<>();
-            for (String locName : List.of("schemaPathPrefix", "schemaPathComponents", "schemaName",
-                    "schemaIdentityVersion", "typePathComponents", "typeName")) {
-                String locField = aJavaSyntax ? locName : locName.replaceAll("([A-Z])", "_$1").toLowerCase(java.util.Locale.ROOT);
-                Matcher locFound = Pattern.compile("\\b" + locField + "\\s*=\\s*(" + locLiteral
-                        + "|[({\\[]\\s*(?:" + locLiteral + "\\s*,?\\s*)*[)}\\]])").matcher(locArguments);
-                if (!locFound.find()) continue;
-                String locValue = locFound.group(1);
-                Matcher locStrings = Pattern.compile(locLiteral).matcher(locValue);
-                List<String> locParts = new ArrayList<>();
-                while (locStrings.find()) {
-                    String locToken = locStrings.group();
-                    locParts.add(locToken.substring(1, locToken.length() - 1).translateEscapes());
-                }
-                locValues.put(locName, locName.endsWith("Components") ? locParts : locParts.get(0));
-            }
-            TypeKey locIdentity = TypeKey.fromMetadata(locValues);
-            if (locIdentity != null) locIdentities.add(locIdentity);
-        }
-        return locIdentities;
-    }
-
-    private static Set<String> schemaIdentities(String source, boolean java) {
-        Map<String, String> attributes = new LinkedHashMap<>();
-        Pattern annotation = Pattern.compile("(?:@|=\\s*)(?:[\\w.]+\\.)?(AIaDataObjectJsonSchema|AIaDataObjectYamlSchema|"
-                + "AIaDataObjectXmlSchema)\\s*\\(([^)]*)\\)");
-        Matcher matches = annotation.matcher(source);
-        while (matches.find()) attributes.put(matches.group(1), matches.group(2));
-        String xml = attributes.get("AIaDataObjectXmlSchema");
-        String json = attributes.get("AIaDataObjectJsonSchema");
-        String yaml = attributes.get("AIaDataObjectYamlSchema");
-        Set<String> result = new HashSet<>();
-        Matcher locXmlKind = xml == null ? null : (java ? JAVA_XML_TYPE : Pattern.compile(
-                "\\bdefinition_kind\\s*=\\s*[\\w.]+\\.(TYPE|ELEMENT)\\b")).matcher(xml);
-        if (locXmlKind != null && locXmlKind.find()) {
-            Matcher namespace = (java ? JAVA_XML_NAMESPACE : PY_XML_NAMESPACE).matcher(xml);
-            Matcher name = (java ? JAVA_XML_NAME : PY_XML_NAME).matcher(xml);
-            if (namespace.find() && name.find()) {
-                String locQName = (namespace.group(1).isEmpty() ? "" : "{" + namespace.group(1) + "}") + name.group(1);
-                result.add("ELEMENT".equals(locXmlKind.group(1)) ? "xml:element:" + locQName
-                        : "{" + namespace.group(1) + "}" + name.group(1));
+                var locAnnotations = nativeAnnotations(metadata);
+                if (locAnnotations.isEmpty() && !parents.contains("eu.algites.lib.data.dataobject.aii_data_object.AIiDataObject")) continue;
+                if (!module.contains(".")) continue;
+                for (var locContract : aNaming.resolve("python", module.substring(0, module.lastIndexOf('.')), declaration.group(1), false,
+                        Set.copyOf(parents), module + "." + declaration.group(1), locAnnotations))
+                    recordCandidate(index, origins, aliases, aSchemas, locContract, file);
+                continue;
             }
         }
-        for (String metadata : new String[] {json, yaml}) {
-            if (metadata == null) continue;
-            Matcher uri = (java ? JAVA_URL : PY_URL).matcher(metadata);
-            if (uri.find()) result.add(uri.group(1));
-        }
-        return result;
     }
 
     /**

@@ -1,5 +1,7 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.declarationKeys;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.impl.standard.model.*;
 import eu.algites.tool.codegen.defs.model.*;
@@ -49,7 +51,8 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         var locList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0)).structure();
         Assert.assertEquals(locList.keyDefinitions().get(0).fields(), List.of("Id"));
         Assert.expectThrows(IllegalArgumentException.class, () -> new AIcDefsCodegenCanonicalSchemaFrontend(profile())
-                .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
+                .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
+        var linked = AIcDefsCodegenCanonicalModelLinker.link(locRoots, aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(locRoots, Map.of("profiles.xsd", new SchemaKey(null, List.of(), "test", "1"))));
     }
 
     @Test
@@ -194,8 +197,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
     @Test
     public void AIcIndexedGlobalElementEmitsTypedGetterAndKeyInBothLanguages() {
         var naming = emissionProfile();
-        var linked = AIcDefsCodegenCanonicalModelLinker.link(
-                new AIcDefsCodegenCanonicalSchemaFrontend(naming)
+        var locRoots = new AIcDefsCodegenCanonicalSchemaFrontend(naming)
                         .loadXsd(KEYED_ROOT, "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> names =
                 new java.util.LinkedHashMap<>();

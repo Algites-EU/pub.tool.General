@@ -1,40 +1,43 @@
 """Generated SmartDataObject implementation for AIigDefsCodegenNameConventionsType_1."""
 from __future__ import annotations
-from eu.algites.lib.naming.convention.aiig_identifier_conventions_1 import AIigIdentifierConventions_1
-from eu.algites.lib.naming.convention.aiig_name_compositions_1 import AIigNameCompositions_1
-from eu.algites.lib.naming.convention.aiig_name_fragments_1 import AIigNameFragments_1
-from eu.algites.lib.naming.convention.aiig_version_conventions_1 import AIigVersionConventions_1
-from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_conventions_type_property_defs_codegen_name_conventions_1 import AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
+    from eu.algites.lib.naming.convention.aiig_identifier_conventions_1 import AIigIdentifierConventions_1
+    from eu.algites.lib.naming.convention.aiig_name_compositions_1 import AIigNameCompositions_1
+    from eu.algites.lib.naming.convention.aiig_name_fragments_1 import AIigNameFragments_1
+    from eu.algites.lib.naming.convention.aiig_version_conventions_1 import AIigVersionConventions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_identifier_conventions_1 import AIigdIdentifierConventions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_name_compositions_1 import AIigdNameCompositions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_name_fragments_1 import AIigdNameFragments_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_version_conventions_1 import AIigdVersionConventions_1
+    from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_conventions_type_property_defs_codegen_name_conventions_1 import AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1
     from eu.algites.tool.codegen.defs.naming.impl.intf.aiigd_defs_codegen_name_conventions_type_property_defs_codegen_name_conventions_1 import AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
+from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
 from eu.algites.tool.codegen.defs.naming.impl.intf.aiigd_defs_codegen_name_conventions_type_1 import AIigdDefsCodegenNameConventionsType_1
 from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
 from eu.algites.tool.codegen.defs.naming.aiig_defs_codegen_name_conventions_type_1 import AIigDefsCodegenNameConventionsType_1
-from eu.algites.lib.naming.convention.impl.aicgd_common_naming_conventions_1 import AIcgdCommonNamingConventions_1
 
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigDefsCodegenNameConventionsType_1,))
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.xsd', namespace_local_name='DefsCodegenNameConventionsType', schema_location='')
 class AIcgdDefsCodegenNameConventionsType_1(AIcTypedSmartDataObject, AIigdDefsCodegenNameConventionsType_1['AIigdIdentifierConventions_1', 'AIigdVersionConventions_1', 'AIigdNameFragments_1', 'AIigdNameCompositions_1', 'AIigdDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1']):
-    """Generated implementation; inherited fields use parent behavior."""
+    """Generated implementation of all effective contract fields."""
 
-    def getStandardConventionsFile(self) -> str:
+    def getStandardConventionsFile(self) -> AIcUri:
         return self.get_EffectiveField('StandardConventionsFile')
 
-    def setStandardConventionsFile(self, a_value: object) -> None:
+    def setStandardConventionsFile(self, a_value: AIcUri) -> None:
         self.set_RawField('StandardConventionsFile', a_value)
 
-    def _getRaw_StandardConventionsFile(self) -> object:
+    def _getRaw_StandardConventionsFile(self) -> AIcUri:
         return self.get_RawField('StandardConventionsFile')
 
     def _isPresent_StandardConventionsFile(self) -> bool:
@@ -139,7 +142,7 @@ class AIcgdDefsCodegenNameConventionsType_1(AIcTypedSmartDataObject, AIigdDefsCo
             """Retain the parent SDO; never examine an incomplete object."""
             super().__init__(aOwner)
 
-        def getStandardConventionsFile(self) -> str:
+        def getStandardConventionsFile(self) -> AIcUri:
             """Return a non-mutating read-only view of StandardConventionsFile."""
             return self._getReadOnlyEffectiveField('StandardConventionsFile')
 

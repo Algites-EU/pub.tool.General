@@ -1,0 +1,15 @@
+package eu.algites.tool.codegen.sdo.naming.impl.intf;
+
+/** Generated mutable contract derived from AIigSdoCodegenNameConventionsTypePropertyNameConventions_1. */
+@eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "SdoCodegenNameConventionsTypePropertyNameConventions", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "", namespaceLocalName = "generators/code/sdocodegen/intf/src/product/xmldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.xsd/schema/SdoCodegenNameConventionsType/complexContent/extension/sequence/sequence/0/sequence/sequence/0#synthetic:synthetic_property_type")
+public interface AIigdSdoCodegenNameConventionsTypePropertyNameConventions_1<TNameConventionListItem extends eu.algites.tool.codegen.sdo.naming.impl.intf.AIigdSdoCodegenNameConvention_1<?>> extends eu.algites.tool.codegen.sdo.naming.AIigSdoCodegenNameConventionsTypePropertyNameConventions_1, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {
+    /** Typed writable access to field NameConventionList under the published setter policy. */
+    @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameConvention", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 0, minItemCount = 0, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+        @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Name convention list")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameConvention", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+            @Override eu.algites.lib.common.list.AIiMultiMappedList<TNameConventionListItem> getNameConventionList();
+    eu.algites.lib.common.list.AIiMultiMappedList<TNameConventionListItem> _getRaw_NameConventionList();
+    boolean _isPresent_NameConventionList();
+    void _unset_NameConventionList();
+}

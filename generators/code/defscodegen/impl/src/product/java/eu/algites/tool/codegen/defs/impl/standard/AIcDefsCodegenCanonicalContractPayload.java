@@ -33,10 +33,6 @@ public final class AIcDefsCodegenCanonicalContractPayload {
      * @throws NullPointerException when a declaration or its required element is null
      * @throws IllegalArgumentException for duplicate IDs or unresolved references
      */
-    public static Map<String, Object> emit(List<AIcDefsCanonicalType> types) {
-        return emit(types, Map.of());
-    }
-
     public static Map<String, Object> emit(List<AIcDefsCanonicalType> aTypes, Map<String,TypeKey> aIdentityKeys) {
         return emit(aTypes, aIdentityKeys, java.util.Set.of());
     }
@@ -46,10 +42,13 @@ public final class AIcDefsCodegenCanonicalContractPayload {
         var types = aTypes;
         Objects.requireNonNull(types, "types");
         var locKeys = new LinkedHashMap<>(aIdentityKeys);
-        locKeys.putAll(AIcDefsCodegenCanonicalIdentityIndex.declarationKeys(
-                types.stream().filter(aType -> !locKeys.containsKey(aType.identity())).toList(), Map.of(), true));
+        var locDeclarations = AIcDefsCodegenCanonicalIdentityIndex.declarations(types);
+        for (var locAlias : locDeclarations.keySet()) {
+            if (locKeys.get(locAlias) == null)
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00119__TYPE_IDENTITY_MUST_NOT_BE_EMPTY));
+        }
         var locDeclarationKeys = new LinkedHashMap<>(locKeys);
-        locDeclarationKeys.keySet().retainAll(AIcDefsCodegenCanonicalIdentityIndex.declarations(types).keySet());
+        locDeclarationKeys.keySet().retainAll(locDeclarations.keySet());
         if (new java.util.HashSet<>(locDeclarationKeys.values()).size() != locDeclarationKeys.size())
             throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, locKeys.toString()));
         List<Object> result = new ArrayList<>();

@@ -5,10 +5,16 @@ from abc import abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
+    from eu.algites.lib.naming.convention.aiig_identifier_conventions_1 import AIigIdentifierConventions_1
+    from eu.algites.lib.naming.convention.aiig_name_compositions_1 import AIigNameCompositions_1
+    from eu.algites.lib.naming.convention.aiig_name_fragments_1 import AIigNameFragments_1
+    from eu.algites.lib.naming.convention.aiig_version_conventions_1 import AIigVersionConventions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_identifier_conventions_1 import AIigdIdentifierConventions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_name_compositions_1 import AIigdNameCompositions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_name_fragments_1 import AIigdNameFragments_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_version_conventions_1 import AIigdVersionConventions_1
+    from eu.algites.tool.codegen.defs.naming.aiig_defscodegen_naming_conventions_property_defs_codegen_name_conventions_1 import AIigDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1
     from eu.algites.tool.codegen.defs.naming.impl.intf.aiigd_defscodegen_naming_conventions_property_defs_codegen_name_conventions_1 import AIigdDefscodegenNamingConventionsPropertyDefsCodegenNameConventions_1
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
@@ -41,10 +47,10 @@ class AIigdDefscodegenNamingConventions_1(AIigDefscodegenNamingConventions_1, AI
     }
 
     @abstractmethod
-    def setStandardConventionsFile(self, a_value: object) -> None: ...
+    def setStandardConventionsFile(self, a_value: AIcUri) -> None: ...
 
     @abstractmethod
-    def _getRaw_StandardConventionsFile(self) -> object: ...
+    def _getRaw_StandardConventionsFile(self) -> AIcUri: ...
 
     @abstractmethod
     def _isPresent_StandardConventionsFile(self) -> bool: ...

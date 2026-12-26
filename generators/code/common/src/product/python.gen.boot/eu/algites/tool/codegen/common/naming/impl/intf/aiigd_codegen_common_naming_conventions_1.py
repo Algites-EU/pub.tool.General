@@ -2,14 +2,19 @@
 from __future__ import annotations
 from typing import TypeVar, Generic
 from abc import abstractmethod
-from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from eu.algites.lib.common.techbase.scalar.aic_uri import AIcUri
+    from eu.algites.lib.naming.convention.aiig_identifier_conventions_1 import AIigIdentifierConventions_1
+    from eu.algites.lib.naming.convention.aiig_name_compositions_1 import AIigNameCompositions_1
+    from eu.algites.lib.naming.convention.aiig_name_fragments_1 import AIigNameFragments_1
+    from eu.algites.lib.naming.convention.aiig_version_conventions_1 import AIigVersionConventions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_identifier_conventions_1 import AIigdIdentifierConventions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_name_compositions_1 import AIigdNameCompositions_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_name_fragments_1 import AIigdNameFragments_1
     from eu.algites.lib.naming.convention.impl.intf.aiigd_version_conventions_1 import AIigdVersionConventions_1
+    from eu.algites.tool.codegen.common.naming.aiig_codegen_common_naming_conventions_property_common_codegen_name_conventions_1 import AIigCodegenCommonNamingConventionsPropertyCommonCodegenNameConventions_1
     from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_codegen_common_naming_conventions_property_common_codegen_name_conventions_1 import AIigdCodegenCommonNamingConventionsPropertyCommonCodegenNameConventions_1
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema

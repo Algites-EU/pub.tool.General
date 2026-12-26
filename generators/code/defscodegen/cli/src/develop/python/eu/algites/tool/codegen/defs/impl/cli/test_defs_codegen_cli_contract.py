@@ -17,41 +17,39 @@ def test_unknown_native_cli_argument_is_rejected():
                     '--unexpected=true'])
 
 
-def test_python_enum_coalescing_is_order_independent_and_rejects_value_changes(tmp_path):
+def test_python_enum_coalescing_is_order_independent_and_rejects_value_changes(tmp_path, native_contract_resolver):
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
-    from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcdDefsCodegenEmittedFile, AIcDefsCodegenCanonicalSourceEmitter
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcdDefsCodegenEmittedFile
     def output(name, version='1', value='ready'):
         key = TypeIdentityKey(SchemaIdentityKey(None, (), name, version), (), 'Status')
-        metadata = AIcDefsCodegenCanonicalSourceEmitter.identity_metadata(key, 'python')
         source = ('from enum import Enum\n'
-                  'from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject\n'
-                  'class Status(str, Enum):\n'
+                  'class AIngStatus_1(str, Enum):\n'
                   '    """Canonical identity: misleading; version: 99."""\n'
-                  '    __data_object__ = AIcdDataObject(description="Status"' + metadata + ')\n'
                   f'    READY = {value!r}\n')
-        return AIcdDefsCodegenEmittedFile('python', 'status.py', source, key, None)
+        return AIcdDefsCodegenEmittedFile('python', 'aing_status_1.py', source, key, None)
     a, b, c = map(output, ('json', 'xml', 'yaml'))
-    merge = lambda x, y: _coalesce_equivalent_enum_sources(x, y, 'status.py')
+    merge = lambda x, y: _coalesce_equivalent_enum_sources(x, y, 'aing_status_1.py')
     merged = merge(merge(a, b), c)
     assert merged.identities == (a.type_identity, b.type_identity, c.type_identity)
     assert merged == merge(merge(c, b), a)
     assert merged == merge(merged, b)
     namespace = {}
-    exec(compile(merged.content, 'status.py', 'exec'), namespace)
-    assert [member.value for member in namespace['Status']] == ['ready']
+    exec(compile(merged.content, 'aing_status_1.py', 'exec'), namespace)
+    assert [member.value for member in namespace['AIngStatus_1']] == ['ready']
     root = tmp_path / 'python.gen' / 'demo'
     root.mkdir(parents=True)
-    (root / 'status.py').write_text(merged.content)
-    resolved = _existing_contracts((tmp_path,), frozenset(merged.identities))
-    assert set(resolved) == set(merged.identities)
-    assert all(value['python_type'] == 'Status' for value in resolved.values())
+    (root / 'aing_status_1.py').write_text(merged.content)
+    native_key = TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'status', '1'), (), 'Status')
+    resolved = _existing_contracts((tmp_path,), frozenset({native_key}), native_resolver=native_contract_resolver)
+    assert set(resolved) == {native_key}
+    assert all(value['python_type'] == 'AIngStatus_1' for value in resolved.values())
     with pytest.raises(ValueError):
         merge(a, output('xml', version='2'))
     with pytest.raises(ValueError):
         merge(a, output('xml', value='other'))
 
 
-def test_unified_external_contract_index_prefers_derived_read_only_java_python(tmp_path):
+def test_unified_external_contract_index_prefers_derived_read_only_java_python(tmp_path, native_contract_resolver):
     """Derived annotated DO overrides base; writable SDO does not override it."""
     identity = 'https://example.org/schema/shared_1.jsondef.schema.json'
     java = tmp_path / 'owner/src/product/java.gen/demo'
@@ -60,22 +58,20 @@ def test_unified_external_contract_index_prefers_derived_read_only_java_python(t
     python.mkdir(parents=True)
     for name, base in (('Base', ''), ('Child', ' extends Base')):
         (java / (name + '.java')).write_text('package demo;\n'
-            + '@AIaDataObject(schemaName="shared", schemaIdentityVersion="1", typeName="Shared")\n'
-            + f'@AIaDataObjectJsonSchema(schemaUrl = "{identity}", schemaId = "shared")\n'
+            + f'@AIaDataObjectJsonSchema(schemaUrl = "{identity}", schemaId = "shared#/$defs/Shared", schemaVersion=1)\n'
             + f'public interface {name}{base} {{}}\n', encoding='utf-8')
         (python / (name.lower() + '.py')).write_text(
             ('from demo.base import Base\n' if name == 'Child' else '')
-            + '@AIcdDataObject(schema_name="shared", schema_identity_version="1", type_name="Shared")\n'
-            + f'@AIaDataObjectJsonSchema(schema_url="{identity}", schema_id="shared")\n'
+            + f'@AIaDataObjectJsonSchema(schema_url="{identity}", schema_id="shared#/$defs/Shared", schema_version=1)\n'
             + f'class {name}' + ('(Base)' if name == 'Child' else '') + ':\n    pass\n',
             encoding='utf-8')
     (java / 'Mutable.java').write_text('package demo;\n'
-        + f'@AIaDataObjectJsonSchema(schemaUrl = "{identity}", schemaId = "shared")\n'
+        + f'@AIaDataObjectJsonSchema(schemaUrl = "{identity}", schemaId = "shared#/$defs/Shared", schemaVersion=1)\n'
         + 'public interface Mutable extends Child, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject { void setValue(String value); }\n',encoding='utf-8')
     (python / 'mutable.py').write_text(('from demo.child import Child\nfrom eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject as Writable\n@AIaDataObjectJsonSchema(schema_url="' +
                                         f'{identity}' +
-                                        '", schema_id="shared")\nclass Mutable(Child, Writable):\n    def setValue(self, value): ...\n'),encoding='utf-8')
-    selected = _existing_contracts((tmp_path,), frozenset({identity}))
+                                        '", schema_id="shared#/$defs/Shared", schema_version=1)\nclass Mutable(Child, Writable):\n    def setValue(self, value): ...\n'),encoding='utf-8')
+    selected = _existing_contracts((tmp_path,), frozenset({identity}), native_resolver=native_contract_resolver)
     assert selected[identity]['java'] == 'demo.Child'
     assert selected[identity]['python_module'] == 'demo.child'
     assert selected[identity]['python_type'] == 'Child'
