@@ -6,7 +6,7 @@ import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
-import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
+import eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1;
 import eu.algites.tool.codegen.defs.model.AIigStructureVariantElementList2_1;
 import eu.algites.tool.codegen.defs.model.AIigTypeContentVariantStructure1_1;
 import eu.algites.tool.codegen.defs.model.impl.AIcgdElement_1;
@@ -41,7 +41,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         var element = new AIcDefsCanonicalElement("name", scalar, List.of(), Map.of());
         var group = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(element));
         var original = new AIcDefsCanonicalType("urn:person", "Person",
-                AIngTypeOrigin_1.DECLARED, List.of("Person"), List.of(), group,
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Person"), List.of(), group,
                 AIngResolutionState_1.RESOLVED, Map.of());
 
         Assert.assertTrue(original instanceof AIcgdType_1);
@@ -72,7 +72,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
     @Test
     public void AIcJavaCanonicalSourceBindingsAreGeneratedMultiMappedSdo() {
         var input = new AIcDefsCanonicalSourceBinding("test.json", "#/properties/name", "properties");
-        var type = new AIcDefsCanonicalType("urn:person", "Person", AIngTypeOrigin_1.DECLARED,
+        var type = new AIcDefsCanonicalType("urn:person", "Person", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of("Person"), List.of(),
                 new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
                 AIngResolutionState_1.RESOLVED,
@@ -106,7 +106,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         Assert.assertEquals(list.keyDefinitions().get(0).fields(), List.of("name"));
 
         var structured = new AIcDefsCanonicalType("urn:structured", "Structured",
-                AIngTypeOrigin_1.DECLARED, List.of("Structured"), List.of("Base"), group,
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Structured"), List.of("Base"), group,
                 AIngResolutionState_1.RESOLVED, Map.of());
         Assert.assertEquals(structured.structure(), group);
         Assert.assertEquals(structured.pathSegments(), List.of("Structured"));
@@ -115,13 +115,13 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
         Assert.assertEquals(structured.sourceBindings(), Map.of());
 
         var linked = new AIcDefsCanonicalType("urn:ref", "Reference",
-                AIngTypeOrigin_1.DECLARED, List.of(), List.of(), null,
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(), List.of(), null,
                 AIngResolutionState_1.RESOLVED, Map.of(), "urn:structured");
         Assert.assertEquals(linked.targetIdentity(), "urn:structured");
         Assert.assertNull(linked.structure());
 
         var pending = new AIcDefsCanonicalType("urn:pending", "Pending",
-                AIngTypeOrigin_1.DECLARED, List.of(), List.of(), null,
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(), List.of(), null,
                 AIngResolutionState_1.REFERENCE, Map.of());
         Assert.assertNull(pending.structure());
         Assert.assertEquals(pending.targetIdentity(), "");
@@ -135,7 +135,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
     public void AIcEmptyElementListAlwaysEmitsRequiredChildrenArray() {
         var group = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of());
         var type = new AIcDefsCanonicalType("urn:empty", "Empty",
-                AIngTypeOrigin_1.DECLARED, List.of(), List.of(), group,
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(), List.of(), group,
                 AIngResolutionState_1.RESOLVED, Map.of());
         var document = AIcDefsCodegenCanonicalContractPayload.emit(List.of(type), Map.of(type.identity(), new TypeKey(new SchemaKey(null, List.of("test"), "empty", null), List.of(), "Empty")));
         var types = (List<?>) document.get("types");
@@ -148,7 +148,7 @@ public final class AItcDefsCodegenCanonicalGeneratedSdoTest {
 
     @Test
     public void missingDeclarationIdentityIsRejected() {
-        var locType = new AIcDefsCanonicalType("missing", "Missing", AIngTypeOrigin_1.DECLARED,
+        var locType = new AIcDefsCanonicalType("missing", "Missing", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(), List.of(), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of()),
                 AIngResolutionState_1.RESOLVED, Map.of());
         var locError = Assert.expectThrows(IllegalArgumentException.class,

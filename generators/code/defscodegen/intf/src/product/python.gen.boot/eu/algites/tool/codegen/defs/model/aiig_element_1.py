@@ -15,7 +15,7 @@ from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import 
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aing_element_kind_1 import AIngElementKind_1
@@ -75,91 +75,91 @@ class AIigElement_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=
         DATA_FIELD_NAME___IS_NULL_ALLOWED = 'is_null_allowed'
         SEMANTIC_FIELD_NAME___IS_NULL_ALLOWED = 'IsNullAllowed'
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='element_kind', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='element_kind', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='element_kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getElementKind(self) -> AIngElementKind_1:
         """Return Canonical field element_kind. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='name', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='name', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=1, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getName(self) -> str:
         """Return Canonical field name. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='structure', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='structure', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='structure', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=2, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getStructure(self) -> AIigStructure_1:
         """Return Canonical field structure. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='description', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='description', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='description', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=str, order=3, min_item_count=0, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getDescription(self) -> str:
         """Return Canonical field description. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='xml_wire', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='xml_wire', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='xml_wire', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, order=4, min_item_count=0, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getXmlWire(self) -> AIigXmlWireName_1:
         """Return Canonical field xml_wire. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='key_definitions', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='key_definitions', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='key_definitions', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiBoundedList, order=5, min_item_count=0, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getKeyDefinitionsList(self) -> AIiBoundedList[AIigKeyDefinition_1]:
         """Return Canonical field key_definitions. (optional, cardinality 0..-1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='source_bindings', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='source_bindings', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='source_bindings', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, order=6, min_item_count=0, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getSourceBindings(self) -> AIigSourceBindings_1:
         """Return Canonical field source_bindings. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='min_item_count', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='min_item_count', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='min_item_count', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=int, order=7, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getMinItemCount(self) -> int:
         """Return Canonical field min_item_count. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='max_item_count', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='max_item_count', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='max_item_count', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=int, order=8, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getMaxItemCount(self) -> int:
         """Return Canonical field max_item_count. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_kind', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_kind', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='default_kind', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=str, order=9, min_item_count=0, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getDefaultKind(self) -> str:
         """Return Canonical field default_kind. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_value', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='default_value', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='default_value', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=str, order=10, min_item_count=0, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getDefaultValue(self) -> str:
         """Return Canonical field default_value. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_empty_allowed', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_empty_allowed', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='is_empty_allowed', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=bool, order=11, min_item_count=0, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getIsEmptyAllowed(self) -> bool:
         """Return Canonical field is_empty_allowed. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_null_allowed', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='is_null_allowed', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='is_null_allowed', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=bool, order=12, min_item_count=0, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getIsNullAllowed(self) -> bool:

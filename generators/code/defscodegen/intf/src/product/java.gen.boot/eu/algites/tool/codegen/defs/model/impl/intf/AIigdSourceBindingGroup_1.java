@@ -10,7 +10,7 @@ public interface AIigdSourceBindingGroup_1<TBindingListItem extends eu.algites.t
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "Binding", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = -1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1, maxItems = -1, uniqueItems = false)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Binding list")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Binding", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Binding", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
             @Override eu.algites.lib.common.list.AIiBoundedList<TBindingListItem> getBindingList();
     eu.algites.lib.common.list.AIiBoundedList<TBindingListItem> _getRaw_BindingList();
     boolean _isPresent_BindingList();
@@ -18,7 +18,7 @@ public interface AIigdSourceBindingGroup_1<TBindingListItem extends eu.algites.t
     /** Typed writable access to field InputKind under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "InputKind", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Input kind")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "InputKind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "InputKind", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
             @Override eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1 getInputKind();
     void setInputKind(eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1 aInputKind);
     eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1 _getRaw_InputKind();

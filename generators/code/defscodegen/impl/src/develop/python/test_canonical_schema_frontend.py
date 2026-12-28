@@ -16,7 +16,7 @@ from eu.algites.tool.codegen.common.naming_profiles import resolve_codegen_namin
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIngStructureKind_1 as Kind, AIngMapKind_1 as MapKind,
     AIngComposition_1 as Composition, AIngSourceInputKind_1 as SourceKind,
-    AIngResolutionState_1 as Resolution, AIngTypeOrigin_1 as Origin)
+    AIngResolutionState_1 as Resolution, AIngDefinitionOrigin_1 as Origin)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import AIcDefsCodegenCanonicalSchemaFrontend
 
 
@@ -67,7 +67,7 @@ class TestSchemaFrontendSemantics:
         assert [first.name, second.name] == [f'getItem{start}', f'getItem{start+1}']
         assert first.structure.name == f'tuplePositionItem{start}'
         assert first.structure.origin == Origin.SYNTHETIC
-        assert rest.structure.kind == Kind.LIST and rest.structure.item.kind == Kind.SCALAR
+        assert rest.structure.kind == Kind.COLLECTION and rest.structure.item.kind == Kind.SCALAR
 
     @staticmethod
     def test_oneof_reference_and_no_implicit_choice_for_array():
@@ -79,7 +79,7 @@ class TestSchemaFrontendSemantics:
             root = frontend().load_json_or_yaml(source,'schema.json',SourceKind.JSONDEFS)
         assert root.structure.composition == Composition.SEQUENCE
         assert root.structure.children[0].structure.kind == Kind.SCALAR
-        assert root.structure.children[1].structure.kind == Kind.LIST
+        assert root.structure.children[1].structure.kind == Kind.COLLECTION
 
     @staticmethod
     def test_xsd_sequence_all_and_repetition_without_map():
@@ -97,7 +97,7 @@ class TestSchemaFrontendSemantics:
         a,b = frontend().load_xsd(xml, 'schema.xsd')
         assert [a.name,b.name] == ['Person', 'Config']
         assert a.structure.composition == Composition.SEQUENCE
-        assert [x.kind for x in a.structure.children] == [Kind.ELEMENT, Kind.LIST, Kind.ELEMENT]
+        assert [x.kind for x in a.structure.children] == [Kind.ELEMENT, Kind.COLLECTION, Kind.ELEMENT]
         assert a.structure.children[2].structure.structure.composition == Composition.CHOICE
         assert b.structure.composition == Composition.ALL
         assert [x.name for x in b.structure.children] == ['Enabled','Count']
@@ -128,13 +128,13 @@ class TestSchemaFrontendSemantics:
     @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
     def test_unconstrained_array_is_not_misrepresented_as_empty_tuple(kind):
         result = frontend().load_json_or_yaml({'type': 'array'}, 'array.schema.json', kind)
-        assert result.structure.kind == Kind.LIST
+        assert result.structure.kind == Kind.COLLECTION
         assert result.structure.item.kind == Kind.SCALAR
         result = frontend().load_json_or_yaml(
             {'type': 'array', 'prefixItems': [{'type': 'string'}]},
             'tuple.schema.json', kind)
         assert result.structure.kind == Kind.ELEMENTLIST
-        assert result.structure.children[-1].structure.kind == Kind.LIST
+        assert result.structure.children[-1].structure.kind == Kind.COLLECTION
 
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
@@ -210,7 +210,7 @@ def test_local_xsd_key_on_named_complex_type_is_element_scoped():
     keyed, ordinary = types['Container'].structure.children
     # A locally scoped xs:key belongs to the referring element occurrence,
     # never a synthetic clone of its referenced nominal type.
-    assert keyed.structure.origin == Origin.DECLARED
+    assert keyed.structure.origin == Origin.NATIVE_DECLARATION
     assert keyed.key_definitions[0].identifier == 'ByName'
     assert keyed.key_definitions[0].selector == 'Entry'
     assert ordinary.structure.identity == types['Entries'].identity
@@ -304,7 +304,7 @@ def test_actual_naming_choice_variants_have_direct_payloads(kind, extension):
         assert collection.kind == Kind.ELEMENT
         assert collection.min_item_count == collection.max_item_count == 1
         collection = collection.structure
-        assert collection.kind == Kind.LIST
+        assert collection.kind == Kind.COLLECTION
         assert (collection.min_item_count, collection.max_item_count) == (bound, -1)
         assert collection.item.name == item_type
     policy = choice.structure.structure.children[0]
@@ -367,7 +367,7 @@ def test_named_enum_reference_does_not_gain_inline_enum_type(kind):
     types = frontend().load_json_or_yaml_types(source, 'named.json', kind)
     assert [node.name for node in types] == ['Person', 'Status']
     status = types[1]
-    assert status.origin == Origin.DECLARED
+    assert status.origin == Origin.NATIVE_DECLARATION
     assert status.structure.kind == Kind.ENUM
     assert types[0].structure.children[0].structure.kind != Kind.ENUM
 
@@ -382,7 +382,7 @@ def test_inline_object_key_enum_uses_inline_enum_role(kind):
                     'additionalProperties': {'type': 'string'}}}}
     root = frontend().load_json_or_yaml(source, 'keyed.schema.json', kind, root_name='Person')
     indexed = root.structure.children[0].structure
-    assert indexed.kind == Kind.LIST
+    assert indexed.kind == Kind.COLLECTION
     key = indexed.item.structure.children[0].structure
     assert key.name == 'PersonCode'
     assert key.path_segments[1] == 'synthetic_inline_enum_type'
@@ -697,3 +697,93 @@ def test_xsd_uri_reference_facets_match_json_and_yaml():
         for field in json_root.structure.children:
             assert fields[field.name] == field.structure
     assert fields['Attribute'].format == 'uri-reference'
+
+
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
+def test_explicit_synthetic_data_names(kind):
+    field_name = 'x-algites-synthetic-data-field-name'
+    type_name = 'x-algites-synthetic-data-type-name'
+    source = {'type': 'object', 'properties': {
+        'Declared': {'type': 'object', type_name: 'Payload',
+                     'properties': {'Value': {'type': 'string'}}}},
+        'additionalProperties': {'type': 'object', field_name: 'Extra', type_name: 'ExtraValue',
+                                 'properties': {'Value': {'type': 'integer'}}}}
+    root = frontend().load_json_or_yaml(source, 'example.json', kind)
+    declared, additional = root.structure.children
+    assert declared.name == 'Declared'
+    assert declared.structure.name == 'Payload'
+    assert declared.structure.origin == Origin.SYNTHETIC
+    assert additional.name == 'Extra'
+    assert additional.value_type.name == 'ExtraValue'
+    assert declared.structure.source_bindings[kind][0].source_pointer == '#/properties/Declared'
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_model_merger import merge_structured
+    merged, keys = merge_structured((root,), {'example.json': SchemaIdentityKey(None, (), 'example', '1')})
+    merged_declared, merged_additional = merged[0].structure.children
+    assert merged_declared.structure.name == 'Payload'
+    assert merged_additional.value_type.name == 'ExtraValue'
+    assert keys[merged_declared.structure.identity].type_name == 'Payload'
+    tuple_schema = {'type': 'array', 'prefixItems': [
+        {'type': 'string', field_name: 'First', type_name: 'FirstType'},
+        {'type': 'integer'}], 'items': {'type': 'string'}}
+    root = frontend().load_json_or_yaml(tuple_schema, 'tuple.json', kind)
+    first, second, rest = root.structure.children
+    assert (first.name, first.structure.name) == ('First', 'FirstType')
+    assert second.name == 'getItem2'
+
+
+def test_xml_explicit_synthetic_choice_names():
+    source = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:c="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">
+        <xs:complexType name="NameComposition">
+          <xs:choice><xs:annotation><xs:appinfo>
+            <c:x-algites-synthetic-data-field-name>Content</c:x-algites-synthetic-data-field-name>
+            <c:x-algites-synthetic-data-type-name>ContentType</c:x-algites-synthetic-data-type-name>
+          </xs:appinfo></xs:annotation>
+            <xs:element name="Segments" type="xs:string"/>
+            <xs:element name="Choice" type="xs:string"/>
+          </xs:choice>
+          <xs:attribute name="NameCompositionId" type="xs:string" use="required"/>
+        </xs:complexType>
+    </xs:schema>'''
+    root, = frontend().load_xsd(source, 'naming.xsd')
+    content, identifier = root.structure.children
+    assert content.name == 'Content'
+    assert content.structure.name == 'ContentType'
+    assert content.structure.structure.composition == Composition.CHOICE
+    assert identifier.name == 'NameCompositionId'
+    assert [branch.name for branch in content.structure.structure.children] == ['Segments', 'Choice']
+    assert [branch.xml_wire.local_name for branch in content.structure.structure.children] == ['Segments', 'Choice']
+    # The two annotations do not implicitly rename one another.
+    field_only = source.replace('<c:x-algites-synthetic-data-type-name>ContentType</c:x-algites-synthetic-data-type-name>', '')
+    root, = frontend().load_xsd(field_only, 'naming.xsd')
+    assert root.structure.children[0].name == 'Content'
+    assert root.structure.children[0].structure.name == 'Choice1'
+
+
+def test_xml_explicit_inline_type_and_nested_group():
+    source = """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+        xmlns:c="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">
+        <xs:complexType name="Container"><xs:sequence>
+          <xs:element name="Status"><xs:simpleType><xs:annotation><xs:appinfo>
+            <c:x-algites-synthetic-data-type-name>StatusKind</c:x-algites-synthetic-data-type-name>
+          </xs:appinfo></xs:annotation><xs:restriction base="xs:string">
+            <xs:enumeration value="active"/><xs:enumeration value="inactive"/>
+          </xs:restriction></xs:simpleType></xs:element>
+          <xs:sequence><xs:annotation><xs:appinfo>
+            <c:x-algites-synthetic-data-field-name>Details</c:x-algites-synthetic-data-field-name>
+            <c:x-algites-synthetic-data-type-name>DetailType</c:x-algites-synthetic-data-type-name>
+          </xs:appinfo></xs:annotation>
+            <xs:element name="Value" type="xs:string"/>
+          </xs:sequence>
+        </xs:sequence></xs:complexType>
+    </xs:schema>"""
+    root, = frontend().load_xsd(source, 'example.xsd')
+    status, details = root.structure.children
+    assert status.name == status.xml_wire.local_name == 'Status'
+    assert status.structure.name == 'StatusKind'
+    assert status.structure.origin == Origin.SYNTHETIC
+    assert (details.name, details.structure.name) == ('Details', 'DetailType')
+    assert details.structure.structure.children[0].xml_wire.local_name == 'Value'
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_model_merger import merge_structured
+    merged, _ = merge_structured((root,), {'example.xsd': SchemaIdentityKey(None, (), 'example', '1')})
+    assert [field.structure.name for field in merged[0].structure.children] == ['StatusKind', 'DetailType']

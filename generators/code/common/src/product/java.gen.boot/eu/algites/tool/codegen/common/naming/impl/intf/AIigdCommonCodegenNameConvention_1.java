@@ -9,7 +9,7 @@ public interface AIigdCommonCodegenNameConvention_1<TSchemaMetadataNaming extend
     /** Typed writable access to field IndexesStartingFrom under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "IndexesStartingFrom", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 1, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Indexes starting from")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "IndexesStartingFrom", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "IndexesStartingFrom", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
             @Override java.lang.Long getIndexesStartingFrom();
     void setIndexesStartingFrom(java.lang.Long aIndexesStartingFrom);
     java.lang.Long _getRaw_IndexesStartingFrom();
@@ -19,7 +19,7 @@ public interface AIigdCommonCodegenNameConvention_1<TSchemaMetadataNaming extend
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "name", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 3, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = true, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 1, maxLength = -1, pattern = "")
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Name")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "name", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "name", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ATTRIBUTE, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
             @Override java.lang.String getName();
     void setName(java.lang.String aName);
     java.lang.String _getRaw_Name();
@@ -30,7 +30,7 @@ public interface AIigdCommonCodegenNameConvention_1<TSchemaMetadataNaming extend
     /** Typed writable access to field SchemaMetadataNaming under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "SchemaMetadataNaming", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 2, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Schema metadata naming")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "SchemaMetadataNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "SchemaMetadataNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
             @Override TSchemaMetadataNaming getSchemaMetadataNaming();
     void setSchemaMetadataNaming(TSchemaMetadataNaming aSchemaMetadataNaming);
     TSchemaMetadataNaming _getRaw_SchemaMetadataNaming();
@@ -39,7 +39,7 @@ public interface AIigdCommonCodegenNameConvention_1<TSchemaMetadataNaming extend
     /** Typed writable access to field StructureNaming under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "StructureNaming", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Structure naming")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StructureNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StructureNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = "UniqueStructureRoles", selector = "Rule", fields = {"kind"}, required = true)
             @Override TStructureNaming getStructureNaming();
     void setStructureNaming(TStructureNaming aStructureNaming);

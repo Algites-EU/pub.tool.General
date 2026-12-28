@@ -2,7 +2,7 @@ package eu.algites.tool.codegen.sdo.impl.standard;
 
 import eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema;
 import eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema;
-import eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind;
+import eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind;
 import java.lang.reflect.Method;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -44,7 +44,7 @@ public final class AItcModernSdoXmlSchemaMetadataTest {
          * @return attribute text
          */
         @AIaDataObjectFieldXmlSchema(namespace = "urn:modern", namespaceLocalName = "Code",
-                valueKind = AInXmlValueKind.ATTRIBUTE)
+                valueKind = AInXmlNamedValueKind.ATTRIBUTE)
         String getCode();
     }
 }

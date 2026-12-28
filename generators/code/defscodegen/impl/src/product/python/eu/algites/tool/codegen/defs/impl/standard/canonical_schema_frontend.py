@@ -38,7 +38,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdXmlWireName_1 as XmlWire,
     AIngComposition_1 as Composition, AIngMapKind_1 as MapKind,
     AIngResolutionState_1 as Resolution, AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
-    AIngSourceInputKind_1 as SourceKind, AIngTypeOrigin_1 as Origin,
+    AIngSourceInputKind_1 as SourceKind, AIngDefinitionOrigin_1 as Origin,
     AIngElementKind_1 as ElementKind, freeze_bindings)
 
 XS_URI = 'http://www.w3.org/2001/XMLSchema'
@@ -83,6 +83,31 @@ def is_xml_collection_wrapper(aElement, aLocation=''):
             or (locMarkers[0].text or '').strip() not in ('true', '1', 'false', '0')):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00174__INVALID_COLLECTION_WRAPPER_ANNOTATION_AT, str(aLocation)))
     return locMarkers[0].text.strip() in ('true', '1')
+
+
+_SYNTHETIC_FIELD_NAME = 'x-algites-synthetic-data-field-name'
+_SYNTHETIC_TYPE_NAME = 'x-algites-synthetic-data-type-name'
+_COMMON_DEFS_VOCABULARY = '{https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd}'
+
+
+def _json_synthetic_name(schema, keyword, fallback, pointer):
+    if keyword not in schema:
+        return fallback
+    value = schema[keyword]
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, keyword, pointer))
+    return value
+
+
+def _xml_synthetic_name(element, keyword, fallback, pointer):
+    if element is None:
+        return fallback
+    markers = element.findall(XS + 'annotation/' + XS + 'appinfo/' + _COMMON_DEFS_VOCABULARY + keyword)
+    if not markers:
+        return fallback
+    if len(markers) != 1 or markers[0].attrib or len(markers[0]) or not (markers[0].text or '').strip():
+        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, keyword, pointer))
+    return markers[0].text
 
 
 _BUSINESS_PARENT_KEY = 'x-algites-defscodegen-inherit-nongenerated-business-parent-interface'
@@ -270,7 +295,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                            else then if then == otherwise else None)
         if '$dynamicRef' in schema or '$recursiveRef' in schema:
             results.append(None)
-        if set(schema) - frozenset(('type enum const allOf anyOf oneOf not if then else $ref $dynamicRef $recursiveRef $schema $id $anchor $dynamicAnchor $recursiveAnchor $defs definitions $comment title description default examples deprecated readOnly writeOnly multipleOf maximum exclusiveMaximum minimum exclusiveMinimum maxLength minLength pattern maxItems minItems uniqueItems maxContains minContains maxProperties minProperties required dependentRequired properties patternProperties additionalProperties propertyNames dependentSchemas dependencies items prefixItems additionalItems contains unevaluatedItems unevaluatedProperties format contentEncoding contentMediaType contentSchema').split()):
+        if set(schema) - frozenset(('type enum const allOf anyOf oneOf not if then else $ref $dynamicRef $recursiveRef $schema $id $anchor $dynamicAnchor $recursiveAnchor $defs definitions $comment title description default examples deprecated readOnly writeOnly multipleOf maximum exclusiveMaximum minimum exclusiveMinimum maxLength minLength pattern maxItems minItems uniqueItems maxContains minContains maxProperties minProperties required dependentRequired properties patternProperties additionalProperties propertyNames dependentSchemas dependencies items prefixItems additionalItems contains unevaluatedItems unevaluatedProperties format contentEncoding contentMediaType contentSchema x-algites-synthetic-data-field-name x-algites-synthetic-data-type-name').split()):
             results.append(None)
         return AND(results)
 
@@ -300,13 +325,16 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         return ('synthetic_inline_enum_type' if isinstance(structure, EnumNode)
                 else 'synthetic_property_type')
 
-    def _synthetic(self, owner, name, pointer, role, structure, kind, resource, index=None):
-        """Synthesize a TYPE before normalization and retain its semantic path."""
-        return TypeNode(resource + pointer + '#synthetic:' + role,
-            self.naming.synthetic_type_name(role, owner, name, index), Origin.SYNTHETIC,
-            (owner, role, name) + (() if index is None else (str(index),)),
+    def _synthetic(self, owner, name, pointer, role, structure, kind, resource, index=None, explicit_name=None):
+        """Synthesize a TYPE, preferring its explicit source-format name."""
+        node = TypeNode(resource + pointer + '#synthetic:' + role,
+            self.naming.synthetic_type_name(role, owner, name, index) if explicit_name is None else explicit_name,
+            Origin.SYNTHETIC,
+            (owner, role, name if explicit_name is None else explicit_name) + (() if index is None else (str(index),)),
             (), structure, Resolution.RESOLVED, self._binding(kind, resource, pointer, role),
             schema_version=self._schema_version(resource))
+        node._explicit_synthetic_name = explicit_name is not None
+        return node
 
     @staticmethod
     def _validate_choice_placements(schema: Mapping[str, Any]):
@@ -454,7 +482,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                  if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
                      and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in part] +
                 list(content.get('x-algites-defscodegen-extends', ()))))
-        return TypeNode(identity, name, Origin.DECLARED, (name,),
+        return TypeNode(identity, name, Origin.NATIVE_DECLARATION, (name,),
             inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root', self._json_reference_identities(resource, '#', source)),
             schema_version=self._schema_version(resource),
             description=str(source.get('description') or ''),
@@ -556,7 +584,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if direct_local_alias and pointer == root_ref:
                     locAliases = tuple(dict.fromkeys(locAliases + self._json_reference_identities(resource, '#', source)))
                 roots.append(TypeNode(definition_id, locName,
-                    Origin.DECLARED, (locName,), inherited, structure, Resolution.RESOLVED,
+                    Origin.NATIVE_DECLARATION, (locName,), inherited, structure, Resolution.RESOLVED,
                     self._binding(kind, resource, pointer, container, locAliases),
                     schema_version=self._schema_version(resource),
                     description=str(definition.get('description') or ''),
@@ -564,7 +592,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         return tuple(roots)
 
     def _json_indexed_map(self, obj, owner, path, kind, resource):
-        """Project a homogeneous explicitly keyed JSON/YAML map to an indexed LIST.
+        """Project a homogeneous explicitly keyed JSON/YAML map to an indexed COLLECTION.
 
         Preserve the JSON object-key wire semantics in the provenance of the
         synthetic fields; only the homogeneous subset is lossless here.
@@ -639,33 +667,38 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             # A propertyNames enum is an inline nominal enum, not a generic
             # synthetic object property. Keep XML/JSON/YAML naming symmetric.
             key_type = self._synthetic(owner, key['field-name'], key_path,
-                'synthetic_inline_enum_type', key_type, kind, resource)
+                'synthetic_inline_enum_type', key_type, kind, resource,
+                explicit_name=_json_synthetic_name(key_schema, _SYNTHETIC_TYPE_NAME, None, key_path))
         if not isinstance(key_type, (ResolutionTerminalTypeNode, TypeNode)):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00189__INDEXED_MAP_PROPERTYNAMES_MUST_RESOLVE_TO_A_SCALAR_OR, str(path)))
         member = path.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~')
         val_path = path + '/additionalProperties'
+        value_name = _json_synthetic_name(obj['additionalProperties'], _SYNTHETIC_FIELD_NAME, 'value', val_path)
         value_type = self._json_node(obj['additionalProperties'], owner, val_path, kind, resource)
         if isinstance(value_type, EnumNode):
             value_type = self._synthetic(owner, member + 'Value', val_path,
-                'synthetic_inline_enum_type', value_type, kind, resource)
+                'synthetic_inline_enum_type', value_type, kind, resource,
+                explicit_name=_json_synthetic_name(obj['additionalProperties'], _SYNTHETIC_TYPE_NAME, None, val_path))
         if isinstance(value_type, ElementList):
             value_type = self._synthetic(owner, member, val_path,
-                'synthetic_map_value_type', value_type, kind, resource)
+                'synthetic_map_value_type', value_type, kind, resource,
+                explicit_name=_json_synthetic_name(obj['additionalProperties'], _SYNTHETIC_TYPE_NAME, None, val_path))
             value_type = replace(value_type, inherit_nongenerated_business_parent_interface=_json_business_parent(obj['additionalProperties']))
         if isinstance(value_type, CollectionNode):
-            value_type = replace(value_type, name='value', key_definitions=tuple(
-                replace(key, selector='value') for key in value_type.key_definitions))
+            value_type = replace(value_type, name=value_name, key_definitions=tuple(
+                replace(key, selector=value_name) for key in value_type.key_definitions))
         if not isinstance(value_type, (ResolutionTerminalTypeNode, TypeNode, CollectionNode)):
             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00190__INDEXED_MAP_VALUES_REQUIRE_A_SCALAR_OR_NAMED_TYPE, str(path)))
         fields = ElementList(Composition.SEQUENCE, (
             Element(key['field-name'], key_type, min_item_count=1,
                     source_bindings=self._binding(kind, resource, key_path, 'synthetic_map_key')),
-            Element('value', value_type, min_item_count=1,
+            Element(value_name, value_type, min_item_count=1,
                     source_bindings=self._binding(kind, resource, val_path, 'synthetic_map_value'))))
         # Different keyed properties of one owner need distinct item types.
         # Feed the logical member identifier into the selected naming role
         # rather than reusing the literal 'item' for every indexed collection.
-        item = self._synthetic(owner, member, path, 'synthetic_collection_item_type', fields, kind, resource)
+        item = self._synthetic(owner, member, path, 'synthetic_collection_item_type', fields, kind, resource,
+            explicit_name=_json_synthetic_name(obj, _SYNTHETIC_TYPE_NAME, None, path))
         # Parent properties replace the provisional selector with the actual
         # public field name, so indexed paths resolve without source ambiguity.
         return CollectionNode(member, item, 0, -1,
@@ -865,9 +898,11 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 pointer = path + '/properties/' + _pointer(name)
                 branch = ElementList(Composition.SEQUENCE, (replace(field, min_item_count=1),))
                 variant = self._synthetic(group_owner, name, pointer, 'synthetic_choice_variant_type',
-                                          branch, kind, resource, i)
+                    branch, kind, resource, i,
+                    None if isinstance(field.structure, TypeNode) and field.structure.origin is Origin.SYNTHETIC
+                    else _json_synthetic_name(properties[name], _SYNTHETIC_TYPE_NAME, None, pointer))
                 variants.append(replace(field, structure=variant, min_item_count=0))
-            choice = TypeNode(resource + group_path + '#embedded_group', group, Origin.DECLARED,
+            choice = TypeNode(resource + group_path + '#embedded_group', group, Origin.NATIVE_DECLARATION,
                 (owner, 'embedded_group', group), (),
                 ElementList(Composition.CHOICE, tuple(variants)), Resolution.RESOLVED,
                 self._binding(kind, resource, group_path, 'embedded_group'),
@@ -912,6 +947,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         return locBranchKeys == locKeys
 
     _VARIANT_METADATA = frozenset({
+        _SYNTHETIC_FIELD_NAME, _SYNTHETIC_TYPE_NAME,
         'type', 'title', 'description', '$comment', 'examples', 'default',
         '$schema', '$id', '$anchor', '$defs', 'definitions', 'deprecated', 'x-algites-schema-id',
         'x-algites-schema-version', 'x-algites-schema-source-location', 'oneOf', 'anyOf', 'allOf', 'not',
@@ -950,7 +986,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 and set(aSchema) <= cls._VARIANT_METADATA | cls._VARIANT_FACETS | {
                     'properties', 'required', 'additionalProperties', 'x-algites-defscodegen-variant-schema-binding'}
                 and (locAdditional is True or isinstance(locAdditional, Mapping)
-                     and set(locAdditional) <= {'title', 'description', 'examples', 'default', '$comment'}))
+                     and set(locAdditional) <= {'title', 'description', 'examples', 'default', '$comment', _SYNTHETIC_FIELD_NAME, _SYNTHETIC_TYPE_NAME}))
 
     def _warn_variant_facets(self, aSchema, aResource, aPath):
         for locKeyword in sorted(self._VARIANT_FACETS & aSchema.keys()):
@@ -961,6 +997,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
     def _json_node(self, obj, owner, path, kind, resource):
         if not isinstance(obj, Mapping):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00197__EXPECTED_INLINE_SCHEMA_MAPPING_AT, str(path)))
+        _json_synthetic_name(obj, _SYNTHETIC_FIELD_NAME, None, path)
+        _json_synthetic_name(obj, _SYNTHETIC_TYPE_NAME, None, path)
         if _json_business_parent(obj):
             locType = obj.get('type')
             if (locType is not None and locType != 'object'
@@ -985,7 +1023,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         # A simple nullable union has exactly one non-null storage shape.
         # Keep the original schema for field nullability; project only that shape.
         for keyword in ('oneOf', 'anyOf'):
-            if keyword in obj and set(obj) <= {keyword, 'title', 'description', 'default', '$comment'}:
+            if keyword in obj and set(obj) <= {keyword, 'title', 'description', 'default', '$comment', _SYNTHETIC_FIELD_NAME, _SYNTHETIC_TYPE_NAME}:
                 variants = obj[keyword]
                 def null_only(branch):
                     return isinstance(branch, Mapping) and (
@@ -1051,7 +1089,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if not is_plain_scalar_schema(target):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00292__INVALID_EXTERNAL_SCALAR_ALIAS_AT, str(path), str(ref)))
                 return self._json_node(target, owner, path, kind, resource)
-            return TypeNode(ref, ref.rsplit('/', 1)[-1], Origin.DECLARED,
+            return TypeNode(ref, ref.rsplit('/', 1)[-1], Origin.NATIVE_DECLARATION,
                 (owner, ref), (), None, Resolution.REFERENCE,
                 self._binding(kind, resource, path, '$ref'))
         t = obj.get('type')
@@ -1195,7 +1233,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 pointer = path + '/properties/' + _pointer(str(name))
                 node = self._json_node(child, owner, pointer, kind, resource)
                 if isinstance(node, CollectionNode) and node.key_definitions:
-                    # An explicitly keyed JSON object is a logical LIST member
+                    # An explicitly keyed JSON object is a logical COLLECTION member
                     # with its own synthetic key/value item; no Map<String,V>
                     # accessor is permitted for this representation.
                     node = replace(node, name=str(name),
@@ -1206,7 +1244,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     # anonymous objects still use synthetic_property_type.
                     role = self._anonymous_type_role(node, False)
                     node = self._synthetic(owner, str(name), pointer,
-                        role, node, kind, resource)
+                        role, node, kind, resource,
+                        explicit_name=_json_synthetic_name(child, _SYNTHETIC_TYPE_NAME, None, pointer))
                     node = replace(node, inherit_nongenerated_business_parent_interface=_json_business_parent(child))
                 default_kind, lexical = '', ''
                 if isinstance(child, Mapping) and 'default' in child:
@@ -1220,7 +1259,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     elif (isinstance(literal, list) and isinstance(node, (CollectionNode, TypeNode))
                           and (child.get('type') == 'array' or '$ref' in child)
                           and all(type(item) in (str, int, float, bool) for item in literal)):
-                        # DefaultValue is lexical in the canonical contract. For a LIST
+                        # DefaultValue is lexical in the canonical contract. For a COLLECTION
                         # store an unambiguous JSON array of individual lexical values.
                         lexical = json.dumps([str(item).lower() if isinstance(item, bool) else str(item)
                                               for item in literal], ensure_ascii=False, separators=(',', ':'))
@@ -1238,7 +1277,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             # No public Object/Any (including Map<String,Object>) is allowed.
             unrestricted = (additional is True or
                 isinstance(additional, Mapping) and not
-                (set(additional) - {'title', 'description', 'examples', 'default', '$comment'}))
+                (set(additional) - {'title', 'description', 'examples', 'default', '$comment', _SYNTHETIC_FIELD_NAME, _SYNTHETIC_TYPE_NAME}))
             if unrestricted:
                 if AInDiagnosticSeverity.WARNING.is_log_enabled():
                     warnings.warn(
@@ -1251,11 +1290,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if value is not None:
                     if isinstance(value, (ElementList, EnumNode)):
                         value = self._synthetic(owner, 'additionalProperties', pointer,
-                            'synthetic_map_value_type', value, kind, resource)
+                            'synthetic_map_value_type', value, kind, resource,
+                            explicit_name=_json_synthetic_name(additional, _SYNTHETIC_TYPE_NAME, None, pointer))
                         value = replace(value, inherit_nongenerated_business_parent_interface=_json_business_parent(additional))
                     key = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)
                     # Integrated property maps remain typed direct ELEMENTLIST children.
-                    members.append(MapNode('additionalProperties',
+                    members.append(MapNode(_json_synthetic_name(additional, _SYNTHETIC_FIELD_NAME, 'additionalProperties', pointer),
                         MapKind.INTEGRATED_PROPERTY_MAP, key, value,
                         self._binding(kind, resource, pointer, 'additionalProperties')))
             low = self._bound(obj, 'minProperties', path) if 'minProperties' in obj else -1
@@ -1299,7 +1339,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         structure = ElementList(Composition.SEQUENCE,
                             (replace(item, min_item_count=1),))
                     variant = self._synthetic(owner, item.name, pointer,
-                        'synthetic_choice_variant_type', structure, kind, resource, i)
+                        'synthetic_choice_variant_type', structure, kind, resource, i,
+                        _json_synthetic_name(properties[item.name], _SYNTHETIC_TYPE_NAME, None, pointer))
                     selected.append(replace(item, structure=variant))
                 members = selected
             return ElementList(Composition.CHOICE if explicit_choice is True else Composition.SEQUENCE,
@@ -1324,33 +1365,37 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 pointer = f'{path}/prefixItems/{i}'
                 node = self._json_node(child, owner, pointer, kind, resource)
                 synthetic = self._synthetic(owner, 'item', pointer,
-                    'synthetic_positional_item_type', node, kind, resource, i)
+                    'synthetic_positional_item_type', node, kind, resource, i,
+                    _json_synthetic_name(child, _SYNTHETIC_TYPE_NAME, None, pointer))
                 synthetic = replace(synthetic, inherit_nongenerated_business_parent_interface=_json_business_parent(child))
                 getter = self.naming.method_name('positional_item_synthetic_getter',
                     position=AIcdSingleNameComponentValue(str(self.naming.positional_number(i))))
-                items.append(Element(getter, synthetic,
+                items.append(Element(_json_synthetic_name(child, _SYNTHETIC_FIELD_NAME, getter, pointer), synthetic,
                     source_bindings=self._binding(kind, resource, pointer, 'prefixItems')))
             if isinstance(obj.get('items'), Mapping):
                 pointer = path + '/items'
                 member = path.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~') if path != '#' else owner
                 explicit_choice = obj['items'].get('x-algites-defscodegen-choice') is True
-                node = self._json_node(obj['items'], member if explicit_choice else owner, pointer, kind, resource)
+                explicit_type = _json_synthetic_name(obj['items'], _SYNTHETIC_TYPE_NAME, None, pointer)
+                item_type_name = member if explicit_type is None else explicit_type
+                items_name = _json_synthetic_name(obj['items'], _SYNTHETIC_FIELD_NAME, 'items', pointer)
+                node = self._json_node(obj['items'], item_type_name if explicit_choice else owner, pointer, kind, resource)
                 if explicit_choice:
                     if unique:
                         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00315__REPEATED_CHOICE_IS_AN_ORDERED_LIST_AT, str(path)))
-                    node = TypeNode(resource + pointer + '#embedded_group', member, Origin.DECLARED,
-                        (owner, 'embedded_group', member), (),
+                    node = TypeNode(resource + pointer + '#embedded_group', item_type_name, Origin.NATIVE_DECLARATION,
+                        (owner, 'embedded_group', item_type_name), (),
                         replace(node, min_properties=-1, max_properties=-1), Resolution.RESOLVED,
                         self._binding(kind, resource, pointer, 'embedded_group'),
                         schema_version=self._schema_version(resource))
                 elif isinstance(node, (ElementList, EnumNode)):
                     node = self._synthetic(owner, member, pointer,
-                        self._anonymous_type_role(node, True), node, kind, resource)
+                        self._anonymous_type_role(node, True), node, kind, resource, explicit_name=explicit_type)
                     node = replace(node, inherit_nongenerated_business_parent_interface=_json_business_parent(obj['items']))
-                rest = CollectionNode('items', node, minimum, maximum, unique_items=unique)
+                rest = CollectionNode(items_name, node, minimum, maximum, unique_items=unique)
                 if not items:
                     return rest
-                items.append(Element('items', rest, min_item_count=int(minimum > 0), max_item_count=1,
+                items.append(Element(items_name, rest, min_item_count=int(minimum > 0), max_item_count=1,
                                      source_bindings=self._binding(kind, resource, pointer, 'items')))
             if not items:
                 # In Draft 2020-12 an unconstrained array still allows items.
@@ -1725,7 +1770,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     elif target not in ('anyType', 'anySimpleType'):
                         raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00338__XSD_BUILT_IN_EXTENSION_BASE_IS_UNSUPPORTED, str(target)))
             inherited = tuple(inherited_list)
-            result.append(TypeNode(identity, name, Origin.DECLARED, (name,), inherited,
+            result.append(TypeNode(identity, name, Origin.NATIVE_DECLARATION, (name,), inherited,
                 node, Resolution.RESOLVED,
                 self._binding(SourceKind.XMLDEFS, resource, '/schema/' + name, child.tag[len(XS):],
                               ('xml:' + ('group' if child.tag == XS + 'group' else 'type') + ':' + identity,)),
@@ -1816,7 +1861,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             identity = ('{' + namespace + '}' + name if namespace else name)
             if collides:
                 identity += '#element'
-            result.append(TypeNode(identity, type_name, Origin.DECLARED, (type_name,),
+            result.append(TypeNode(identity, type_name, Origin.NATIVE_DECLARATION, (type_name,),
                 # A global CHOICE element is a wire projection, not CHOICE inheritance.
                 (locReferencedType,) if locReferencedType and structure.composition is not Composition.CHOICE else (),
                 structure, Resolution.RESOLVED,
@@ -1871,23 +1916,29 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                        element_kind=ElementKind.EMBEDDED if representation == 'embedded_group'
                        else ElementKind.REFERENCED)
 
-    def _xml_choice_use(self, group, owner, name, pointer, resource, index):
-        """Keep occurrence bounds on the use, not on the nominal CHOICE."""
+    def _xml_choice_use(self, group, owner, name, pointer, resource, index, source):
+        """Keep occurrence bounds on the use, with independent synthetic names."""
+        field_name = _xml_synthetic_name(source, _SYNTHETIC_FIELD_NAME, name, pointer)
+        type_name = _xml_synthetic_name(source, _SYNTHETIC_TYPE_NAME, name, pointer)
         minimum, maximum = group.min_item_count, group.max_item_count
+        sources = [] if source is None else [child for child in source if child.tag in
+            (XS + 'element', XS + 'sequence', XS + 'all', XS + 'choice', XS + 'any', XS + 'group')]
         variants = tuple(replace(field, structure=self._synthetic(
-            name, field.name, pointer + '/variant/' + str(i),
+            type_name, field.name, pointer + '/variant/' + str(i),
             'synthetic_choice_variant_type', field.structure.structure,
-            SourceKind.XMLDEFS, resource, i))
+            SourceKind.XMLDEFS, resource, i,
+            _xml_synthetic_name(sources[i], _SYNTHETIC_TYPE_NAME, None, pointer)
+            if len(sources) == len(group.children) and sources[i].tag == XS + 'sequence' else None))
             for i, field in enumerate(group.children))
-        choice = TypeNode(resource + pointer + '#embedded_group', name, Origin.DECLARED,
-            (owner, 'embedded_group', name), (),
+        choice = TypeNode(resource + pointer + '#embedded_group', type_name, Origin.NATIVE_DECLARATION,
+            (owner, 'embedded_group', type_name), (),
             replace(group, children=variants, min_item_count=1, max_item_count=1),
             Resolution.RESOLVED,
             self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'),
             schema_version=self._schema_version(resource))
         if maximum != 1:
-            return self._xml_collection_member(name, choice, minimum, maximum, resource, pointer, 'embedded_group')
-        return Element(name, choice, element_kind=ElementKind.EMBEDDED,
+            return self._xml_collection_member(field_name, choice, minimum, maximum, resource, pointer, 'embedded_group')
+        return Element(field_name, choice, element_kind=ElementKind.EMBEDDED,
                        min_item_count=minimum, max_item_count=1,
                        source_bindings=self._binding(SourceKind.XMLDEFS, resource, pointer, 'embedded_group'))
 
@@ -1908,7 +1959,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if item_id == identity or self._xml_list_group(self._xml_groups[item_id]):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00273__CYCLIC_OR_NESTED_NAMED_LIST_GROUP, f'{resource}', f'{pointer}', f'{label}'))
             item_name = self._xml_groups[item_id].get('name')
-            item = TypeNode(item_id, item_name, Origin.DECLARED, (owner, label), (), None,
+            item = TypeNode(item_id, item_name, Origin.NATIVE_DECLARATION, (owner, label), (), None,
                             Resolution.REFERENCE,
                             self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:group/@ref'))
             inner_minimum = self._xml_occurs(inner.get('minOccurs', '1'), pointer, False)
@@ -1916,7 +1967,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             return self._xml_collection_member(label, item, 0 if minimum == 0 else inner_minimum,
                                                inner_maximum, resource, pointer, 'embedded_group',
                                                description=self._xsd_description(element))
-        item = TypeNode(identity, label, Origin.DECLARED, (owner, label), (), None,
+        item = TypeNode(identity, label, Origin.NATIVE_DECLARATION, (owner, label), (), None,
                         Resolution.REFERENCE,
                         self._binding(SourceKind.XMLDEFS, resource, pointer, 'xs:group/@ref'))
         if maximum != 1:
@@ -2128,6 +2179,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
     def _xml_node(self, element, owner, pointer, resource, declared, namespace, scopes,
                   optional_context: bool = False):
         """Project an XML declaration; reject mandatory and document optional wildcards."""
+        _xml_synthetic_name(element, _SYNTHETIC_FIELD_NAME, None, pointer)
+        _xml_synthetic_name(element, _SYNTHETIC_TYPE_NAME, None, pointer)
         kind = SourceKind.XMLDEFS
         tag = element.tag[len(XS):]
         if tag in ('any', 'anyAttribute'):
@@ -2257,6 +2310,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             composition = {'sequence': Composition.SEQUENCE, 'all': Composition.ALL,
                            'choice': Composition.CHOICE}[tag]
             children = []
+            child_sources = []
             for i, child in enumerate(element):
                 if child.tag in (XS + 'element', XS + 'sequence', XS + 'all', XS + 'choice', XS + 'any', XS + 'group'):
                     child_node = self._xml_node(child, owner,
@@ -2270,15 +2324,19 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             group_path = pointer + '/' + tag + '/' + str(i)
                             if child_node.composition is Composition.CHOICE:
                                 children.append(self._xml_choice_use(child_node, owner,
-                                    group_label + str(i + 1), group_path, resource, i))
+                                    group_label + str(i + 1), group_path, resource, i, child))
+                                child_sources.append(child)
                                 continue
                             named_group = self._synthetic(owner, group_label, group_path,
-                                'synthetic_group_type', child_node, kind, resource, i)
-                            child_node = Element(group_label + str(i + 1), named_group,
+                                'synthetic_group_type', child_node, kind, resource, i,
+                                _xml_synthetic_name(child, _SYNTHETIC_TYPE_NAME, None, group_path))
+                            child_node = Element(_xml_synthetic_name(child, _SYNTHETIC_FIELD_NAME,
+                                group_label + str(i + 1), group_path), named_group,
                                 element_kind=ElementKind.EMBEDDED,
                                 min_item_count=0 if child_node.min_item_count == 0 else 1,
                                 source_bindings=self._binding(kind, resource, group_path, 'embedded_group'))
                         children.append(child_node)
+                        child_sources.append(child)
                 elif child.tag != XS + 'annotation':
                     raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00326__UNSUPPORTED_XML_GROUP_CHILD_AT, str(str(child.tag)), str(pointer)))
             minimum = self._xml_occurs(element.get('minOccurs', '1'), pointer, False)
@@ -2297,9 +2355,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             raise NotImplementedError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00341__NESTED_XML_CHOICE_SEQUENCE_REQUIRES_FIELDS_AT, str(resource), str(pointer)))
                         group_name = ''.join(part.name for part in field.children)
                         variant_path = pointer + '/' + tag + '/' + str(i)
+                        source = child_sources[i]
                         variant = self._synthetic(owner, group_name, variant_path,
-                            'synthetic_choice_variant_type', field, kind, resource, i)
-                        selected.append(Element(group_name, variant, min_item_count=0,
+                            'synthetic_choice_variant_type', field, kind, resource, i,
+                            _xml_synthetic_name(source, _SYNTHETIC_TYPE_NAME, None, variant_path))
+                        selected.append(Element(_xml_synthetic_name(source, _SYNTHETIC_FIELD_NAME,
+                            group_name, variant_path), variant, min_item_count=0,
                             max_item_count=1, element_kind=ElementKind.EMBEDDED,
                             source_bindings=self._binding(kind, resource, variant_path, 'embedded_group')))
                         continue
@@ -2368,7 +2429,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if (group.composition is Composition.CHOICE
                         and (group.min_item_count, group.max_item_count) != (1, 1)):
                     return ElementList(Composition.SEQUENCE, (self._xml_choice_use(
-                        group, owner, 'Choice1', pointer + '/choice', resource, 0),))
+                        group, owner, 'Choice1', pointer + '/choice', resource, 0, element.find(XS + 'choice')),))
                 return group
             # xs:attribute siblings of xs:sequence/all are direct properties of
             # the same complexType, not a second nested DataObject group.
@@ -2383,7 +2444,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 # not flatten it into nonexclusive optional properties.
                 if len(particles) == 1 and particles[0].composition is Composition.CHOICE:
                     embedded = self._xml_choice_use(particles[0], owner, 'Choice1',
-                                                    pointer + '/choice', resource, 0)
+                                                    pointer + '/choice', resource, 0, element.find(XS + 'choice'))
                     return ElementList(Composition.SEQUENCE, (embedded,) + tuple(
                         group for group in groups if not isinstance(group, ElementList)))
                 if (len(particles) != 1 or particles[0].composition not in
@@ -2410,7 +2471,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     resolved = self._xml_resolve_simple(type_name, owner, pointer, resource,
                                                         declared, namespace, scopes)
                     value = resolved if isinstance(resolved, ResolutionTerminalTypeNode) else TypeNode(
-                        type_name, element.get('type').rsplit(':', 1)[-1], Origin.DECLARED,
+                        type_name, element.get('type').rsplit(':', 1)[-1], Origin.NATIVE_DECLARATION,
                         (owner, name), (), None, Resolution.REFERENCE,
                         self._binding(kind, resource, pointer, 'xs:attribute/@type'))
                 else:
@@ -2425,7 +2486,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 value = ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING)
             if isinstance(value, EnumNode) and not element.get('type'):
                 value = self._synthetic(owner, name, pointer,
-                    'synthetic_inline_enum_type', value, kind, resource)
+                    'synthetic_inline_enum_type', value, kind, resource,
+                    explicit_name=_xml_synthetic_name(element.find(XS + 'simpleType'), _SYNTHETIC_TYPE_NAME, None, pointer))
             return Element(name, value, source_bindings=self._binding(kind, resource, pointer, 'xs:attribute'),
                            min_item_count=1 if usage == 'required' else 0, max_item_count=1,
                            description=self._xsd_description(element), xml_wire=wire,
@@ -2456,7 +2518,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 minimum = self._xml_occurs(element.get('minOccurs', '1'), pointer, False)
                 maximum = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True)
                 binding = self._binding(kind, resource, pointer, 'xs:element/@ref')
-                value = TypeNode(identity, local, Origin.DECLARED, (owner, local), (), None,
+                value = TypeNode(identity, local, Origin.NATIVE_DECLARATION, (owner, local), (), None,
                                  Resolution.REFERENCE, binding)
                 wire = XmlWire(uri, local, 'ELEMENT')
                 nullable = self._xsd_nullable.get(identity, True)
@@ -2485,7 +2547,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     if resolved is None:
                         resolved = self._xml_imported_collection(type_name, owner, pointer, resource)
                     value = resolved if isinstance(resolved, (ResolutionTerminalTypeNode, CollectionNode)) else TypeNode(
-                        type_name, raw_type.rsplit(':', 1)[-1], Origin.DECLARED,
+                        type_name, raw_type.rsplit(':', 1)[-1], Origin.NATIVE_DECLARATION,
                         (owner, name), (), None, Resolution.REFERENCE,
                         self._binding(kind, resource, pointer, 'xs:element/@type'))
                 else:
@@ -2618,7 +2680,8 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
             if nested is not None and isinstance(value, (ElementList, EnumNode)):
                 repeated = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True) not in (0, 1)
                 value = self._synthetic(owner, name, pointer,
-                    self._anonymous_type_role(value, repeated), value, kind, resource)
+                    self._anonymous_type_role(value, repeated), value, kind, resource,
+                    explicit_name=_xml_synthetic_name(nested, _SYNTHETIC_TYPE_NAME, None, pointer))
                 value = replace(value, inherit_nongenerated_business_parent_interface=_xml_business_parent(nested) or _xml_business_parent(element))
             minimum = self._xml_occurs(element.get('minOccurs', '1'), pointer, False)
             maximum = self._xml_occurs(element.get('maxOccurs', '1'), pointer, True)

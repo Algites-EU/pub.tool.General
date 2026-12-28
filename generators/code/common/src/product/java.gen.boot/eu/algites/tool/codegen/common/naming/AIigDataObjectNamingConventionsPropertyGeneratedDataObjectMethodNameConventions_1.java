@@ -20,7 +20,7 @@ public interface AIigDataObjectNamingConventionsPropertyGeneratedDataObjectMetho
         String FIELD_NAME___NAME = "name";
     }
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID___UNIQUE_METHOD_NAMING_PROFILES, selector = "NameConvention", fields = {CONST.FIELD_NAME___NAME}, required = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field NameConventions. Field is required; cardinality 1..1.

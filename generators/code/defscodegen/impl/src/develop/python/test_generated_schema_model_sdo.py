@@ -17,7 +17,7 @@ from eu.algites.tool.codegen.defs.model.aiig_resolution_terminal_type_node_1 imp
 from eu.algites.tool.codegen.defs.model.aiig_structure_variant_resolution_terminal_type_node6_1 import AIigStructureVariantResolutionTerminalTypeNode6_1
 from eu.algites.tool.codegen.defs.model.aiig_type_content_variant_structure1_1 import AIigTypeContentVariantStructure1_1
 from eu.algites.tool.codegen.defs.model.aing_resolution_terminal_type_node_kind_1 import AIngResolutionTerminalTypeNodeKind_1
-from eu.algites.tool.codegen.defs.model.aing_type_origin_1 import AIngTypeOrigin_1
+from eu.algites.tool.codegen.defs.model.aing_definition_origin_1 import AIngDefinitionOrigin_1
 from eu.algites.tool.codegen.defs.model.aing_resolution_state_1 import AIngResolutionState_1
 from eu.algites.tool.codegen.defs.model.aing_source_input_kind_1 import AIngSourceInputKind_1
 from eu.algites.tool.codegen.defs.model.impl.aicgd_canonical_model_1 import AIcgdCanonicalModel_1
@@ -51,7 +51,7 @@ def _model():
     node = AIcgdType_1()
     node.setIdentity('Node')
     node.setName('Node')
-    node.setOrigin(AIngTypeOrigin_1.DECLARED)
+    node.setOrigin(AIngDefinitionOrigin_1.NATIVE_DECLARATION)
     node.setResolutionState(AIngResolutionState_1.RESOLVED)
     node.setContent(AIigTypeContentVariantStructure1_1(structure))
     node.setSourceBindings(source_bindings)

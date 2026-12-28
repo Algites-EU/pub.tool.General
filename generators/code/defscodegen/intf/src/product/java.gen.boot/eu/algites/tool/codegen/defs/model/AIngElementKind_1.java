@@ -1,7 +1,7 @@
 package eu.algites.tool.codegen.defs.model;
 
 /**
- * Serialized field with a wire name (REFERENCED) or inline, unnamed structural group (EMBEDDED); independent of TypeOrigin.
+ * Serialized field with a wire name (REFERENCED) or inline, unnamed structural group (EMBEDDED); independent of DefinitionOrigin.
  *
  * <p>Canonical identity: eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind; version: 1.</p>
  * <p>Equivalent schema identity: https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json#/$defs/ElementKind; version: 1.</p>

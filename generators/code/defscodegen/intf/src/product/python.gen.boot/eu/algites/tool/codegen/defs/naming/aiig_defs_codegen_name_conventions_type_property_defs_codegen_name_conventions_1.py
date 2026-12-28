@@ -12,7 +12,7 @@ from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema imp
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aiig_defs_codegen_name_conventions_type_property_name_conventions_1 import AIigDefsCodegenNameConventionsTypePropertyNameConventions_1
@@ -46,7 +46,7 @@ class AIigDefsCodegenNameConventionsTypePropertyDefsCodegenNameConventions_1(AIi
         ),
     }
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='NameConventions', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='NameConventions', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='NameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getNameConventions(self) -> AIigDefsCodegenNameConventionsTypePropertyNameConventions_1:

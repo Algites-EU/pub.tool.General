@@ -102,7 +102,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             Map<SyntheticLocation,Integer> aSyntheticOccurrences) {
         if (aNode instanceof AIcDefsCanonicalType locType) {
             if (!locType.targetIdentity().isEmpty() || locType.resolutionState()==AIngResolutionState_1.REFERENCE || aPaths.containsKey(locType.identity())) return;
-            if (locType.origin()==AIngTypeOrigin_1.SYNTHETIC) {
+            if (locType.origin()==AIngDefinitionOrigin_1.SYNTHETIC) {
                 String locId=locType.identity();
                 int locIndex=locId.lastIndexOf("#synthetic:");
                 String locRole=locIndex<0 ? locType.sourceBindings().values().stream().flatMap(List::stream)
@@ -208,7 +208,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             String locShape=json(normalize(Map.of("Type",AIcDefsCodegenCanonicalContractPayload.typeFields(locFingerprintNode)),locPaths));
             locResult.put(locNode.identity(),new Description(locPath.semantic(),locPath.folder(),
                     hash(json(locPath.semantic())),hash(locShape),locShape,
-                    locNode.origin()==AIngTypeOrigin_1.SYNTHETIC,locChoices.contains(locNode.identity())));
+                    locNode.origin()==AIngDefinitionOrigin_1.SYNTHETIC,locChoices.contains(locNode.identity())));
         }
         if (AInDiagnosticSeverity.TRACE.isLogEnabled()) {
             for (var locEntry : locResult.entrySet()) {

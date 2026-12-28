@@ -25,9 +25,9 @@
           <xs:documentation>ELEMENT</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
-      <xs:enumeration value="LIST">
+      <xs:enumeration value="COLLECTION">
         <xs:annotation>
-          <xs:documentation>LIST</xs:documentation>
+          <xs:documentation>COLLECTION</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="MAP">
@@ -48,7 +48,7 @@
     </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="ElementKind">
-    <xs:annotation><xs:documentation>Named serialized field or unnamed embedded structural group. Independent of TypeOrigin.</xs:documentation></xs:annotation>
+    <xs:annotation><xs:documentation>Named serialized field or unnamed embedded structural group. Independent of DefinitionOrigin.</xs:documentation></xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="REFERENCED" />
       <xs:enumeration value="EMBEDDED" />
@@ -93,14 +93,19 @@
       </xs:enumeration>
     </xs:restriction>
   </xs:simpleType>
-  <xs:simpleType name="TypeOrigin">
+  <xs:simpleType name="DefinitionOrigin">
     <xs:annotation>
-      <xs:documentation>Declared or synthesized during schema loading</xs:documentation>
+      <xs:documentation>Origin of a definition or name: native declaration, custom declaration, or synthetic creation</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:string">
-      <xs:enumeration value="DECLARED">
+      <xs:enumeration value="NATIVE_DECLARATION">
         <xs:annotation>
-          <xs:documentation>DECLARED</xs:documentation>
+          <xs:documentation>NATIVE_DECLARATION</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="CUSTOM_DECLARATION">
+        <xs:annotation>
+          <xs:documentation>CUSTOM_DECLARATION</xs:documentation>
         </xs:annotation>
       </xs:enumeration>
       <xs:enumeration value="SYNTHETIC">
@@ -293,7 +298,7 @@
     </xs:annotation>
     <xs:sequence>
       <xs:element name="identity" type="tns:TypeIdentity" minOccurs="0" />
-      <xs:element name="origin" type="tns:TypeOrigin" minOccurs="1" />
+      <xs:element name="origin" type="tns:DefinitionOrigin" minOccurs="1" />
       <xs:element name="description" type="xs:string" minOccurs="0" />
       <xs:element name="inherited_from_types" type="tns:TypeReference" minOccurs="0" maxOccurs="unbounded" />
       <xs:element name="content" type="tns:TypeContent" minOccurs="1" />

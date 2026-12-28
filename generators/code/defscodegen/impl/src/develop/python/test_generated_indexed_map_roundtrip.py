@@ -5,7 +5,7 @@ import pytest
 import yaml
 
 @pytest.mark.parametrize('aCase,aKind', [
-    (case, kind) for case in ['scalar', 'integer', 'number', 'boolean', 'enum-key', 'named-enum', 'inline-enum', 'named-object', 'inline-object', 'variant', 'variant-scalar', 'list', 'set', 'nested'] for kind in ('jsondefs', 'yamldefs')
+    (case, kind) for case in ['scalar', 'integer', 'number', 'boolean', 'enumkey', 'namedenum', 'inlineenum', 'namedobject', 'inlineobject', 'variant', 'variantscalar', 'list', 'set', 'nested'] for kind in ('jsondefs', 'yamldefs')
 ] + [('xml', 'xmldefs')])
 def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, aKind):
     """Compile the shared schema batches, generate SDOs and compare semantic data."""
@@ -18,7 +18,7 @@ def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, 
     from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_data_tree import AIsSmartDataObjectDataTree
     from eu.algites.lib.factory.cpdiscovery.ais_category_provider_discovery import AIsCategoryProviderDiscovery
     from eu.algites.lib.factory.cpdiscovery.impl.standard.aic_category_provider_registry import AIcCategoryProviderRegistry
-    locResources = files('eu.algites.tool.codegen.testdata').joinpath('indexed-maps', aCase)
+    locResources = files('eu.algites.tool.codegen.testdata').joinpath('indexedmaps', aCase)
     locManifest, locRoot = _manifest(tmp_path)
     locData = json.loads(locManifest.read_text())
     locData['package_name'] = 'example.indexedmapphase10'

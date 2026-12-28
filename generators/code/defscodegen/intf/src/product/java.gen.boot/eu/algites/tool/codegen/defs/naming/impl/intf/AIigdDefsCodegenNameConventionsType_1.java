@@ -7,7 +7,7 @@ public interface AIigdDefsCodegenNameConventionsType_1<TIdentifierConventions ex
     /** Typed writable access to field IdentifierConventions under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "IdentifierConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 1, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Identifier conventions")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "IdentifierConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "IdentifierConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = "UniqueIdentifierConventionNames", selector = "IdentifierConvention", fields = {"name"}, required = true)
             @Override TIdentifierConventions getIdentifierConventions();
     void setIdentifierConventions(TIdentifierConventions aIdentifierConventions);
@@ -17,7 +17,7 @@ public interface AIigdDefsCodegenNameConventionsType_1<TIdentifierConventions ex
     /** Typed writable access to field NameCompositions under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameCompositions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 4, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Name compositions")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameCompositions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameCompositions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = "UniqueNameCompositionNames", selector = "NameComposition", fields = {"name"}, required = true)
             @Override TNameCompositions getNameCompositions();
     void setNameCompositions(TNameCompositions aNameCompositions);
@@ -27,7 +27,7 @@ public interface AIigdDefsCodegenNameConventionsType_1<TIdentifierConventions ex
     /** Typed writable access to field NameFragments under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "NameFragments", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 3, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Name fragments")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameFragments", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "NameFragments", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = "UniqueNameFragmentNames", selector = "NameFragment", fields = {"name"}, required = true)
             @Override TNameFragments getNameFragments();
     void setNameFragments(TNameFragments aNameFragments);
@@ -37,7 +37,7 @@ public interface AIigdDefsCodegenNameConventionsType_1<TIdentifierConventions ex
     /** Typed writable access to field StandardConventionsFile under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "StandardConventionsFile", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 0, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = true, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Standard conventions file")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StandardConventionsFile", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StandardConventionsFile", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
             @Override java.net.URI getStandardConventionsFile();
     void setStandardConventionsFile(java.net.URI aStandardConventionsFile);
     java.net.URI _getRaw_StandardConventionsFile();
@@ -48,7 +48,7 @@ public interface AIigdDefsCodegenNameConventionsType_1<TIdentifierConventions ex
     /** Typed writable access to field VersionConventions under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "VersionConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED, allowsNull = false, order = 2, minItemCount = 0, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Version conventions")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "VersionConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "VersionConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = "UniqueVersionConventionNames", selector = "VersionConvention", fields = {"name"}, required = true)
             @Override TVersionConventions getVersionConventions();
     void setVersionConventions(TVersionConventions aVersionConventions);
@@ -58,7 +58,7 @@ public interface AIigdDefsCodegenNameConventionsType_1<TIdentifierConventions ex
     /** Typed writable access to field DefsCodegenNameConventions under the published setter policy. */
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "DefsCodegenNameConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false, setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         @eu.algites.lib.common.object.props.labels.AIaFieldLabel(label = "Defs codegen name conventions")
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "DefsCodegenNameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "DefsCodegenNameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT, embedded = false, collectionItemElementName = "", collectionItemElementNamespace = "")
             @Override TDefsCodegenNameConventions getDefsCodegenNameConventions();
     void setDefsCodegenNameConventions(TDefsCodegenNameConventions aDefsCodegenNameConventions);
     TDefsCodegenNameConventions _getRaw_DefsCodegenNameConventions();

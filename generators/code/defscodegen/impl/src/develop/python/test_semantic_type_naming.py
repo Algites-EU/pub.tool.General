@@ -179,7 +179,7 @@ def test_repeated_synthetic_roles_at_same_member_path_are_numbered():
     from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
         AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
         AIcgdResolutionTerminalTypeNode_1 as Terminal, AIcgdSourceBinding_1 as Binding,
-        AIngTypeOrigin_1 as Origin, AIngComposition_1 as Composition,
+        AIngDefinitionOrigin_1 as Origin, AIngComposition_1 as Composition,
         AIngResolutionTerminalTypeNodeKind_1 as ScalarKind, freeze_bindings)
 
     def build(a_resource, a_kind):
@@ -190,7 +190,7 @@ def test_repeated_synthetic_roles_at_same_member_path_are_numbered():
                         structure=Terminal(ScalarKind.STRING), source_bindings=bindings)
         first = synthetic("#/first", "GeneratedFirst")
         second = synthetic("#/second", "GeneratedSecond")
-        root = Type(a_resource, "Root", Origin.DECLARED,
+        root = Type(a_resource, "Root", Origin.NATIVE_DECLARATION,
                     structure=Group(Composition.SEQUENCE, (
                         Element("Choice", first), Element("Choice", second))),
                     source_bindings=bindings)

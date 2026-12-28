@@ -158,7 +158,7 @@ public final class AItcDefsCodegenCanonicalPipelineTest {
             }
             var array = frontend.loadJsonOrYaml(Map.of("type", "array"), "array.schema.json", kind);
             Assert.assertEquals(array.structure().kind(),
-                    eu.algites.tool.codegen.defs.model.AIngStructureKind_1.LIST);
+                    eu.algites.tool.codegen.defs.model.AIngStructureKind_1.COLLECTION);
         }
     }
 

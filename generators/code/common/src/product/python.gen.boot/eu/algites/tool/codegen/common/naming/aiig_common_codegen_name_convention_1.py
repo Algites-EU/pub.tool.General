@@ -13,7 +13,7 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aiig_common_codegen_name_convention_property_structure_naming_1 import AIigCommonCodegenNameConventionPropertyStructureNaming_1
@@ -52,21 +52,21 @@ class AIigCommonCodegenNameConvention_1(AIiDataObject, abstract=True):
         ),
     }
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='StructureNaming', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='StructureNaming', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='StructureNaming', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getStructureNaming(self) -> AIigCommonCodegenNameConventionPropertyStructureNaming_1:
         """Return Canonical field StructureNaming. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='IndexesStartingFrom', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='IndexesStartingFrom', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='IndexesStartingFrom', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=int, order=1, min_item_count=0, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getIndexesStartingFrom(self) -> int:
         """Return Canonical field IndexesStartingFrom. (optional, cardinality 0..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='SchemaMetadataNaming', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='SchemaMetadataNaming', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='SchemaMetadataNaming', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, order=2, min_item_count=0, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getSchemaMetadataNaming(self) -> AIigCommonCodegenNameConventionPropertySchemaMetadataNaming_1:
@@ -74,7 +74,7 @@ class AIigCommonCodegenNameConvention_1(AIiDataObject, abstract=True):
         raise NotImplementedError
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='name', value_kind=AInXmlValueKind.ATTRIBUTE)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='name', value_kind=AInXmlNamedValueKind.ATTRIBUTE)
     @AIaDataObjectField(dataFieldName='name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=3, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getName(self) -> str:

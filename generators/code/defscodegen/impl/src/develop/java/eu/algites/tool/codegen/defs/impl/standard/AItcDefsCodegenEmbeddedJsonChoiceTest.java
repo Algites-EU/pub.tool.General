@@ -7,7 +7,7 @@ import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngElementKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
-import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
+import eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +56,7 @@ public final class AItcDefsCodegenEmbeddedJsonChoiceTest {
             Assert.assertEquals(locGroup.maxItemCount(), 1);
             var locGroupType = (AIcDefsCanonicalType) locGroup.structure();
             Assert.assertEquals(locGroupType.name(), "Selection");
-            Assert.assertEquals(locGroupType.origin(), AIngTypeOrigin_1.DECLARED);
+            Assert.assertEquals(locGroupType.origin(), AIngDefinitionOrigin_1.NATIVE_DECLARATION);
             var locChoice = (AIcDefsCanonicalElementList) locGroupType.structure();
             Assert.assertEquals(locChoice.composition(), AIngComposition_1.CHOICE);
             Assert.assertEquals(locChoice.children().size(), 2);

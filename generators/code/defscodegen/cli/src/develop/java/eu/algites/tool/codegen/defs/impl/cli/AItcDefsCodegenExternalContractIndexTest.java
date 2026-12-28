@@ -35,6 +35,29 @@ public final class AItcDefsCodegenExternalContractIndexTest {
     }
 
     @Test
+    public void testJavaOnlyExternalRootContract() throws Exception {
+        Path locRoot = Files.createTempDirectory("defs-java-only-contract-");
+        Path locSource = locRoot.resolve("src/product/java.gen/demo");
+        Files.createDirectories(locSource);
+        String locUri = "https://example.org/contracts/customer";
+        Files.writeString(locSource.resolve("AIigCustomer_2.java"), """
+                package demo;
+                @AIaDataObject(schemaPathPrefix="public")
+                @AIaDataObjectJsonSchema(schemaId="demo.customer", schemaVersion=2, schemaUrl="%s")
+                public interface AIigCustomer_2 {}
+                """.formatted(locUri));
+        var locContracts = AIcDefsCodegenCanonicalCli.existingContracts(
+                List.of(locRoot), Set.of(locUri), naming(), Set.of("java"));
+        var locContract = locContracts.get(locUri);
+        Assert.assertNotNull(locContract);
+        Assert.assertEquals(locContract.javaType(), "demo.AIigCustomer_2");
+        Assert.assertNull(locContract.pythonType());
+        Assert.assertNotNull(locContract.identity());
+        Assert.assertTrue(AIcDefsCodegenCanonicalCli.existingContracts(
+                List.of(locRoot), Set.of(locUri), naming(), Set.of("java", "python")).isEmpty());
+    }
+
+    @Test
     public void testConfiguredNativeContractIdentity() throws Exception {
         var locJava = eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.loadResource("algites-java-name-conventions.yml");
         var locPython = eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.loadResource("algites-python-name-conventions.yml");

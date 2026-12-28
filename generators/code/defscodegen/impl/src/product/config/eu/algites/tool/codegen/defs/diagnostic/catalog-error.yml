@@ -941,7 +941,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00123
   SymbolicName: EMBEDDED_ELEMENT_MUST_REFERENCE_A_TYPE_OR_A_LIST
   LifecycleStatus: ACTIVE
-  Message: EMBEDDED ELEMENT must reference a TYPE or a LIST of TYPE
+  Message: EMBEDDED ELEMENT must reference a TYPE or a COLLECTION of TYPE
 - Id: ALG-CDG-DEFS-ERR-00124
   SymbolicName: EMBEDDED_ELEMENT_REQUIRES_A_LOGICAL_GETTER_NAME
   LifecycleStatus: ACTIVE
@@ -961,7 +961,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00128
   SymbolicName: ELEMENTLIST_CHILDREN_MUST_BE_ELEMENT_ELEMENTLIST_LIST_OR_MAP
   LifecycleStatus: ACTIVE
-  Message: ELEMENTLIST children must be ELEMENT, ELEMENTLIST, LIST, or MAP
+  Message: ELEMENTLIST children must be ELEMENT, ELEMENTLIST, COLLECTION, or MAP
 - Id: ALG-CDG-DEFS-ERR-00129
   SymbolicName: INVALID_OR_DUPLICATE_CANONICAL_FIELD
   LifecycleStatus: ACTIVE
@@ -1007,19 +1007,19 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00138
   SymbolicName: LIST_ITEM_MUST_BE_A_CANONICAL_STRUCTURE
   LifecycleStatus: ACTIVE
-  Message: LIST item must be a canonical structure
+  Message: COLLECTION item must be a canonical structure
 - Id: ALG-CDG-DEFS-ERR-00139
   SymbolicName: KEYED_LIST_MUST_HAVE_A_SOURCE_MEMBER_NAME
   LifecycleStatus: ACTIVE
-  Message: Keyed LIST must have a source member name
+  Message: Keyed COLLECTION must have a source member name
 - Id: ALG-CDG-DEFS-ERR-00140
   SymbolicName: LIST_XML_WIRE_MUST_REPRESENT_A_REPEATED_XML_ELEMENT
   LifecycleStatus: ACTIVE
-  Message: LIST xml_wire must represent a repeated XML element
+  Message: COLLECTION xml_wire must represent a repeated XML element
 - Id: ALG-CDG-DEFS-ERR-00141
   SymbolicName: REPEATED_LIST_KEY_DEFINITION_IDENTIFIER
   LifecycleStatus: ACTIVE
-  Message: Repeated LIST key definition identifier
+  Message: Repeated COLLECTION key definition identifier
 - Id: ALG-CDG-DEFS-ERR-00142
   SymbolicName: MAP_KEY_VALUE_MUST_BE_CANONICAL_STRUCTURES
   LifecycleStatus: ACTIVE
@@ -1320,7 +1320,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00192
   SymbolicName: KEYED_JSON_YAML_ARRAY_DID_NOT_RESOLVE_TO_A
   LifecycleStatus: ACTIVE
-  Message: Keyed JSON/YAML array did not resolve to a LIST at {p1}
+  Message: Keyed JSON/YAML array did not resolve to a COLLECTION at {p1}
   Parameters:
   - Id: p1
     Type: STRING
@@ -2301,7 +2301,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00321
   SymbolicName: MULTIPLE_GLOBAL_KEYS_FOR_THE_SAME_SELECTED_LIST_REQUIRE
   LifecycleStatus: ACTIVE
-  Message: 'Multiple global keys for the same selected LIST require indexed collection multi-key support: {p1}'
+  Message: 'Multiple global keys for the same selected COLLECTION require indexed collection multi-key support: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -2635,14 +2635,14 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00361
   SymbolicName: INDEXED_LIST_CARDINALITY_IS_NOT_YET_ENFORCEABLE
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST cardinality is not yet enforceable: {p1}'
+  Message: 'Indexed COLLECTION cardinality is not yet enforceable: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00362
   SymbolicName: INDEXED_LIST_ELEMENTS_MUST_BE_NAMED_TYPES
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST elements must be named TYPEs: {p1}'
+  Message: 'Indexed COLLECTION elements must be named TYPEs: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -2695,14 +2695,14 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00369
   SymbolicName: INDEXED_LIST_SELECTOR_MUST_TARGET_EXACTLY_ITS_OWN_DIRECT
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST selector must target exactly its own direct child: {p1}'
+  Message: 'Indexed COLLECTION selector must target exactly its own direct child: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00370
   SymbolicName: INDEXED_LIST_KEY_REQUIRES_AT_LEAST_ONE_FIELD
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST key requires at least one field: {p1}'
+  Message: 'Indexed COLLECTION key requires at least one field: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -2780,21 +2780,21 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00383
   SymbolicName: INDEXED_LIST_FIELD_PATH_TRAVERSES_A_NON_OBJECT
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST field path traverses a non-object: {p1}'
+  Message: 'Indexed COLLECTION field path traverses a non-object: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00384
   SymbolicName: UNRESOLVED_OR_AMBIGUOUS_INDEXED_LIST_FIELD_PATH
   LifecycleStatus: ACTIVE
-  Message: 'Unresolved or ambiguous indexed LIST field path: {p1}'
+  Message: 'Unresolved or ambiguous indexed COLLECTION field path: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00385
   SymbolicName: UNSUPPORTED_INDEXED_LIST_XPATH
   LifecycleStatus: ACTIVE
-  Message: 'Unsupported indexed LIST XPath: {p1}'
+  Message: 'Unsupported indexed COLLECTION XPath: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -2986,14 +2986,14 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00410
   SymbolicName: UNRESOLVED_INDEXED_LIST_ITEM_REFERENCE
   LifecycleStatus: ACTIVE
-  Message: 'Unresolved indexed LIST item reference: {p1}'
+  Message: 'Unresolved indexed COLLECTION item reference: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00411
   SymbolicName: INDEXED_LIST_KEY_MUST_RESOLVE_TO_A_TYPED_SCALAR
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST key must resolve to a typed scalar: {p1}'
+  Message: 'Indexed COLLECTION key must resolve to a typed scalar: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -3007,7 +3007,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00413
   SymbolicName: NAMESPACE_PREDICATE_AXIS_IN_INDEXED_LIST_XPATH_REQUIRES_A
   LifecycleStatus: ACTIVE
-  Message: 'Namespace/predicate/axis in indexed LIST XPath requires a dedicated resolver: {p1}'
+  Message: 'Namespace/predicate/axis in indexed COLLECTION XPath requires a dedicated resolver: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -3173,7 +3173,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00435
   SymbolicName: UNNAMED_DIRECT_LIST_INSIDE
   LifecycleStatus: ACTIVE
-  Message: Unnamed direct LIST inside {p1}
+  Message: Unnamed direct COLLECTION inside {p1}
   Parameters:
   - Id: p1
     Type: STRING
@@ -3833,7 +3833,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00530
   SymbolicName: KEYED_ARRAY_DID_NOT_RESOLVE_TO_A_LIST_AT
   LifecycleStatus: ACTIVE
-  Message: Keyed array did not resolve to a LIST at {p1}
+  Message: Keyed array did not resolve to a COLLECTION at {p1}
   Parameters:
   - Id: p1
     Type: STRING
@@ -4446,28 +4446,28 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00614
   SymbolicName: INDEXED_LIST_CARDINALITY_UNSUPPORTED
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST cardinality unsupported: {p1}'
+  Message: 'Indexed COLLECTION cardinality unsupported: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00615
   SymbolicName: INDEXED_LIST_REQUIRES_NAMED_TYPE_ELEMENTS
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST requires named TYPE elements: {p1}'
+  Message: 'Indexed COLLECTION requires named TYPE elements: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00616
   SymbolicName: INDEXED_LIST_SELECTOR_MUST_NAME_ITS_DIRECT_CHILD
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST selector must name its direct child: {p1}'
+  Message: 'Indexed COLLECTION selector must name its direct child: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00617
   SymbolicName: INDEXED_LIST_KEY_REQUIRES_FIELDS
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST key requires fields: {p1}'
+  Message: 'Indexed COLLECTION key requires fields: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -4481,7 +4481,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00619
   SymbolicName: NAMESPACE_PREDICATE_AXIS_IN_INDEXED_LIST_XPATH_NEEDS_A
   LifecycleStatus: ACTIVE
-  Message: 'Namespace/predicate/axis in indexed LIST XPath needs a resolver: {p1}'
+  Message: 'Namespace/predicate/axis in indexed COLLECTION XPath needs a resolver: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -4495,14 +4495,14 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00621
   SymbolicName: UNRESOLVED_INDEXED_LIST_TARGET
   LifecycleStatus: ACTIVE
-  Message: Unresolved indexed LIST target {p1}
+  Message: Unresolved indexed COLLECTION target {p1}
   Parameters:
   - Id: p1
     Type: STRING
 - Id: ALG-CDG-DEFS-ERR-00622
   SymbolicName: INDEXED_LIST_PATH_CROSSES_A_NON_OBJECT
   LifecycleStatus: ACTIVE
-  Message: 'Indexed LIST path crosses a non-object: {p1}'
+  Message: 'Indexed COLLECTION path crosses a non-object: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -4516,7 +4516,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00624
   SymbolicName: UNRESOLVED_INDEXED_LIST_FIELD
   LifecycleStatus: ACTIVE
-  Message: 'Unresolved indexed LIST field: {p1}'
+  Message: 'Unresolved indexed COLLECTION field: {p1}'
   Parameters:
   - Id: p1
     Type: STRING
@@ -4942,15 +4942,15 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00690
   SymbolicName: REPEATED_LIST_CANNOT_REPRESENT_AN_XML_ATTRIBUTE
   LifecycleStatus: ACTIVE
-  Message: Repeated LIST cannot represent an XML attribute
+  Message: Repeated COLLECTION cannot represent an XML attribute
 - Id: ALG-CDG-DEFS-ERR-00691
   SymbolicName: KEYED_LIST_REQUIRES_A_SOURCE_FIELD_NAME
   LifecycleStatus: ACTIVE
-  Message: Keyed LIST requires a source field name
+  Message: Keyed COLLECTION requires a source field name
 - Id: ALG-CDG-DEFS-ERR-00692
   SymbolicName: DUPLICATE_KEYED_LIST_CONSTRAINT_NAME
   LifecycleStatus: ACTIVE
-  Message: Duplicate keyed LIST constraint name
+  Message: Duplicate keyed COLLECTION constraint name
 - Id: ALG-CDG-DEFS-ERR-00693
   SymbolicName: INVALID_SCALAR_LENGTH_BOUNDS
   LifecycleStatus: ACTIVE

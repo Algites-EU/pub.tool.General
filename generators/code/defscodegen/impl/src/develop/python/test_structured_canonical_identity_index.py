@@ -3,7 +3,7 @@ import pytest
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
     AIcgdResolutionTerminalTypeNode_1 as Terminal, AIcgdSourceBinding_1 as Binding,
-    AIngTypeOrigin_1 as Origin, AIngComposition_1 as Composition,
+    AIngDefinitionOrigin_1 as Origin, AIngComposition_1 as Composition,
     AIngResolutionTerminalTypeNodeKind_1 as Scalar, AIngSourceInputKind_1 as Kind,
     freeze_bindings, replace,
 )
@@ -21,7 +21,7 @@ def root(a_resource, a_alias):
         return Type(f"{a_alias}#/choice{a_index}#synthetic:synthetic_choice_variant_type",
                     f"GeneratedChoice{a_index}", Origin.SYNTHETIC, ("Root", "Choice"),
                     structure=Terminal(Scalar.STRING), source_bindings=bindings)
-    return Type(a_alias, "Root", Origin.DECLARED,
+    return Type(a_alias, "Root", Origin.NATIVE_DECLARATION,
                 structure=Group(Composition.SEQUENCE, (
                     Element("First", choice(1)), Element("Second", choice(2)))),
                 source_bindings=bindings)
@@ -134,12 +134,12 @@ def test_structured_payload_uses_identity_for_recursive_edges_and_inheritance():
 
     schema = SchemaIdentityKey("private", ("eu", "example"), "model", "2")
     bindings = freeze_bindings({Kind.JSONDEFS: [Binding("model.json", "#/$defs/Node", "type")]})
-    base = Type("source-base", "Base", Origin.DECLARED,
+    base = Type("source-base", "Base", Origin.NATIVE_DECLARATION,
                 structure=Terminal(Scalar.STRING), source_bindings=bindings)
-    edge = Type("source-node", "OutputName", Origin.DECLARED,
+    edge = Type("source-node", "OutputName", Origin.NATIVE_DECLARATION,
                 structure=None, resolution_state=State.RESOLVED,
                 target_identity="source-node", source_bindings=bindings)
-    node = Type("source-node", "OutputName", Origin.DECLARED,
+    node = Type("source-node", "OutputName", Origin.NATIVE_DECLARATION,
                 inherited_from_types=("source-base",),
                 structure=Group(Composition.SEQUENCE, (Element("next", edge),)),
                 source_bindings=bindings)
@@ -171,7 +171,7 @@ def test_structured_payload_uses_identity_for_recursive_edges_and_inheritance():
 def test_external_reference_without_structured_metadata_requires_verified_alias():
     from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload import AIcDefsCodegenCanonicalContractPayload as Payload
     bindings = freeze_bindings({Kind.JSONDEFS: [Binding("model.json", "#/$defs/Node", "type")]})
-    node = Type("source-node", "Node", Origin.DECLARED, inherited_from_types=("external",),
+    node = Type("source-node", "Node", Origin.NATIVE_DECLARATION, inherited_from_types=("external",),
                 structure=Terminal(Scalar.STRING), source_bindings=bindings)
     keys = declaration_keys((node,), {"model.json": SchemaIdentityKey(None, ("test",), "model")})
     try:

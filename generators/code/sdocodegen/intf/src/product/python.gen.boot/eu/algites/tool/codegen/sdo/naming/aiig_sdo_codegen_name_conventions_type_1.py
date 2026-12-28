@@ -10,7 +10,7 @@ from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema i
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 from eu.algites.lib.naming.convention.aiig_common_naming_conventions_1 import AIigCommonNamingConventions_1
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ class AIigSdoCodegenNameConventionsType_1(AIigCommonNamingConventions_1, abstrac
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME___SDO_CODEGEN_NAME_CONVENTIONS = 'SdoCodegenNameConventions'
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='SdoCodegenNameConventions', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='SdoCodegenNameConventions', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='SdoCodegenNameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getSdoCodegenNameConventions(self) -> AIigSdoCodegenNameConventionsTypePropertySdoCodegenNameConventions_1:

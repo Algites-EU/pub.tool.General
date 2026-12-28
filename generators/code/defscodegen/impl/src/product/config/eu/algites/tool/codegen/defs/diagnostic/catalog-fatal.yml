@@ -469,7 +469,10 @@ Definitions:
 - Id: ALG-CDG-DEFS-FTL-00050
   SymbolicName: GENERATED_CANONICAL_MODEL_DOES_NOT_SATISFY_SCHEMA_AT_ROOT
   LifecycleStatus: ACTIVE
-  Message: Generated canonical model does not satisfy schema at root
+  Message: 'Generated canonical model does not satisfy schema: {p1}'
+  Parameters:
+  - Id: p1
+    Type: STRING
   Hint: Inspect the generator implementation and the corresponding internal contract. Report the diagnostic ID and the complete
     stack trace to the Codegen maintainer.
 - Id: ALG-CDG-DEFS-FTL-00051

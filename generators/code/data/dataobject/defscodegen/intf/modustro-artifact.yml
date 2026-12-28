@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
+# $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
+$schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
+
+Artifact:
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
+  Name: DefsCodegen interfaces
+  Description: DefsCodegen interfaces.
+
+Dependencies:
+  - DependencyKind: modustro
+    Items:
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.metamodel.common.intf
+        Usages: [product_api]
+        VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.metamodel.input.provider.base.intf
+        Usages: [product_api]
+        VersionRequirement: { Exact: "1.2.1-SNAPSHOT" }

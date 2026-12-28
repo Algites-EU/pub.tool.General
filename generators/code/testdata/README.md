@@ -42,3 +42,14 @@ Do not reuse exchange directories across runs. Without these environment
 variables the ordinary reference tests still run, but cross-runtime exchange
 is not performed. No ordering between TestNG and pytest is required within
 a phase; both producers must finish before either consumer starts.
+
+## Inconsistent naming conventions fixture
+
+The `inconsistentnaming/inconsistent-naming-conventions_1.*` resources preserve
+the JSONDEFS, YAMLDEFS and XMLDEFS naming convention schemas before their
+structural harmonization. Only their schema identities and source locations
+have changed. In particular, XMLDEFS declares `Content` as a global group
+referenced by `NameComposition`, whereas JSONDEFS and YAMLDEFS describe
+`Content` as a choice within `NameComposition`. This fixture is intended for
+regression tests of canonical identity, merging and conflict diagnostics.
+It is deliberately not a set of equivalent input representations.

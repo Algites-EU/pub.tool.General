@@ -95,7 +95,7 @@ def test_generated_java_and_python_xml_field_metadata_matches_real_runtime(tmp_p
     java = next(item.content for item in output if item.language == 'java')
     python = next(item.content for item in output if item.language == 'python')
     assert 'namespace = "urn:doc", namespaceLocalName = "Name"' in java
-    assert 'namespaceLocalName = "code", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE' in java
+    assert 'namespaceLocalName = "code", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ATTRIBUTE' in java
     assert 'minItemCount = 0, maxItemCount = -1' in java
     assert "@AIaDataObjectFieldXmlSchema(namespace=''" in python
     assert "@AIaDataObjectFieldXmlSchema(namespace='urn:doc'" in python
@@ -115,7 +115,7 @@ def test_generated_java_and_python_xml_field_metadata_matches_real_runtime(tmp_p
     build = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java', LIB / 'common/base/src/product/java', LIB / 'collection/intf/src/product/java'))), '-d', str(tmp_path / 'classes'),
                             str(tmp_path / 'java/test/output/AIigDoc.java'),
                             str(meta / 'AIaDataObjectFieldXmlSchema.java'),
-                            str(meta / 'AInXmlValueKind.java')], capture_output=True, text=True)
+                            str(meta / 'AInXmlNamedValueKind.java')], capture_output=True, text=True)
     assert build.returncode == 0, build.stderr
 
 

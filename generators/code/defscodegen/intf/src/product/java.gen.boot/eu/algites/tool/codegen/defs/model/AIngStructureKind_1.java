@@ -15,8 +15,8 @@ public enum AIngStructureKind_1 implements eu.algites.lib.common.enums.AIiEnumIt
     ELEMENTLIST(CONST.ENUM_ITEM_CODE___ELEMENTLIST),
     /** Exact wire value ELEMENT. */
     ELEMENT(CONST.ENUM_ITEM_CODE___ELEMENT),
-    /** Exact wire value LIST. */
-    LIST(CONST.ENUM_ITEM_CODE___LIST),
+    /** Exact wire value COLLECTION. */
+    COLLECTION(CONST.ENUM_ITEM_CODE___COLLECTION),
     /** Exact wire value MAP. */
     MAP(CONST.ENUM_ITEM_CODE___MAP),
     /** Exact wire value SCALAR. */
@@ -29,7 +29,7 @@ public enum AIngStructureKind_1 implements eu.algites.lib.common.enums.AIiEnumIt
         String ENUM_ITEM_CODE___TYPE = "TYPE";
         String ENUM_ITEM_CODE___ELEMENTLIST = "ELEMENTLIST";
         String ENUM_ITEM_CODE___ELEMENT = "ELEMENT";
-        String ENUM_ITEM_CODE___LIST = "LIST";
+        String ENUM_ITEM_CODE___COLLECTION = "COLLECTION";
         String ENUM_ITEM_CODE___MAP = "MAP";
         String ENUM_ITEM_CODE___SCALAR = "SCALAR";
         String ENUM_ITEM_CODE___ENUM = "ENUM";

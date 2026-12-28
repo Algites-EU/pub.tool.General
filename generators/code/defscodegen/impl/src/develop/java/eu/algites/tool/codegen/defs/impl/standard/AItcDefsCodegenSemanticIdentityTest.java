@@ -99,12 +99,12 @@ public final class AItcDefsCodegenSemanticIdentityTest {
             String locId = aResource + "#/" + locName + "#synthetic:synthetic_choice_variant_type";
             locIds.add(locId);
             var locSynthetic = new AIcDefsCanonicalType(locId, "Generated" + locName,
-                    AIngTypeOrigin_1.SYNTHETIC, List.of("Root", "Choice"), List.of(),
+                    AIngDefinitionOrigin_1.SYNTHETIC, List.of("Root", "Choice"), List.of(),
                     new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
                     AIngResolutionState_1.RESOLVED, locBindings);
             locChildren.add(new AIcDefsCanonicalElement("Choice", locSynthetic, List.of(), locBindings));
         }
-        var locRoot = new AIcDefsCanonicalType(aResource, "Root", AIngTypeOrigin_1.DECLARED,
+        var locRoot = new AIcDefsCanonicalType(aResource, "Root", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(), List.of(), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, locChildren),
                 AIngResolutionState_1.RESOLVED, locBindings);
         var locDoc = new AIcdDefsCodegenSourceDocument(aKind, aResource,

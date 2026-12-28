@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import Any
 
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 from dataclasses import dataclass
 from typing import final
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
@@ -35,7 +35,7 @@ class AIigStructureVariantElementList2_1(AIigStructure_1, abstract=False):
         if self.field1 is None:
             raise ValueError('ElementList' + " is required")
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='ElementList', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='ElementList', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='ElementList', order=0, presence=AInFieldPresenceKind.REQUIRED, allows_null=False)
     def getElementList(self) -> AIigElementList_1:
         """Return field ElementList."""

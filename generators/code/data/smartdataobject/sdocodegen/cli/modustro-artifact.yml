@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
+# $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
+$schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/build/yamldefs/modustro-artifact_1.yamldef.schema.json
+
+Artifact:
+  TechnologyKinds:
+    Items:
+      - TechnologyKind: java
+      - TechnologyKind: python
+  Name: SdoCodegen CLI
+  Description: SdoCodegen CLI.
+
+Dependencies:
+  - DependencyKind: modustro
+    Items:
+      - GroupId: eu.algites.tool.codegen
+        ArtifactId: pub.tool.General_generators.code.data.smartdataobject.sdocodegen.intf
+        Usages: [product_api]
+      - GroupId: eu.algites.tool.codegen
+        ArtifactId: pub.tool.General_generators.code.data.smartdataobject.sdocodegen.impl
+        Usages: [product_implementation]

@@ -111,12 +111,12 @@ public final class AItcDefsCodegenCanonicalXmlWireNameTest {
         var right = new AIcDefsCanonicalElement("code", scalar, List.of(), Map.of(),
                 0, 1, "", new AIcDefsCanonicalXmlWireName("urn:doc", "code", AIngXmlWireNameValueKind_1.ATTRIBUTE));
         var typeA = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType("urn:Doc", "Doc",
-                eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1.DECLARED, List.of("Doc"), List.of(),
+                eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Doc"), List.of(),
                 new AIcDefsCanonicalElementList(
                         eu.algites.tool.codegen.defs.model.AIngComposition_1.SEQUENCE, List.of(left)),
                 eu.algites.tool.codegen.defs.model.AIngResolutionState_1.RESOLVED, Map.of());
         var typeB = new eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType("urn:Doc", "Doc",
-                eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1.DECLARED, List.of("Doc"), List.of(),
+                eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Doc"), List.of(),
                 new AIcDefsCanonicalElementList(
                         eu.algites.tool.codegen.defs.model.AIngComposition_1.SEQUENCE, List.of(right)),
                 eu.algites.tool.codegen.defs.model.AIngResolutionState_1.RESOLVED, Map.of());

@@ -729,7 +729,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
 
     /**
      * Verifies XSD direct repeated particles generate typed Java and Python list
-     * accessors without changing their canonical LIST group-child structure.
+     * accessors without changing their canonical COLLECTION group-child structure.
      *
      * @throws Exception when temporary compilation fails
      */
@@ -885,7 +885,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
 
     /**
      * Verifies local composite xs:key / xs:unique remain contextual definitions
-     * on the owning element while the referenced LIST retains its original type.
+     * on the owning element while the referenced COLLECTION retains its original type.
      * The scoped Java annotations and Python runtime metadata must agree, and
      * the referenced list still implements the public multi-mapped-list API.
      *

@@ -1,0 +1,464 @@
+{
+  "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/2020-12/dialect_1.jsonmetadef.schema.json",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/inconsistentnaming/inconsistent-naming-conventions_1.yamldef.schema.json",
+  "x-algites-schema-source-location": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/inconsistentnaming/inconsistent-naming-conventions_1.yamldef.schema.json",
+  "title": "Shared naming convention tools",
+  "description": "Reusable fragments, compositions, identifiers and version rules for any naming-convention domain.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri",
+      "title": "Document schema URL",
+      "description": "Optional URL identifying the schema of this naming-convention data document; distinct from the $schema dialect declaration in a JSON Schema definition."
+    },
+    "StandardConventionsFile": {
+      "type": "string",
+      "format": "uri-reference",
+      "title": "Standard conventions file",
+      "description": "URI reference to shared naming conventions, resolved relative to the containing catalog."
+    },
+    "NameFragments": {
+      "$ref": "#/$defs/NameFragments"
+    },
+    "NameCompositions": {
+      "$ref": "#/$defs/NameCompositions"
+    },
+    "VariableConventions": {
+      "$ref": "#/$defs/VariableConventions"
+    }
+  },
+  "$defs": {
+    "NameFragmentsSegmentReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Ref": {
+          "type": "string",
+          "title": "Ref",
+          "minLength": 1,
+          "description": "Name of another defined fragment or composition to include at this position."
+        },
+        "MultiValueContent": {
+          "$ref": "#/$defs/MultiValueContent"
+        }
+      },
+      "required": [
+        "Ref"
+      ],
+      "title": "Reference segment",
+      "description": "Segment referencing a previously defined named fragment or composition."
+    },
+    "NameFragmentsSegmentValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Kind": {
+          "$ref": "#/$defs/NameFragmentsSegmentValueKind"
+        },
+        "Content": {
+          "$ref": "#/$defs/NameFragmentsSegmentValueContent"
+        }
+      },
+      "required": [
+        "Kind",
+        "Content"
+      ],
+      "title": "Inline segment",
+      "description": "Inline segment with an explicitly named Content choice; the Kind determines its valid variant.",
+      "oneOf": [
+        {
+          "properties": {
+            "Kind": {
+              "const": "constant_string"
+            },
+            "Content": {
+              "type": "object",
+              "required": [
+                "Value"
+              ]
+            }
+          },
+          "required": [
+            "Kind",
+            "Content"
+          ]
+        },
+        {
+          "properties": {
+            "Kind": {
+              "const": "variable"
+            },
+            "Content": {
+              "type": "object",
+              "required": [
+                "NameConvention"
+              ]
+            }
+          },
+          "required": [
+            "Kind",
+            "Content"
+          ]
+        },
+        {
+          "properties": {
+            "Kind": {
+              "const": "variable"
+            },
+            "Content": {
+              "type": "object",
+              "required": [
+                "NameRegexp"
+              ]
+            }
+          },
+          "required": [
+            "Kind",
+            "Content"
+          ]
+        }
+      ]
+    },
+    "NameFragmentsSegmentChoice": {
+      "title": "Items",
+      "description": "One segment, expressed either as a reference or as an inline segment definition.",
+      "x-algites-defscodegen-choice": true,
+      "type": "object",
+      "properties": {
+        "NameFragmentsSegmentReference": {
+          "$ref": "#/$defs/NameFragmentsSegmentReference"
+        },
+        "NameFragmentsSegmentValue": {
+          "$ref": "#/$defs/NameFragmentsSegmentValue"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "NameFragments": {
+      "type": "object",
+      "title": "Name fragments",
+      "description": "Reusable named sequences of text, identifier, version or variable segments.",
+      "additionalProperties": false,
+      "properties": {
+        "NameFragment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NameFragment"
+          },
+          "description": "Ordered XSD NameFragment elements; name is an identity attribute.",
+          "x-algites-defscodegen-key": {
+            "id": "UniqueNameFragmentNames",
+            "field-name": "name"
+          }
+        }
+      }
+    },
+    "NameCompositions": {
+      "type": "object",
+      "title": "Name compositions",
+      "description": "Named compositions that combine reusable fragments into full names.",
+      "additionalProperties": false,
+      "properties": {
+        "NameComposition": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NameComposition"
+          },
+          "description": "Ordered XSD NameComposition elements; NameCompositionId is an identity attribute.",
+          "x-algites-defscodegen-key": {
+            "id": "UniqueNameCompositionNames",
+            "field-name": "NameCompositionId"
+          }
+        }
+      }
+    },
+    "NameFragment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required XSD identity attribute."
+        },
+        "Segments": {
+          "type": "array",
+          "title": "Segments",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/NameFragmentsSegmentChoice"
+          },
+          "description": "Ordered segments that make up this fragment or name composition."
+        }
+      },
+      "required": [
+        "name",
+        "Segments"
+      ],
+      "title": "Additional Properties",
+      "description": "Definition of one named reusable name fragment."
+    },
+    "NameComposition": {
+      "type": "object",
+      "properties": {
+        "NameCompositionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required XSD identity attribute."
+        }
+      },
+      "required": [
+        "NameCompositionId"
+      ],
+      "title": "Additional Properties",
+      "description": "Definition of one named name composition.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Segments",
+          "x-algites-defscodegen-embedded-with-semantic-field-name": "Segments"
+        },
+        {
+          "$ref": "#/$defs/Choice",
+          "x-algites-defscodegen-embedded-with-semantic-field-name": "Choice"
+        }
+      ],
+      "x-algites-defscodegen-choice": {
+        "Content": {
+          "Alternatives": [
+            "Segments",
+            "Choice"
+          ],
+          "MinOccurs": 1
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "Segments": {
+      "type": "object",
+      "properties": {
+        "Segments": {
+          "type": "array",
+          "title": "Segments",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/NameFragmentsSegmentChoice"
+          },
+          "description": "Ordered segments using the same reference-or-value grammar as a name fragment."
+        }
+      },
+      "required": [
+        "Segments"
+      ]
+    },
+    "Choice": {
+      "type": "object",
+      "properties": {
+        "ChoiceResolutionKind": {
+          "$ref": "#/$defs/ChoiceResolutionKind"
+        },
+        "Choice": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/NameCompositionReference"
+          }
+        }
+      },
+      "required": [
+        "Choice"
+      ]
+    },
+    "ChoiceResolutionKind": {
+      "type": "string",
+      "enum": [
+        "unique_match",
+        "first_match"
+      ],
+      "description": "Resolution policy for complete matching Choice alternatives; absence means unique_match."
+    },
+    "NameFragmentsSegmentValueKind": {
+      "type": "string",
+      "enum": [
+        "constant_string",
+        "variable"
+      ],
+      "title": "Segment value kind",
+      "description": "Determines how the segment value is interpreted during name construction."
+    },
+    "NameRegexp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Name": {
+          "type": "string",
+          "title": "Name",
+          "description": "Symbolic name of the variable or source value referenced by this segment.",
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*$"
+        },
+        "Regexp": {
+          "type": "string",
+          "title": "Regexp",
+          "description": "Regular expression defining the syntax recognized by this named convention.",
+          "minLength": 1
+        },
+        "MultiValueContent": {
+          "$ref": "#/$defs/MultiValueContent"
+        }
+      },
+      "required": [
+        "Name",
+        "Regexp"
+      ],
+      "title": "Variable name and regexp"
+    },
+    "NameFragmentsSegmentValueContent": {
+      "title": "Inline segment content",
+      "description": "Exactly one alternative: literal, named convention for a named variable, or inline variable regexp.",
+      "type": "object",
+      "x-algites-defscodegen-choice": true,
+      "properties": {
+        "Value": {
+          "type": "string",
+          "title": "Value",
+          "description": "Literal or resolved value emitted by the segment, according to its kind."
+        },
+        "NameConvention": {
+          "$ref": "#/$defs/NameConvention"
+        },
+        "NameRegexp": {
+          "$ref": "#/$defs/NameRegexp"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "MultiValueContent": {
+      "type": "object",
+      "description": "Presence selects a multiple-valued segment, even for cardinality 1..1.",
+      "additionalProperties": false,
+      "properties": {
+        "MinOccurrences": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Minimum number of occurrences."
+        },
+        "MaxOccurrences": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 0,
+          "pattern": "^unbounded$",
+          "default": "unbounded",
+          "description": "Maximum number of occurrences, or unbounded."
+        }
+      },
+      "required": [
+        "MinOccurrences",
+        "MaxOccurrences"
+      ]
+    },
+    "VariableConventions": {
+      "type": "object",
+      "title": "Identifier conventions",
+      "description": "Named variable conventions whose regular expressions validate or recognize variables.",
+      "additionalProperties": false,
+      "properties": {
+        "VariableConvention": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VariableConvention"
+          },
+          "description": "Ordered XSD VariableConvention elements; name is an identity attribute.",
+          "x-algites-defscodegen-key": {
+            "id": "UniqueVariableConventionNames",
+            "field-name": "name"
+          }
+        }
+      }
+    },
+    "VariableConvention": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required XSD identity attribute."
+        },
+        "Regexp": {
+          "type": "string",
+          "title": "Regexp",
+          "minLength": 1,
+          "description": "Regular expression defining the syntax recognized by this named convention."
+        },
+        "ConversionStyle": {
+          "$ref": "#/$defs/VariableConversionStyle"
+        }
+      },
+      "required": [
+        "name",
+        "Regexp"
+      ],
+      "title": "Additional Properties",
+      "description": "Reusable lexical convention for a named variable."
+    },
+    "VariableConversionStyle": {
+      "type": "string",
+      "enum": [
+        "lower_flat",
+        "upper_flat",
+        "lower_snake",
+        "optionally_qualified_lower_snake",
+        "upper_snake",
+        "lower_camel",
+        "upper_camel",
+        "lower_kebab",
+        "upper_kebab"
+      ],
+      "title": "Identifier conversion style",
+      "description": "Optional lexical splitting and formatting policy. Custom regex conventions without a conversion style are validation-only. The style, not the naming convention ID, controls conversion."
+    },
+    "NameConvention": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*$"
+        },
+        "Convention": {
+          "type": "string",
+          "minLength": 1
+        },
+        "MultiValueContent": {
+          "$ref": "#/$defs/MultiValueContent"
+        }
+      },
+      "required": [
+        "Name",
+        "Convention"
+      ]
+    },
+    "NameCompositionReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "Ref"
+      ]
+    }
+  }
+}

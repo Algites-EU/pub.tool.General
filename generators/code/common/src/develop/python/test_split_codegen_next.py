@@ -32,7 +32,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdResolutionTerminalTypeNode_1, AIcgdSourceBinding_1,
     AIcgdType_1, AIngComposition_1,
     AIngMapKind_1, AIngResolutionTerminalTypeNodeKind_1,
-    AIngSourceInputKind_1, AIngTypeOrigin_1,
+    AIngSourceInputKind_1, AIngDefinitionOrigin_1,
     AIngStructureKind_1, freeze_bindings, merge_bindings, normalize_structure)
 
 FAM_SUFFIX = {'yamldefs': 'yamldef.schema.json', 'jsondefs': 'jsondef.schema.json'}
@@ -183,11 +183,11 @@ def test_canonical_shape_provenance_and_normalization():
         AIcgdMap_1('additionalProperties', AIngMapKind_1.INTEGRATED_PROPERTY_MAP,
                            AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.STRING),
                            AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.NUMBER), sources)))
-    source_type = AIcgdType_1('stable:1', 'Person', AIngTypeOrigin_1.SYNTHETIC,
+    source_type = AIcgdType_1('stable:1', 'Person', AIngDefinitionOrigin_1.SYNTHETIC,
                                        ('Person', 'Group'), structure=group, source_bindings=sources)
     normalized = normalize_structure(source_type)
     assert normalized.kind == AIngStructureKind_1.TYPE
-    assert normalized.origin == AIngTypeOrigin_1.SYNTHETIC
+    assert normalized.origin == AIngDefinitionOrigin_1.SYNTHETIC
     assert len(normalized.structure.children) == 3
     assert normalized.structure.children[0] == field
     assert normalized.structure.children[1].composition == AIngComposition_1.CHOICE
@@ -201,5 +201,5 @@ def test_enum_and_list_canonical_shapes():
     enum = AIcgdEnum_1(AIngResolutionTerminalTypeNodeKind_1.INTEGER,
                                (AIcgdEnumValue_1('1'), AIcgdEnumValue_1('2')))
     assert enum.kind == AIngStructureKind_1.ENUM
-    assert AIcgdCollectionNode_1('codes', enum).kind == AIngStructureKind_1.LIST
+    assert AIcgdCollectionNode_1('codes', enum).kind == AIngStructureKind_1.COLLECTION
     assert len(AIngStructureKind_1) == 7

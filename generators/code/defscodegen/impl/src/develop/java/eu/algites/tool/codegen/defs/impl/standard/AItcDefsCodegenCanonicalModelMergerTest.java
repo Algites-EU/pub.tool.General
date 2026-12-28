@@ -14,7 +14,7 @@ import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
-import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
+import eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1;
 import java.util.List;
 import java.util.Map;
 import org.testng.Assert;
@@ -41,7 +41,7 @@ public final class AItcDefsCodegenCanonicalModelMergerTest {
         AIiDefsCanonicalStructure structure = new AIcDefsCanonicalElementList(
                 AIngComposition_1.SEQUENCE, List.of(new AIcDefsCanonicalElement(
                         "id", new AIcDefsCanonicalResolutionTerminalTypeNode(resolutionTerminalTypeNodeKind, ""), List.of(), bindings)));
-        return new AIcDefsCanonicalType("customer", "Customer", AIngTypeOrigin_1.DECLARED,
+        return new AIcDefsCanonicalType("customer", "Customer", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of("Customer"), List.of(), structure, AIngResolutionState_1.RESOLVED,
                 bindings);
     }

@@ -15,7 +15,7 @@ from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import 
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aing_resolution_terminal_type_node_kind_1 import AIngResolutionTerminalTypeNodeKind_1
@@ -50,7 +50,7 @@ class AIigEnum_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=Tru
         DATA_FIELD_NAME___VALUES = 'values'
         SEMANTIC_FIELD_NAME___VALUES_LIST = 'ValuesList'
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='base_scalar_type', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='base_scalar_type', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='base_scalar_type', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getBaseScalarType(self) -> AIngResolutionTerminalTypeNodeKind_1:
@@ -58,7 +58,7 @@ class AIigEnum_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=Tru
         raise NotImplementedError
 
     @AIaDataObjectFieldListConstraints(min_items=1)
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='values', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='values', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='values', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=AIiBoundedList, order=1, min_item_count=1, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getValuesList(self) -> AIiBoundedList[AIigEnumValue_1]:

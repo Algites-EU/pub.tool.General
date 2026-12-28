@@ -452,14 +452,15 @@ public final class AIcDefsCodegenCanonicalCli {
         existingRequired.removeAll(registry.uris.keySet());
         var discovered = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
         if (!existingRequired.isEmpty())
-            discovered.putAll(existingContracts(roots, existingRequired, nativeNaming(manifest, options, profiles, compositions)));
+            discovered.putAll(existingContracts(roots, existingRequired, nativeNaming(manifest, options, profiles, compositions), compositions.keySet()));
         discovered.putAll(selectedContracts);
         for (var entry : declarations.entrySet()) {
             var binding = mapping(entry.getValue(), "external contract " + entry.getKey());
             dependencyDocuments.add(dependencyDocument(resolver.resolve(entry.getKey(), null), options, manifest));
             external.put(entry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    string(binding, "java"), string(binding, "python_type"),
-                    string(binding, "python_module")));
+                    compositions.containsKey("java") ? string(binding, "java") : (String) binding.get("java"),
+                    compositions.containsKey("python") ? string(binding, "python_type") : (String) binding.get("python_type"),
+                    compositions.containsKey("python") ? string(binding, "python_module") : (String) binding.get("python_module")));
         }
         // Resolve the parent schema, then bind it to the previously generated
         // compiled interface. Availability of HTTPS content alone is not enough.
@@ -755,17 +756,19 @@ public final class AIcDefsCodegenCanonicalCli {
                 });
     }
 
-    private static Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> existingContracts(
-            List<Path> roots, Set<String> required, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming) throws IOException {
-        Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> result = new LinkedHashMap<>();
-        for (var entry : AIcDefsCodegenExternalContractIndex.resolve(roots, required, aNaming).entrySet()) {
-            var symbols = entry.getValue();
-            if (symbols.javaType() == null || symbols.pythonModule() == null ||
-                    symbols.pythonType() == null) continue;
-            result.put(entry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    symbols.javaType(), symbols.pythonType(), symbols.pythonModule(), "", "", symbols.identity()));
+    static Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> existingContracts(
+            List<Path> aRoots, Set<String> aRequired, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming,
+            Set<String> aLanguages) throws IOException {
+        Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> locResult = new LinkedHashMap<>();
+        for (var locEntry : AIcDefsCodegenExternalContractIndex.resolve(aRoots, aRequired, aNaming).entrySet()) {
+            var locSymbols = locEntry.getValue();
+            if ((aLanguages.contains("java") && locSymbols.javaType() == null) ||
+                    (aLanguages.contains("python") && (locSymbols.pythonModule() == null ||
+                            locSymbols.pythonType() == null))) continue;
+            locResult.put(locEntry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
+                    locSymbols.javaType(), locSymbols.pythonType(), locSymbols.pythonModule(), "", "", locSymbols.identity()));
         }
-        return result;
+        return locResult;
     }
 
     /**

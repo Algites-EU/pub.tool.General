@@ -17,7 +17,7 @@ public interface AIigCanonicalModel_1 extends eu.algites.lib.data.dataobject.AIi
         String SEMANTIC_FIELD_NAME___TYPES_LIST = "TypesList";
     }
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "types", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "types", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 1)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "types", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = -1)
     /** Value of schema field types. Field is required; cardinality 1..-1.

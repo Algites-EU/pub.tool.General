@@ -13,7 +13,7 @@ import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
-import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
+import eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1;
 import java.util.List;
 import java.util.Map;
 import org.testng.Assert;
@@ -41,7 +41,7 @@ public final class AItcDefsCodegenCanonicalKeyedListTest {
         var list = new AIcDefsCanonicalCollectionNode("employee", new AIcDefsCanonicalResolutionTerminalTypeNode(
                 AIngResolutionTerminalTypeNodeKind_1.STRING, ""), 0, -1, keys);
         return new AIcDefsCanonicalType("urn:Organization", "Organization",
-                AIngTypeOrigin_1.DECLARED, List.of("Organization"), List.of(),
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Organization"), List.of(),
                 new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
                         List.of(list), 1, 1), AIngResolutionState_1.RESOLVED,
                 Map.of());

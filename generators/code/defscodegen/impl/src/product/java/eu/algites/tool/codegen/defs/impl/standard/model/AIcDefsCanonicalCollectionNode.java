@@ -50,5 +50,5 @@ public final class AIcDefsCanonicalCollectionNode extends AIcgdCollectionNode_1 
     /** @return keys */ public List<AIcDefsCanonicalKeyDefinition> keyDefinitions(){return AIcDefsCanonicalBridge.values(getKeyDefinitionsList());}
     /** @return true if values must be unique */ public boolean uniqueItems(){return Boolean.TRUE.equals(getUniqueItems());}
     /** @return wire name */ public AIcDefsCanonicalXmlWireName xmlWire(){return (AIcDefsCanonicalXmlWireName)getXmlWire();}
-    /** @return kind */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.LIST;}
+    /** @return kind */ @Override public AIngStructureKind_1 kind(){return AIngStructureKind_1.COLLECTION;}
 }

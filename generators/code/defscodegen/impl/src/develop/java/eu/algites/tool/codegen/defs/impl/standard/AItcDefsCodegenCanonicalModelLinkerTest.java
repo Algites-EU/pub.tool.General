@@ -13,7 +13,7 @@ import eu.algites.tool.codegen.defs.model.AIngComposition_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionState_1;
 import eu.algites.tool.codegen.defs.model.AIngResolutionTerminalTypeNodeKind_1;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
-import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
+import eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -37,7 +37,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
      */
     private static AIcDefsCanonicalType declared(String identity, String name, String resource,
             String pointer, eu.algites.tool.codegen.defs.impl.standard.model.AIiDefsCanonicalStructure structure) {
-        return new AIcDefsCanonicalType(identity, name, AIngTypeOrigin_1.DECLARED,
+        return new AIcDefsCanonicalType(identity, name, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(name), List.of(), structure, AIngResolutionState_1.RESOLVED,
                 binding(resource, pointer));
     }
@@ -51,7 +51,7 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
      * @return pending reference with source provenance, ready for the linker
      */
     private static AIcDefsCanonicalType reference(String identity, String resource, String pointer) {
-        return new AIcDefsCanonicalType(identity, identity, AIngTypeOrigin_1.DECLARED,
+        return new AIcDefsCanonicalType(identity, identity, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(identity), List.of(), null, AIngResolutionState_1.REFERENCE,
                 binding(resource, pointer));
     }
@@ -161,9 +161,9 @@ public final class AItcDefsCodegenCanonicalModelLinkerTest {
     @Test
     public void AIcCyclicInheritanceIsRejected() {
         var scalar = new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN, "");
-        var a = new AIcDefsCanonicalType("A", "A", AIngTypeOrigin_1.DECLARED,
+        var a = new AIcDefsCanonicalType("A", "A", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of("A"), List.of("B"), scalar, AIngResolutionState_1.RESOLVED, Map.of());
-        var b = new AIcDefsCanonicalType("B", "B", AIngTypeOrigin_1.DECLARED,
+        var b = new AIcDefsCanonicalType("B", "B", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of("B"), List.of("A"), scalar, AIngResolutionState_1.RESOLVED, Map.of());
         try {
             AIcDefsCodegenCanonicalModelLinker.link(List.of(a, b));

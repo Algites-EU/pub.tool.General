@@ -5,6 +5,7 @@ import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalEnum;
+import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalMap;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,8 @@ public final class AItcDefsCodegenCanonicalInlineEnumNamingTest {
         var propertyName = Map.<String, Object>of("Segments", List.of(owner, marker, member));
         return new AIcCodegenNamingProfileResolver.Profile("test", Map.of(),
                 Map.of("synthetic_inline_enum_type", "inline-enum",
-                       "synthetic_property_type", "property"),
+                       "synthetic_property_type", "property",
+                       "synthetic_choice_variant_type", "property"),
                 Map.of(), Map.of(), 1,
                 Map.of("inline-enum", enumName, "property", propertyName));
     }
@@ -124,5 +126,71 @@ public final class AItcDefsCodegenCanonicalInlineEnumNamingTest {
         var field = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList)
                 person.structure()).children().get(0);
         Assert.assertEquals(((AIcDefsCanonicalType) field.structure()).name(), "PersonStatus");
+    }
+    /** Explicit names replace synthetic type names without renaming declared fields. */
+    @Test
+    public void explicitSyntheticDataNames() {
+        var locSource = Map.<String, Object>of("type", "object", "properties", Map.of(
+                "Declared", Map.of("type", "string", "enum", List.of("active", "inactive"),
+                        "x-algites-synthetic-data-type-name", "Payload")));
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locRoot = new AIcDefsCodegenCanonicalSchemaFrontend(profile())
+                    .loadJsonOrYaml(locSource, "example.json", locKind);
+            var locField = (AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(0);
+            Assert.assertEquals(locField.name(), "Declared");
+            var locType = (AIcDefsCanonicalType) locField.structure();
+            Assert.assertEquals(locType.name(), "Payload");
+            var locKeys = AIcDefsCodegenCanonicalIdentityIndex.declarationKeys(List.of(locRoot),
+                    Map.of("example.json", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(
+                            null, List.of(), "example", "1")));
+            Assert.assertEquals(locKeys.get(locType.identity()).typeName(), "Payload");
+        }
+    }
+
+    /** A typed additional-properties map can name its synthetic field and value independently. */
+    @Test
+    public void explicitSyntheticMapNames() {
+        var locSource = Map.<String, Object>of("type", "object", "additionalProperties",
+                Map.of("type", "object", "properties", Map.of("Value", Map.of("type", "integer")),
+                        "x-algites-synthetic-data-field-name", "Extra",
+                        "x-algites-synthetic-data-type-name", "ExtraValue"));
+        for (var locKind : List.of(AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            var locRoot = new AIcDefsCodegenCanonicalSchemaFrontend(profile())
+                    .loadJsonOrYaml(locSource, "example.json", locKind);
+            var locMap = (AIcDefsCanonicalMap) ((AIcDefsCanonicalElementList) locRoot.structure()).children().get(0);
+            Assert.assertEquals(locMap.name(), "Extra");
+            Assert.assertEquals(((AIcDefsCanonicalType) locMap.valueType()).name(), "ExtraValue");
+        }
+    }
+
+    /** Independent XSD choice names preserve the XML branch and attribute names. */
+    @Test
+    public void explicitXmlChoiceNames() {
+        var locSource = """
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                    xmlns:c="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">
+                  <xs:complexType name="NameComposition">
+                    <xs:choice><xs:annotation><xs:appinfo>
+                      <c:x-algites-synthetic-data-field-name>Content</c:x-algites-synthetic-data-field-name>
+                      <c:x-algites-synthetic-data-type-name>ContentType</c:x-algites-synthetic-data-type-name>
+                    </xs:appinfo></xs:annotation>
+                      <xs:element name="Segments" type="xs:string"/>
+                      <xs:element name="Choice" type="xs:string"/>
+                    </xs:choice>
+                    <xs:attribute name="NameCompositionId" type="xs:string" use="required"/>
+                  </xs:complexType>
+                </xs:schema>
+                """;
+        var locFrontend = new AIcDefsCodegenCanonicalSchemaFrontend(profile());
+        var locRoot = locFrontend.loadXsd(locSource, "naming.xsd").get(0);
+        var locFields = ((AIcDefsCanonicalElementList) locRoot.structure()).children();
+        var locContent = (AIcDefsCanonicalElement) locFields.get(0);
+        var locChoice = (AIcDefsCanonicalType) locContent.structure();
+        Assert.assertEquals(locContent.name(), "Content");
+        Assert.assertEquals(locChoice.name(), "ContentType");
+        Assert.assertEquals(((AIcDefsCanonicalElement) locFields.get(1)).name(), "NameCompositionId");
+        var locBranches = ((AIcDefsCanonicalElementList) locChoice.structure()).children();
+        Assert.assertEquals(((AIcDefsCanonicalElement) locBranches.get(0)).xmlWire().localName(), "Segments");
+        Assert.assertEquals(((AIcDefsCanonicalElement) locBranches.get(1)).xmlWire().localName(), "Choice");
     }
 }

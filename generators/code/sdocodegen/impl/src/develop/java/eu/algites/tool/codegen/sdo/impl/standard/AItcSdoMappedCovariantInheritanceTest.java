@@ -289,7 +289,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         @Override
         @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(
                 namespaceLocalName = "IdentifierConventions",
-                valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+                valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
         @AIaDataObjectField(dataFieldName = "IdentifierConventions",
                 presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED)
         String getIdentifierConventions();

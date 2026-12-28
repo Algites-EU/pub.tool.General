@@ -218,7 +218,7 @@ YAMLDEFS schema of one of two forms:
 - A homogeneous JSON/YAML **array** with an `items` schema describing typed
   objects and a required scalar/enum item field selected by `field-name`.
   For arrays, `field-name` selects a *real item field*, not a synthetic map key.
-  The key is attached to the canonical LIST and the owning generated getter.
+  The key is attached to the canonical COLLECTION and the owning generated getter.
 
 For object maps, the map's **property names** provide virtual key values;
 `field-name` names the **logical data field** returned by the generated synthetic

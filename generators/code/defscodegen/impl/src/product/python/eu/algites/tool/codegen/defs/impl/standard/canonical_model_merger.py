@@ -17,7 +17,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdType_1 as TypeNode, AIcgdElementList_1 as ElementList,
     AIcgdElement_1 as Element, AIcgdCollectionNode_1 as CollectionNode,
     AIcgdMap_1 as MapNode, AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
-    AIcgdEnum_1 as EnumNode, AIngTypeOrigin_1 as Origin,
+    AIcgdEnum_1 as EnumNode, AIngDefinitionOrigin_1 as Origin,
     merge_bindings, AIngSourceInputKind_1 as SourceKind,
 )
 

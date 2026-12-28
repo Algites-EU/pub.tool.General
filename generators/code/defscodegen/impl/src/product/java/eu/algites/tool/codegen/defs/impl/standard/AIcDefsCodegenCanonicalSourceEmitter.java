@@ -907,7 +907,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
      * Descendant selectors, namespaces and predicates need a namespace-aware
      * resolver and are rejected rather than silently converted incorrectly.
      *
-     * @param list directly indexed canonical LIST
+     * @param list directly indexed canonical COLLECTION
      * @param types resolved declared and synthetic model types
      * @return runtime key definitions in source order
      * @throws UnsupportedOperationException if any XPath cannot be resolved safely
@@ -918,7 +918,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
 
     /**
      * Resolve keys through an existing named TYPE without ever projecting a new
-     * nominal TYPE. Only a temporary LIST descriptor is used for validation.
+     * nominal TYPE. Only a temporary COLLECTION descriptor is used for validation.
      * @param element referencing element carrying occurrence-local constraints
      * @param types fully resolved canonical declarations
      * @return semantic index descriptions grouped by selected direct list
@@ -1072,11 +1072,11 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
     }
 
     /**
-     * Finds source LIST metadata for a contract member without inventing a wrapper.
+     * Finds source COLLECTION metadata for a contract member without inventing a wrapper.
      *
      * @param type owning TYPE
      * @param member source member name
-     * @return source LIST, or null when this field is not a direct LIST
+     * @return source COLLECTION, or null when this field is not a direct COLLECTION
      */
     private static AIcDefsCanonicalCollectionNode directList(AIcDefsCanonicalType type, String member) {
         if (!(type.structure() instanceof AIcDefsCanonicalElementList group)) return null;
@@ -1230,7 +1230,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 maximum = element.maxItemCount();
                 description = element.description();
             } else if (entry instanceof AIcDefsCanonicalCollectionNode list) {
-                /* A direct XSD repeated particle is LIST, not ELEMENT(LIST).
+                /* A direct XSD repeated particle is COLLECTION, not ELEMENT(COLLECTION).
                  * Keep the collection's original bounds; typed() rejects all
                  * bounds which the current emitter cannot represent safely. */
                 if (list.name().isBlank()) {
@@ -1426,7 +1426,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (wire != null) {
                 result.append("    @AIaDataObjectFieldXmlSchema(namespace=")
                         .append(pyString(wire.namespaceUri())).append(", namespace_local_name=")
-                        .append(pyString(wire.localName())).append(", value_kind=AInXmlValueKind.")
+                        .append(pyString(wire.localName())).append(", value_kind=AInXmlNamedValueKind.")
                         .append(wire.valueKind().name()).append(xmlCollectionArguments(child, types, false)).append(")\n");
             }
         }
@@ -1634,7 +1634,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 if (locWire != null) {
                     result.append("    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = ")
                             .append(javaString(locWire.namespaceUri())).append(", namespaceLocalName = ")
-                            .append(javaString(locWire.localName())).append(", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.")
+                            .append(javaString(locWire.localName())).append(", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.")
                             .append(locWire.valueKind().name()).append(xmlCollectionArguments(locMember, types, true)).append(")\n");
                 }
                 result.append(embeddingAnnotations(locMember, type, true));
@@ -1840,7 +1840,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 result.append("    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = ")
                         .append(javaString(xmlWire.namespaceUri()))
                         .append(", namespaceLocalName = ").append(javaString(xmlWire.localName()))
-                        .append(", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.")
+                        .append(", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.")
                         .append(xmlWire.valueKind().name()).append(xmlCollectionArguments(
                                 ((AIcDefsCanonicalElementList) type.structure()).children().stream()
                                     .filter(aChild -> aChild instanceof AIcDefsCanonicalElement aField && aField.name().equals(field.sourceName()))
@@ -2051,7 +2051,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                             || (child instanceof AIcDefsCanonicalCollectionNode list && list.xmlWire() != null)).toList();
             if (!locXmlFields.isEmpty()) {
                 result.insert("from __future__ import annotations\n\n".length(), "from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema\n"
-                        + "from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind\n");
+                        + "from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind\n");
             }
             if (fields.isEmpty()) result.append("    pass\n");
             int index = 0;
@@ -2224,8 +2224,8 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         if (hasXmlWires && (!commonProjection || !representations.isEmpty())) {
             result.append("from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema "
                     + "import AIaDataObjectFieldXmlSchema\n")
-                    .append("from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind "
-                    + "import AInXmlValueKind\n");
+                    .append("from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind "
+                    + "import AInXmlNamedValueKind\n");
         }
         for (String parent : type.inheritedFromTypes()) {
             var names = outputNames.containsKey(parent) ? outputNames.get(parent) : externalContract(parent);

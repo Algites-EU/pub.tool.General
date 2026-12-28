@@ -14,7 +14,7 @@ from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import 
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aiig_common_codegen_schema_metadata_naming_rule_1 import AIigCommonCodegenSchemaMetadataNamingRule_1
@@ -43,7 +43,7 @@ class AIigCommonCodegenNameConventionPropertySchemaMetadataNaming_1(AIiDataObjec
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME___RULE = 'Rule'
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='Rule', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='Rule', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='Rule', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiBoundedList, order=0, min_item_count=0, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getRuleList(self) -> AIiBoundedList[AIigCommonCodegenSchemaMetadataNamingRule_1]:

@@ -16,7 +16,7 @@ public interface AIigDataObjectNamingConventions_1 extends eu.algites.lib.naming
         String FIELD_NAME___GENERATED_DATA_OBJECT_METHOD_NAME_CONVENTIONS = "GeneratedDataObjectMethodNameConventions";
     }
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "GeneratedDataObjectMethodNameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "GeneratedDataObjectMethodNameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "GeneratedDataObjectMethodNameConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field GeneratedDataObjectMethodNameConventions. Field is required; cardinality 1..1.
      * @return field value in its canonical representation

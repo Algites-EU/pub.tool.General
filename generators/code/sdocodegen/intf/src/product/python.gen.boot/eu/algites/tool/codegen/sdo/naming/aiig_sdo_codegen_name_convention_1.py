@@ -13,7 +13,7 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aiig_sdo_codegen_name_convention_property_structure_naming_1 import AIigSdoCodegenNameConventionPropertyStructureNaming_1
@@ -50,14 +50,14 @@ class AIigSdoCodegenNameConvention_1(AIiDataObject, abstract=True):
         ),
     }
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='CommonNamingConvention', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='CommonNamingConvention', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='CommonNamingConvention', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getCommonNamingConvention(self) -> str:
         """Return Canonical field CommonNamingConvention. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='StructureNaming', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='StructureNaming', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='StructureNaming', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=1, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getStructureNaming(self) -> AIigSdoCodegenNameConventionPropertyStructureNaming_1:
@@ -65,7 +65,7 @@ class AIigSdoCodegenNameConvention_1(AIiDataObject, abstract=True):
         raise NotImplementedError
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='name', value_kind=AInXmlValueKind.ATTRIBUTE)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='name', value_kind=AInXmlNamedValueKind.ATTRIBUTE)
     @AIaDataObjectField(dataFieldName='name', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=2, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getName(self) -> str:

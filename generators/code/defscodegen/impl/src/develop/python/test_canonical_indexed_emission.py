@@ -111,7 +111,7 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
         meta_root / 'eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinition.java',
         meta_root / 'eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinitions.java',
         meta_root / 'eu/algites/lib/data/dataobject/xmldefs/AIaDataObjectFieldXmlSchema.java',
-        meta_root / 'eu/algites/lib/data/dataobject/xmldefs/AInXmlValueKind.java',
+        meta_root / 'eu/algites/lib/data/dataobject/xmldefs/AInXmlNamedValueKind.java',
     ]
     compiled = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java', LIB / 'common/base/src/product/java', LIB / 'collection/intf/src/product/java'))), '-d', str(tmp_path / 'classes'),
                                *java_sources, *map(str, dependencies)],
@@ -146,9 +146,9 @@ def test_indexed_list_requires_structured_named_items():
     from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
         AIcgdType_1 as Type, AIcgdElementList_1 as Group,
         AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode, AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
-        AIngComposition_1 as Composition, AIngTypeOrigin_1 as Origin,
+        AIngComposition_1 as Composition, AIngDefinitionOrigin_1 as Origin,
     )
-    scalar = Type('urn:x', 'X', Origin.DECLARED, ('X',),
+    scalar = Type('urn:x', 'X', Origin.NATIVE_DECLARATION, ('X',),
                   structure=Group(Composition.SEQUENCE, (CollectionNode('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING),
                       key_definitions=(Key('K', 'employee', '/schema/key', ('code',), True),)),)))
     with pytest.raises(NotImplementedError, match='named TYPE'):

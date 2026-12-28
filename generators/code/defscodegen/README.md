@@ -81,6 +81,44 @@ source aliases during bootstrap; their canonical identity is not inferred.
 Reconstructing external structured identities from these annotations and
 refreshing the generated ABI remain separate migration steps.
 
+### Explicit synthetic data names
+
+The common Defs vocabulary supplies two independent optional annotations:
+`x-algites-synthetic-data-field-name` and
+`x-algites-synthetic-data-type-name`. Use the source-format data naming
+convention, rather than a generated Java or Python identifier. An explicit
+name replaces the corresponding automatically assigned name; absence
+preserves the current default. Source pointers, declared wire field names,
+occurrence bounds and instance validation are unchanged.
+
+For example, an anonymous XSD choice combined with attributes can expose an
+embedded field and a type with independently selected names:
+
+```xml
+<xs:choice xmlns:c="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">
+  <xs:annotation>
+    <xs:appinfo>
+      <c:x-algites-synthetic-data-field-name>Content</c:x-algites-synthetic-data-field-name>
+      <c:x-algites-synthetic-data-type-name>Content</c:x-algites-synthetic-data-type-name>
+    </xs:appinfo>
+  </xs:annotation>
+  <xs:element name="Segments" type="xs:string"/>
+  <xs:element name="Choice" type="xs:string"/>
+</xs:choice>
+```
+
+The XML frontend reads the annotations on embedded compositors and anonymous
+inline types. JSONDEFS and YAMLDEFS read the corresponding keywords on inline
+object/enum definitions, positional or homogeneous items, and typed map
+values. Explicitly named schema properties and named types are not renamed
+by these annotations. Only an existing synthetic naming role is overridden;
+an annotation does not force the creation of a new field or type.
+
+Explicit synthetic type names survive structured identity assignment and
+merging; automatic types retain their existing per-owner, per-role ordinal
+identity. Technology-specific output naming and collision resolution still
+apply.
+
 ### Structured input-directory configuration
 
 The Defs configuration schema distinguishes the convention for physical schema

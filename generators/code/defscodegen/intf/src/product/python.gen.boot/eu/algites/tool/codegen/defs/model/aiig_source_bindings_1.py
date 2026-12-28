@@ -15,7 +15,7 @@ from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import 
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aiig_source_binding_group_1 import AIigSourceBindingGroup_1
@@ -45,7 +45,7 @@ class AIigSourceBindings_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, ab
         DATA_FIELD_NAME___SOURCE_BINDING_GROUP = 'SourceBindingGroup'
         SEMANTIC_FIELD_NAME___SOURCE_BINDING_GROUP_LIST = 'SourceBindingGroupList'
 
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBindingGroup', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='SourceBindingGroup', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='SourceBindingGroup', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiBoundedList, order=0, min_item_count=0, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getSourceBindingGroupList(self) -> AIiBoundedList[AIigSourceBindingGroup_1]:

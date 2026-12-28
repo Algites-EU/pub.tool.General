@@ -26,7 +26,7 @@ from xml.etree import ElementTree as ET
 from .canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
     AIcgdCollectionNode_1 as CollectionNode, AIcgdMap_1 as MapNode, AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
-    AIcgdEnum_1 as EnumNode, AIngTypeOrigin_1 as Origin, AIngResolutionState_1 as State, _FIELDS, replace,
+    AIcgdEnum_1 as EnumNode, AIngDefinitionOrigin_1 as Origin, AIngResolutionState_1 as State, _FIELDS, replace,
 )
 
 

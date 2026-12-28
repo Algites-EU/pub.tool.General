@@ -121,7 +121,7 @@ def test_xsd_sequence_and_attribute_facets_are_direct_getters(tmp_path):
     assert '@eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 3, pattern = "[A-Z]+")' in java
     assert '@AIaDataObjectFieldStringConstraints(min_length=1, max_length=64)' in python
     assert '@AIaDataObjectFieldStringConstraints(min_length=3, pattern=\'[A-Z]+\')' in python
-    assert 'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE' in java
+    assert 'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ATTRIBUTE' in java
 
 
 def test_conjunctive_numeric_bounds_keep_stricter_exclusive_limit(tmp_path):

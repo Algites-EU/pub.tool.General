@@ -42,7 +42,7 @@ requires a corresponding standard builder source-generation phase.
 ## Canonical definition model
 
 Schemas are the authoritative source of the canonical model. Its seven
-structural kinds are `TYPE`, `ELEMENTLIST`, `ELEMENT`, `LIST`, `MAP`,
+structural kinds are `TYPE`, `ELEMENTLIST`, `ELEMENT`, `COLLECTION`, `MAP`,
 `SCALAR` and `ENUM`. `REFERENCE` and `UNDEFINED` denote intermediate states,
 not public field types. `sourceBindings` must preserve source format,
 identity and pointer provenance for every representation. Unknown structural
@@ -511,7 +511,7 @@ The canonical compiler supplies the Python bootstrap entry point and supports a 
 - String, boolean and arbitrary-precision integer enums, preserving their typed values and lexical source codes in the canonical model. Java integer enums expose `BigInteger code()`; Python uses integer-valued `Enum` members. Decimal-number enums are rejected until source parsing can preserve exact numeric precision.
 - Explicit scalar and supported structured `x-algites-defscodegen-choice` alternatives represented as Java `sealed interface` with same-package `record` variants and Python frozen dataclass variants marked `@final` (a static typing restriction, not a runtime-sealed hierarchy). Structured variants preserve member ordering and catalog-derived typed getters. Their private component names (`field1`, `field2`, etc.) are stable storage positions; required values are checked in variant constructors, while optional members can be `null` / `None`.
 - Java and Python outputs separately named through their own selected Common + Defs naming profiles and the external Algites source-code naming catalogs.
-- **Local XMLDEFS `xs:key` / `xs:unique` on a directly repeated child of a named or inline complex container**. The enclosing element retains its original referenced nominal TYPE; a key **never creates a new TYPE**. The repeated child getter returns `AIiMultiMappedList<? extends T>`. An index declared on a reference is stored on that reference getter using repeatable Java `@AIaDataObjectListKeyDefinition(selector = "ChildList", ...)` or Python `__scoped_key_definitions__`. The matching runtime index exists only on the particular parsed object instance reached through that reference, not on unrelated occurrences of the same TYPE. Direct-list declarations retain the original Java annotation without a selector and Python `__key_definitions__` metadata. Multiple/composite keys and typed nested scalar field paths (for example `identity/code` → `identity.code`), including terminal XML attributes (`@name`), are supported when every segment resolves without ambiguity. Keyed lists require structured named items. The independent SDO Codegen must preserve selectors and the `AIiMultiMappedList` return type in Java and Python; Python XMLDEFS interfaces emit `__xml_repeated_fields__` for all direct LIST members.
+- **Local XMLDEFS `xs:key` / `xs:unique` on a directly repeated child of a named or inline complex container**. The enclosing element retains its original referenced nominal TYPE; a key **never creates a new TYPE**. The repeated child getter returns `AIiMultiMappedList<? extends T>`. An index declared on a reference is stored on that reference getter using repeatable Java `@AIaDataObjectListKeyDefinition(selector = "ChildList", ...)` or Python `__scoped_key_definitions__`. The matching runtime index exists only on the particular parsed object instance reached through that reference, not on unrelated occurrences of the same TYPE. Direct-list declarations retain the original Java annotation without a selector and Python `__key_definitions__` metadata. Multiple/composite keys and typed nested scalar field paths (for example `identity/code` → `identity.code`), including terminal XML attributes (`@name`), are supported when every segment resolves without ambiguity. Keyed lists require structured named items. The independent SDO Codegen must preserve selectors and the `AIiMultiMappedList` return type in Java and Python; Python XMLDEFS interfaces emit `__xml_repeated_fields__` for all direct COLLECTION members.
 
 **Unsupported structural inputs are rejected rather than approximated.** Unsupported validation-only JSON Schema conditions are reported with source-path warnings and deferred to marshalling validation; source schemas remain intact. In particular, ambiguous nested multi-particle choice alternatives, bounded arrays whose constraints cannot be preserved by these contracts, decimal-number enums, **XSD `xs:keyref`, global-element keys, namespace-qualified/descendant/predicate XPath selectors, keys selecting non-direct or multiple collections**, certain JSON Schema validations, and unrestricted SDO accessor/lifecycle generation are not yet implemented end to end. Generated output should not be treated as a drop-in replacement for the previous code generator.
 
@@ -887,7 +887,7 @@ and Python integration remains an explicit verification gate.
 
 #### Production readiness and compatibility checks
 
-Before claiming a working production bootstrap, the canonical backend must implement and test the complete Defs/SDO contract surface (including full multi-mapped identity constraints, mixed choice structures, inheritance and source metadata), run the Gradle/TestNG module test suites and complete Java/Python bootstrap with generated public API compatibility checks. The supported indexed LIST subset has been checked against the actual Java `AIiMultiMappedList` and annotation source contracts and the Python SDO key-metadata tuple format. **The supported XML subset now includes concrete Java/Python mutable SDO emission and verified XML round-trips**, but full schema support, every inherited and restricted SDO lifecycle case, and exact public API parity are still open. Complete source-mode bootstrap and generated ABI compatibility have not yet been established.
+Before claiming a working production bootstrap, the canonical backend must implement and test the complete Defs/SDO contract surface (including full multi-mapped identity constraints, mixed choice structures, inheritance and source metadata), run the Gradle/TestNG module test suites and complete Java/Python bootstrap with generated public API compatibility checks. The supported indexed COLLECTION subset has been checked against the actual Java `AIiMultiMappedList` and annotation source contracts and the Python SDO key-metadata tuple format. **The supported XML subset now includes concrete Java/Python mutable SDO emission and verified XML round-trips**, but full schema support, every inherited and restricted SDO lifecycle case, and exact public API parity are still open. Complete source-mode bootstrap and generated ABI compatibility have not yet been established.
 
 ## Source formats and read-only contracts
 
@@ -1141,11 +1141,11 @@ times its particle may occur. The canonical CHOICE type always has bounds
 
 | XSD particle | Canonical field | Generated contract |
 | --- | --- | --- |
-| `0..0` | LIST, minimum and maximum zero | `AIiBoundedList<Choice>`, permanently empty |
+| `0..0` | COLLECTION, minimum and maximum zero | `AIiBoundedList<Choice>`, permanently empty |
 | `0..1` | optional EMBEDDED element | optional nominal CHOICE |
 | `1..1` | required EMBEDDED element | required nominal CHOICE |
-| `m..n`, n > 1 | LIST, minimum m and maximum n | `AIiBoundedList<Choice>` |
-| `m..unbounded` | LIST, minimum m and maximum -1 | `AIiBoundedList<Choice>` |
+| `m..n`, n > 1 | COLLECTION, minimum m and maximum n | `AIiBoundedList<Choice>` |
+| `m..unbounded` | COLLECTION, minimum m and maximum -1 | `AIiBoundedList<Choice>` |
 
 For a repeated choice, items are ordered selections (not parallel collections
 per alternative and not a set). Each item is an immutable record/dataclass
@@ -1319,7 +1319,7 @@ or the `REFERENCED` / `EMBEDDED` element classification. Existing rules for
 merging equivalent representations are unchanged. A use-site binding need
 not contain declaration aliases.
 
-The seven structural kinds are `TYPE`, `ELEMENTLIST`, `ELEMENT`, `LIST`,
+The seven structural kinds are `TYPE`, `ELEMENTLIST`, `ELEMENT`, `COLLECTION`,
 `MAP`, `SCALAR`, and `ENUM`. `REFERENCE` and `UNDEFINED` are temporary
 resolution states, not structural kinds. Integrated property maps are direct
 `ELEMENTLIST` children, not synthetic `ELEMENT` envelopes. Synthetic types
@@ -1430,7 +1430,7 @@ format's identity into a different format's annotation.
 interface AIigExample_1 extends AIiDataObject {
     @AIaDataObjectField(dataFieldName = "Code")
     @AIaDataObjectFieldXmlSchema(namespaceLocalName = "code",
-        valueKind = AInXmlValueKind.ATTRIBUTE)
+        valueKind = AInXmlNamedValueKind.ATTRIBUTE)
     String getCode();
 }
 ```
@@ -2196,7 +2196,7 @@ Full Gradle/source-dependency bootstrap verification is separate from a direct s
 ### Shared key definitions and collection getter names
 
 Defs Codegen publishes read-only DataObject contracts. The Common naming
-role `list_getter` specifies repeated `LIST` getters for both languages;
+role `list_getter` specifies repeated `COLLECTION` getters for both languages;
 the Algites convention is `get` + `UpperCamelCase(field name)` + `List`.
 For example `<xs:element name="rule" maxOccurs="unbounded"/>` produces
 `getRuleList()`. This composition is configured in Common, not hardcoded
@@ -2219,7 +2219,7 @@ synthetic `_getKey()` / `_getValue()` model without changing the serialized
 map shape. SDO consumes these metadata and does not parse source schemas.
 
 The independent SDO generator supplies live lazy collections and omits
-public setters for `LIST`/`MAP`, as specified in the
+public setters for `COLLECTION`/`MAP`, as specified in the
 [SDO Codegen reference](../sdocodegen/SDO-CODEGEN-REFERENCE.md).
 Existing `AIiMultiMappedList` contracts require key values to remain
 immutable after insertion; mutation tracking for previously inserted key
@@ -2887,7 +2887,7 @@ role and constants are not emitted.
 
 **New canonical backend (supported subset).** Both the native Java and Python
 frontends lower an explicitly keyed, **homogeneous** JSONDEFS/YAMLDEFS object
-map or item-object array into the existing canonical `LIST` node. For arrays
+map or item-object array into the existing canonical `COLLECTION` node. For arrays
 `field-name` names an actual field of `items`, not a synthetic property key; a
 matching `required` declaration is needed for an inline item schema. For
 object maps the key remains synthesized from the JSON object property name. The list contains a synthetic

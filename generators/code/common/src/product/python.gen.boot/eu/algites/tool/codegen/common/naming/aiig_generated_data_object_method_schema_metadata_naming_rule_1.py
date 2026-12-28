@@ -13,7 +13,7 @@ from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aing_generated_dataobject_schema_metadata_kind_1 import AIngGeneratedDataobjectSchemaMetadataKind_1
@@ -43,14 +43,14 @@ class AIigGeneratedDataObjectMethodSchemaMetadataNamingRule_1(AIiDataObject, abs
         FIELD_NAME___VALUE = 'Value'
         FIELD_NAME___KIND = 'kind'
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='Value', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='Value', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='Value', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getValue(self) -> str:
         """Return Canonical field Value. (required, cardinality 1..1)."""
         raise NotImplementedError
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='kind', value_kind=AInXmlValueKind.ATTRIBUTE)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='kind', value_kind=AInXmlNamedValueKind.ATTRIBUTE)
     @AIaDataObjectField(dataFieldName='kind', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=1, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getKind(self) -> AIngGeneratedDataobjectSchemaMetadataKind_1:

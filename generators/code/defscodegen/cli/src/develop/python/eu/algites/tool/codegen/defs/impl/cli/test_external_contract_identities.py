@@ -360,3 +360,40 @@ def test_configured_native_contract_identity(tmp_path, monkeypatch):
         assert len(contracts) == 1
         assert contracts[0].identity == native_key
         assert contracts[0].identity.schema_identity.schema_path_prefix == 'public'
+
+
+@pytest.mark.parametrize('kind', ['jsondefs', 'yamldefs', 'xmldefs'])
+def test_python_only_external_contract(tmp_path, native_contract_resolver, monkeypatch, kind):
+    from eu.algites.tool.codegen.defs.impl.cli import canonical_defs_codegen_cli as cli
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument as Doc
+    from eu.algites.tool.codegen.defs.model.aing_source_input_kind_1 import AIngSourceInputKind_1 as Kind
+    import json
+
+    uri = 'https://example.org/contracts/base_2.' + ('xsd' if kind == 'xmldefs' else kind.removesuffix('s') + '.schema.json')
+    if kind == 'xmldefs':
+        alias = '{' + uri + '}Base'
+        schema = f'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="{uri}"><xs:complexType name="Base"/></xs:schema>'
+        child = f'<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:b="{uri}" targetNamespace="urn:child"><xs:import namespace="{uri}" schemaLocation="{uri}"/><xs:complexType name="Child"><xs:complexContent><xs:extension base="b:Base"/></xs:complexContent></xs:complexType></xs:schema>'
+        metadata = f'@AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace="{uri}", namespace_local_name="Base")'
+    else:
+        alias = uri
+        schema = json.dumps({'$id': uri, 'type': 'object', 'properties': {'Value': {'type': 'string'}}})
+        child = {'type': 'object', 'allOf': [{'$ref': uri}], 'x-algites-defscodegen-extends': [uri]}
+        annotation = 'Json' if kind == 'jsondefs' else 'Yaml'
+        metadata = f'@AIaDataObject{annotation}Schema(schema_id="demo.base", schema_version=2, schema_url="{uri}")'
+    (tmp_path / uri.rsplit('/', 1)[-1]).write_text(schema)
+    source = tmp_path / 'src/product/python.gen/demo'
+    source.mkdir(parents=True)
+    (source / 'aiig_base_2.py').write_text(PY_IDENTITY + metadata + '\nclass AIigBase_2:\n    pass\n')
+    monkeypatch.setattr(cli, '_native_contract_resolver', lambda *args: native_contract_resolver)
+    manifest = {'repository_root': str(tmp_path), 'reference_roots': [str(tmp_path)],
+                'profiles': {'python': {}}, 'schema_cache': str(tmp_path / 'cache'),
+                'input_naming': {kind: {'identity_from_identifier_profile': 'standard-schema-identity_1'}}}
+    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
+    monkeypatch.setattr(cli, 'resolve_naming_catalog', lambda *args: AIcNameConventionCatalog.load_resource('standard-schema-identity-conventions.yml'))
+    document = Doc(getattr(Kind, kind.upper()), 'child.xsd' if kind == 'xmldefs' else 'child.json', child)
+    parents = cli._external_parents(manifest, tmp_path / 'manifest.json', (document,))
+    assert parents.contracts[alias]['python_type'] == 'AIigBase_2'
+    assert parents.contracts[alias]['python_module'] == 'demo.aiig_base_2'
+    assert 'java' not in parents.contracts[alias]
+    assert parents.contracts[alias]['identity'] is not None

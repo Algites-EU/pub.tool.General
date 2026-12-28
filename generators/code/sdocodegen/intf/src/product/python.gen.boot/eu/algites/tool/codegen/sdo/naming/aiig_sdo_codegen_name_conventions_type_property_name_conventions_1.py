@@ -12,7 +12,7 @@ from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPrese
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aiig_sdo_codegen_name_convention_1 import AIigSdoCodegenNameConvention_1
@@ -39,7 +39,7 @@ class AIigSdoCodegenNameConventionsTypePropertyNameConventions_1(AIiDataObject, 
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME___NAME_CONVENTION = 'NameConvention'
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='NameConvention', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='NameConvention', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='NameConvention', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiMultiMappedList, order=0, min_item_count=0, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getNameConventionList(self) -> AIiMultiMappedList[AIigSdoCodegenNameConvention_1]:

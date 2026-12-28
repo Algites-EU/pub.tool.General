@@ -32,13 +32,13 @@ import org.testng.annotations.DataProvider;
 
 /** End-to-end Java generation and typed binding of the shared reference fixture. */
 public final class AItcGeneratedIndexedMapRoundtripTest {
-    private static final String RESOURCE = "/eu/algites/tool/codegen/testdata/indexed-maps/";
+    private static final String RESOURCE = "/eu/algites/tool/codegen/testdata/indexedmaps/";
     private static final String PACKAGE = "example.indexedmapphase10";
 
     @DataProvider
     public Object[][] scenarios() {
         var locCases = new ArrayList<Object[]>();
-        for (String locCase : List.of("scalar", "integer", "number", "boolean", "enum-key", "named-enum", "inline-enum", "named-object", "inline-object", "variant", "variant-scalar", "list", "set", "nested"))
+        for (String locCase : List.of("scalar", "integer", "number", "boolean", "enumkey", "namedenum", "inlineenum", "namedobject", "inlineobject", "variant", "variantscalar", "list", "set", "nested"))
             for (String locKind : List.of("jsondefs", "yamldefs"))
                 locCases.add(new Object[]{locCase, locKind});
         locCases.add(new Object[]{"xml", "xmldefs"});

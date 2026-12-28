@@ -21,6 +21,15 @@ public final class AIcDefsCanonicalType extends AIcgdType_1 implements AIiDefsCa
                                     List<String> outputPath, List<String> parentAliases, String targetAlias) {}
     private final transient SourceProcessing sourceProcessing;
     private transient TypeKey canonicalIdentity;
+    private transient boolean explicitSyntheticName;
+
+    /** Whether the input supplied the synthetic name instead of the default composition. */
+    public boolean hasExplicitSyntheticName() { return explicitSyntheticName; }
+
+    /** Retain the source naming decision until the canonical identity is assigned. */
+    public void setExplicitSyntheticName(boolean aExplicitSyntheticName) {
+        explicitSyntheticName = aExplicitSyntheticName;
+    }
     private transient TypeKey canonicalTargetIdentity;
     private transient List<TypeKey> canonicalParentIdentities = List.of();
 
@@ -162,19 +171,19 @@ public final class AIcDefsCanonicalType extends AIcgdType_1 implements AIiDefsCa
     }
 
     /** Create a declared/synthetic type with no target. @param identity ID @param name name @param origin origin @param pathSegments path @param inheritedFromTypes parents @param structure node @param resolutionState resolution @param sourceBindings sources */
-    public AIcDefsCanonicalType(String identity,String name,AIngTypeOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings){
+    public AIcDefsCanonicalType(String identity,String name,AIngDefinitionOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings){
         this(identity,name,origin,pathSegments,inheritedFromTypes,structure,resolutionState,sourceBindings,"", "", "");
     }
     /** Create a type with target. @param identity ID @param name name @param origin origin @param pathSegments path @param inheritedFromTypes parents @param structure node @param resolutionState resolution @param sourceBindings sources @param targetIdentity linked identity */
-    public AIcDefsCanonicalType(String identity,String name,AIngTypeOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,String targetIdentity){
+    public AIcDefsCanonicalType(String identity,String name,AIngDefinitionOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,String targetIdentity){
         this(identity,name,origin,pathSegments,inheritedFromTypes,structure,resolutionState,sourceBindings,targetIdentity,"", "");
     }
     /** Create the complete SDO type. @param identity ID @param name name @param origin origin @param pathSegments path @param inheritedFromTypes parents @param structure node @param resolutionState resolution @param sourceBindings sources @param targetIdentity target @param schemaVersion version @param description documentation */
-    public AIcDefsCanonicalType(String identity,String name,AIngTypeOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,String targetIdentity,String schemaVersion,String description){
+    public AIcDefsCanonicalType(String identity,String name,AIngDefinitionOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,String targetIdentity,String schemaVersion,String description){
         this(identity,name,origin,pathSegments,inheritedFromTypes,structure,resolutionState,sourceBindings,targetIdentity,schemaVersion,description,false);
     }
     /** Create a type with explicit business-parent inheritance. */
-    public AIcDefsCanonicalType(String identity,String name,AIngTypeOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,String targetIdentity,String schemaVersion,String description,boolean aInheritBusinessParent){
+    public AIcDefsCanonicalType(String identity,String name,AIngDefinitionOrigin_1 origin,List<String> pathSegments,List<String> inheritedFromTypes,AIiDefsCanonicalStructure structure,AIngResolutionState_1 resolutionState,Map<AIngSourceInputKind_1,List<AIcDefsCanonicalSourceBinding>> sourceBindings,String targetIdentity,String schemaVersion,String description,boolean aInheritBusinessParent){
         if(Objects.requireNonNull(identity,"identity").isBlank())throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00697__TYPE_IDENTITY_MUST_NOT_BE_BLANK));
         Objects.requireNonNull(name,"name");Objects.requireNonNull(origin,"origin");Objects.requireNonNull(resolutionState,"resolutionState");
         targetIdentity=Objects.requireNonNull(targetIdentity,"targetIdentity");
@@ -184,7 +193,7 @@ public final class AIcDefsCanonicalType extends AIcgdType_1 implements AIiDefsCa
         if(resolutionState==AIngResolutionState_1.RESOLVED){
             if((structure==null)==targetIdentity.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00698__RESOLVED_TYPE_REQUIRES_EXACTLY_ONE_STRUCTURE_OR_LINKED_TARGET));
         }else if(!targetIdentity.isEmpty())throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00699__PENDING_TYPE_CANNOT_ALREADY_HAVE_A_LINKED_TARGET));
-        if(origin==AIngTypeOrigin_1.SYNTHETIC&&segments.isEmpty())throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00700__SYNTHETIC_TYPE_REQUIRES_SEMANTIC_NAMING_PATH_SEGMENTS));
+        if(origin==AIngDefinitionOrigin_1.SYNTHETIC&&segments.isEmpty())throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00700__SYNTHETIC_TYPE_REQUIRES_SEMANTIC_NAMING_PATH_SEGMENTS));
         sourceProcessing = LEGACY_ABI ? null : new SourceProcessing(identity, name, schemaVersion, segments, parents, targetIdentity);
         setOrigin(origin);
         if (LEGACY_ABI) {
@@ -201,7 +210,7 @@ public final class AIcDefsCanonicalType extends AIcgdType_1 implements AIiDefsCa
     }
     /** @return compiler-local source alias */ public String identity(){return LEGACY_ABI ? (String) legacyRead("getIdentity") : sourceProcessing.alias();}
     /** @return output naming hint */ public String name(){return LEGACY_ABI ? (String) legacyRead("getName") : sourceProcessing.outputName();}
-    /** @return origin */ public AIngTypeOrigin_1 origin(){return getOrigin();}
+    /** @return origin */ public AIngDefinitionOrigin_1 origin(){return getOrigin();}
     /** @return path */ public List<String> pathSegments(){return LEGACY_ABI ? legacyList("getPathSegmentsList") : sourceProcessing.outputPath();}
     /** @return parents */ public List<String> inheritedFromTypes(){return LEGACY_ABI ? legacyList("getInheritedFromTypesList") : sourceProcessing.parentAliases();}
     /** @return nested schema structure */ public AIiDefsCanonicalStructure structure(){return _isPresent_Content() && getContent() instanceof AIigTypeContentVariantStructure1_1 c

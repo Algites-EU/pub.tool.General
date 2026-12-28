@@ -16,7 +16,7 @@ from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import 
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 
 if TYPE_CHECKING:
     from .aing_language_type_1 import AIngLanguageType_1
@@ -54,7 +54,7 @@ class AIigSchemaFieldBindings_1(AIiDataObject, metaclass=AIcAbstractInterfaceMet
         SEMANTIC_FIELD_NAME___BINDINGS_LIST = 'BindingsList'
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='artifact', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='artifact', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='artifact', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getArtifact(self) -> str:
@@ -62,7 +62,7 @@ class AIigSchemaFieldBindings_1(AIiDataObject, metaclass=AIcAbstractInterfaceMet
         raise NotImplementedError
 
     @AIaDataObjectFieldStringConstraints(min_length=1)
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='implementation_artifact', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='implementation_artifact', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='implementation_artifact', presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=str, order=1, min_item_count=0, max_item_count=1, is_empty_allowed=True)
     @abstractmethod
     def getImplementationArtifact(self) -> str:
@@ -70,7 +70,7 @@ class AIigSchemaFieldBindings_1(AIiDataObject, metaclass=AIcAbstractInterfaceMet
         raise NotImplementedError
 
     @AIaDataObjectFieldListConstraints(min_items=1, unique_items=True)
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='languages', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='languages', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='languages', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=AIiBoundedSet, order=2, min_item_count=1, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getLanguagesSet(self) -> AIiBoundedSet[AIngLanguageType_1]:
@@ -78,7 +78,7 @@ class AIigSchemaFieldBindings_1(AIiDataObject, metaclass=AIcAbstractInterfaceMet
         raise NotImplementedError
 
     @AIaDataObjectFieldListConstraints(min_items=1)
-    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='bindings', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd', namespace_local_name='bindings', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='bindings', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=AIiBoundedList, order=3, min_item_count=1, max_item_count=-1, is_empty_allowed=False)
     @abstractmethod
     def getBindingsList(self) -> AIiBoundedList[AIigFieldBindingType_1]:

@@ -1,0 +1,221 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/inconsistentnaming/inconsistent-naming-conventions_1.xsd" targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/inconsistentnaming/inconsistent-naming-conventions_1.xsd" version="1">
+  <xs:annotation>
+    <xs:appinfo>
+      <algdefs:x-algites-schema-source-location xmlns:algdefs="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/inconsistentnaming/inconsistent-naming-conventions_1.xsd</algdefs:x-algites-schema-source-location>
+    </xs:appinfo>
+    <xs:documentation>Reusable tools shared by any naming-convention profile family.</xs:documentation>
+  </xs:annotation>
+  <xs:complexType name="CommonNamingConventions">
+    <xs:sequence>
+      <xs:element name="StandardConventionsFile" minOccurs="0" type="xs:anyURI">
+        <xs:annotation>
+          <xs:documentation>URI reference to shared naming conventions, resolved relative to the containing catalog.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="VariableConventions" minOccurs="0" type="tns:VariableConventions">
+        <xs:annotation>
+          <xs:documentation>Named variable conventions.</xs:documentation>
+        </xs:annotation>
+        <xs:key name="UniqueVariableConventionNames">
+          <xs:selector xpath="VariableConvention"/>
+          <xs:field xpath="@name"/>
+        </xs:key>
+      </xs:element>
+      <xs:element name="NameFragments" minOccurs="0" type="tns:NameFragments">
+        <xs:annotation>
+          <xs:documentation>Reusable fragment definitions.</xs:documentation>
+        </xs:annotation>
+        <xs:key name="UniqueNameFragmentNames">
+          <xs:selector xpath="NameFragment"/>
+          <xs:field xpath="@name"/>
+        </xs:key>
+      </xs:element>
+      <xs:element name="NameCompositions" minOccurs="0" type="tns:NameCompositions">
+        <xs:annotation>
+          <xs:documentation>Reusable name composition definitions.</xs:documentation>
+        </xs:annotation>
+        <xs:key name="UniqueNameCompositionNames">
+          <xs:selector xpath="NameComposition"/>
+          <xs:field xpath="@NameCompositionId"/>
+        </xs:key>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="NameFragmentsSegmentReference">
+    <xs:sequence>
+      <xs:element name="Ref" type="xs:string"/>
+      <xs:element name="MultiValueContent" type="tns:MultiValueContent" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <!-- Named enums are preferred for reusable XSD contracts. -->
+  <xs:simpleType name="NameFragmentsSegmentValueKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="constant_string"/>
+      <xs:enumeration value="variable"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="NameFragmentsSegmentValue">
+    <xs:sequence>
+      <xs:element name="Kind" type="tns:NameFragmentsSegmentValueKind"/>
+      <!-- Exactly one alternative; Name and Regexp are an inseparable pair. -->
+      <xs:element name="Content" type="tns:NameFragmentsSegmentValueContent"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="MultiValueContent">
+    <xs:annotation>
+      <xs:documentation>Presence selects a multiple-valued segment, even for cardinality 1..1.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="MinOccurrences" type="xs:nonNegativeInteger" default="0"/>
+      <xs:element name="MaxOccurrences" default="unbounded">
+        <xs:simpleType>
+          <xs:union memberTypes="xs:nonNegativeInteger">
+            <xs:simpleType>
+              <xs:restriction base="xs:string">
+                <xs:enumeration value="unbounded"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:union>
+        </xs:simpleType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="NameFragmentsSegmentChoice">
+    <xs:choice>
+      <!-- Named variants match JSONDEFS/YAMLDEFS choice properties. -->
+      <xs:element name="NameFragmentsSegmentReference" type="tns:NameFragmentsSegmentReference"/>
+      <xs:element name="NameFragmentsSegmentValue" type="tns:NameFragmentsSegmentValue"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="VariableConventions">
+    <xs:sequence>
+      <xs:element name="VariableConvention" minOccurs="0" maxOccurs="unbounded" type="tns:VariableConvention"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="NameFragments">
+    <xs:sequence>
+      <xs:element name="NameFragment" minOccurs="0" maxOccurs="unbounded" type="tns:NameFragment"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="NameCompositions">
+    <xs:sequence>
+      <xs:element name="NameComposition" minOccurs="0" maxOccurs="unbounded" type="tns:NameComposition"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="VariableConvention">
+    <xs:sequence>
+      <xs:element name="Regexp" type="xs:string"/>
+      <xs:element name="ConversionStyle" minOccurs="0" type="tns:VariableConversionStyle"/>
+    </xs:sequence>
+    <xs:attribute name="name" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:minLength value="1"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="NameFragment">
+    <xs:sequence>
+      <xs:element name="Segments" minOccurs="1" maxOccurs="unbounded" type="tns:NameFragmentsSegmentChoice"/>
+    </xs:sequence>
+    <xs:attribute name="name" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:minLength value="1"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:group name="Segments">
+    <xs:sequence>
+      <xs:element name="Segments" minOccurs="1" maxOccurs="unbounded" type="tns:NameFragmentsSegmentChoice"/>
+    </xs:sequence>
+  </xs:group>
+  <xs:group name="Choice">
+    <xs:sequence>
+      <xs:element name="ChoiceResolutionKind" type="tns:ChoiceResolutionKind" minOccurs="0"/>
+      <xs:element name="Choice" minOccurs="2" maxOccurs="unbounded" type="tns:NameCompositionReference"/>
+    </xs:sequence>
+  </xs:group>
+  <xs:group name="Content">
+    <xs:choice>
+      <xs:group ref="tns:Segments"/>
+      <xs:group ref="tns:Choice"/>
+    </xs:choice>
+  </xs:group>
+  <xs:simpleType name="ChoiceResolutionKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="unique_match"/>
+      <xs:enumeration value="first_match"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="NameCompositionReference">
+    <xs:sequence>
+      <xs:element name="Ref">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="NameComposition">
+    <xs:group ref="tns:Content"/>
+    <xs:attribute name="NameCompositionId" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:minLength value="1"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="NameFragmentsSegmentValueContent">
+    <xs:choice>
+      <xs:element name="Value" type="xs:string"/>
+      <xs:element name="NameConvention" type="tns:NameConvention"/>
+      <xs:element name="NameRegexp" type="tns:NameRegexp"/>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="NameConvention">
+    <xs:sequence>
+      <xs:element name="Name">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:pattern value="[a-z][a-z0-9]*([A-Z][a-z0-9]*)*"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:element>
+      <xs:element name="Convention" type="xs:string"/>
+      <xs:element name="MultiValueContent" type="tns:MultiValueContent" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="NameRegexp">
+    <xs:sequence>
+      <xs:element name="Name">
+        <xs:simpleType>
+          <xs:restriction base="xs:string">
+            <xs:pattern value="[a-z][a-z0-9]*([A-Z][a-z0-9]*)*"/>
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:element>
+      <xs:element name="Regexp" type="xs:string"/>
+      <xs:element name="MultiValueContent" type="tns:MultiValueContent" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="VariableConversionStyle">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="lower_flat"/>
+      <xs:enumeration value="upper_flat"/>
+      <xs:enumeration value="lower_snake"/>
+      <xs:enumeration value="optionally_qualified_lower_snake"/>
+      <xs:enumeration value="upper_snake"/>
+      <xs:enumeration value="lower_camel"/>
+      <xs:enumeration value="upper_camel"/>
+      <xs:enumeration value="lower_kebab"/>
+      <xs:enumeration value="upper_kebab"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

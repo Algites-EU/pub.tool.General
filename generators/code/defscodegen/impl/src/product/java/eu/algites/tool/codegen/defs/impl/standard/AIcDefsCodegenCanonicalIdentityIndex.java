@@ -113,7 +113,7 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
                 return;
             }
             String locName = locType.name();
-            if (locType.origin() == AIngTypeOrigin_1.SYNTHETIC) {
+            if (locType.origin() == AIngDefinitionOrigin_1.SYNTHETIC) {
                 String locId = locType.identity();
                 int locMarker = locId.lastIndexOf("#synthetic:");
                 if (locMarker < 0) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH));
@@ -124,7 +124,8 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
                 for (String locWord : locStem.split("_")) {
                     if (!locWord.isEmpty()) locBuilder.append(Character.toUpperCase(locWord.charAt(0))).append(locWord.substring(1));
                 }
-                locName = locBuilder.append(locOrdinal).toString();
+                if (!locType.hasExplicitSyntheticName())
+                    locName = locBuilder.append(locOrdinal).toString();
             }
             var locKey = locType.canonicalIdentity();
             if (locKey == null) locKey = new TypeKey(aSchema, aParent, locName);

@@ -14,12 +14,12 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         var locChildren = new ArrayList<AIiDefsCanonicalStructure>();
         for (int i = 1; i <= 2; i++) {
             var locChild = new AIcDefsCanonicalType(aAlias + "#/choice" + i + "#synthetic:synthetic_choice_variant_type",
-                    "GeneratedChoice" + i, AIngTypeOrigin_1.SYNTHETIC, List.of("Root", "Choice"), List.of(),
+                    "GeneratedChoice" + i, AIngDefinitionOrigin_1.SYNTHETIC, List.of("Root", "Choice"), List.of(),
                     new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
                     AIngResolutionState_1.RESOLVED, locBindings);
             locChildren.add(new AIcDefsCanonicalElement("Member" + i, locChild, List.of(), locBindings));
         }
-        return new AIcDefsCanonicalType(aAlias, "Root", AIngTypeOrigin_1.DECLARED, List.of(), List.of(),
+        return new AIcDefsCanonicalType(aAlias, "Root", AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(), List.of(),
                 new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, locChildren),
                 AIngResolutionState_1.RESOLVED, locBindings);
     }
@@ -82,13 +82,13 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         var locSchema = new SchemaKey("private", List.of("eu", "example"), "model", "2");
         var locBindings = Map.of(AIngSourceInputKind_1.JSONDEFS,
                 List.of(new AIcDefsCanonicalSourceBinding("model.json", "#/$defs/Node", "type")));
-        var locBase = new AIcDefsCanonicalType("source-base", "Base", AIngTypeOrigin_1.DECLARED,
+        var locBase = new AIcDefsCanonicalType("source-base", "Base", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(), List.of(), new AIcDefsCanonicalResolutionTerminalTypeNode(
                         AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
                 AIngResolutionState_1.RESOLVED, locBindings);
-        var locEdge = new AIcDefsCanonicalType("source-node", "OutputName", AIngTypeOrigin_1.DECLARED,
+        var locEdge = new AIcDefsCanonicalType("source-node", "OutputName", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(), List.of(), null, AIngResolutionState_1.RESOLVED, locBindings, "source-node");
-        var locNode = new AIcDefsCanonicalType("source-node", "OutputName", AIngTypeOrigin_1.DECLARED,
+        var locNode = new AIcDefsCanonicalType("source-node", "OutputName", AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(), List.of("source-base"), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
                         List.of(new AIcDefsCanonicalElement("next", locEdge, List.of(), locBindings))),
                 AIngResolutionState_1.RESOLVED, locBindings);

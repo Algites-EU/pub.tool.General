@@ -55,8 +55,9 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
      * @throws IllegalArgumentException for a schema violation with precise location
      */
     public void validate(Map<String, Object> payload) {
-        if (!valid(schema, payload, "#", 0)) {
-            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00050__GENERATED_CANONICAL_MODEL_DOES_NOT_SATISFY_SCHEMA_AT_ROOT, new String[]{});
+        String locFailure = failure(schema, payload, "#", 0);
+        if (locFailure != null) {
+            throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00050__GENERATED_CANONICAL_MODEL_DOES_NOT_SATISFY_SCHEMA_AT_ROOT, new String[]{locFailure});
         }
     }
 
@@ -102,91 +103,109 @@ public final class AIcDefsCodegenCanonicalSchemaValidator {
 
     /**
      * Interpret validation constraints against one instance node.
-     * @param rule schema definition or boolean schema
-     * @param instance instance value
-     * @param path location of the instance
-     * @param depth reference nesting guard
-     * @return whether all constraints are satisfied
+     * @param aRule schema definition or boolean schema
+     * @param aInstance instance value
+     * @param aPath location of the instance
+     * @param aDepth reference nesting guard
+     * @return failure description, or null when all constraints are satisfied
      */
-    private boolean valid(Object rule, Object instance, String path, int depth) {
-        if (depth > 256) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00592__CANONICAL_SCHEMA_RECURSION_TOO_DEEP, String.valueOf(path)));
-        if (rule instanceof Boolean allowed) return allowed;
-        if (!(rule instanceof Map<?, ?> original)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00593__INVALID_SCHEMA_NODE, String.valueOf(path)));
-        Map<String, Object> schemaNode = cast(original);
-        if (schemaNode.containsKey("$ref")) {
-            String reference = String.valueOf(schemaNode.get("$ref"));
-            if (!reference.startsWith("#/$defs/")) {
-                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00594__UNSUPPORTED_CANONICAL_SCHEMA_REFERENCE, String.valueOf(reference)));
+    private String failure(Object aRule, Object aInstance, String aPath, int aDepth) {
+        if (aDepth > 256) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00592__CANONICAL_SCHEMA_RECURSION_TOO_DEEP, aPath));
+        if (aRule instanceof Boolean locAllowed) return locAllowed ? null : aPath + ": false schema (property or value not allowed)";
+        if (!(aRule instanceof Map<?, ?> locOriginal)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00593__INVALID_SCHEMA_NODE, aPath));
+        Map<String, Object> locNode = cast(locOriginal);
+        if (locNode.containsKey("$ref")) {
+            String locReference = String.valueOf(locNode.get("$ref"));
+            if (!locReference.startsWith("#/$defs/")) {
+                throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00594__UNSUPPORTED_CANONICAL_SCHEMA_REFERENCE, locReference));
             }
-            Object ref = schema.get("$defs");
-            for (String part : reference.substring("#/$defs/".length()).split("/")) {
-                if (!(ref instanceof Map<?, ?> mapping)) {
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00595__MISSING_CANONICAL_DEFINITION, String.valueOf(reference)));
+            Object locRef = schema.get("$defs");
+            for (String locPart : locReference.substring("#/$defs/".length()).split("/")) {
+                if (!(locRef instanceof Map<?, ?> locMapping)) {
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00595__MISSING_CANONICAL_DEFINITION, locReference));
                 }
-                ref = mapping.get(part.replace("~1", "/").replace("~0", "~"));
+                locRef = locMapping.get(locPart.replace("~1", "/").replace("~0", "~"));
             }
-            if (ref == null || !valid(ref, instance, path, depth + 1)) return false;
+            if (locRef == null) return aPath + ": missing $ref " + locReference;
+            String locFailure = failure(locRef, aInstance, aPath, aDepth + 1);
+            if (locFailure != null) return locFailure;
         }
-        if (schemaNode.containsKey("type") && !matchesType(instance, schemaNode.get("type"))) return false;
-        if (schemaNode.containsKey("enum") && (!(schemaNode.get("enum") instanceof List<?> enums)
-                || enums.stream().noneMatch(value -> Objects.equals(value, instance)))) return false;
-        if (instance instanceof String text) {
-            if (minimum(schemaNode, "minLength", text.codePointCount(0, text.length()))) return false;
-            if (maximum(schemaNode, "maxLength", text.codePointCount(0, text.length()))) return false;
-            if (schemaNode.containsKey("pattern") && !java.util.regex.Pattern.compile(
-                    String.valueOf(schemaNode.get("pattern"))).matcher(text).find()) return false;
+        if (locNode.containsKey("type") && !matchesType(aInstance, locNode.get("type")))
+            return aPath + ": expected type " + locNode.get("type") + ", got " + (aInstance == null ? "null" : aInstance.getClass().getSimpleName());
+        if (locNode.containsKey("enum") && (!(locNode.get("enum") instanceof List<?> locEnums)
+                || locEnums.stream().noneMatch(aValue -> Objects.equals(aValue, aInstance))))
+            return aPath + ": enum value " + aInstance + " not in " + locNode.get("enum");
+        if (aInstance instanceof String locText) {
+            int locLength = locText.codePointCount(0, locText.length());
+            if (minimum(locNode, "minLength", locLength)) return boundFailure(aPath, locNode, "minLength", locLength);
+            if (maximum(locNode, "maxLength", locLength)) return boundFailure(aPath, locNode, "maxLength", locLength);
+            if (locNode.containsKey("pattern") && !java.util.regex.Pattern.compile(
+                    String.valueOf(locNode.get("pattern"))).matcher(locText).find())
+                return aPath + ": value does not match pattern " + locNode.get("pattern");
         }
-        if (instance instanceof Number number) {
-            if (schemaNode.containsKey("minimum") && decimal(number).compareTo(
-                    decimal((Number) schemaNode.get("minimum"))) < 0) return false;
-            if (schemaNode.containsKey("maximum") && decimal(number).compareTo(
-                    decimal((Number) schemaNode.get("maximum"))) > 0) return false;
+        if (aInstance instanceof Number locNumber) {
+            if (locNode.containsKey("minimum") && decimal(locNumber).compareTo(decimal((Number) locNode.get("minimum"))) < 0)
+                return boundFailure(aPath, locNode, "minimum", locNumber);
+            if (locNode.containsKey("maximum") && decimal(locNumber).compareTo(decimal((Number) locNode.get("maximum"))) > 0)
+                return boundFailure(aPath, locNode, "maximum", locNumber);
         }
-        if (instance instanceof Map<?, ?> object) {
-            if (minimum(schemaNode, "minProperties", object.size()) ||
-                    maximum(schemaNode, "maxProperties", object.size())) return false;
-            if (schemaNode.get("required") instanceof List<?> required &&
-                    required.stream().anyMatch(field -> !object.containsKey(field))) return false;
-            Map<String, Object> known = schemaNode.get("properties") instanceof Map<?, ?> map
-                    ? cast(map) : Map.of();
-            for (var entry : object.entrySet()) {
-                String name = String.valueOf(entry.getKey());
-                if (known.containsKey(name)) {
-                    if (!valid(known.get(name), entry.getValue(), path + "/" + name, depth + 1)) return false;
-                } else if (schemaNode.containsKey("additionalProperties") && !valid(
-                        schemaNode.get("additionalProperties"), entry.getValue(), path + "/" + name, depth + 1)) {
-                    return false;
+        if (aInstance instanceof Map<?, ?> locObject) {
+            if (minimum(locNode, "minProperties", locObject.size())) return boundFailure(aPath, locNode, "minProperties", locObject.size());
+            if (maximum(locNode, "maxProperties", locObject.size())) return boundFailure(aPath, locNode, "maxProperties", locObject.size());
+            if (locNode.get("required") instanceof List<?> locRequired) {
+                for (Object locField : locRequired) if (!locObject.containsKey(locField))
+                    return aPath + ": missing required property " + locField;
+            }
+            Map<String, Object> locKnown = locNode.get("properties") instanceof Map<?, ?> locMap ? cast(locMap) : Map.of();
+            for (var locEntry : locObject.entrySet()) {
+                String locName = String.valueOf(locEntry.getKey());
+                String locPath = aPath + "/" + locName.replace("~", "~0").replace("/", "~1");
+                String locFailure = null;
+                if (locKnown.containsKey(locName)) {
+                    locFailure = failure(locKnown.get(locName), locEntry.getValue(), locPath, aDepth + 1);
+                } else if (locNode.containsKey("additionalProperties")) {
+                    locFailure = failure(locNode.get("additionalProperties"), locEntry.getValue(), locPath, aDepth + 1);
+                }
+                if (locFailure != null) return locFailure;
+            }
+        }
+        if (aInstance instanceof List<?> locList) {
+            if (minimum(locNode, "minItems", locList.size())) return boundFailure(aPath, locNode, "minItems", locList.size());
+            if (maximum(locNode, "maxItems", locList.size())) return boundFailure(aPath, locNode, "maxItems", locList.size());
+            if (locNode.containsKey("items")) {
+                for (int locIndex = 0; locIndex < locList.size(); locIndex++) {
+                    String locFailure = failure(locNode.get("items"), locList.get(locIndex), aPath + "/" + locIndex, aDepth + 1);
+                    if (locFailure != null) return locFailure;
                 }
             }
         }
-        if (instance instanceof List<?> list) {
-            if (minimum(schemaNode, "minItems", list.size()) ||
-                    maximum(schemaNode, "maxItems", list.size())) return false;
-            if (schemaNode.containsKey("items")) {
-                for (int i = 0; i < list.size(); i++) {
-                    if (!valid(schemaNode.get("items"), list.get(i), path + "/" + i, depth + 1)) return false;
+        if (locNode.containsKey("not") && failure(locNode.get("not"), aInstance, aPath, aDepth + 1) == null)
+            return aPath + ": not schema matched";
+        if (locNode.get("allOf") instanceof List<?> locAll) {
+            for (Object locAlternative : locAll) {
+                String locFailure = failure(locAlternative, aInstance, aPath, aDepth + 1);
+                if (locFailure != null) return locFailure;
+            }
+        }
+        for (String locKeyword : List.of("anyOf", "oneOf")) {
+            if (locNode.get(locKeyword) instanceof List<?> locAlternatives) {
+                int locMatches = 0;
+                List<String> locFailures = new java.util.ArrayList<>();
+                for (Object locAlternative : locAlternatives) {
+                    String locFailure = failure(locAlternative, aInstance, aPath, aDepth + 1);
+                    if (locFailure == null) locMatches++;
+                    else locFailures.add(locFailure);
                 }
+                if (locMatches == 0) return aPath + ": " + locKeyword + " matched no alternatives: " + locFailures;
+                if (locKeyword.equals("oneOf") && locMatches != 1)
+                    return aPath + ": oneOf matched " + locMatches + " alternatives, expected one";
             }
         }
-        if (schemaNode.containsKey("not") && valid(schemaNode.get("not"), instance, path, depth + 1)) {
-            return false;
-        }
-        if (schemaNode.get("allOf") instanceof List<?> all) {
-            for (Object alternative : all) if (!valid(alternative, instance, path, depth + 1)) return false;
-        }
-        if (schemaNode.get("anyOf") instanceof List<?> any) {
-            boolean one = false;
-            for (Object alternative : any) one |= valid(alternative, instance, path, depth + 1);
-            if (!one) return false;
-        }
-        if (schemaNode.get("oneOf") instanceof List<?> alternatives) {
-            int matches = 0;
-            for (Object alternative : alternatives) {
-                if (valid(alternative, instance, path, depth + 1)) matches++;
-            }
-            if (matches != 1) return false;
-        }
-        return true;
+        return null;
+    }
+
+    private static String boundFailure(String aPath, Map<String, Object> aRule, String aKeyword, Number aActual) {
+        return aPath + ": " + aKeyword + " violated (actual " + aActual + ", bound " + aRule.get(aKeyword) + ")";
     }
 
     /**

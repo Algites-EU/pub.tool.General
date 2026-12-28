@@ -306,7 +306,7 @@ def test_native_cli_valid_xmldefs_and_yamldefs_round_trip(tmp_path):
     result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                              *map(str, java_files),
                              str(xml_meta / 'AIaDataObjectFieldXmlSchema.java'),
-                             str(xml_meta / 'AInXmlValueKind.java')], capture_output=True, text=True)
+                             str(xml_meta / 'AInXmlNamedValueKind.java')], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
 
@@ -464,7 +464,7 @@ def test_native_cli_xsd_direct_repeated_particle_compiles_and_checks(tmp_path):
     compiled = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                                *map(str, generated),
                                str(meta / 'AIaDataObjectFieldXmlSchema.java'),
-                               str(meta / 'AInXmlValueKind.java')], capture_output=True, text=True)
+                               str(meta / 'AInXmlNamedValueKind.java')], capture_output=True, text=True)
     assert compiled.returncode == 0, compiled.stderr
 
 
@@ -516,7 +516,7 @@ def test_native_cli_emits_and_checks_local_composite_xsd_indexes(tmp_path):
         LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinition.java',
         LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinitions.java',
         LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs/AIaDataObjectFieldXmlSchema.java',
-        LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs/AInXmlValueKind.java',
+        LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs/AInXmlNamedValueKind.java',
     ]
     outcome = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
                               *map(str, java_files + dependencies)], capture_output=True, text=True)

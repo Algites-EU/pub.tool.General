@@ -16,7 +16,7 @@ from eu.algites.tool.codegen.common.naming_profiles import resolve_codegen_namin
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdElement_1, AIcgdElementList_1, AIcgdResolutionTerminalTypeNode_1,
     AIcgdType_1, AIngComposition_1, AIngResolutionTerminalTypeNodeKind_1,
-    AIngTypeOrigin_1, AIngSourceInputKind_1 as SourceKind,
+    AIngDefinitionOrigin_1, AIngSourceInputKind_1 as SourceKind,
 )
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import (
     AIcDefsCodegenCanonicalSchemaFrontend,
@@ -86,7 +86,7 @@ def test_xml_named_type_resolves_locally_despite_same_name_in_other_resource():
 
 
 def test_validation_runs_before_normalization():
-    original = AIcgdType_1('root', 'root', AIngTypeOrigin_1.DECLARED,
+    original = AIcgdType_1('root', 'root', AIngDefinitionOrigin_1.NATIVE_DECLARATION,
         structure=AIcgdElementList_1(AIngComposition_1.SEQUENCE, (
             AIcgdElementList_1(AIngComposition_1.SEQUENCE, (
                 AIcgdElement_1('value', AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.STRING)),
@@ -116,9 +116,9 @@ def test_inheritance_reference_resolution_and_cycle_rejection():
         }}, 'derived.json', SourceKind.JSONDEFS)
     linked = AIcDefsCodegenCanonicalModelLinker.link(types, schema=SCHEMA, a_identity_keys=declaration_keys(types, {'derived.json': SchemaIdentityKey(None, ("test",), 'derived')}))
     assert linked[0].inherited_from_types == ('urn:child#/$defs/Parent',)
-    a = AIcgdType_1('A', 'A', AIngTypeOrigin_1.DECLARED,
+    a = AIcgdType_1('A', 'A', AIngDefinitionOrigin_1.NATIVE_DECLARATION,
             inherited_from_types=('B',), structure=AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN))
-    b = AIcgdType_1('B', 'B', AIngTypeOrigin_1.DECLARED,
+    b = AIcgdType_1('B', 'B', AIngDefinitionOrigin_1.NATIVE_DECLARATION,
             inherited_from_types=('A',), structure=AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.UNKNOWN))
     with pytest.raises(ValueError, match='Cyclic TYPE inheritance'):
         AIcDefsCodegenCanonicalModelLinker.link((a, b))

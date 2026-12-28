@@ -749,14 +749,21 @@ class AIcdDefsCodegenExternalParents:
     scalar_schemas: dict[str, Mapping[str, Any]]
 
 
+def _has_external_contract_symbols(contract, languages):
+    """Require only the symbols used by the selected output technologies."""
+    return all(contract.get(symbol) for language in languages
+               for symbol in (('java',) if language == 'java' else ('python_module', 'python_type')))
+
+
 def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                       documents: tuple[AIcdDefsCodegenSourceDocument, ...],
-                      selected_contracts=None, registry=None, dependency_documents=None
+                      selected_contracts=None, registry=None, dependency_documents=None, target=None
                       ) -> AIcdDefsCodegenExternalParents:
     """Verify remote parent schemas and bind them to existing external interfaces."""
     repository = _selected_file(manifest_file, manifest['repository_root'])
     roots = tuple(_selected_file(manifest_file, path) for path in manifest.get('reference_roots', ()))
     source_roots = tuple(root for root in roots if root.is_dir())
+    languages = (target,) if target is not None else manifest.get('profiles', {'java': {}, 'python': {}}).keys()
     required = _required_external_contract_ids(documents)
     existing_required = required - set(selected_contracts or {}) - (set(registry.uris) if registry else set())
     contract_index = (_existing_contracts(source_roots, existing_required, _native_contract_resolver(manifest, manifest_file))
@@ -810,7 +817,7 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                     if is_plain_scalar_schema(candidate):
                         scalar_schemas[reference] = candidate
             continue  # Validation-only references are not necessarily API types.
-        if not {'java', 'python_module', 'python_type'} <= set(contract):
+        if not _has_external_contract_symbols(contract, languages):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00080__INCOMPLETE_EXTERNAL_JAVA_PYTHON_CONTRACT, str(reference)))
         # A selected enum declaration was read directly from a source input.
         # Its own compilation validates it; no publication or network fetch is required.
@@ -879,7 +886,7 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                     continue
                 if (document_uri or identity in (selected_contracts or {})) and identity in contract_index and identity in required:
                     contract = contract_index[identity]
-                    if {'java', 'python_module', 'python_type'} <= set(contract):
+                    if _has_external_contract_symbols(contract, languages):
                         result[identity] = contract
     if dependency_documents is not None:
         for resource, content in scalar_schemas.items():
@@ -1172,7 +1179,7 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
             schema_urls[(source.kind, source.resource)] = location
     dependency_documents = list(registry.dependencies_for(documents)) if registry else []
     parents = _external_parents(
-        manifest, manifest_file, documents, selected_contracts, registry, dependency_documents)
+        manifest, manifest_file, documents, selected_contracts, registry, dependency_documents, target)
     external = parents.contracts
     if 'versions' in manifest:
         raise ValueError('Manifest versions are no longer supported; configure schema identity conventions')

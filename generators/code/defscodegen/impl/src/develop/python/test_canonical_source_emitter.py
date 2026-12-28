@@ -351,7 +351,7 @@ def test_exact_numeric_enums_compile_and_keep_python_wire_types(tmp_path, schema
 
 
 def test_repeated_xml_particle_emits_direct_typed_list_in_both_languages(tmp_path):
-    """A repeated XSD particle has a direct LIST child, not an ELEMENT wrapper."""
+    """A repeated XSD particle has a direct COLLECTION child, not an ELEMENT wrapper."""
     schema = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
       <xs:complexType name="Order">
         <xs:sequence>
@@ -379,7 +379,7 @@ def test_repeated_xml_particle_emits_direct_typed_list_in_both_languages(tmp_pat
     compile_result = subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH, '-d', str(tmp_path / 'classes'),
                                     *map(str, (tmp_path / 'java').rglob('*.java')),
                                     *(str(LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs' / name)
-                                      for name in ('AIaDataObjectFieldXmlSchema.java', 'AInXmlValueKind.java'))],
+                                      for name in ('AIaDataObjectFieldXmlSchema.java', 'AInXmlNamedValueKind.java'))],
                                    capture_output=True, text=True)
     assert compile_result.returncode == 0, compile_result.stderr
     for file in (tmp_path / 'python').rglob('*.py'):

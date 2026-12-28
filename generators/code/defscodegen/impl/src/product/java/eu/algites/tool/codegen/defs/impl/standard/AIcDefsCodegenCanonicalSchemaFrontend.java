@@ -312,7 +312,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         : Objects.equals(thenState, elseState) ? thenState : null);
             }
             if (schema.containsKey("$dynamicRef") || schema.containsKey("$recursiveRef")) results.add(null);
-            if (!java.util.Set.of("type", "enum", "const", "allOf", "anyOf", "oneOf", "not", "if", "then", "else", "$ref", "$dynamicRef", "$recursiveRef", "$schema", "$id", "$anchor", "$dynamicAnchor", "$recursiveAnchor", "$defs", "definitions", "$comment", "title", "description", "default", "examples", "deprecated", "readOnly", "writeOnly", "multipleOf", "maximum", "exclusiveMaximum", "minimum", "exclusiveMinimum", "maxLength", "minLength", "pattern", "maxItems", "minItems", "uniqueItems", "maxContains", "minContains", "maxProperties", "minProperties", "required", "dependentRequired", "properties", "patternProperties", "additionalProperties", "propertyNames", "dependentSchemas", "dependencies", "items", "prefixItems", "additionalItems", "contains", "unevaluatedItems", "unevaluatedProperties", "format", "contentEncoding", "contentMediaType", "contentSchema").containsAll(schema.keySet())) results.add(null);
+            if (!java.util.Set.of("type", "enum", "const", "allOf", "anyOf", "oneOf", "not", "if", "then", "else", "$ref", "$dynamicRef", "$recursiveRef", "$schema", "$id", "$anchor", "$dynamicAnchor", "$recursiveAnchor", "$defs", "definitions", "$comment", "title", "description", "default", "examples", "deprecated", "readOnly", "writeOnly", "multipleOf", "maximum", "exclusiveMaximum", "minimum", "exclusiveMinimum", "maxLength", "minLength", "pattern", "maxItems", "minItems", "uniqueItems", "maxContains", "minContains", "maxProperties", "minProperties", "required", "dependentRequired", "properties", "patternProperties", "additionalProperties", "propertyNames", "dependentSchemas", "dependencies", "items", "prefixItems", "additionalItems", "contains", "unevaluatedItems", "unevaluatedProperties", "format", "contentEncoding", "contentMediaType", "contentSchema", SYNTHETIC_FIELD_NAME, SYNTHETIC_TYPE_NAME).containsAll(schema.keySet())) results.add(null);
             return nullAnd(results);
         } finally { active.remove(raw); }
     }
@@ -483,7 +483,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 if (!inherited.contains(locId)) inherited.add(locId);
             }
         }
-        var root = new AIcDefsCanonicalType(identity, name, AIngTypeOrigin_1.DECLARED,
+        var root = new AIcDefsCanonicalType(identity, name, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(name), inherited, locStructure,
                 AIngResolutionState_1.RESOLVED, binding(kind, resource, "#", "root", jsonReferenceIdentities(resource, "#", source)),
                 "", schemaVersion(resource),
@@ -608,7 +608,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     locAliases.addAll(jsonReferenceIdentities(resource, "#", source));
                 }
                 var type = new AIcDefsCanonicalType(identity, name,
-                        AIngTypeOrigin_1.DECLARED, List.of(name), inherited, node,
+                        AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(name), inherited, node,
                         AIngResolutionState_1.RESOLVED, binding(kind, resource, pointer, section, List.copyOf(locAliases)),
                         "", schemaVersion(resource),
                         string(definition.get("description"), ""), jsonBusinessParent(definition) || (directLocalAlias && pointer.equals(source.get("$ref")) && locBusinessParent));
@@ -794,7 +794,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         }
                     }
                 }
-                result.add(new AIcDefsCanonicalType(identity, name, AIngTypeOrigin_1.DECLARED,
+                result.add(new AIcDefsCanonicalType(identity, name, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                         List.of(name), inherited, value, AIngResolutionState_1.RESOLVED,
                         binding(AIngSourceInputKind_1.XMLDEFS, resource,
                                 "/schema/" + name, child.getLocalName(),
@@ -909,7 +909,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         : "{" + targetNamespace + "}" + name;
                 if (collides) identity += "#element";
                 result.add(new AIcDefsCanonicalType(identity, typeName,
-                        AIngTypeOrigin_1.DECLARED, List.of(typeName),
+                        AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(typeName),
                         // A global CHOICE element has its own wire projection, not a derived sealed type.
                         locReferencedType == null || group.composition() == AIngComposition_1.CHOICE
                                 ? List.of() : List.of(locReferencedType),
@@ -935,7 +935,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
 
     /**
      * Projects a homogeneous JSON/YAML property map with an explicit key into
-     * a typed indexed LIST, without losing the raw enum identity.
+     * a typed indexed COLLECTION, without losing the raw enum identity.
      * Explicit properties are accepted only when their value schemas match
      * additionalProperties exactly; distinct constraints cannot be erased.
      *
@@ -944,7 +944,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @param path original JSON Pointer
      * @param kind JSONDEFS or YAMLDEFS
      * @param resource defining schema resource
-     * @return keyed LIST with a synthetic key/value TYPE
+     * @return keyed COLLECTION with a synthetic key/value TYPE
      * @throws IllegalArgumentException for malformed metadata
      * @throws UnsupportedOperationException for unsupported map constraints
      */
@@ -1108,30 +1108,34 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             /* A propertyNames enum uses the same nominal inline-enum role
              * as an inline enum on an XML element/attribute. */
             keyType = synthetic(owner, fieldName, keyPath, "synthetic_inline_enum_type",
-                    keyType, kind, resource, null);
+                    keyType, kind, resource, null, jsonSyntheticName(keySchema, SYNTHETIC_TYPE_NAME, null, keyPath));
         }
         if (!(keyType instanceof AIcDefsCanonicalResolutionTerminalTypeNode || keyType instanceof AIcDefsCanonicalType)) {
             throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00534__INDEXED_MAP_PROPERTYNAMES_MUST_BE_SCALAR_OR_ENUM_AT, String.valueOf(path)));
         }
         String member = path.substring(path.lastIndexOf('/') + 1).replace("~1", "/").replace("~0", "~");
         String valuePath = path + "/additionalProperties";
+        String locValueName = jsonSyntheticName(map(schema.get("additionalProperties"), valuePath),
+                SYNTHETIC_FIELD_NAME, "value", valuePath);
         AIiDefsCanonicalStructure value = jsonNode(map(schema.get("additionalProperties"), valuePath),
                 owner, valuePath, kind, resource);
         if (value instanceof AIcDefsCanonicalEnum) {
             value = synthetic(owner, member + "Value", valuePath, "synthetic_inline_enum_type",
-                    value, kind, resource, null);
+                    value, kind, resource, null,
+                    jsonSyntheticName(map(schema.get("additionalProperties"), valuePath), SYNTHETIC_TYPE_NAME, null, valuePath));
         }
         if (value instanceof AIcDefsCanonicalElementList) {
             value = synthetic(owner, member, valuePath, "synthetic_map_value_type",
-                    value, kind, resource, null);
+                    value, kind, resource, null,
+                    jsonSyntheticName(map(schema.get("additionalProperties"), valuePath), SYNTHETIC_TYPE_NAME, null, valuePath));
             if (jsonBusinessParent(map(schema.get("additionalProperties"), valuePath)))
                 ((AIcDefsCanonicalType)value).setInheritNongeneratedBusinessParentInterface(true);
         }
         if (value instanceof AIcDefsCanonicalCollectionNode collection) {
             var keys = collection.keyDefinitions().stream().map(key ->
-                    new AIcDefsCanonicalKeyDefinition(key.identifier(), "value", key.sourcePointer(),
+                    new AIcDefsCanonicalKeyDefinition(key.identifier(), locValueName, key.sourcePointer(),
                             key.fields(), key.required())).toList();
-            value = new AIcDefsCanonicalCollectionNode("value", collection.item(), collection.minItemCount(),
+            value = new AIcDefsCanonicalCollectionNode(locValueName, collection.item(), collection.minItemCount(),
                     collection.maxItemCount(), keys, collection.xmlWire(), collection.uniqueItems());
         }
         if (!(value instanceof AIcDefsCanonicalResolutionTerminalTypeNode || value instanceof AIcDefsCanonicalType
@@ -1141,12 +1145,12 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         var itemFields = new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(
                 new AIcDefsCanonicalElement(fieldName, keyType, List.of(),
                         binding(kind, resource, keyPath, "synthetic_map_key"), 1, 1),
-                new AIcDefsCanonicalElement("value", value, List.of(),
+                new AIcDefsCanonicalElement(locValueName, value, List.of(),
                         binding(kind, resource, valuePath, "synthetic_map_value"), 1, 1)));
         /* Distinct indexed properties require distinct synthetic list-item names.
          * Render the logical field through the configured naming composition. */
         var item = synthetic(owner, member, path, "synthetic_collection_item_type",
-                itemFields, kind, resource, null);
+                itemFields, kind, resource, null, jsonSyntheticName(schema, SYNTHETIC_TYPE_NAME, null, path));
         var key = new AIcDefsCanonicalKeyDefinition(id, member,
                 path + "/x-algites-defscodegen-key", List.of(fieldName), true);
         return new AIcDefsCanonicalCollectionNode(member, item, 0, -1, List.of(key));
@@ -1605,13 +1609,16 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         locField.defaultKind(), locField.defaultValue(), locField.isEmptyAllowed(), locField.elementKind(), locField.isNullAllowed());
                 var locVariant = synthetic(locGroupOwner, locName, locPointer, "synthetic_choice_variant_type",
                         new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of(locPayload)),
-                        aKind, aResource, locIndex++);
+                        aKind, aResource, locIndex++,
+                        locField.structure() instanceof AIcDefsCanonicalType locType
+                                && locType.origin() == AIngDefinitionOrigin_1.SYNTHETIC ? null
+                                : jsonSyntheticName(map(aProperties.get(locName), locPointer), SYNTHETIC_TYPE_NAME, null, locPointer));
                 locVariants.add(new AIcDefsCanonicalElement(locName, locVariant, locField.keyDefinitions(),
                         locField.sourceBindings(), 0, 1, locField.description(), locField.xmlWire(),
                         locField.defaultKind(), locField.defaultValue(), locField.isEmptyAllowed(), locField.elementKind(), locField.isNullAllowed()));
             }
             var locChoice = new AIcDefsCanonicalType(aResource + locGroupPath + "#embedded_group",
-                    locGroup, AIngTypeOrigin_1.DECLARED, List.of(aOwner, "embedded_group", locGroup),
+                    locGroup, AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(aOwner, "embedded_group", locGroup),
                     List.of(), new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE, locVariants),
                     AIngResolutionState_1.RESOLVED, binding(aKind, aResource, locGroupPath, "embedded_group"),
                     "", schemaVersion(aResource), "");
@@ -1635,6 +1642,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     }
 
     private static final Set<String> VARIANT_METADATA = Set.of(
+            "x-algites-synthetic-data-field-name", "x-algites-synthetic-data-type-name",
             "type", "title", "description", "$comment", "examples", "default",
             "$schema", "$id", "$anchor", "$defs", "definitions", "deprecated", "x-algites-schema-id",
             "x-algites-schema-version", "x-algites-schema-source-location", "oneOf", "anyOf", "allOf", "not",
@@ -1678,7 +1686,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 && variantKeys(aSchema, Set.of("properties", "required", "additionalProperties",
                         "x-algites-defscodegen-variant-schema-binding"))
                 && (Boolean.TRUE.equals(locAdditional) || locAdditional instanceof Map<?, ?> locMap
-                    && Set.of("title", "description", "examples", "default", "$comment").containsAll(locMap.keySet()));
+                    && Set.of("title", "description", "examples", "default", "$comment", SYNTHETIC_FIELD_NAME, SYNTHETIC_TYPE_NAME).containsAll(locMap.keySet()));
     }
 
     private static void warnVariantFacets(Map<String, Object> aSchema, String aResource, String aPath) {
@@ -1693,6 +1701,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
 
     private AIiDefsCanonicalStructure jsonNode(Map<String, Object> schema, String owner,
             String path, AIngSourceInputKind_1 kind, String resource) {
+        jsonSyntheticName(schema, SYNTHETIC_FIELD_NAME, null, path);
+        jsonSyntheticName(schema, SYNTHETIC_TYPE_NAME, null, path);
         if (jsonBusinessParent(schema)) {
             Object locType = schema.get("type");
             if (locType != null && !"object".equals(locType)
@@ -1718,7 +1728,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         }
         for (String keyword : List.of("oneOf", "anyOf")) {
             if (schema.get(keyword) instanceof List<?> variants &&
-                    java.util.Set.of(keyword, "title", "description", "default", "$comment").containsAll(schema.keySet())) {
+                    java.util.Set.of(keyword, "title", "description", "default", "$comment", SYNTHETIC_FIELD_NAME, SYNTHETIC_TYPE_NAME).containsAll(schema.keySet())) {
                 List<Object> nonnull = new ArrayList<>();
                 for (Object branch : variants) {
                     boolean nullOnly = branch instanceof Map<?,?> m && m.size() == 1 &&
@@ -1801,7 +1811,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 return jsonNode(locScalar, owner, path, kind, resource);
             }
             return new AIcDefsCanonicalType(reference, reference.substring(reference.lastIndexOf('/') + 1),
-                    AIngTypeOrigin_1.DECLARED, List.of(owner, reference), List.of(), null,
+                    AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(owner, reference), List.of(), null,
                     AIngResolutionState_1.REFERENCE, binding(kind, resource, path, "$ref"));
         }
         Object rawType = schema.get("type");
@@ -1992,7 +2002,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     /* Inline enums have their own cross-dialect naming role;
                      * inline object properties keep their existing role. */
                     String role = anonymousTypeRole(node, false);
-                    node = synthetic(owner, name, pointer, role, node, kind, resource, null);
+                    node = synthetic(owner, name, pointer, role, node, kind, resource, null,
+                            jsonSyntheticName(map(entry.getValue(), pointer), SYNTHETIC_TYPE_NAME, null, pointer));
                     if (jsonBusinessParent(map(entry.getValue(), pointer))) ((AIcDefsCanonicalType)node).setInheritNongeneratedBusinessParentInterface(true);
                 }
                 Map<String, Object> property = map(entry.getValue(), pointer);
@@ -2027,7 +2038,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             Object additional = schema.get("additionalProperties");
             boolean unrestricted = Boolean.TRUE.equals(additional)
                     || additional instanceof Map<?, ?> meta &&
-                    java.util.Set.of("title", "description", "examples", "default", "$comment")
+                    java.util.Set.of("title", "description", "examples", "default", "$comment", SYNTHETIC_FIELD_NAME, SYNTHETIC_TYPE_NAME)
                             .containsAll(meta.keySet());
             if (unrestricted) {
                 if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.WARNING.isLogEnabled())
@@ -2044,11 +2055,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 } else {
                     if (value instanceof AIcDefsCanonicalElementList || value instanceof AIcDefsCanonicalEnum) {
                         value = synthetic(owner, "additionalProperties", pointer,
-                                "synthetic_map_value_type", value, kind, resource, null);
+                                "synthetic_map_value_type", value, kind, resource, null,
+                                jsonSyntheticName(raw, SYNTHETIC_TYPE_NAME, null, pointer));
                         if (jsonBusinessParent(map(schema.get("additionalProperties"), pointer)))
                             ((AIcDefsCanonicalType)value).setInheritNongeneratedBusinessParentInterface(true);
                     }
-                    var integrated = new AIcDefsCanonicalMap("additionalProperties",
+                    var integrated = new AIcDefsCanonicalMap(
+                            jsonSyntheticName(raw, SYNTHETIC_FIELD_NAME, "additionalProperties", pointer),
                             AIngMapKind_1.INTEGRATED_PROPERTY_MAP,
                             new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""), value,
                             binding(kind, resource, pointer, "additionalProperties"));
@@ -2110,7 +2123,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                                         field.elementKind(), field.isNullAllowed())));
                     }
                     var variant = synthetic(owner, field.name(), pointer,
-                            "synthetic_choice_variant_type", branch, kind, resource, index++);
+                            "synthetic_choice_variant_type", branch, kind, resource, index++,
+                            jsonSyntheticName(map(properties.get(field.name()), pointer), SYNTHETIC_TYPE_NAME, null, pointer));
                     variants.add(new AIcDefsCanonicalElement(field.name(), variant, field.keyDefinitions(),
                             field.sourceBindings(), field.minItemCount(), field.maxItemCount(),
                             field.description(), field.xmlWire(), field.defaultKind(),
@@ -2142,11 +2156,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 String pointer = path + "/prefixItems/" + i;
                 var node = jsonNode(map(item, pointer), owner, pointer, kind, resource);
                 var synthetic = synthetic(owner, "item", pointer, "synthetic_positional_item_type",
-                        node, kind, resource, i);
+                        node, kind, resource, i,
+                        jsonSyntheticName(map(item, pointer), SYNTHETIC_TYPE_NAME, null, pointer));
                 if (jsonBusinessParent(map(item, pointer))) synthetic.setInheritNongeneratedBusinessParentInterface(true);
                 String getter = naming.render("positional_item_synthetic_getter", "item",
                         AIiNameComponentValue.singleValues(Map.of("position", Integer.toString(naming.positionalNumber(i)))));
-                items.add(new AIcDefsCanonicalElement(getter, synthetic, List.of(),
+                items.add(new AIcDefsCanonicalElement(
+                        jsonSyntheticName(map(item, pointer), SYNTHETIC_FIELD_NAME, getter, pointer), synthetic, List.of(),
                         binding(kind, resource, pointer, "prefixItems")));
                 i++;
             }
@@ -2155,22 +2171,25 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 String locMember = "#".equals(path) ? owner
                         : path.substring(path.lastIndexOf('/') + 1).replace("~1", "/").replace("~0", "~");
                 boolean locChoice = Boolean.TRUE.equals(rest.get("x-algites-defscodegen-choice"));
-                var node = jsonNode(map(rest, pointer), locChoice ? locMember : owner, pointer, kind, resource);
+                String locExplicitType = jsonSyntheticName(rest, SYNTHETIC_TYPE_NAME, null, pointer);
+                String locItemTypeName = locExplicitType == null ? locMember : locExplicitType;
+                String locItemsName = jsonSyntheticName(rest, SYNTHETIC_FIELD_NAME, "items", pointer);
+                var node = jsonNode(map(rest, pointer), locChoice ? locItemTypeName : owner, pointer, kind, resource);
                 if (locChoice) {
                     if (uniqueItems) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00315__REPEATED_CHOICE_IS_AN_ORDERED_LIST_AT, String.valueOf(path)));
-                    node = new AIcDefsCanonicalType(resource + pointer + "#embedded_group", locMember,
-                            AIngTypeOrigin_1.DECLARED, List.of(owner, "embedded_group", locMember), List.of(),
+                    node = new AIcDefsCanonicalType(resource + pointer + "#embedded_group", locItemTypeName,
+                            AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(owner, "embedded_group", locItemTypeName), List.of(),
                             new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE,
                                     ((AIcDefsCanonicalElementList) node).children()),
                             AIngResolutionState_1.RESOLVED, binding(kind, resource, pointer, "embedded_group"),
                             "", schemaVersion(resource), "");
                 } else if (node instanceof AIcDefsCanonicalElementList || node instanceof AIcDefsCanonicalEnum) {
-                    node = synthetic(owner, locMember, pointer, anonymousTypeRole(node, true), node, kind, resource, null);
+                    node = synthetic(owner, locMember, pointer, anonymousTypeRole(node, true), node, kind, resource, null, locExplicitType);
                     if (jsonBusinessParent(rest)) ((AIcDefsCanonicalType)node).setInheritNongeneratedBusinessParentInterface(true);
                 }
-                var listNode = new AIcDefsCanonicalCollectionNode("items", node, minItems, maxItems, List.of(), null, uniqueItems);
+                var listNode = new AIcDefsCanonicalCollectionNode(locItemsName, node, minItems, maxItems, List.of(), null, uniqueItems);
                 if (items.isEmpty()) return listNode;
-                items.add(new AIcDefsCanonicalElement("items", listNode, List.of(), binding(kind, resource, pointer, "items"),
+                items.add(new AIcDefsCanonicalElement(locItemsName, listNode, List.of(), binding(kind, resource, pointer, "items"),
                         minItems > 0 ? 1 : 0, 1, "", null));
             }
             if (items.isEmpty()) {
@@ -2251,15 +2270,59 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 ? "synthetic_inline_enum_type" : "synthetic_property_type";
     }
 
+    private static final String SYNTHETIC_FIELD_NAME = "x-algites-synthetic-data-field-name";
+    private static final String SYNTHETIC_TYPE_NAME = "x-algites-synthetic-data-type-name";
+    private static final String COMMON_DEFS_VOCABULARY =
+            "https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd";
+
+    /** Read a source-format synthetic name without changing the declared wire name. */
+    private static String jsonSyntheticName(Map<?, ?> aSchema, String aKeyword, String aFallback, String aPath) {
+        if (!aSchema.containsKey(aKeyword)) return aFallback;
+        if (!(aSchema.get(aKeyword) instanceof String locName) || locName.isBlank())
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                    AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, aKeyword, aPath));
+        return locName;
+    }
+
+    /** Read only annotations directly attached to the anonymous XSD construct. */
+    private static String xmlSyntheticName(Element aElement, String aKeyword, String aFallback, String aPath) {
+        if (aElement == null) return aFallback;
+        var locMarkers = elements(aElement).stream().filter(aNode -> is(aNode, "annotation"))
+                .flatMap(aNode -> elements(aNode).stream()).filter(aNode -> is(aNode, "appinfo"))
+                .flatMap(aNode -> allChildElements(aNode).stream())
+                .filter(aNode -> COMMON_DEFS_VOCABULARY.equals(aNode.getNamespaceURI())
+                        && aKeyword.equals(aNode.getLocalName())).toList();
+        if (locMarkers.isEmpty()) return aFallback;
+        var locMarker = locMarkers.get(0);
+        String locName = locMarker.getTextContent();
+        if (locMarkers.size() != 1 || locName.isBlank() || !allChildElements(locMarker).isEmpty()
+                || java.util.stream.IntStream.range(0, locMarker.getAttributes().getLength()).anyMatch(
+                    aIndex -> !"http://www.w3.org/2000/xmlns/".equals(
+                            locMarker.getAttributes().item(aIndex).getNamespaceURI())))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                    AIsDefsCodegenDiagnosticIds.Error.E00291__INVALID_AT, aKeyword, aPath));
+        return locName;
+    }
+
     private AIcDefsCanonicalType synthetic(String owner, String name, String pointer, String role,
             AIiDefsCanonicalStructure node, AIngSourceInputKind_1 kind,
             String resource, Integer index) {
-        List<String> segments = new ArrayList<>(List.of(owner, role, name));
-        if (index != null) segments.add(index.toString());
-        return new AIcDefsCanonicalType(resource + pointer + "#synthetic:" + role,
-                naming.syntheticTypeName(role, owner, name, index), AIngTypeOrigin_1.SYNTHETIC,
-                segments, List.of(), node, AIngResolutionState_1.RESOLVED,
-                binding(kind, resource, pointer, role), "", schemaVersion(resource), "");
+        return synthetic(owner, name, pointer, role, node, kind, resource, index, null);
+    }
+
+    /** An explicit data type name replaces the automatic synthetic naming composition. */
+    private AIcDefsCanonicalType synthetic(String aOwner, String aName, String aPointer, String aRole,
+            AIiDefsCanonicalStructure aNode, AIngSourceInputKind_1 aKind,
+            String aResource, Integer aIndex, String aExplicitName) {
+        List<String> locSegments = new ArrayList<>(List.of(aOwner, aRole,
+                aExplicitName == null ? aName : aExplicitName));
+        if (aIndex != null) locSegments.add(aIndex.toString());
+        var locType = new AIcDefsCanonicalType(aResource + aPointer + "#synthetic:" + aRole,
+                aExplicitName == null ? naming.syntheticTypeName(aRole, aOwner, aName, aIndex) : aExplicitName,
+                AIngDefinitionOrigin_1.SYNTHETIC, locSegments, List.of(), aNode, AIngResolutionState_1.RESOLVED,
+                binding(aKind, aResource, aPointer, aRole), "", schemaVersion(aResource), "");
+        locType.setExplicitSyntheticName(aExplicitName != null);
+        return locType;
     }
 
     /** Translate XSD default/fixed facets without materializing defaults in raw storage.
@@ -2340,7 +2403,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
 
     /**
      * Convert a named group reference into either a no-wrapper embedded TYPE
-     * or a named LIST of another reusable TYPE. No XML QName is synthesized.
+     * or a named COLLECTION of another reusable TYPE. No XML QName is synthesized.
      * @param group reference particle
      * @param owner canonical containing type name
      * @param path source location
@@ -2363,7 +2426,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00556__CYCLIC_NESTED_NAMED_LIST_GROUP_AT, String.valueOf(label), String.valueOf(resource), String.valueOf(path)));
             }
             var item = new AIcDefsCanonicalType(innerIdentity,
-                    localXsdGroups.get(innerIdentity).getAttribute("name"), AIngTypeOrigin_1.DECLARED,
+                    localXsdGroups.get(innerIdentity).getAttribute("name"), AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                     List.of(owner, label), List.of(), null, AIngResolutionState_1.REFERENCE,
                     binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "xs:group/@ref"));
             int innerMin = xmlOccurs(inner.getAttribute("minOccurs"), 1, false, path);
@@ -2371,7 +2434,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             return xmlCollectionMember(label, item, minimum == 0 ? 0 : innerMin, innerMax, resource, path,
                     "embedded_group", null, xmlDescription(group), false);
         }
-        var item = new AIcDefsCanonicalType(identity, label, AIngTypeOrigin_1.DECLARED,
+        var item = new AIcDefsCanonicalType(identity, label, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(owner, label), List.of(), null, AIngResolutionState_1.REFERENCE,
                 binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "xs:group/@ref"));
         if (maximum != 1) {
@@ -2397,29 +2460,37 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
 
     /** Preserve independent occurrence bounds on a use of one nominal CHOICE. */
     private AIiDefsCanonicalStructure xmlChoiceUse(AIcDefsCanonicalElementList group,
-            String owner, String name, String path, String resource, int index) {
+            String owner, String name, String path, String resource, int index, Element aSource) {
+        String locFieldName = xmlSyntheticName(aSource, SYNTHETIC_FIELD_NAME, name, path);
+        String locTypeName = xmlSyntheticName(aSource, SYNTHETIC_TYPE_NAME, name, path);
         List<AIiDefsCanonicalStructure> variants = new ArrayList<>();
         int position = 0;
+        var locSources = aSource == null ? List.<Element>of() : elements(aSource).stream()
+                .filter(aChild -> List.of("element", "sequence", "all", "choice", "any", "group").contains(aChild.getLocalName()))
+                .toList();
         for (var child : group.children()) {
             var field = (AIcDefsCanonicalElement) child;
-            var variant = synthetic(name, field.name(), path + "/variant/" + position,
+            Element locSource = locSources.size() == group.children().size() ? locSources.get(position) : null;
+            String locExplicitVariant = locSource != null && is(locSource, "sequence")
+                    ? xmlSyntheticName(locSource, SYNTHETIC_TYPE_NAME, null, path + "/variant/" + position) : null;
+            var variant = synthetic(locTypeName, field.name(), path + "/variant/" + position,
                     "synthetic_choice_variant_type", ((AIcDefsCanonicalType) field.structure()).structure(),
-                    AIngSourceInputKind_1.XMLDEFS, resource, position++);
+                    AIngSourceInputKind_1.XMLDEFS, resource, position++, locExplicitVariant);
             variants.add(new AIcDefsCanonicalElement(field.name(), variant, field.keyDefinitions(),
                     field.sourceBindings(), 0, 1, field.description(), field.xmlWire(),
                     field.defaultKind(), field.defaultValue(), field.isEmptyAllowed(),
                     field.elementKind(), field.isNullAllowed()));
         }
-        var choice = new AIcDefsCanonicalType(resource + path + "#embedded_group", name,
-                AIngTypeOrigin_1.DECLARED, List.of(owner, "embedded_group", name), List.of(),
+        var choice = new AIcDefsCanonicalType(resource + path + "#embedded_group", locTypeName,
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(owner, "embedded_group", locTypeName), List.of(),
                 new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE, variants),
                 AIngResolutionState_1.RESOLVED,
                 binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "embedded_group"),
                 "", schemaVersion(resource), "");
         if (group.maxItemCount() != 1)
-            return xmlCollectionMember(name, choice, group.minItemCount(), group.maxItemCount(), resource, path,
+            return xmlCollectionMember(locFieldName, choice, group.minItemCount(), group.maxItemCount(), resource, path,
                     "embedded_group", null, "", false);
-        return new AIcDefsCanonicalElement(name, choice, List.of(),
+        return new AIcDefsCanonicalElement(locFieldName, choice, List.of(),
                 binding(AIngSourceInputKind_1.XMLDEFS, resource, path, "embedded_group"),
                 group.minItemCount(), 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED);
     }
@@ -2427,6 +2498,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
     private AIiDefsCanonicalStructure xmlNode(Element element, String owner, String path,
             String resource, java.util.Set<String> declared, boolean optionalContext,
             List<String> ignoredWildcards) {
+        xmlSyntheticName(element, SYNTHETIC_FIELD_NAME, null, path);
+        xmlSyntheticName(element, SYNTHETIC_TYPE_NAME, null, path);
         String tag = element.getLocalName();
         var kind = AIngSourceInputKind_1.XMLDEFS;
         if ("group".equals(tag)) {
@@ -2568,6 +2641,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 default -> AIngComposition_1.SEQUENCE;
             };
             List<AIiDefsCanonicalStructure> children = new ArrayList<>();
+            List<Element> locChildSources = new ArrayList<>();
             int index = 0;
             for (var child : elements(element)) {
                 if (List.of("element", "sequence", "all", "choice", "any", "group").contains(child.getLocalName())) {
@@ -2584,18 +2658,21 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                         String groupPath = path + "/" + tag + "/" + index;
                         if (group.composition() == AIngComposition_1.CHOICE) {
                             children.add(xmlChoiceUse(group, owner, groupName + (index + 1),
-                                    groupPath, resource, index));
+                                    groupPath, resource, index, child));
+                            locChildSources.add(child);
                             index++;
                             continue;
                         }
                         var groupType = synthetic(owner, groupName, groupPath,
                                 "synthetic_group_type", group, AIngSourceInputKind_1.XMLDEFS,
-                                resource, index);
-                        children.add(new AIcDefsCanonicalElement(groupName + (index + 1),
+                                resource, index, xmlSyntheticName(child, SYNTHETIC_TYPE_NAME, null, groupPath));
+                        children.add(new AIcDefsCanonicalElement(
+                                xmlSyntheticName(child, SYNTHETIC_FIELD_NAME, groupName + (index + 1), groupPath),
                                 groupType, List.of(), binding(AIngSourceInputKind_1.XMLDEFS, resource, groupPath, "embedded_group"),
                                 group.minItemCount(), group.maxItemCount(), "", null,
                                 "", "", false, AIngElementKind_1.EMBEDDED));
                     } else if (nested != null) children.add(nested);
+                    if (nested != null) locChildSources.add(child);
                 } else if (!is(child, "annotation")) {
                     throw new UnsupportedOperationException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00326__UNSUPPORTED_XML_GROUP_CHILD_AT, String.valueOf(child.getLocalName()), String.valueOf(path)));
                 }
@@ -2625,10 +2702,13 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                                         : ((AIcDefsCanonicalCollectionNode) aPart).name())
                                 .collect(java.util.stream.Collectors.joining());
                         String locVariantPath = path + "/" + tag + "/" + position;
+                        Element locSource = locChildSources.get(position);
                         var locVariant = synthetic(owner, locGroupName, locVariantPath,
                                 "synthetic_choice_variant_type", locSequence,
-                                AIngSourceInputKind_1.XMLDEFS, resource, position);
-                        selected.add(new AIcDefsCanonicalElement(locGroupName, locVariant, List.of(),
+                                AIngSourceInputKind_1.XMLDEFS, resource, position,
+                                xmlSyntheticName(locSource, SYNTHETIC_TYPE_NAME, null, locVariantPath));
+                        selected.add(new AIcDefsCanonicalElement(
+                                xmlSyntheticName(locSource, SYNTHETIC_FIELD_NAME, locGroupName, locVariantPath), locVariant, List.of(),
                                 binding(AIngSourceInputKind_1.XMLDEFS, resource, locVariantPath, "embedded_group"),
                                 0, 1, "", null, "", "", false, AIngElementKind_1.EMBEDDED));
                         continue;
@@ -2718,7 +2798,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 if (group.composition() == AIngComposition_1.CHOICE
                         && (group.minItemCount() != 1 || group.maxItemCount() != 1))
                     return new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
-                            List.of(xmlChoiceUse(group, owner, "Choice1", path + "/choice", resource, 0)));
+                            List.of(xmlChoiceUse(group, owner, "Choice1", path + "/choice", resource, 0, first(element, "choice"))));
                 return group;
             }
             var particles = groups.stream().filter(AIcDefsCanonicalElementList.class::isInstance)
@@ -2727,7 +2807,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 var particle = particles.get(0);
                 if (particles.size() == 1 && particle.composition() == AIngComposition_1.CHOICE) {
                     List<AIiDefsCanonicalStructure> flattened = new ArrayList<>();
-                    flattened.add(xmlChoiceUse(particle, owner, "Choice1", path + "/choice", resource, 0));
+                    flattened.add(xmlChoiceUse(particle, owner, "Choice1", path + "/choice", resource, 0, first(element, "choice")));
                     for (var group : groups)
                         if (!(group instanceof AIcDefsCanonicalElementList)) flattened.add(group);
                     return new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, flattened);
@@ -2763,7 +2843,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                             declared, optionalContext, ignoredWildcards);
                     value = resolved instanceof AIcDefsCanonicalResolutionTerminalTypeNode ? resolved
                             : new AIcDefsCanonicalType(reference, local(element.getAttribute("type")),
-                                    AIngTypeOrigin_1.DECLARED, List.of(owner, name), List.of(), null,
+                                    AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of(owner, name), List.of(), null,
                                     AIngResolutionState_1.REFERENCE,
                                     binding(kind, resource, path, "xs:attribute/@type"));
                 } else {
@@ -2780,7 +2860,8 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             if (value instanceof AIcDefsCanonicalEnum && !element.hasAttribute("type")) {
                 value = synthetic(owner, name, path, "synthetic_inline_enum_type",
-                        value, kind, resource, null);
+                        value, kind, resource, null,
+                        xmlSyntheticName(first(element, "simpleType"), SYNTHETIC_TYPE_NAME, null, path));
             }
             var defaults = xmlDefault(element, value, true, path);
             return new AIcDefsCanonicalElement(name, value, List.of(),
@@ -2820,7 +2901,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 int locMax = xmlOccurs(element.getAttribute("maxOccurs"), 1, true, path);
                 AIcDefsCodegenOccurrences.check(locMin, locMax);
                 var locBinding = binding(kind, resource, path, "xs:element/@ref");
-                var locValue = new AIcDefsCanonicalType(locIdentity, locName, AIngTypeOrigin_1.DECLARED,
+                var locValue = new AIcDefsCanonicalType(locIdentity, locName, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                         List.of(owner, locName), List.of(), null, AIngResolutionState_1.REFERENCE, locBinding);
                 var locWire = new AIcDefsCanonicalXmlWireName(locNs, locName, AIngXmlWireNameValueKind_1.ELEMENT);
                 nullable = xsdNullable.getOrDefault(locIdentity, true);
@@ -2857,7 +2938,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                     }
                     if (resolved == null) resolved = importedXmlCollection(type, owner, path, resource, optionalContext, ignoredWildcards);
                     value = resolved instanceof AIcDefsCanonicalResolutionTerminalTypeNode || resolved instanceof AIcDefsCanonicalCollectionNode ? resolved
-                            : new AIcDefsCanonicalType(type, local(rawType), AIngTypeOrigin_1.DECLARED,
+                            : new AIcDefsCanonicalType(type, local(rawType), AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                                     List.of(owner, name), List.of(), null, AIngResolutionState_1.REFERENCE,
                                     binding(kind, resource, path, "xs:element/@type"));
                 }
@@ -3017,10 +3098,10 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
             }
             if (rawType.isEmpty() && (value instanceof AIcDefsCanonicalElementList || value instanceof AIcDefsCanonicalEnum)) {
                 int locMaximum = xmlOccurs(element.getAttribute("maxOccurs"), 1, true, path);
-                value = synthetic(owner, name, path, anonymousTypeRole(value, locMaximum == -1 || locMaximum > 1), value,
-                        kind, resource, null);
                 Element locInline = first(element, "complexType");
                 if (locInline == null) locInline = first(element, "simpleType");
+                value = synthetic(owner, name, path, anonymousTypeRole(value, locMaximum == -1 || locMaximum > 1), value,
+                        kind, resource, null, xmlSyntheticName(locInline, SYNTHETIC_TYPE_NAME, null, path));
                 if (xmlBusinessParent(element) || (locInline != null && xmlBusinessParent(locInline)))
                     ((AIcDefsCanonicalType)value).setInheritNongeneratedBusinessParentInterface(true);
             }

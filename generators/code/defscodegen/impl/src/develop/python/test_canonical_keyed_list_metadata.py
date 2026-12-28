@@ -1,4 +1,4 @@
-"""Keyed LIST metadata remains lossless until the dedicated index emitter exists."""
+"""Keyed COLLECTION metadata remains lossless until the dedicated index emitter exists."""
 from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey, declaration_keys
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import replace
@@ -22,7 +22,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdType_1 as Type,
     AIcgdResolutionTerminalTypeNode_1 as ResolutionTerminalTypeNode,
     AIcgdElementList_1 as Group,
-    AIngTypeOrigin_1 as Origin,
+    AIngDefinitionOrigin_1 as Origin,
     AIngComposition_1 as Composition,
     AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
     normalize_structure,
@@ -55,7 +55,7 @@ def roots():
             ('@alias',), False),
     )
     collection = Collection('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING), 0, -1, constraints)
-    return (Type('urn:Organization', 'Organization', Origin.DECLARED,
+    return (Type('urn:Organization', 'Organization', Origin.NATIVE_DECLARATION,
                  ('Organization',), structure=Group(Composition.SEQUENCE, (collection,))),)
 
 
@@ -104,9 +104,9 @@ def test_key_constraints_reject_duplicate_names_and_field_paths():
     with pytest.raises(ValueError, match='Duplicate XML key field'):
         Key('index', '.', '/key[1]', ('@id', '@id'))
     key = Key('index', '.', '/key[1]', ('@id',))
-    with pytest.raises(ValueError, match='Repeated LIST key'):
+    with pytest.raises(ValueError, match='Repeated COLLECTION key'):
         Collection('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING), 0, -1, (key, key))
-    with pytest.raises(ValueError, match='Keyed LIST'):
+    with pytest.raises(ValueError, match='Keyed COLLECTION'):
         Collection('', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING), 0, -1, (key,))
 
 

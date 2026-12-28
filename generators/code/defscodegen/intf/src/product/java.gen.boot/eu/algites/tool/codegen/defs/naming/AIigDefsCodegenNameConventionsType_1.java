@@ -15,7 +15,7 @@ public interface AIigDefsCodegenNameConventionsType_1 extends eu.algites.lib.nam
         String SEMANTIC_FIELD_NAME___DEFS_CODEGEN_NAME_CONVENTIONS = "DefsCodegenNameConventions";
     }
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "DefsCodegenNameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "DefsCodegenNameConventions", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "DefsCodegenNameConventions", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field DefsCodegenNameConventions. Field is required; cardinality 1..1.
      * @return field value in its canonical representation

@@ -205,9 +205,9 @@ def _scoped_index_paths(element: Element, types: Mapping[str, TypeNode], resolve
     """Validate an occurrence-scoped index against its referenced nominal TYPE.
 
     Key metadata stays on the referencing ELEMENT, never on a clone or a
-    mutation of the shared TYPE. The selected LIST is inspected without
+    mutation of the shared TYPE. The selected COLLECTION is inspected without
     changing the canonical model; field XPath is normalized using the same
-    strict rules as an ordinary indexed LIST.
+    strict rules as an ordinary indexed COLLECTION.
     """
     if not element.key_definitions:
         return ()
@@ -1109,7 +1109,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                     lines.append('    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema('
                                  f'namespace = {_java_string(wire.namespace_uri)}, '
                                  f'namespaceLocalName = {_java_string(wire.local_name)}, '
-                                 f'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.{wire.value_kind}'
+                                 f'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.{wire.value_kind}'
                                  + self._xml_collection_arguments(member, types, 'java') + ')\n')
                 # A sealed record is not an SDO, but its canonical getter
                 # still needs a stable semantic position and a transparent
@@ -1265,7 +1265,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 rows.append('    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema('
                             f'namespace = {_java_string(wire.namespace_uri)}, '
                             f'namespaceLocalName = {_java_string(wire.local_name)}, '
-                            f'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.{wire.value_kind}'
+                            f'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.{wire.value_kind}'
                             + self._xml_collection_arguments(xml_member, types, 'java') + ')\n')
             member = xml_member.structure if isinstance(xml_member, Element) else xml_member
             if not isinstance(member, CollectionNode):
@@ -1516,8 +1516,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if xml_members:
                 lines.insert(1, 'from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema '
                              'import AIaDataObjectFieldXmlSchema\n'
-                             'from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind '
-                             'import AInXmlValueKind\n')
+                             'from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind '
+                             'import AInXmlNamedValueKind\n')
             for field, component in zip(fields, components):
                 typ = field[3] if field[4] and not self._variant_nullable(node, field[0]) else field[3] + ' | None'
                 lines.append(f'    {component}: {typ}\n')
@@ -1542,7 +1542,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                 if any(child is member for _, child in xml_members):
                     wire = member.xml_wire
                     lines.append(f'    @AIaDataObjectFieldXmlSchema(namespace={wire.namespace_uri!r}, '
-                                 f'namespace_local_name={wire.local_name!r}, value_kind=AInXmlValueKind.{wire.value_kind}'
+                                 f'namespace_local_name={wire.local_name!r}, value_kind=AInXmlNamedValueKind.{wire.value_kind}'
                                  + self._xml_collection_arguments(member, types, 'python') + ')\n')
                 lines.append('    @AIaDataObjectField(' + f'dataFieldName={original!r}'
                              + f', order={components.index(component)}, presence=AInFieldPresenceKind.{"REQUIRED" if minimum else "ALLOWED"}, allows_null={self._variant_nullable(node, original)!r}{bounds})\n')
@@ -1682,8 +1682,8 @@ class AIcDefsCodegenCanonicalSourceEmitter:
         if xml_members:
             header += ('from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema '
                        'import AIaDataObjectFieldXmlSchema\n'
-                       'from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind '
-                       'import AInXmlValueKind\n')
+                       'from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind '
+                       'import AInXmlNamedValueKind\n')
         header += ''.join(parent_imports)
         typed_references = []
         all_imported = set(node.inherited_from_types)
@@ -1871,7 +1871,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             if any(child is field_member for _, child in xml_members):
                 wire = field_member.xml_wire
                 rows.append(f'    @AIaDataObjectFieldXmlSchema(namespace={wire.namespace_uri!r}, '
-                             f'namespace_local_name={wire.local_name!r}, value_kind=AInXmlValueKind.{wire.value_kind}'
+                             f'namespace_local_name={wire.local_name!r}, value_kind=AInXmlNamedValueKind.{wire.value_kind}'
                              + self._xml_collection_arguments(field_member, types, 'python') + ')\n')
             if self.common_projection or not self.common_output_names:
                 rows.append(f'    @AIaDataObjectField('

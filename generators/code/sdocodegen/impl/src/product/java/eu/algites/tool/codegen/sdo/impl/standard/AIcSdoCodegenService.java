@@ -1023,7 +1023,7 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         return "@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema("
                 + "namespace = \"" + escape(field.namespace())
                 + "\", namespaceLocalName = \"" + escape(field.namespaceLocalName())
-                + "\", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind."
+                + "\", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind."
                 + field.valueKind().name() + ", embedded = " + field.embedded()
                 + ", collectionItemElementName = \"" + escape(field.collectionItemElementName())
                 + "\", collectionItemElementNamespace = \"" + escape(field.collectionItemElementNamespace()) + "\")\n";

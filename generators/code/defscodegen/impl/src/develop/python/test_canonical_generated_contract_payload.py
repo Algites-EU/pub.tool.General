@@ -27,7 +27,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIcgdElement_1, AIcgdElementList_1,
     AIngResolutionTerminalTypeNodeKind_1 as ResolutionTerminalTypeNodeKind,
     AIngComposition_1 as Composition, AIngResolutionState_1 as State,
-    AIngTypeOrigin_1 as Origin, freeze_bindings)
+    AIngDefinitionOrigin_1 as Origin, freeze_bindings)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import AIcDefsCodegenCanonicalSchemaFrontend
 from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload import AIcDefsCodegenCanonicalContractPayload
 
@@ -69,7 +69,7 @@ def test_multiple_bindings_with_same_input_kind_and_duplicate_resource_paths():
     bindings = freeze_bindings({Kind.JSONDEFS: [Binding('x.json', '#/properties/A', 'member'),
                                                Binding('x.json', '#/properties/B', 'member')],
                                 Kind.YAMLDEFS: [Binding('y.yaml', '#/properties/A', 'member')]})
-    node = AIcgdType_1('id', 'Root', Origin.DECLARED,
+    node = AIcgdType_1('id', 'Root', Origin.NATIVE_DECLARATION,
         structure=AIcgdElementList_1(Composition.SEQUENCE,
             (AIcgdElement_1('a', AIcgdResolutionTerminalTypeNode_1(ResolutionTerminalTypeNodeKind.STRING), source_bindings=bindings),)),
         source_bindings=bindings)
@@ -90,14 +90,14 @@ def test_unresolved_refs_are_not_silently_serialized_as_any():
 
 
 def test_duplicate_type_identity_rejected():
-    scalar = AIcgdType_1('id', 'Root', Origin.DECLARED, structure=AIcgdResolutionTerminalTypeNode_1(ResolutionTerminalTypeNodeKind.STRING))
+    scalar = AIcgdType_1('id', 'Root', Origin.NATIVE_DECLARATION, structure=AIcgdResolutionTerminalTypeNode_1(ResolutionTerminalTypeNodeKind.STRING))
     with pytest.raises(ValueError, match='Duplicate canonical TYPE identity'):
         AIcDefsCodegenCanonicalContractPayload.emit([scalar, scalar], {})
 
 
 def test_empty_element_list_is_explicit_and_schema_valid_like_java():
     """Absent lazy SDO list must serialize as required empty children array."""
-    root = AIcgdType_1('empty-id', 'Empty', Origin.DECLARED,
+    root = AIcgdType_1('empty-id', 'Empty', Origin.NATIVE_DECLARATION,
                        structure=AIcgdElementList_1(Composition.SEQUENCE, ()))
     payload = AIcDefsCodegenCanonicalContractPayload.emit((root,), {root.identity: TypeIdentityKey(SchemaIdentityKey(None, ("test",), "empty"), (), "Empty")})
     structure = payload['types'][0]['content']['structure']['ElementList']
@@ -106,7 +106,7 @@ def test_empty_element_list_is_explicit_and_schema_valid_like_java():
 
 
 def test_missing_declaration_identity_is_rejected():
-    root = AIcgdType_1('missing', 'Missing', Origin.DECLARED,
+    root = AIcgdType_1('missing', 'Missing', Origin.NATIVE_DECLARATION,
                        structure=AIcgdElementList_1(Composition.SEQUENCE, ()))
     with pytest.raises(ValueError, match='ALG-CDG-DEFS-ERR-00119'):
         AIcDefsCodegenCanonicalContractPayload.emit((root,), {})

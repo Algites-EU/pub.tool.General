@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
-    AIcgdType_1, AIcgdResolutionTerminalTypeNode_1, AIngResolutionTerminalTypeNodeKind_1, AIngTypeOrigin_1,
+    AIcgdType_1, AIcgdResolutionTerminalTypeNode_1, AIngResolutionTerminalTypeNodeKind_1, AIngDefinitionOrigin_1,
     AIngSourceInputKind_1, AIcgdSourceBinding_1,
     _bindings_object, _bindings_mapping, _schema_choice_from_field,
 )
@@ -38,7 +38,7 @@ def test_bootstrap_choice_variants_are_generated_immutable_non_sdo():
             assert not list(sdo_path.rglob(f'AIigd{stem}_1.java'))
             assert not list(sdo_path.rglob(f'AIcgd{stem}_1.java'))
             assert not list(sdo_path.rglob('aiigd_' + ''.join('_' + c.lower() if c.isupper() else c for c in stem).lstrip('_') + '_1.py'))
-    variant = AIcgdType_1('urn:here', 'Here', AIngTypeOrigin_1.DECLARED,
+    variant = AIcgdType_1('urn:here', 'Here', AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                              target_identity='urn:there').getContent()
     assert is_dataclass(variant)
     assert variant.__class__.__module__.startswith('eu.algites.tool.codegen.defs.model.')
@@ -59,9 +59,9 @@ def test_bootstrap_choice_variants_are_generated_immutable_non_sdo():
 def test_generated_type_content_preserves_both_variants_and_wire_names():
     """An alternative is selected once; serialization uses its declared field."""
     scalar = AIcgdResolutionTerminalTypeNode_1(AIngResolutionTerminalTypeNodeKind_1.STRING)
-    structured = AIcgdType_1('urn:test', 'Test', AIngTypeOrigin_1.DECLARED,
+    structured = AIcgdType_1('urn:test', 'Test', AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                                structure=scalar)
-    referenced = AIcgdType_1('urn:ref', 'Ref', AIngTypeOrigin_1.DECLARED,
+    referenced = AIcgdType_1('urn:ref', 'Ref', AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                                target_identity='urn:test')
     assert structured.structure is scalar
     assert _generated_data_tree(structured)['content']['structure']['ResolutionTerminalTypeNode']['resolution_terminal_type_node_kind'] == 'STRING'

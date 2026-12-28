@@ -14,7 +14,7 @@ import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalMap;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalResolutionTerminalTypeNode;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalType;
 import eu.algites.tool.codegen.defs.impl.standard.model.AIiDefsCanonicalStructure;
-import eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1;
+import eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -139,7 +139,7 @@ public final class AIcDefsCodegenCanonicalModelMerger {
                     || left.resolutionState() != right.resolutionState()
                     || !left.targetIdentity().equals(right.targetIdentity())
                     || !left.identity().equals(right.identity())
-                        && left.origin() != AIngTypeOrigin_1.SYNTHETIC
+                        && left.origin() != AIngDefinitionOrigin_1.SYNTHETIC
                         && !(embeddedGroup(left) && embeddedGroup(right))
                     || (left.structure() == null) != (right.structure() == null)
                     || (!locStructured && !left.schemaVersion().isEmpty() && !right.schemaVersion().isEmpty()

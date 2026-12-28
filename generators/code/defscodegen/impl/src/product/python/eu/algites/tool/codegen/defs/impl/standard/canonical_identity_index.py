@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 from .canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
     AIcgdCollectionNode_1 as Collection, AIcgdMap_1 as Map,
-    AIngResolutionState_1 as State, AIngTypeOrigin_1 as Origin,
+    AIngResolutionState_1 as State, AIngDefinitionOrigin_1 as Origin,
 )
 
 from .ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds as D
@@ -113,7 +113,8 @@ def declaration_keys(a_roots, a_schema_identities):
                 if not role:
                     raise ValueError(catalog_text(D.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH))
                 a_counts[role] += 1
-                name = "".join(word.title() for word in role.removeprefix("synthetic_").removesuffix("_type").split("_")) + str(a_counts[role])
+                name = (a_node.name if getattr(a_node, '_explicit_synthetic_name', False)
+                        else "".join(word.title() for word in role.removeprefix("synthetic_").removesuffix("_type").split("_")) + str(a_counts[role]))
             else:
                 name = a_node.name
             key = getattr(a_node, '_canonical_identity_key', None)

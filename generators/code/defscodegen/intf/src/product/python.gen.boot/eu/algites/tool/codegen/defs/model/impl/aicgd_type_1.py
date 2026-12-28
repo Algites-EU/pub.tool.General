@@ -3,7 +3,7 @@ from __future__ import annotations
 from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
 from eu.algites.tool.codegen.defs.model.aiig_source_bindings_1 import AIigSourceBindings_1
 from eu.algites.tool.codegen.defs.model.aing_resolution_state_1 import AIngResolutionState_1
-from eu.algites.tool.codegen.defs.model.aing_type_origin_1 import AIngTypeOrigin_1
+from eu.algites.tool.codegen.defs.model.aing_definition_origin_1 import AIngDefinitionOrigin_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -69,7 +69,7 @@ class AIcgdType_1(AIcTypedSmartDataObject, AIigdType_1['AIigdSourceBindings_1'])
     def _isEmpty_Name(self) -> bool:
         return self.isEmpty_Field('Name')
 
-    def getOrigin(self) -> AIngTypeOrigin_1:
+    def getOrigin(self) -> AIngDefinitionOrigin_1:
         return self.get_EffectiveField('Origin')
 
     def setOrigin(self, a_value: object) -> None:
@@ -233,7 +233,7 @@ class AIcgdType_1(AIcTypedSmartDataObject, AIigdType_1['AIigdSourceBindings_1'])
             """Return a non-mutating read-only view of Name."""
             return self._getReadOnlyEffectiveField('Name')
 
-        def getOrigin(self) -> AIngTypeOrigin_1:
+        def getOrigin(self) -> AIngDefinitionOrigin_1:
             """Return a non-mutating read-only view of Origin."""
             return self._getReadOnlyEffectiveField('Origin')
 

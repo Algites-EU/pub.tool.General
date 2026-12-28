@@ -93,7 +93,7 @@ AIngStructureKind_1 = _enum('structure_kind')
 AIngElementKind_1 = _enum('element_kind')
 AIngComposition_1 = _enum('composition')
 AIngMapKind_1 = _enum('map_kind')
-AIngTypeOrigin_1 = _enum('type_origin')
+AIngDefinitionOrigin_1 = _enum('definition_origin')
 AIngResolutionState_1 = _enum('resolution_state')
 AIngResolutionTerminalTypeNodeKind_1 = _enum('resolution_terminal_type_node_kind')
 AIngSourceInputKind_1 = _enum('source_input_kind')
@@ -469,7 +469,7 @@ def _validate(cls, values):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00125__RESOLVED_TYPE_REQUIRES_EXACTLY_ONE_NESTED_STRUCTURE_OR_A))
         elif values['target_identity']:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00126__PENDING_TYPE_REFERENCE_CANNOT_ALREADY_HAVE_A_LINKED_TARGET))
-        if values['origin'] == AIngTypeOrigin_1.SYNTHETIC and not values['path_segments']:
+        if values['origin'] == AIngDefinitionOrigin_1.SYNTHETIC and not values['path_segments']:
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH))
     elif cls == AIcgdElementList_1:
         if (values['min_properties'] < -1 or values['max_properties'] < -1
@@ -752,7 +752,7 @@ def _install(cls, fields, defaults):
         setattr(cls, field, property(getter))
     if cls in _KIND_TO_STEM:
         stem = _KIND_TO_STEM[cls]
-        cls.kind = property(lambda self, stem=stem: AIngStructureKind_1["SCALAR" if stem == "ResolutionTerminalTypeNode" else stem.upper()])
+        cls.kind = property(lambda self, stem=stem: AIngStructureKind_1["SCALAR" if stem == "ResolutionTerminalTypeNode" else "COLLECTION" if stem == "List" else stem.upper()])
 
 
 for _type, (_fields, _defaults) in _FIELDS.items():
@@ -770,8 +770,11 @@ def replace(node: Any, **changes):
     data = {name: getattr(node, name) for name in fields}
     data.update(changes)
     result = cls(**data)
-    if cls is AIcgdType_1 and hasattr(node, '_canonical_identity_key'):
-        result._canonical_identity_key = node._canonical_identity_key
+    if cls is AIcgdType_1:
+        if hasattr(node, '_canonical_identity_key'):
+            result._canonical_identity_key = node._canonical_identity_key
+        if hasattr(node, '_explicit_synthetic_name'):
+            result._explicit_synthetic_name = node._explicit_synthetic_name
     return result
 
 

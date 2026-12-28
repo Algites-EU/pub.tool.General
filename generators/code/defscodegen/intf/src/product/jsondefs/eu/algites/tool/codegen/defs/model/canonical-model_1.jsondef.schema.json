@@ -24,7 +24,7 @@
         "TYPE",
         "ELEMENTLIST",
         "ELEMENT",
-        "LIST",
+        "COLLECTION",
         "MAP",
         "SCALAR",
         "ENUM"
@@ -37,7 +37,7 @@
         "REFERENCED",
         "EMBEDDED"
       ],
-      "description": "Serialized field with a wire name (REFERENCED) or inline, unnamed structural group (EMBEDDED); independent of TypeOrigin."
+      "description": "Serialized field with a wire name (REFERENCED) or inline, unnamed structural group (EMBEDDED); independent of DefinitionOrigin."
     },
     "Composition": {
       "type": "string",
@@ -56,13 +56,14 @@
       ],
       "description": "Map participation and property-map policy"
     },
-    "TypeOrigin": {
+    "DefinitionOrigin": {
       "type": "string",
       "enum": [
-        "DECLARED",
+        "NATIVE_DECLARATION",
+        "CUSTOM_DECLARATION",
         "SYNTHETIC"
       ],
-      "description": "Declared or synthesized during schema loading"
+      "description": "Origin of a definition or name: native declaration, custom declaration, or synthetic creation"
     },
     "ResolutionState": {
       "type": "string",
@@ -343,7 +344,7 @@
           "$ref": "#/$defs/TypeIdentity"
         },
         "origin": {
-          "$ref": "#/$defs/TypeOrigin"
+          "$ref": "#/$defs/DefinitionOrigin"
         },
         "inherited_from_types": {
           "type": "array",
@@ -483,7 +484,7 @@
         },
         "default_value": {
           "type": "string",
-          "description": "Lexical schema default or fixed value. For a LIST of scalars or enums, a JSON array of lexical strings. Empty string is valid for a scalar when a kind is present."
+          "description": "Lexical schema default or fixed value. For a COLLECTION of scalars or enums, a JSON array of lexical strings. Empty string is valid for a scalar when a kind is present."
         },
         "is_empty_allowed": {
           "type": "boolean",

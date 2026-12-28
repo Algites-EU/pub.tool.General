@@ -15,7 +15,7 @@ from test_canonical_schema_frontend import frontend
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIngComposition_1 as Composition,
     AIngSourceInputKind_1 as SourceKind,
-    AIngTypeOrigin_1 as Origin,
+    AIngDefinitionOrigin_1 as Origin,
     AIngResolutionState_1 as Resolution,
 )
 
@@ -51,7 +51,7 @@ def test_named_list_items_preserve_explicit_type_and_field(kind):
     types = _types(kind)
     for parent, item in NAMED_ITEMS.items():
         assert parent in types and item in types
-        assert types[item].origin == Origin.DECLARED
+        assert types[item].origin == Origin.NATIVE_DECLARATION
         fields = [field for field in types[parent].structure.children if field.name == item]
         assert len(fields) == 1
         collection = fields[0]
@@ -67,7 +67,7 @@ def test_explicit_content_and_name_regexp_have_same_named_types(kind):
     types = _types(kind)
     for name in ('NameFragmentsSegmentValue', 'NameFragmentsSegmentValueContent', 'NameRegexp', 'NameConvention'):
         assert name in types
-        assert types[name].origin == Origin.DECLARED
+        assert types[name].origin == Origin.NATIVE_DECLARATION
     segment = types['NameFragmentsSegmentValue'].structure
     assert [field.name for field in segment.children] == ['Kind', 'Content']
     assert segment.children[1].structure.name == 'NameFragmentsSegmentValueContent'

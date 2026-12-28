@@ -52,9 +52,9 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
     @Override public void _unset_Name() { unset_Field("Name"); }
     @Override public void _setEmpty_Name() { set_EmptyField("Name"); }
     @Override public boolean _isEmpty_Name() { return isEmpty_Field("Name"); }
-    @Override public eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1 getOrigin() { return (eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1) get_EffectiveField("Origin"); }
-    @Override public void setOrigin(eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1 aOrigin) { set_RawField("Origin", aOrigin); }
-    @Override public eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1 _getRaw_Origin() { return (eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1) get_RawField("Origin"); }
+    @Override public eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 getOrigin() { return (eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1) get_EffectiveField("Origin"); }
+    @Override public void setOrigin(eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 aOrigin) { set_RawField("Origin", aOrigin); }
+    @Override public eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 _getRaw_Origin() { return (eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1) get_RawField("Origin"); }
     @Override public boolean _isPresent_Origin() { return isPresent_Field("Origin"); }
     @Override public void _unset_Origin() { unset_Field("Origin"); }
     @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> getPathSegmentsList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_OrCreateCollectionField("PathSegmentsList", false); }
@@ -111,7 +111,7 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
         /** Read Origin without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1 getOrigin() { return (eu.algites.tool.codegen.defs.model.AIngTypeOrigin_1) getReadOnlyEffectiveField("Origin"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 getOrigin() { return (eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1) getReadOnlyEffectiveField("Origin"); }
         /** Read PathSegmentsList without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

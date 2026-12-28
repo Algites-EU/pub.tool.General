@@ -26,7 +26,7 @@ public interface AIigGeneratedDataObjectMethodNameConvention_1 extends eu.algite
         String KEY_ID___UNIQUE_SCHEMA_METADATA_KINDS = "UniqueSchemaMetadataKinds";
     }
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StructureNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "StructureNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID___UNIQUE_METHOD_KINDS, selector = "Rule", fields = {CONST.FIELD_NAME___KIND}, required = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "StructureNaming", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 0, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field StructureNaming. Field is required; cardinality 1..1.
@@ -34,7 +34,7 @@ public interface AIigGeneratedDataObjectMethodNameConvention_1 extends eu.algite
      */
     AIigGeneratedDataObjectMethodNameConventionPropertyStructureNaming_1 getStructureNaming();
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "SchemaMetadataNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ELEMENT)
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "SchemaMetadataNaming", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
     @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name = CONST.KEY_ID___UNIQUE_SCHEMA_METADATA_KINDS, selector = "Rule", fields = {CONST.FIELD_NAME___KIND}, required = true)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "SchemaMetadataNaming", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 1, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = false)
     /** Value of schema field SchemaMetadataNaming. Field is required; cardinality 1..1.
@@ -42,7 +42,7 @@ public interface AIigGeneratedDataObjectMethodNameConvention_1 extends eu.algite
      */
     AIigGeneratedDataObjectMethodNameConventionPropertySchemaMetadataNaming_1 getSchemaMetadataNaming();
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "name", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlValueKind.ATTRIBUTE)
+    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(namespace = "", namespaceLocalName = "name", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ATTRIBUTE)
     @eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 1)
     @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName = "name", presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED, allowsNull = false, order = 2, minItemCount = 1, maxItemCount = 1, isEmptyAllowed = true)
     /** Value of schema field name. Field is required; cardinality 1..1.

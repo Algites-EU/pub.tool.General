@@ -12,7 +12,7 @@ from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPrese
 from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_value_kind import AInXmlValueKind
+from eu.algites.lib.data.dataobject.xmldefs.ain_xml_named_value_kind import AInXmlNamedValueKind
 from eu.algites.lib.naming.convention.aiig_common_naming_conventions_1 import AIigCommonNamingConventions_1
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ class AIigDataObjectNamingConventions_1(AIigCommonNamingConventions_1, abstract=
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME___GENERATED_DATA_OBJECT_METHOD_NAME_CONVENTIONS = 'GeneratedDataObjectMethodNameConventions'
 
-    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='GeneratedDataObjectMethodNameConventions', value_kind=AInXmlValueKind.ELEMENT)
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='GeneratedDataObjectMethodNameConventions', value_kind=AInXmlNamedValueKind.ELEMENT)
     @AIaDataObjectField(dataFieldName='GeneratedDataObjectMethodNameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getGeneratedDataObjectMethodNameConventions(self) -> AIigDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1:

@@ -55,6 +55,18 @@ public final class AItcDefsCodegenCanonicalSchemaValidatorTest {
         }
     }
 
+    @Test
+    public void reportsNestedEnumViolation() {
+        var locValidator = new AIcDefsCodegenCanonicalSchemaValidator(Map.of(
+                "type", "object", "properties", Map.of("origin", Map.of(
+                        "enum", List.of("NATIVE_DECLARATION", "SYNTHETIC")))));
+        var locError = Assert.expectThrows(eu.algites.tool.codegen.common.AIxCodegenFatalException.class,
+                () -> locValidator.validate(Map.of("origin", "DECLARED")));
+        Assert.assertTrue(locError.getMessage().contains("#/origin"));
+        Assert.assertTrue(locError.getMessage().contains("DECLARED"));
+        Assert.assertTrue(locError.getMessage().contains("NATIVE_DECLARATION"));
+    }
+
     /** Refuse schema vocabulary which the native Java validator cannot check. */
     @Test
     public void rejectsUnsupportedCanonicalSchemaKeyword() {
