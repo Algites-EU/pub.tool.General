@@ -6,7 +6,7 @@ package eu.algites.tool.codegen.common.naming.impl;
 @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.common.naming.data-object-naming-conventions", schemaVersion = 1, schemaUrl = "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.yamldef.schema.json", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
 @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/data-object-naming-conventions_1.xsd", namespaceLocalName = "DataObjectNamingConventions")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.common.naming.AIigDataObjectNamingConventions_1.class})
-public class AIcgdDataObjectNamingConventions_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdDataObjectNamingConventions_1, AIcgdDataObjectNamingConventions_1.ROP> implements eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventions_1<eu.algites.lib.naming.convention.impl.intf.AIigdIdentifierConventions_1<?>, eu.algites.lib.naming.convention.impl.intf.AIigdNameCompositions_1<?>, eu.algites.lib.naming.convention.impl.intf.AIigdNameFragments_1<?>, eu.algites.lib.naming.convention.impl.intf.AIigdVersionConventions_1<?>, eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1<?>> {
+public class AIcgdDataObjectNamingConventions_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdDataObjectNamingConventions_1, AIcgdDataObjectNamingConventions_1.ROP> implements eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventions_1<eu.algites.lib.naming.convention.impl.intf.AIigdVariableConventions_1<?>, eu.algites.lib.naming.convention.impl.intf.AIigdNameCompositions_1<?>, eu.algites.lib.naming.convention.impl.intf.AIigdNameFragments_1<?>, eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1<?>> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.
@@ -17,11 +17,11 @@ public class AIcgdDataObjectNamingConventions_1 extends eu.algites.lib.data.smar
     public AIcgdDataObjectNamingConventions_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdDataObjectNamingConventions_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
-    @Override public eu.algites.lib.naming.convention.impl.intf.AIigdIdentifierConventions_1<?> getIdentifierConventions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdIdentifierConventions_1<?>) get_EffectiveField("IdentifierConventions"); }
-    @Override public void setIdentifierConventions(eu.algites.lib.naming.convention.impl.intf.AIigdIdentifierConventions_1<?> aIdentifierConventions) { set_RawField("IdentifierConventions", aIdentifierConventions); }
-    @Override public eu.algites.lib.naming.convention.impl.intf.AIigdIdentifierConventions_1<?> _getRaw_IdentifierConventions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdIdentifierConventions_1<?>) get_RawField("IdentifierConventions"); }
-    @Override public boolean _isPresent_IdentifierConventions() { return isPresent_Field("IdentifierConventions"); }
-    @Override public void _unset_IdentifierConventions() { unset_Field("IdentifierConventions"); }
+    @Override public eu.algites.lib.naming.convention.impl.intf.AIigdVariableConventions_1<?> getVariableConventions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdVariableConventions_1<?>) get_EffectiveField("VariableConventions"); }
+    @Override public void setVariableConventions(eu.algites.lib.naming.convention.impl.intf.AIigdVariableConventions_1<?> aVariableConventions) { set_RawField("VariableConventions", aVariableConventions); }
+    @Override public eu.algites.lib.naming.convention.impl.intf.AIigdVariableConventions_1<?> _getRaw_VariableConventions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdVariableConventions_1<?>) get_RawField("VariableConventions"); }
+    @Override public boolean _isPresent_VariableConventions() { return isPresent_Field("VariableConventions"); }
+    @Override public void _unset_VariableConventions() { unset_Field("VariableConventions"); }
     @Override public eu.algites.lib.naming.convention.impl.intf.AIigdNameCompositions_1<?> getNameCompositions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdNameCompositions_1<?>) get_EffectiveField("NameCompositions"); }
     @Override public void setNameCompositions(eu.algites.lib.naming.convention.impl.intf.AIigdNameCompositions_1<?> aNameCompositions) { set_RawField("NameCompositions", aNameCompositions); }
     @Override public eu.algites.lib.naming.convention.impl.intf.AIigdNameCompositions_1<?> _getRaw_NameCompositions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdNameCompositions_1<?>) get_RawField("NameCompositions"); }
@@ -39,11 +39,6 @@ public class AIcgdDataObjectNamingConventions_1 extends eu.algites.lib.data.smar
     @Override public void _unset_StandardConventionsFile() { unset_Field("StandardConventionsFile"); }
     @Override public void _setEmpty_StandardConventionsFile() { set_EmptyField("StandardConventionsFile"); }
     @Override public boolean _isEmpty_StandardConventionsFile() { return isEmpty_Field("StandardConventionsFile"); }
-    @Override public eu.algites.lib.naming.convention.impl.intf.AIigdVersionConventions_1<?> getVersionConventions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdVersionConventions_1<?>) get_EffectiveField("VersionConventions"); }
-    @Override public void setVersionConventions(eu.algites.lib.naming.convention.impl.intf.AIigdVersionConventions_1<?> aVersionConventions) { set_RawField("VersionConventions", aVersionConventions); }
-    @Override public eu.algites.lib.naming.convention.impl.intf.AIigdVersionConventions_1<?> _getRaw_VersionConventions() { return (eu.algites.lib.naming.convention.impl.intf.AIigdVersionConventions_1<?>) get_RawField("VersionConventions"); }
-    @Override public boolean _isPresent_VersionConventions() { return isPresent_Field("VersionConventions"); }
-    @Override public void _unset_VersionConventions() { unset_Field("VersionConventions"); }
     @Override public eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1<?> getGeneratedDataObjectMethodNameConventions() { return (eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1<?>) get_EffectiveField("GeneratedDataObjectMethodNameConventions"); }
     @Override public void setGeneratedDataObjectMethodNameConventions(eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1<?> aGeneratedDataObjectMethodNameConventions) { set_RawField("GeneratedDataObjectMethodNameConventions", aGeneratedDataObjectMethodNameConventions); }
     @Override public eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1<?> _getRaw_GeneratedDataObjectMethodNameConventions() { return (eu.algites.tool.codegen.common.naming.impl.intf.AIigdDataObjectNamingConventionsPropertyGeneratedDataObjectMethodNameConventions_1<?>) get_RawField("GeneratedDataObjectMethodNameConventions"); }
@@ -55,10 +50,10 @@ public class AIcgdDataObjectNamingConventions_1 extends eu.algites.lib.data.smar
          * @param aOwner non-null mutable SDO owning this proxy
          */
         private ROP(AIcgdDataObjectNamingConventions_1 aOwner) { super(aOwner); }
-        /** Read IdentifierConventions without exposing mutable SDOs or materializing unset fields.
+        /** Read VariableConventions without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.lib.naming.convention.AIigIdentifierConventions_1 getIdentifierConventions() { return (eu.algites.lib.naming.convention.AIigIdentifierConventions_1) getReadOnlyEffectiveField("IdentifierConventions"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.lib.naming.convention.AIigVariableConventions_1 getVariableConventions() { return (eu.algites.lib.naming.convention.AIigVariableConventions_1) getReadOnlyEffectiveField("VariableConventions"); }
         /** Read NameCompositions without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
@@ -71,10 +66,6 @@ public class AIcgdDataObjectNamingConventions_1 extends eu.algites.lib.data.smar
          * @return read-only view of the schema field
          */
         @Override @SuppressWarnings("unchecked") public java.net.URI getStandardConventionsFile() { return (java.net.URI) getReadOnlyEffectiveField("StandardConventionsFile"); }
-        /** Read VersionConventions without exposing mutable SDOs or materializing unset fields.
-         * @return read-only view of the schema field
-         */
-        @Override @SuppressWarnings("unchecked") public eu.algites.lib.naming.convention.AIigVersionConventions_1 getVersionConventions() { return (eu.algites.lib.naming.convention.AIigVersionConventions_1) getReadOnlyEffectiveField("VersionConventions"); }
         /** Read GeneratedDataObjectMethodNameConventions without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

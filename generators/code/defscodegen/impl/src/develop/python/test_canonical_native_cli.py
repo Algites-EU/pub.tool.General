@@ -193,7 +193,7 @@ def test_xsd_declared_type_version_comes_from_input_filename(tmp_path):
 
 def test_existing_common_naming_schemas_have_one_catalog_derived_root():
     """Real published JSONDEFS/YAMLDEFS roots share the agreed local type name."""
-    source = LIB / 'naming/convention/intf/src/product'
+    source = LIB / 'naming/convention/model/src/product'
     naming = LIB / ('naming/convention/profile/algites/src/product/config/'
                     'eu/algites/lib/naming/convention/sourcecode')
     # The source-document root name is strictly an input-catalog product,
@@ -981,7 +981,7 @@ def test_real_name_fragments_enum_merges_across_all_three_source_dialects(tmp_pa
             ('jsondefs', '.jsondef.schema.json'),
             ('yamldefs', '.yamldef.schema.json'),
             ('xmldefs', '.xsd')):
-        relative = (f'naming/convention/intf/src/product/{kind}/'
+        relative = (f'naming/convention/model/src/product/{kind}/'
                     f'eu/algites/lib/naming/convention/common-naming-conventions_1{ext}')
         source = LIB / relative
         if not source.exists():

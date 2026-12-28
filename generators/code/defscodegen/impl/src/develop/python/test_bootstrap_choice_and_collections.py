@@ -78,7 +78,7 @@ def test_source_bindings_assigns_full_required_list_in_one_operation():
 
 def test_actual_naming_json_can_create_generated_key_definitions():
     """Guard the exact first-stage bootstrap crash in canonical Element.__init__."""
-    source = LIB / ('naming/convention/intf/src/product/jsondefs/eu/algites/lib/'
+    source = LIB / ('naming/convention/model/src/product/jsondefs/eu/algites/lib/'
                     'naming/convention/common-naming-conventions_1.jsondef.schema.json')
     from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
         AIngSourceInputKind_1 as SourceKind,

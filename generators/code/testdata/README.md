@@ -53,3 +53,15 @@ referenced by `NameComposition`, whereas JSONDEFS and YAMLDEFS describe
 `Content` as a choice within `NameComposition`. This fixture is intended for
 regression tests of canonical identity, merging and conflict diagnostics.
 It is deliberately not a set of equivalent input representations.
+
+## Simple content fixture
+
+The `simplecontent/simple-content-naming-conventions_1.*` resources preserve
+the source structure naming convention schemas before removing XMLDEFS
+`xs:simpleContent`. XMLDEFS represents the rule value as text with a required
+`StructuralRoleId` attribute; JSONDEFS and YAMLDEFS represent it as a required
+`Value` property next to `StructuralRoleId`. Only the fixture schema identities
+and source locations have changed; references to the original production
+dependencies are retained as absolute schema locations. The fixture is reserved
+for regression coverage when Defs Codegen supports complex types with simple
+content.

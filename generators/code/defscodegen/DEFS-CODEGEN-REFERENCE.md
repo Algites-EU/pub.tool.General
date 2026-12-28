@@ -566,9 +566,9 @@ ordinary `defscodegen-python.settings` resource):
 ```sh
 python -m eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli \
   --repository-root=. \
-  --defs-input-paths:python=naming/convention/intf/src/product/jsondefs \
+  --defs-input-paths:python=naming/convention/model/src/product/jsondefs \
   --defs-dependency-paths:python=other/module/intf/src/product/python.gen \
-  --technology-dointf-output-dir:python=naming/convention/intf/src/product/python.gen \
+  --technology-dointf-output-dir:python=naming/convention/model/src/product/python.gen \
   --common-codegen-naming-convention:python=algites-python-codegen-common_1 \
   --defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1
 ```

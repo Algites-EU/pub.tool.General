@@ -30,7 +30,7 @@ def _common_manifests(tmp_path):
     ):
         parent = tmp_path / kind
         manifest, _ = _manifest(parent)
-        source = (LIB / 'naming/convention/intf/src/product' / kind
+        source = (LIB / 'naming/convention/model/src/product' / kind
                   / 'eu/algites/lib/naming/convention'
                   / ('common-naming-conventions_1.' + extension))
         data = json.loads(manifest.read_text())

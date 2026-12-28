@@ -81,7 +81,7 @@ def test_real_naming_conventions_import_retains_scoped_keys_and_original_type():
     tool = next(parent for parent in Path(__file__).resolve().parents
                 if parent.name == 'pub.tool.General')
     lib = tool.parent / 'pub.lib.General'
-    source_dir = lib / 'naming/convention/intf/src/product/xmldefs/eu/algites/lib/naming/convention'
+    source_dir = lib / 'naming/convention/model/src/product/xmldefs/eu/algites/lib/naming/convention'
     common_source = source_dir / 'common-naming-conventions_1.xsd'
     standard_source = source_dir / 'standard-conventions_1.xsd'
     common_xml = common_source.read_text()

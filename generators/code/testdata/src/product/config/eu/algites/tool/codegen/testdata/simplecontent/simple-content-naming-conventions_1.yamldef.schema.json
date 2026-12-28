@@ -1,0 +1,104 @@
+{
+  "$schema": "https://defs.dev.algites.eu/api/jsonmetadefs/eu/algites/tool/codegen/defs/jsonmetadef/2020-12/dialect_1.jsonmetadef.schema.json",
+  "$id": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/simplecontent/simple-content-naming-conventions_1.yamldef.schema.json",
+  "x-algites-schema-source-location": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/testdata/simplecontent/simple-content-naming-conventions_1.yamldef.schema.json",
+  "title": "Source structure name conventions v1",
+  "description": "Named source-code structure naming profiles. Schema-metadata field roles belong to the separate DataObject convention contract.",
+  "x-algites-defscodegen-extends": [
+    "https://defs.dev.algites.eu/api/yamldefs/eu/algites/lib/naming/convention/common-naming-conventions_1.yamldef.schema.json"
+  ],
+  "allOf": [
+    {
+      "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/lib/naming/convention/common-naming-conventions_1.yamldef.schema.json"
+    }
+  ],
+  "properties": {
+    "SourceStructureNameConventions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "NameConventions": {
+          "type": "object",
+          "title": "Name conventions",
+          "description": "Naming rules for supported container structures and their contained source elements.",
+          "additionalProperties": false,
+          "properties": {
+            "NameConvention": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Required XSD identity attribute."
+                  },
+                  "ContainerStructureType": {
+                    "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/lib/naming/convention/sourcecode/container-structure-type_1.yamldef.schema.json",
+                    "title": "Container structure type",
+                    "description": "Category of the owning structure for which this naming profile applies."
+                  },
+                  "StructureNaming": {
+                    "type": "object",
+                    "title": "Structure naming",
+                    "description": "Mapping from structural name roles to fragment or composition names.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "Rule": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "StructuralRoleId": {
+                              "$ref": "https://defs.dev.algites.eu/api/yamldefs/eu/algites/lib/naming/convention/sourcecode/source-structure-kind_1.yamldef.schema.json",
+                              "title": "Property Names",
+                              "description": "Structural role supported as a key in the naming rules map."
+                            },
+                            "Value": {
+                              "type": "string",
+                              "title": "Additional Properties",
+                              "description": "Reference to a fragment or composition used to name the selected source role."
+                            }
+                          },
+                          "required": [
+                            "StructuralRoleId",
+                            "Value"
+                          ]
+                        },
+                        "x-algites-defscodegen-key": {
+                          "id": "UniqueStructureKinds",
+                          "field-name": "StructuralRoleId"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "ContainerStructureType",
+                  "StructureNaming"
+                ],
+                "title": "Additional Properties",
+                "description": "Naming configuration for one category of owning container."
+              },
+              "description": "Ordered XSD NameConvention elements; name is an identity attribute.",
+              "x-algites-defscodegen-key": {
+                "id": "UniqueNameConventions",
+                "field-name": "name"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "NameConventions"
+      ]
+    }
+  },
+  "type": "object",
+  "required": [
+    "SourceStructureNameConventions"
+  ]
+}

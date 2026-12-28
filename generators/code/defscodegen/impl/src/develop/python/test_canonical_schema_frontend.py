@@ -251,7 +251,7 @@ def test_xsd_choice_sequence_is_one_atomic_alternative():
 def test_actual_naming_conventions_xsd_parses_with_keys():
     """The actual ABI seed XSD must pass the new frontend, not only fixtures."""
     library = TOOL.parent / 'pub.lib.General'
-    source = library / ('naming/convention/intf/src/product/xmldefs/eu/algites/lib/'
+    source = library / ('naming/convention/model/src/product/xmldefs/eu/algites/lib/'
                         'naming/convention/common-naming-conventions_1.xsd')
     # In a standalone tool checkout, this sibling may not be available.
     if not source.exists():
@@ -275,7 +275,7 @@ def test_actual_naming_choice_variants_have_direct_payloads(kind, extension):
     """The real naming definitions expose the same exclusive payload fields."""
     import json
     library = TOOL.parent / 'pub.lib.General'
-    source = (library / 'naming/convention/intf/src/product' / kind.name.lower() /
+    source = (library / 'naming/convention/model/src/product' / kind.name.lower() /
               'eu/algites/lib/naming/convention' / ('common-naming-conventions_1.' + extension))
     if not source.exists():
         pytest.skip('pub.lib.General checkpoint unavailable')

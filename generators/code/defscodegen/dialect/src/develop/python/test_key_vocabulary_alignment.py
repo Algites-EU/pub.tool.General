@@ -11,7 +11,7 @@ ROOT = next(parent for parent in Path(__file__).resolve().parents
             if parent.name == 'pub.tool.General').parent
 XS = '{http://www.w3.org/2001/XMLSchema}'
 SOURCES = (
-    ('pub.lib.General/naming/convention/intf/src/product', 'common-naming-conventions_1'),
+    ('pub.lib.General/naming/convention/model/src/product', 'common-naming-conventions_1'),
     ('pub.lib.General/naming/convention/sourcecode/src/product', 'source-structure-name-conventions_1'),
     ('pub.lib.General/naming/convention/sourcecode/src/product', 'dataobject-naming-conventions_1'),
     ('pub.lib.General/naming/convention/sourcecode/src/product', 'smartdataobject-naming-conventions_1'),

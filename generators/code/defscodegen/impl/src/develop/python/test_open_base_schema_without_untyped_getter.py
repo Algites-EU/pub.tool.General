@@ -33,7 +33,7 @@ LIB = TOOL.parent / 'pub.lib.General'
 ))
 def test_open_base_naming_schema_does_not_invent_an_untyped_map(kind, suffix):
     """Unknown profile extension keys remain legal but are not generated fields."""
-    path = (LIB / 'naming/convention/intf/src/product' / kind
+    path = (LIB / 'naming/convention/model/src/product' / kind
             / 'eu/algites/lib/naming/convention'
             / f'common-naming-conventions_1.{suffix}')
     schema = json.loads(path.read_text(encoding='utf-8'))

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/simplecontent/simple-content-naming-conventions_1.xsd"
+           version="1"
+           xmlns:common="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/common-naming-conventions_1.xsd"
+           xmlns:container="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/sourcecode/container-structure-type_1.xsd"
+           xmlns:kind="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/sourcecode/source-structure-kind_1.xsd">
+  <xs:annotation>
+    <xs:appinfo>
+      <algdefs:x-algites-schema-source-location xmlns:algdefs="https://defs.dev.algites.eu/api/xmlmetadefs/eu/algites/lib/common/defs/vocabulary_1.xmlmetadef.xsd">https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/simplecontent/simple-content-naming-conventions_1.xsd</algdefs:x-algites-schema-source-location>
+    </xs:appinfo>
+    <xs:documentation>Named source-structure profiles. NameConventions and StructureNaming are typed maps with unique keys.</xs:documentation>
+  </xs:annotation>
+  <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/common-naming-conventions_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/common-naming-conventions_1.xsd"/>
+  <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/sourcecode/container-structure-type_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/sourcecode/container-structure-type_1.xsd"/>
+  <xs:import namespace="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/sourcecode/source-structure-kind_1.xsd" schemaLocation="https://defs.dev.algites.eu/api/xmldefs/eu/algites/lib/naming/convention/sourcecode/source-structure-kind_1.xsd"/>
+  <xs:complexType name="SourceStructureNameConventions">
+    <xs:complexContent>
+      <xs:extension base="common:CommonNamingConventions">
+        <xs:sequence>
+          <xs:element name="SourceStructureNameConventions">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="NameConventions">
+                  <xs:complexType>
+                    <xs:sequence>
+                      <xs:element name="NameConvention" minOccurs="0" maxOccurs="unbounded">
+                        <xs:complexType>
+                          <xs:sequence>
+                            <xs:element name="ContainerStructureType" type="container:ContainerStructureType"/>
+                            <xs:element name="StructureNaming">
+                              <xs:complexType>
+                                <xs:sequence>
+                                  <xs:element name="Rule" minOccurs="0" maxOccurs="unbounded">
+                                    <xs:complexType>
+                                      <xs:simpleContent>
+                                        <xs:extension base="xs:string">
+                                          <xs:attribute name="StructuralRoleId" type="kind:SourceStructureKind" use="required"/>
+                                        </xs:extension>
+                                      </xs:simpleContent>
+                                    </xs:complexType>
+                                  </xs:element>
+                                </xs:sequence>
+                              </xs:complexType>
+                              <xs:key name="UniqueStructureKinds">
+                                <xs:selector xpath="Rule"/>
+                                <xs:field xpath="@StructuralRoleId"/>
+                              </xs:key>
+                            </xs:element>
+                          </xs:sequence>
+                          <xs:attribute name="name" use="required"><xs:simpleType><xs:restriction base="xs:string"><xs:minLength value="1"/></xs:restriction></xs:simpleType></xs:attribute>
+                        </xs:complexType>
+                      </xs:element>
+                    </xs:sequence>
+                  </xs:complexType>
+                  <xs:key name="UniqueNameConventions">
+                    <xs:selector xpath="NameConvention"/>
+                    <xs:field xpath="@name"/>
+                  </xs:key>
+                </xs:element>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+</xs:schema>

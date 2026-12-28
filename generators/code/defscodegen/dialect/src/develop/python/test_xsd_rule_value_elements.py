@@ -2,7 +2,7 @@
 
 XMLDEFS encodes structural naming rules with the `StructuralRoleId` attribute
 and schema metadata naming rules with `kind`. The value is represented by
-an explicit `Value` child or simple content.
+an explicit `Value` child in the production schemas.
 This does not pretend that external schema dependencies are already resolved.
 """
 from pathlib import Path
@@ -24,9 +24,9 @@ def _schemas():
     ]
     if LIB.is_dir():
         specs.extend([
-            LIB / 'naming/convention/sourcecode/src/product/xmldefs/eu/algites/lib/naming/convention/sourcecode/source-structure-name-conventions_1.xsd',
-            LIB / 'naming/convention/sourcecode/src/product/xmldefs/eu/algites/lib/naming/convention/sourcecode/dataobject/dataobject-naming-conventions_1.xsd',
-            LIB / 'naming/convention/sourcecode/src/product/xmldefs/eu/algites/lib/naming/convention/sourcecode/smartdataobject/smartdataobject-naming-conventions_1.xsd',
+            LIB / 'naming/convention/model/src/product/xmldefs/eu/algites/lib/naming/convention/sourcecode/source-structure-name-conventions_1.xsd',
+            LIB / 'naming/convention/model/src/product/xmldefs/eu/algites/lib/naming/convention/sourcecode/dataobject/dataobject-naming-conventions_1.xsd',
+            LIB / 'naming/convention/model/src/product/xmldefs/eu/algites/lib/naming/convention/sourcecode/smartdataobject/smartdataobject-naming-conventions_1.xsd',
         ])
     return specs
 
@@ -47,15 +47,6 @@ def test_keyed_rule_is_an_explicit_value_and_attribute(path):
             complex_type = root.find(XS + f"complexType[@name='{type_name}']")
         assert complex_type is not None
         simple_content = complex_type.find(XS + 'simpleContent')
-        if path.name == 'source-structure-name-conventions_1.xsd':
-            # This existing schema represents Value as text, not an element.
-            assert simple_content is not None
-            extension = simple_content.find(XS + 'extension')
-            assert extension.get('base') == 'xs:string'
-            attributes = extension.findall(XS + 'attribute')
-            assert len(attributes) == 1 and attributes[0].get('name') == identity_attribute
-            assert attributes[0].get('use') == 'required'
-            continue
         assert simple_content is None
         names = [n.get('name') for n in complex_type.findall(XS + 'sequence/' + XS + 'element')]
         assert names == ['Value']
@@ -73,3 +64,22 @@ def test_keyed_rule_is_an_explicit_value_and_attribute(path):
         for key in element.findall(XS + 'key'):
             if key.find(XS + 'selector') is not None and key.find(XS + 'selector').get('xpath') == 'Rule':
                 assert [field.get('xpath') for field in key.findall(XS + 'field')] == ['@' + identity_attribute]
+
+
+@pytest.mark.skip(reason="Defs Codegen does not yet support xs:simpleContent")
+def test_simple_content_rule_fixture():
+    """Preserve the original text-valued naming rule for future generator coverage."""
+    path = (REPO / 'generators/code/testdata/src/product/config/eu/algites/tool/codegen/testdata'
+            / 'simplecontent/simple-content-naming-conventions_1.xsd')
+    root = ET.parse(path).getroot()
+    rule = root.find('.//' + XS + "element[@name='Rule']")
+    assert rule is not None
+    extension = rule.find(XS + 'complexType/' + XS + 'simpleContent/' + XS + 'extension')
+    assert extension is not None
+    assert extension.get('base') == 'xs:string'
+    attributes = extension.findall(XS + 'attribute')
+    assert len(attributes) == 1 and attributes[0].get('name') == 'StructuralRoleId'
+    assert attributes[0].get('use') == 'required'
+    key = root.find('.//' + XS + "key[@name='UniqueStructureKinds']")
+    assert key.find(XS + 'selector').get('xpath') == 'Rule'
+    assert [field.get('xpath') for field in key.findall(XS + 'field')] == ['@StructuralRoleId']

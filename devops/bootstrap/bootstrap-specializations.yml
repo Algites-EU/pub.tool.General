@@ -8,30 +8,27 @@ SourceCompilerBootstraps:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
       - pub.tool.General_generators.code.defscodegen.intf
-      - pub.lib.General_naming.convention.intf
+      - pub.lib.General_naming.convention.model
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
       - pub.lib.General_object.merging
-      - pub.lib.General_naming.convention.sourcecode
     TriggerArtifactIds:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
       - pub.tool.General_generators.code.defscodegen.intf
-      - pub.lib.General_naming.convention.intf
+      - pub.lib.General_naming.convention.model
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
       - pub.lib.General_object.merging
-      - pub.lib.General_naming.convention.sourcecode
       - pub.lib.General_data.dataobject.intf
     RebuildAfterCliArtifactIds:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
       - pub.tool.General_generators.code.defscodegen.intf
-      - pub.lib.General_naming.convention.intf
+      - pub.lib.General_naming.convention.model
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
       - pub.lib.General_object.merging
-      - pub.lib.General_naming.convention.sourcecode
   - CliArtifactId: pub.tool.General_generators.code.sdocodegen.cli
     RuntimeArtifactIds:
       - pub.tool.General_generators.code.profile.algites
@@ -39,27 +36,24 @@ SourceCompilerBootstraps:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
       - pub.tool.General_generators.code.defscodegen.intf
-      - pub.lib.General_naming.convention.intf
+      - pub.lib.General_naming.convention.model
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
       - pub.lib.General_object.merging
-      - pub.lib.General_naming.convention.sourcecode
     TriggerArtifactIds:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
       - pub.tool.General_generators.code.defscodegen.intf
-      - pub.lib.General_naming.convention.intf
+      - pub.lib.General_naming.convention.model
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
       - pub.lib.General_object.merging
-      - pub.lib.General_naming.convention.sourcecode
       - pub.lib.General_data.dataobject.intf
     RebuildAfterCliArtifactIds:
       - pub.lib.General_common.util
       - pub.lib.General_diagnostic.catalog.model
       - pub.tool.General_generators.code.defscodegen.intf
-      - pub.lib.General_naming.convention.intf
+      - pub.lib.General_naming.convention.model
       - pub.tool.General_generators.code.sdocodegen.intf
       - pub.tool.General_generators.code.common
       - pub.lib.General_object.merging
-      - pub.lib.General_naming.convention.sourcecode

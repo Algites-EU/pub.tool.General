@@ -22,7 +22,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
 
 LIB = next(parent for parent in Path(__file__).resolve().parents
            if parent.name == 'pub.tool.General').parent / 'pub.lib.General'
-SCHEMAS = LIB / 'naming/convention/intf/src/product'
+SCHEMAS = LIB / 'naming/convention/model/src/product'
 SUFFIX = 'eu/algites/lib/naming/convention/common-naming-conventions_1'
 NAMED_ITEMS = {
     'VariableConventions': 'VariableConvention',
