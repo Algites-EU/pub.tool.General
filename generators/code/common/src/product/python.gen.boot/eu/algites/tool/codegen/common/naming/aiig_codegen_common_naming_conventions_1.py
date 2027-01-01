@@ -5,12 +5,13 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_named_value_kind import AInXmlNamedValueKind
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.naming.convention.aiig_common_naming_conventions_1 import AIigCommonNamingConventions_1
 
 if TYPE_CHECKING:
@@ -34,7 +35,10 @@ class AIigCodegenCommonNamingConventions_1(AIigCommonNamingConventions_1, abstra
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME___COMMON_CODEGEN_NAME_CONVENTIONS = 'CommonCodegenNameConventions'
 
-    @AIaDataObjectField(dataFieldName='CommonCodegenNameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
+    @AIaDataObjectFieldJsonSchema(data_field_name='CommonCodegenNameConventions')
+    @AIaDataObjectFieldYamlSchema(data_field_name='CommonCodegenNameConventions')
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='CommonCodegenNameConventions', value_kind=AInXmlNamedValueKind.ELEMENT)
+    @AIaDataObjectField(presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getCommonCodegenNameConventions(self) -> AIigCodegenCommonNamingConventionsPropertyCommonCodegenNameConventions_1:
         """Return Canonical field CommonCodegenNameConventions. (required, cardinality 1..1)."""

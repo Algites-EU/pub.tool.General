@@ -1,13 +1,12 @@
 # standardpostfix build-time naming profile for sdocodegen / python
---dointf-naming-convention:python=standard-postfix-python-gen-intf-versioned-type-name_1
---sdointf-naming-convention:python=standard-postfix-python-gen-data-intf-versioned-file-name_1
---sdoimpl-naming-convention:python=standard-postfix-python-gen-data-class-versioned-file-name_1
---naming-conventions-file:standard=classpath:standard-conventions.yml
---naming-conventions-file:python=classpath:standard-postfix-python-name-conventions.yml
---naming-conventions-file:xmldefs=classpath:standard-postfix-xmldef-name-conventions.yml
---naming-conventions-file:yamldefs=classpath:standard-postfix-yamldef-name-conventions.yml
---naming-conventions-file:jsondefs=classpath:standard-postfix-jsondef-name-conventions.yml
+--dointf-naming-convention=standard-postfix-python-gen-intf-versioned-type-name_1
+--nested-dointf-naming-convention=standard-postfix-python-gen-intf-nested-type-name_1
+--sdointf-naming-convention=standard-postfix-python-gen-data-intf-versioned-file-name_1
+--nested-sdointf-naming-convention=standard-postfix-python-gen-data-intf-nested-type-name_1
+--sdoimpl-naming-convention=standard-postfix-python-gen-data-class-versioned-file-name_1
+--nested-sdoimpl-naming-convention=standard-postfix-python-gen-data-class-nested-type-name_1
+--naming-conventions-file:sourcecode=classpath:standard-postfix-python-name-conventions.yml
 --naming-conventions-file:codegen_common=classpath:standardpostfix-python-common-codegen-conventions.yml
 --naming-conventions-file:codegen_sdo=classpath:standardpostfix-python-sdo-codegen-conventions.yml
---common-codegen-naming-convention:python=standardpostfix-python-codegen-common_1
---sdo-codegen-naming-convention:python=standardpostfix-python-sdocodegen-standard_1
+--common-codegen-naming-convention=standardpostfix-python-codegen-common_1
+--sdo-codegen-naming-convention=standardpostfix-python-sdocodegen-standard_1

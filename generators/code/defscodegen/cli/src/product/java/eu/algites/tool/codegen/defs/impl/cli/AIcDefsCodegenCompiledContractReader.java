@@ -51,7 +51,7 @@ public final class AIcDefsCodegenCompiledContractReader {
      * unified DataObject, not just the first JSON/XML/YAML annotation.
      * @param aPath compiled read-only interface
      * @param aNaming configured native naming resolver
-     * @return zero or more identities on the same Java symbol
+     * @return identities on the Java symbol and its implicit nested CHOICE base, if present
      * @throws IOException on malformed or unreadable class metadata
      */
     public static java.util.List<Contract> readAll(Path aPath, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming) throws IOException {
@@ -98,7 +98,7 @@ public final class AIcDefsCodegenCompiledContractReader {
         }
         int access = in.readUnsignedShort();
         String symbol = className(in.readUnsignedShort(), pool);
-        in.readUnsignedShort(); // superclass
+        in.readUnsignedShort();
         Set<String> parents = new LinkedHashSet<>();
         int interfaces = in.readUnsignedShort();
         for (int index = 0; index < interfaces; index++) {
@@ -108,11 +108,16 @@ public final class AIcDefsCodegenCompiledContractReader {
             in.skipNBytes(6); // field flags, name and descriptor
             skipAttributes(in);
         }
-        for (int i = in.readUnsignedShort(); i > 0; i--) {
+        int locMethodCount = in.readUnsignedShort();
+        for (int i = locMethodCount; i > 0; i--) {
             in.skipNBytes(6); // method flags, name and descriptor
             skipAttributes(in);
         }
         Map<String, Map<String, Object>> annotations = new LinkedHashMap<>();
+        Map<String, String> locEnclosing = new LinkedHashMap<>();
+        Map<String, String> locInnerNames = new LinkedHashMap<>();
+        boolean locSealed = false;
+        boolean locLocal = false;
         for (int i = in.readUnsignedShort(); i > 0; i--) {
             String attribute = utf8(in.readUnsignedShort(), pool);
             int size = in.readInt();
@@ -135,21 +140,62 @@ public final class AIcDefsCodegenCompiledContractReader {
                 if (annotationStream.available() != 0) {
                     throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00717__ANNOTATION_SIZE_MISMATCH, String.valueOf(path)));
                 }
+            } else if (attribute.equals("InnerClasses")) {
+                var locInner = new DataInputStream(new ByteArrayInputStream(in.readNBytes(size)));
+                for (int locCount = locInner.readUnsignedShort(); locCount > 0; locCount--) {
+                    int locClass = locInner.readUnsignedShort();
+                    int locOuter = locInner.readUnsignedShort();
+                    int locName = locInner.readUnsignedShort();
+                    locInner.readUnsignedShort();
+                    if (locClass != 0 && locOuter != 0 && locName != 0) {
+                        String locBinary = className(locClass, pool);
+                        locEnclosing.put(locBinary, className(locOuter, pool));
+                        locInnerNames.put(locBinary, utf8(locName, pool));
+                    }
+                }
+                if (locInner.available() != 0) throw new IOException("Invalid InnerClasses attribute: " + path);
             } else {
+                if (attribute.equals("PermittedSubclasses")) locSealed = true;
+                if (attribute.equals("EnclosingMethod")) locLocal = true;
                 in.skipNBytes(size);
             }
         }
         if (in.available() != 0) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00718__TRAILING_JVM_CLASS_FILE_DATA, String.valueOf(path)));
-        if ((access & (INTERFACE | 0x4000)) == 0
-                || !java.util.Collections.disjoint(parents, AIcDefsCodegenExternalContractIndex.JAVA_SDO_BASES)) {
+        if (locLocal || !java.util.Collections.disjoint(parents, AIcDefsCodegenExternalContractIndex.JAVA_SDO_BASES))
+            return java.util.List.of();
+        boolean locEnum = (access & 0x4000) != 0;
+        boolean locInterface = (access & INTERFACE) != 0;
+        int locSeparator = symbol.lastIndexOf('.');
+        if (locSeparator < 0) return java.util.List.of();
+        String locSourceSymbol = sourceName(symbol, locEnclosing, locInnerNames);
+        String locPackage = symbol.substring(0, locSeparator);
+        var locParents = new LinkedHashSet<String>();
+        for (String locParent : parents) locParents.add(sourceName(locParent, locEnclosing, locInnerNames));
+        var locContracts = new java.util.ArrayList<Contract>();
+        if (!locEnum && (!locInterface || !locSealed
+                && annotations.keySet().stream().noneMatch(aName -> aName.startsWith("AIaDataObject"))
+                && !parents.contains("eu.algites.lib.data.dataobject.AIiDataObject"))) {
             return java.util.List.of();
         }
-        boolean locEnum = (access & 0x4000) != 0;
-        int locSeparator = symbol.lastIndexOf('.');
-        if (locSeparator < 0 || !locEnum && annotations.keySet().stream().noneMatch(aName -> aName.startsWith("AIaDataObject"))
-                && !parents.contains("eu.algites.lib.data.dataobject.AIiDataObject")) return java.util.List.of();
-        return aNaming.resolve("java", symbol.substring(0, locSeparator), symbol.substring(locSeparator + 1),
-                locEnum, locEnum ? Set.of() : Set.copyOf(parents), symbol, annotations);
+        var locOwnContracts = aNaming.resolve("java", locPackage, locSourceSymbol.substring(locPackage.length() + 1),
+                locEnum, locEnum ? Set.of() : Set.copyOf(locParents), locSourceSymbol, annotations);
+        if (locOwnContracts.isEmpty()) return java.util.List.of();
+        locContracts.addAll(locOwnContracts);
+        return java.util.List.copyOf(locContracts);
+    }
+
+    /** Decode actual member classes, not dollar characters in legal identifiers. */
+    private static String sourceName(String aBinary, Map<String, String> aEnclosing,
+            Map<String, String> aInnerNames) {
+        var locNames = new java.util.ArrayDeque<String>();
+        var locSeen = new java.util.HashSet<String>();
+        String locCurrent = aBinary;
+        while (aEnclosing.containsKey(locCurrent)) {
+            if (!locSeen.add(locCurrent)) throw new IllegalArgumentException("Cyclic InnerClasses metadata: " + aBinary);
+            locNames.addFirst(aInnerNames.get(locCurrent));
+            locCurrent = aEnclosing.get(locCurrent);
+        }
+        return locNames.isEmpty() ? locCurrent : locCurrent + "." + String.join(".", locNames);
     }
 
     /**

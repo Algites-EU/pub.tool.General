@@ -19,7 +19,7 @@ from explicit_sdo_fixture import AItcConfiguredSdoGenerator
 @AIcdDataObject()
 class AIigPerson_1(AIiDataObject, abstract=True):
 
-    @AIaDataObjectField(dataFieldName='name')
+    @AIaDataObjectField()
     def getName(self) -> str: ...
 
 

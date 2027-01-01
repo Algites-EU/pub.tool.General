@@ -1,8 +1,8 @@
 package eu.algites.tool.codegen.sdo.impl.standard;
 
-import eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema;
-import eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema;
-import eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind;
+import eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema;
+import eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectFieldXmlSchema;
+import eu.algites.lib.data.dataobject.binding.xml.AInXmlNamedValueKind;
 import java.lang.reflect.Method;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -24,15 +24,15 @@ public final class AItcModernSdoXmlSchemaMetadataTest {
         Method type = AIcSdoCodegenService.class.getDeclaredMethod("xmlTypeAnnotation", Class.class);
         type.setAccessible(true);
         String declaration = (String) type.invoke(null, ModernOnlyXmlContract.class);
-        Assert.assertTrue(declaration.contains("eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema("));
-        Assert.assertTrue(declaration.contains("eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema("));
+        Assert.assertTrue(declaration.contains("eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema("));
+        Assert.assertTrue(declaration.contains("eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema("));
         Assert.assertTrue(declaration.contains("namespaceLocalName = \"Modern\""));
 
         Method field = AIcSdoCodegenService.class.getDeclaredMethod("xmlFieldAnnotation", Method.class);
         field.setAccessible(true);
         String getter = (String) field.invoke(null, ModernOnlyXmlContract.class.getDeclaredMethod("getCode"));
-        Assert.assertTrue(getter.contains("eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema("));
-        Assert.assertTrue(getter.contains("eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema("));
+        Assert.assertTrue(getter.contains("eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectFieldXmlSchema("));
+        Assert.assertTrue(getter.contains("eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectFieldXmlSchema("));
         Assert.assertTrue(getter.contains("namespaceLocalName = \"Code\""));
     }
 

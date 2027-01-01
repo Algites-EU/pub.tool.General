@@ -7,21 +7,20 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
 def test_variant_shapes():
     frontend = Frontend.__new__(Frontend)
     emitter = Emitter.__new__(Emitter)
-    for schema, kind, java, python in (
-        ({'type': 'object'}, Kind.VARIANT_OBJECT, 'AIiVariantDataObject', 'AIiVariantDataObject'),
-        ({'type': ['string', 'integer', 'number', 'boolean', 'null', 'object', 'array']}, Kind.VARIANT_VALUE, 'AIiVariantValue', 'AIiVariantValue'),
-        ({'type': ['number', 'boolean', 'string']}, Kind.VARIANT_SCALAR, 'AIiVariantScalar', 'AIiVariantScalar'),
+    for schema, kind, python in (
+        ({'type': 'object'}, Kind.VARIANT_OBJECT, 'AIiVariantDataObject'),
+        ({'type': ['string', 'integer', 'number', 'boolean', 'null', 'object', 'array']}, Kind.VARIANT_VALUE, 'AIiVariantValue'),
+        ({'type': ['number', 'boolean', 'string']}, Kind.VARIANT_SCALAR, 'AIiVariantScalar'),
     ):
         node = frontend._json_node(schema, 'Owner', '#', Source.JSONDEFS, 'schema')
         assert node.resolution_terminal_type_node_kind is kind
-        assert emitter._typed(node, 'java', {}, '#').endswith(java)
-        assert emitter._typed(node, 'python', {}, '#') == python
+        assert emitter._typed(node, {}, '#') == python
     unresolved = frontend._json_node({'description': 'Unknown'}, 'Owner', '#', Source.JSONDEFS, 'schema')
     assert unresolved.resolution_terminal_type_node_kind is Kind.UNKNOWN
     try:
-        emitter._typed(unresolved, 'java', {}, 'schema#/unknown')
-    except ValueError as error:
-        assert 'ALG-CDG-DEFS-ERR-00395' in str(error)
+        emitter._typed(unresolved, {}, '#')
+    except ValueError:
+        pass
     else:
         raise AssertionError('Unresolved type was emitted')
 

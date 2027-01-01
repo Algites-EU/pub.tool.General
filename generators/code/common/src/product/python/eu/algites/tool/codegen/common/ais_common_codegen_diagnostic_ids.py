@@ -134,4 +134,4 @@ class AIsCommonCodegenDiagnosticIds:
         pass
 
     class Trace:
-        pass
+        T00001__PYTHON_RUNTIME_SYS_PATH = "ALG-CDG-CMN-" + AInDiagnosticSeverity.TRACE.code + "-00001"

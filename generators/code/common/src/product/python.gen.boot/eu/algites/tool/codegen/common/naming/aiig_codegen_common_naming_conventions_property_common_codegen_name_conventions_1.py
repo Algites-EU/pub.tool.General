@@ -5,13 +5,14 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_named_value_kind import AInXmlNamedValueKind
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 
 if TYPE_CHECKING:
     from .aiig_codegen_common_naming_conventions_property_name_conventions_1 import AIigCodegenCommonNamingConventionsPropertyNameConventions_1
@@ -34,7 +35,10 @@ class AIigCodegenCommonNamingConventionsPropertyCommonCodegenNameConventions_1(A
         """Stable key IDs and field names for this DataObject."""
         FIELD_NAME___NAME_CONVENTIONS = 'NameConventions'
 
-    @AIaDataObjectField(dataFieldName='NameConventions', presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
+    @AIaDataObjectFieldJsonSchema(data_field_name='NameConventions')
+    @AIaDataObjectFieldYamlSchema(data_field_name='NameConventions')
+    @AIaDataObjectFieldXmlSchema(namespace='', namespace_local_name='NameConventions', value_kind=AInXmlNamedValueKind.ELEMENT)
+    @AIaDataObjectField(presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
     @abstractmethod
     def getNameConventions(self) -> AIigCodegenCommonNamingConventionsPropertyNameConventions_1:
         """Return Canonical field NameConventions. (required, cardinality 1..1)."""

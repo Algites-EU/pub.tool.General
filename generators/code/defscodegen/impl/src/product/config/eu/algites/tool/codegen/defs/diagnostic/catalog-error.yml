@@ -209,7 +209,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00027
   SymbolicName: MISSING_TECHNOLOGY_DOINTF_OUTPUT_DIR_JAVA_PYTHON
   LifecycleStatus: ACTIVE
-  Message: Missing --technology-dointf-output-dir:java|python
+  Message: Missing --dointf-output-dir
 - Id: ALG-CDG-DEFS-ERR-00028
   SymbolicName: CLEANUP_OUTPUT_FOLDER_BEFORE_GENERATION_MUST_BE_TRUE_OR
   LifecycleStatus: ACTIVE
@@ -225,7 +225,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00031
   SymbolicName: NO_DEFS_OUTPUT_TECHNOLOGY_SELECTED
   LifecycleStatus: ACTIVE
-  Message: No Defs output technology selected
+  Message: Missing --dointf-output-dir
 - Id: ALG-CDG-DEFS-ERR-00032
   SymbolicName: ONE_DEFS_INVOCATION_MUST_TARGET_ONE_ARTIFACT_INVOKE_PER
   LifecycleStatus: ACTIVE
@@ -3527,7 +3527,7 @@ Definitions:
 - Id: ALG-CDG-DEFS-ERR-00485
   SymbolicName: MISSING_DEFS_OUTPUT_TECHNOLOGY
   LifecycleStatus: ACTIVE
-  Message: Missing Defs output technology
+  Message: Missing --dointf-output-dir
 - Id: ALG-CDG-DEFS-ERR-00486
   SymbolicName: ONE_DEFS_CLI_INVOCATION_MUST_TARGET_EXACTLY_ONE_ARTIFACT
   LifecycleStatus: ACTIVE

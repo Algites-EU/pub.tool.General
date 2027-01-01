@@ -24,7 +24,7 @@ def test_new_sdo_generator_never_imports_old_runtime_and_keeps_data_names():
     @AIcdDataObject()
     class AIigPerson_1(AIiDataObject, abstract=True):
 
-        @AIaDataObjectField(dataFieldName='postal_code')
+        @AIaDataObjectField()
         def getPostalCode(self) -> str:
             raise NotImplementedError
 
@@ -53,7 +53,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 @AIcdDataObject()
 class AIigPerson_1(AIiDataObject, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName="postal_code")
+    @AIaDataObjectField()
     def getPostalCode(self) -> str:
         raise NotImplementedError
 ''', encoding='utf-8')
@@ -88,9 +88,7 @@ def test_unified_read_contract_inheritance_does_not_require_format_subclasses():
     @AIcdDataObject()
     class AIigBaseSettings_1(AIiDataObject, abstract=True):
 
-        @AIaDataObjectField(
-            dataFieldName='IdentifierConventions',
-            presence=AInFieldPresenceKind.ALLOWED,
+        @AIaDataObjectField(presence=AInFieldPresenceKind.ALLOWED,
         )
         def getIdentifierConventions(self) -> str:
             raise NotImplementedError
@@ -98,9 +96,7 @@ def test_unified_read_contract_inheritance_does_not_require_format_subclasses():
     @AIcdDataObject()
     class AIigStandardSettings_1(AIigBaseSettings_1, abstract=True):
 
-        @AIaDataObjectField(
-            dataFieldName='IdentifierConventions',
-            presence=AInFieldPresenceKind.REQUIRED,
+        @AIaDataObjectField(presence=AInFieldPresenceKind.REQUIRED,
         )
         def getIdentifierConventions(self) -> str:
             raise NotImplementedError

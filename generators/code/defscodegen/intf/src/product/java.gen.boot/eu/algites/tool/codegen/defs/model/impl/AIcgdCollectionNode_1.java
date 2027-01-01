@@ -2,9 +2,9 @@ package eu.algites.tool.codegen.defs.model.impl;
 
 /** Generated mutable implementation of AIigCollectionNode_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "Homogeneous collection", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/CollectionNode", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/CollectionNode", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "CollectionNode")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/CollectionNode", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/CollectionNode", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "CollectionNode")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigCollectionNode_1.class})
 public class AIcgdCollectionNode_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdCollectionNode_1, AIcgdCollectionNode_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdCollectionNode_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>, eu.algites.tool.codegen.defs.model.impl.intf.AIigdXmlWireName_1> {
     /** One stable read-only proxy belonging to this mutable SDO. */
@@ -18,8 +18,8 @@ public class AIcgdCollectionNode_1 extends eu.algites.lib.data.smartdataobject.i
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdCollectionNode_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
     @Override public eu.algites.tool.codegen.defs.model.AIigStructure_1 getItem() { return (eu.algites.tool.codegen.defs.model.AIigStructure_1) get_EffectiveField("Item"); }
-    @Override public void setItem(eu.algites.tool.codegen.defs.model.AIigStructure_1 aItem) { set_RawField("Item", aItem); }
-    @Override public eu.algites.tool.codegen.defs.model.AIigStructure_1 _getRaw_Item() { return (eu.algites.tool.codegen.defs.model.AIigStructure_1) get_RawField("Item"); }
+    @Override public void setItem(eu.algites.tool.codegen.defs.model.impl.intf.AIigdStructure_1 aItem) { set_RawField("Item", aItem); }
+    @Override public eu.algites.tool.codegen.defs.model.impl.intf.AIigdStructure_1 _getRaw_Item() { return (eu.algites.tool.codegen.defs.model.impl.intf.AIigdStructure_1) get_RawField("Item"); }
     @Override public boolean _isPresent_Item() { return isPresent_Field("Item"); }
     @Override public void _unset_Item() { unset_Field("Item"); }
     @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>> getKeyDefinitionsList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.impl.intf.AIigdKeyDefinition_1<?>>) get_OrCreateCollectionField("KeyDefinitionsList", false); }

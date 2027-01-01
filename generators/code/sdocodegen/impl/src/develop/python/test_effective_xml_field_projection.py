@@ -2,7 +2,7 @@
 import pytest
 
 from eu.algites.lib.data.dataobject.aicd_data_object_field import AIcdDataObjectField
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import _effective_xml_fields
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 

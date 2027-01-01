@@ -7,10 +7,10 @@ if TYPE_CHECKING:
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.common.naming.impl.intf.aiigd_generated_data_object_method_structure_naming_rule_1 import AIigdGeneratedDataObjectMethodStructureNamingRule_1
 from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
@@ -46,20 +46,20 @@ class AIcgdGeneratedDataObjectMethodStructureNamingRule_1(AIcTypedSmartDataObjec
     def _isEmpty_Value(self) -> bool:
         return self.isEmpty_Field('Value')
 
-    def getKind(self) -> AIngGeneratedDataobjectStructureKind_1:
-        return self.get_EffectiveField('Kind')
+    def getStructuralRoleId(self) -> AIngGeneratedDataobjectStructureKind_1:
+        return self.get_EffectiveField('StructuralRoleId')
 
-    def setKind(self, a_value: AIngGeneratedDataobjectStructureKind_1) -> None:
-        self.set_RawField('Kind', a_value)
+    def setStructuralRoleId(self, a_value: AIngGeneratedDataobjectStructureKind_1) -> None:
+        self.set_RawField('StructuralRoleId', a_value)
 
-    def _getRaw_Kind(self) -> AIngGeneratedDataobjectStructureKind_1:
-        return self.get_RawField('Kind')
+    def _getRaw_StructuralRoleId(self) -> AIngGeneratedDataobjectStructureKind_1:
+        return self.get_RawField('StructuralRoleId')
 
-    def _isPresent_Kind(self) -> bool:
-        return self.isPresent_Field('Kind')
+    def _isPresent_StructuralRoleId(self) -> bool:
+        return self.isPresent_Field('StructuralRoleId')
 
-    def _unset_Kind(self) -> None:
-        self.unset_Field('Kind')
+    def _unset_StructuralRoleId(self) -> None:
+        self.unset_Field('StructuralRoleId')
 
     def __init__(self, aMapping=None):
         """Initialize writable semantic fields and one stable read-only proxy."""
@@ -80,6 +80,6 @@ class AIcgdGeneratedDataObjectMethodStructureNamingRule_1(AIcTypedSmartDataObjec
             """Return a non-mutating read-only view of Value."""
             return self._getReadOnlyEffectiveField('Value')
 
-        def getKind(self) -> AIngGeneratedDataobjectStructureKind_1:
-            """Return a non-mutating read-only view of Kind."""
-            return self._getReadOnlyEffectiveField('Kind')
+        def getStructuralRoleId(self) -> AIngGeneratedDataobjectStructureKind_1:
+            """Return a non-mutating read-only view of StructuralRoleId."""
+            return self._getReadOnlyEffectiveField('StructuralRoleId')

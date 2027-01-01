@@ -22,7 +22,7 @@ from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aii_variant_value import AIiVariantValue
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 
 @AIcdDataObject()
 class AIigMapEntry_1(AIiDataObject, abstract=True):
@@ -32,7 +32,7 @@ class AIigMapEntry_1(AIiDataObject, abstract=True):
 @AIcdDataObject()
 class AIigMapHolder_1(AIiDataObject, abstract=True):
     __key_definitions__ = {'EntriesList': (('ByKey', ('Key',), True),)}
-    @AIaDataObjectField(dataFieldName='Entries')
+    @AIaDataObjectField()
     def getEntriesList(self) -> AIiMultiMappedList[AIigMapEntry_1]: ...
 
 @AIcdDataObject()

@@ -25,17 +25,17 @@ def test_shared_method_naming_composes_using_existing_catalog(technology):
     catalog = AIcNameConventionCatalog.load_many([
         LIB_CONFIG / f'algites-{technology}-name-conventions.yml',
         METHOD_CONFIG / f'algites-{technology}-codegen-method-conventions.yml'])
-    assert len(catalog.get_name_convention_ids({'file_name_stem', 'file_name_suffix'})) == 32
-    assert catalog.get_name_convention_ids({'standard_getter', 'standard_setter'}) == (f'algites-{technology}-codegen-standard_1',)
+    assert len(catalog.find_name_convention_ids_by_structural_roles({'file_name_stem', 'file_name_suffix'})) == 32
+    assert catalog.find_name_convention_ids_by_structural_roles({'standard_getter', 'standard_setter'}) == (f'algites-{technology}-codegen-standard_1',)
     profile = f'algites-{technology}-codegen-standard_1'
     selected = catalog
     for kind, expected in EXPECTED.items():
-        assert selected.compose_name_value(profile, kind, AIiNameComponentValue.single_values({'identifier': 'Name'}), {'identifier': 'upper_camel_case_1'}) == expected
-    assert selected.compose_name_value(profile,
+        assert selected.compose_name_from_variable_values(profile, kind, AIiNameComponentValue.single_values({'identifier': 'Name'}), {'identifier': 'upper_camel_case_1'}) == expected
+    assert selected.compose_name_from_variable_values(profile,
                            'standard_getter', AIiNameComponentValue.single_values({'identifier':'Name'}),
                            {'identifier': 'upper_camel_case_1'}) == 'getName'
     assert selected.get_name_convention_ids() == catalog.get_name_convention_ids()
-    assert selected.get_name_convention_ids({'file_name_stem', 'file_name_suffix'}) == catalog.get_name_convention_ids({'file_name_stem', 'file_name_suffix'})
+    assert selected.find_name_convention_ids_by_structural_roles({'file_name_stem', 'file_name_suffix'}) == catalog.find_name_convention_ids_by_structural_roles({'file_name_stem', 'file_name_suffix'})
 
 
 def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path):
@@ -61,9 +61,9 @@ def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path
     override.write_text(yaml.safe_dump(selected))
     catalog = AIcNameConventionCatalog.load_many([
         LIB_CONFIG / 'algites-python-name-conventions.yml', override])
-    assert catalog.compose_name_value('user-profile', 'raw_presence_checker_method',
+    assert catalog.compose_name_from_variable_values('user-profile', 'raw_presence_checker_method',
                           AIiNameComponentValue.single_values({'identifier': 'Name'}), {'identifier': 'upper_camel_case_1'}) == 'presentName'
-    assert catalog.compose_name_value('user-profile', 'standard_getter',
+    assert catalog.compose_name_from_variable_values('user-profile', 'standard_getter',
                           AIiNameComponentValue.single_values({'identifier':'Name'}), {'identifier': 'upper_camel_case_1'}) == 'getName'
 
 
@@ -151,7 +151,7 @@ def test_unresolved_cross_catalog_composition_is_reported(technology):
         METHOD_CONFIG / f'algites-{technology}-codegen-method-conventions.yml')
     profile = f'algites-{technology}-codegen-standard_1'
     with pytest.raises(ValueError, match='Unknown NameFragment or NameComposition'):
-        catalog.compose_name_value(profile, 'standard_getter',
+        catalog.compose_name_from_variable_values(profile, 'standard_getter',
                        AIiNameComponentValue.single_values({'identifier': 'Name'}), {'identifier': 'upper_camel_case_1'})
 
 

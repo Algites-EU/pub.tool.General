@@ -41,7 +41,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
     private static final int MAX_BYTES = 4 * 1024 * 1024;
     /** Suffixes of published, explicitly supported source schema documents. */
     private static final List<String> SUFFIXES = List.of(".jsondef.schema.json", ".yamldef.schema.json", ".xsd");
-    /** Locally available source checkout roots (canonical paths). */
+    /** Explicit local schema resource roots (canonical paths). */
     private final List<Path> roots;
     /** Optional logical schema identifier-to-retrieval-location mapping. */
     private final Map<String, String> locations;
@@ -57,7 +57,7 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
     /**
      * Creates an offline-first resolver for the explicit local source roots.
      *
-     * @param sourceRoots declared schema source checkout roots, never arbitrary directories
+     * @param sourceRoots explicit schema resource roots
      * @param cacheDirectory persistent schema cache directory, not a generated-source root
      * @param requestTimeout maximum duration of one HTTPS request
      * @throws IOException if a source root cannot be canonicalized
@@ -249,18 +249,14 @@ public final class AIcDefsCodegenSchemaReferenceResolver {
                 ? uri.split("#", 2)[0] : expectedNamespace)) return locMapped;
         String locReference = uri.split("#", 2)[0];
         String locKey = expectedNamespace == null || expectedNamespace.isEmpty() ? locReference : expectedNamespace;
-        // Index only published schemas. Development examples and test fixtures
-        // can legitimately reuse the $id of a production schema.
+        /* Index the explicitly selected schema resources. */
         Map<String, Path> published = new HashMap<>();
         for (Path root : roots) {
             try (var candidates = Files.walk(root)) {
                 for (Path path : candidates.filter(Files::isRegularFile).filter(p -> !Files.isSymbolicLink(p))
                         .filter(p -> SUFFIXES.stream().anyMatch(s -> p.getFileName().toString().endsWith(s)))
                         .sorted().toList()) {
-                    String location = path.toString().replace('\\', '/');
-                    if (location.contains("/.git/") || location.contains("/build/") ||
-                            location.contains("/node_modules/") || location.contains("/__pycache__/")) continue;
-                    if (location.contains("/src/develop/")) continue;
+                    String location = path.toString();
                     if (Files.size(path) > MAX_BYTES) continue;
                     byte[] bytes = Files.readAllBytes(path);
                     String identity;

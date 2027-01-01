@@ -6,10 +6,10 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eu.algites.tool.codegen.common.naming.aing_codegen_common_structure_kind_1 import AIngCodegenCommonStructureKind_1
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.common.object.props.labels.aia_field_label import AIaFieldLabel
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
@@ -24,7 +24,7 @@ class AIigdCommonCodegenStructureNamingRule_1(AIigCommonCodegenStructureNamingRu
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigCommonCodegenStructureNamingRule_1, '__field_labels__', {}),
         'Value': AIaFieldLabel(label='Value', roleCode='field.name', labels=()),
-        'Kind': AIaFieldLabel(label='Kind', roleCode='field.name', labels=()),
+        'StructuralRoleId': AIaFieldLabel(label='StructuralRoleId', roleCode='field.name', labels=()),
     }
 
     @abstractmethod
@@ -46,13 +46,13 @@ class AIigdCommonCodegenStructureNamingRule_1(AIigCommonCodegenStructureNamingRu
     def _isEmpty_Value(self) -> bool: ...
 
     @abstractmethod
-    def setKind(self, a_value: AIngCodegenCommonStructureKind_1) -> None: ...
+    def setStructuralRoleId(self, a_value: AIngCodegenCommonStructureKind_1) -> None: ...
 
     @abstractmethod
-    def _getRaw_Kind(self) -> AIngCodegenCommonStructureKind_1: ...
+    def _getRaw_StructuralRoleId(self) -> AIngCodegenCommonStructureKind_1: ...
 
     @abstractmethod
-    def _isPresent_Kind(self) -> bool: ...
+    def _isPresent_StructuralRoleId(self) -> bool: ...
 
     @abstractmethod
-    def _unset_Kind(self) -> None: ...
+    def _unset_StructuralRoleId(self) -> None: ...

@@ -5,12 +5,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
-/** Regression coverage for structural source selection in the native Java CLI. */
+/** Regression coverage for explicit schema directory selection in the native Java CLI. */
 public final class AItcDefsSourcePathsTest {
     @DataProvider
     public Object[][] kindsAndBranches() {
@@ -26,22 +25,18 @@ public final class AItcDefsSourcePathsTest {
         Path locArtifact = Files.createTempDirectory("defs-source-root");
         try {
             Files.createFile(locArtifact.resolve("modustro-artifact.yml"));
-            Path locRoot = locArtifact.resolve("src").resolve(aBranch).resolve(aKind);
+            Path locRoot = locArtifact.resolve("custom").resolve(aBranch).resolve("schemas");
             Path locSource = create(locRoot.resolve("eu/algites").resolve(aKind).resolve("schema_1" + aSuffix));
             Path locNested = create(locRoot.resolve("eu/src/product").resolve(aKind).resolve("nested_1" + aSuffix));
-            var locSelection = new AIsDefsSourcePaths.Selection(locRoot, locSource, aKind);
-            var locNestedSelection = new AIsDefsSourcePaths.Selection(locRoot, locNested, aKind);
-            Assert.assertEquals(AIsDefsSourcePaths.localSelections(locSource), List.of(locSelection));
-            Assert.assertEquals(AIsDefsSourcePaths.localSelections(locNested), List.of(locNestedSelection));
+            var locSelection = AIsDefsSourcePaths.localSelection(locRoot, aKind);
             Assert.assertEquals(AIsDefsSourcePaths.schemas(locSelection), List.of(
-                    new AIsDefsSourcePaths.Schema(aKind, locSource, "eu.algites." + aKind)));
-            Assert.assertEquals(AIsDefsSourcePaths.schemas(locNestedSelection), List.of(
+                    new AIsDefsSourcePaths.Schema(aKind, locSource, "eu.algites." + aKind),
                     new AIsDefsSourcePaths.Schema(aKind, locNested, "eu.src.product." + aKind)));
         } finally { delete(locArtifact); }
     }
 
     @Test
-    public void selectsOnlyDirectArtifactSourceRoots() throws IOException {
+    public void selectsOnlyExplicitSchemaDirectory() throws IOException {
         Path locArtifact = Files.createTempDirectory("defs-source-selection");
         try {
             Files.createFile(locArtifact.resolve("modustro-artifact.yml"));
@@ -52,17 +47,17 @@ public final class AItcDefsSourcePathsTest {
             create(locDevelop.resolve("eu/example/valid_1.jsondef.schema.json"));
             Path locStray = create(locArtifact.resolve("docs/yamldefs/eu/example/stray_1.yamldef.schema.json"));
             Path locFake = create(locArtifact.resolve("build/src/product/yamldefs/eu/example/fake_1.yamldef.schema.json"));
-            Assert.assertEquals(Set.copyOf(AIsDefsSourcePaths.localSelections(locArtifact)), Set.of(
-                    new AIsDefsSourcePaths.Selection(locProduct, locProduct, "yamldefs"),
-                    new AIsDefsSourcePaths.Selection(locDevelop, locDevelop, "jsondefs")));
-            var locSelections = AIsDefsSourcePaths.localSelections(locArtifact.resolve("src/product"));
-            Assert.assertEquals(locSelections.size(), 1);
-            Assert.assertEquals(AIsDefsSourcePaths.schemas(locSelections.get(0)), List.of(
+            var locSelection = AIsDefsSourcePaths.localSelection(locProduct, "yamldefs");
+            Assert.assertEquals(AIsDefsSourcePaths.schemas(locSelection), List.of(
                     new AIsDefsSourcePaths.Schema("yamldefs", locValid, "eu.example")));
-            for (Path locInvalid : List.of(locStray, locFake, locArtifact.resolve("docs"), locArtifact.resolve("build"))) {
-                Assert.expectThrows(IllegalArgumentException.class,
-                        () -> AIsDefsSourcePaths.localSelections(locInvalid));
-            }
+            Assert.expectThrows(IllegalArgumentException.class,
+                    () -> AIsDefsSourcePaths.localSelection(locStray, "yamldefs"));
+            Assert.expectThrows(IllegalArgumentException.class,
+                    () -> AIsDefsSourcePaths.localSelection(locFake, "yamldefs"));
+            Assert.expectThrows(IllegalArgumentException.class,
+                    () -> AIsDefsSourcePaths.localSelection(locArtifact.resolve("missing"), "yamldefs"));
+            Assert.expectThrows(IllegalArgumentException.class,
+                    () -> AIsDefsSourcePaths.localSelection(locProduct, "java"));
         } finally { delete(locArtifact); }
     }
 
@@ -71,22 +66,24 @@ public final class AItcDefsSourcePathsTest {
         Path locRoot = Files.createTempDirectory("defs-archive-resource");
         try {
             Path locValid = create(locRoot.resolve("eu/example/yamldefs/valid_1.yamldef.schema.json"));
-            create(locRoot.resolve("META-INF/ignored_1.xsd"));
-            Assert.assertEquals(AIsDefsSourcePaths.schemas(new AIsDefsSourcePaths.Selection(locRoot, locRoot, null)),
+            create(locRoot.resolve("META-INF/ignored_1.yamldef.schema.json"));
+            create(locRoot.resolve("eu/example/ignored_1.xsd"));
+            Assert.assertEquals(AIsDefsSourcePaths.schemas(new AIsDefsSourcePaths.Selection(locRoot, locRoot, "yamldefs", true)),
                     List.of(new AIsDefsSourcePaths.Schema("yamldefs", locValid, "eu.example.yamldefs")));
         } finally { delete(locRoot); }
     }
 
     @Test
-    public void declaredArtifactOwnsRootEvenUnderMatchingCheckoutAncestor() throws IOException {
+    public void explicitRootWinsEvenUnderMatchingCheckoutAncestor() throws IOException {
         Path locTemp = Files.createTempDirectory("defs-artifact-owner");
         try {
             Path locArtifact = locTemp.resolve("src/product/yamldefs/checkout/artifact");
             Path locRoot = locArtifact.resolve("src/develop/yamldefs");
             Path locSource = create(locRoot.resolve("eu/example/yamldefs/schema_1.yamldef.schema.json"));
             Files.createFile(locArtifact.resolve("modustro-artifact.yml"));
-            Assert.assertEquals(AIsDefsSourcePaths.localSelections(locSource), List.of(
-                    new AIsDefsSourcePaths.Selection(locRoot, locSource, "yamldefs")));
+            Assert.assertEquals(AIsDefsSourcePaths.schemas(
+                    AIsDefsSourcePaths.localSelection(locRoot, "yamldefs")), List.of(
+                    new AIsDefsSourcePaths.Schema("yamldefs", locSource, "eu.example.yamldefs")));
         } finally { delete(locTemp); }
     }
 

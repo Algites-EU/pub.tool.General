@@ -8,9 +8,9 @@ from eu.algites.lib.factory.cpdiscovery.ais_category_provider_discovery import A
 from eu.algites.lib.factory.cpdiscovery.aix_category_provider_unavailable_exception import AIxCategoryProviderUnavailableException
 from eu.algites.lib.factory.cpdiscovery.impl.standard.aic_category_provider_registry import AIcCategoryProviderRegistry
 from eu.algites.lib.naming.convention.aii_name_convention_catalog_provider_factory import AIiNameConventionCatalogProviderFactory
-from eu.algites.lib.naming.convention.impl.standard.aic_custom_name_convention_catalog import AIcCustomNameConventionCatalog
 from eu.algites.lib.naming.convention.aii_name_convention_catalog import AIiNameConventionCatalog
-from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
+from eu.algites.lib.naming.convention.aicd_name_convention_provider_resolution_context import AIcdNameConventionProviderResolutionContext
+from eu.algites.lib.common.object.merging.aing_list_merge_strategy_1 import AIngListMergeStrategy_1
 
 
 def _resource_urls(name: str) -> list[str]:
@@ -53,7 +53,8 @@ def resolve_naming_catalog(category: str, sources: Sequence[str], base: Path) ->
             urls.append(source)
         else:
             urls.append((base / source).resolve().as_uri())
-    effective = standard.create_new_catalog_by_apply_of(AIcCustomNameConventionCatalog(urls)) if urls else standard
-    if not isinstance(effective, AIcNameConventionCatalog):
-        raise TypeError('The selected catalog does not support Codegen catalog operations')
+    effective = standard
+    for url in urls:
+        effective = factory.create_instance(category, AIcdNameConventionProviderResolutionContext(
+            url, effective, AIngListMergeStrategy_1.APPEND_IGNORE_ITEMS_MATCHING_BY_KEY))
     return effective

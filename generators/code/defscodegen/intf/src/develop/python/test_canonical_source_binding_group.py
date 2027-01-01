@@ -1,8 +1,8 @@
 """Standard tests of the generated canonical model's public contract."""
 from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
 from eu.algites.tool.codegen.defs.model.aiig_source_binding_group_1 import AIigSourceBindingGroup_1

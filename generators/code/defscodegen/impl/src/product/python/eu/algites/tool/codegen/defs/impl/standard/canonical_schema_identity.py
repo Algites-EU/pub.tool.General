@@ -92,7 +92,7 @@ def extract_declared_schema_identity(raw, a_resource, a_catalog, profile):
         return None
     try:
         catalog = a_catalog if a_catalog is not None and profile != STANDARD_PROFILE else _standard_catalog()
-        values = catalog.extract_variable_values(profile, 'schema_identity', raw)
+        values = catalog.extract_variable_values_from_name(profile, 'schema_identity', raw)
         path = values.get('schemaPath')
         if path is not None and not isinstance(path, AIcdMultipleNameComponentValue):
             raise ValueError('schemaPath must be a multiple name component value')

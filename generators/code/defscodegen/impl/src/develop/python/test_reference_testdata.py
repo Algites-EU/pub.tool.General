@@ -75,7 +75,8 @@ def test_reference_generated_typed_roundtrips(tmp_path, monkeypatch):
     locManifest, locRoot = _manifest(tmp_path)
     locData = json.loads(locManifest.read_text())
     locData['package_name'] = 'example.referencephase10'
-    locData['reference_roots'] = [str(LIB)]
+    locData['reference_roots'] = [str(root) for root in LIB.glob('**/src/product/*defs')
+                                  if root.is_dir()]
     locArgs = []
     locXsd = None
     for locKind, locSuffix in (('jsondefs', 'jsondef.schema.json'), ('yamldefs', 'yamldef.schema.json'), ('xmldefs', 'xsd')):
@@ -93,20 +94,17 @@ def test_reference_generated_typed_roundtrips(tmp_path, monkeypatch):
     assert _run_private_batches(locArgs) == 0
     locOutput = locRoot / 'intf/src/product/python.gen'
     assert len(list(locOutput.rglob('*.py'))) == 4
-    assert len(list((locRoot / 'intf/src/product/java.gen').rglob('*.java'))) == 4
     for locFile in locOutput.rglob('*.py'):
         compile(locFile.read_text(), str(locFile), 'exec')
     monkeypatch.syspath_prepend(str(locOutput))
     locLibrary = LIB / 'naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
     locTool = TOOL / 'generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-    locCatalog = AIcNameConventionCatalog.load_many([
-        locLibrary / 'algites-python-name-conventions.yml',
-        locTool / 'algites-python-common-codegen-conventions.yml',
-        locTool / 'algites-python-sdo-codegen-conventions.yml',
-    ]).with_codegen_naming_profiles('algites-python-codegen-common_1', 'algites-python-sdocodegen-standard_1', 'sdo')
+    locCatalog = AIcNameConventionCatalog.load(locLibrary / 'algites-python-name-conventions.yml')
+    locCommon = AIcNameConventionCatalog.load(locTool / 'algites-python-common-codegen-conventions.yml')
+    locSdo = AIcNameConventionCatalog.load(locTool / 'algites-python-sdo-codegen-conventions.yml')
     locNaming = ('algites-python-gen-intf-versioned-file-name_1',
                  'algites-python-gen-data-intf-versioned-file-name_1',
-                 'algites-python-gen-data-class-versioned-file-name_1', locCatalog, 'algites-python-sdocodegen-standard_1')
+                 'algites-python-gen-data-class-versioned-file-name_1', locCatalog, locCommon, 'algites-python-codegen-common_1', locSdo, 'algites-python-sdocodegen-standard_1')
     def load_type(aFile, aPrefix):
         locModule = importlib.import_module('.'.join(aFile.relative_to(locOutput).with_suffix('').parts))
         return next(v for k, v in vars(locModule).items() if k.startswith(aPrefix)
@@ -183,7 +181,7 @@ def test_global_element_named_type_and_key(tmp_path, monkeypatch):
       <xs:element name="Other" type="t:DocumentType"/>
     </xs:schema>'''
     locRoots = _pipeline().process((Doc(Kind.XMLDEFS, 'model.xsd', xsd),)).types
-    locNames = {n.identity: Names('AIig'+n.name+'_1', 'AIig'+n.name+'_1', 'aiig_'+n.name.lower()+'_1') for n in E.declarations(locRoots)}
+    locNames = {n.identity: Names('AIig'+n.name+'_1', 'aiig_'+n.name.lower()+'_1') for n in E.declarations(locRoots)}
     for locOutput in E(_profile(), locNames, 'example.namedelement10').render(locRoots):
         if locOutput.language == 'python':
             locFile = tmp_path / locOutput.relative_path

@@ -43,16 +43,16 @@ def test_shared_contract_naming(language):
     sdo = _settings(tool, 'sdo', language)
     filename = f'{PREFIX}-{language}-name-conventions.yml'
     names = {item['name'] for item in _catalog(lib, filename, 'SourceStructureNameConventions')}
-    read, mutable, concrete = (f'{role}-naming-convention:{language}'
+    read, mutable, concrete = (f'{role}-naming-convention'
                                for role in ('dointf', 'sdointf', 'sdoimpl'))
     assert defs[read] == sdo[read]
     assert len({sdo[read], sdo[mutable], sdo[concrete]}) == 3
     for key in (read, mutable, concrete):
         assert sdo[key] in names
         assert not any(token in sdo[key] for token in ('-xml-', '-json-', '-yaml-'))
-    assert defs[f'output-enum-technology-naming-convention:{language}'] in names
+    assert defs[f'output-enum-technology-naming-convention'] in names
     for settings in (defs, sdo):
-        assert settings[f'naming-conventions-file:{language}'] == 'classpath:' + filename
+        assert settings[f'naming-conventions-file:sourcecode'] == 'classpath:' + filename
 
 
 @pytest.mark.parametrize('language', ('java', 'python'))
@@ -68,8 +68,8 @@ def test_specialized_catalogs_reference_shared_catalog(language, generator, root
     shared = _catalog(tool, common, 'CommonCodegenNameConventions')
     specific = _catalog(tool, specialized, root)
     assert len(shared) == len(specific) == 1
-    assert shared[0]['name'] == settings[f'common-codegen-naming-convention:{language}']
-    assert specific[0]['name'] == settings[f'{generator}-codegen-naming-convention:{language}']
+    assert shared[0]['name'] == settings[f'common-codegen-naming-convention']
+    assert specific[0]['name'] == settings[f'{generator}-codegen-naming-convention']
     assert specific[0]['CommonNamingConvention'] == shared[0]['name']
     assert not any(key.startswith('generated-dataobject-method-naming-convention:') for key in settings)
 

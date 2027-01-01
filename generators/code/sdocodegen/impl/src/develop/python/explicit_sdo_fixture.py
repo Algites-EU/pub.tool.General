@@ -3,6 +3,7 @@ from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AI
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from pathlib import Path
 
+from eu.algites.tool.codegen.sdo.aicd_sdo_codegen_naming import AIcdSdoCodegenNaming
 from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
 
 
@@ -19,19 +20,18 @@ class AItcConfiguredSdoGenerator:
     def _naming(read_contract, configured=None):
         from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import (
             AIcNameConventionCatalog)
-        from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+        from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
         if configured is None:
             common = Path(__file__).resolve().parents[8]
             library = common/'pub.lib.General/naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
             tool = common/'pub.tool.General/generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-            catalog = AIcNameConventionCatalog.load_many([
-                library/'algites-python-name-conventions.yml',
-                tool/'algites-python-common-codegen-conventions.yml',
-                tool/'algites-python-sdo-codegen-conventions.yml',
-            ]).with_codegen_naming_profiles('algites-python-codegen-common_1',
-                                             'algites-python-sdocodegen-standard_1', 'sdo')
+            catalog = AIcNameConventionCatalog.load(library/'algites-python-name-conventions.yml')
+            common_catalog = AIcNameConventionCatalog.load(tool/'algites-python-common-codegen-conventions.yml')
+            sdo_catalog = AIcNameConventionCatalog.load(tool/'algites-python-sdo-codegen-conventions.yml')
         else:
-            catalog = configured[3]
+            catalog = configured.name_catalog
+            common_catalog = configured.common_catalog
+            sdo_catalog = configured.sdo_catalog
         # SDO consumes the common read-only contract regardless of the
         # source schema technology. XML/JSON/YAML wire projections are not
         # naming roles in the independent SDO generator.
@@ -50,12 +50,13 @@ class AItcConfiguredSdoGenerator:
             input_profile = specific
         mutable_profile = 'algites-python-gen-data-intf' + suffix
         concrete_profile = 'algites-python-gen-data-class' + suffix
-        if configured is not None:
-            selected_catalog = configured[3]
-        else:
-            selected_catalog = catalog
-        return (input_profile, mutable_profile, concrete_profile, selected_catalog,
-                configured[4] if configured is not None else 'algites-python-sdocodegen-standard_1')
+        return AIcdSdoCodegenNaming(
+            input_name_convention_id=input_profile, mutable_name_convention_id=mutable_profile,
+            concrete_name_convention_id=concrete_profile, name_catalog=catalog,
+            common_catalog=common_catalog,
+            common_name_convention_id=configured.common_name_convention_id if configured is not None else 'algites-python-codegen-common_1',
+            sdo_catalog=sdo_catalog,
+            sdo_name_convention_id=configured.sdo_name_convention_id if configured is not None else 'algites-python-sdocodegen-standard_1')
 
     def generate(self, read_contract, marker='d', naming=None,
                  mutable_subpackage='', concrete_subpackage=''):

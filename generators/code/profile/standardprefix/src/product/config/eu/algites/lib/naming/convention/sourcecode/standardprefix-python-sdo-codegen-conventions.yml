@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.yamldef.schema.json
 # New shared/specialized codegen naming profile. Legacy .old profiles are unchanged.
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.yamldef.schema.json
+StandardConventionsFile: standard-conventions.yml
 NameCompositions:
   NameComposition:
     - NameCompositionId: standardprefix-python-raw_getter_1

@@ -17,7 +17,7 @@ def test_generated_canonical_symbols_use_declared_source_id_not_prefix(tmp_path,
     (root / '__init__.py').write_text('', encoding='utf-8')
     (root / 'impl/__init__.py').write_text('', encoding='utf-8')
     (root / 'some_arbitrary_filename.py').write_text('''from enum import Enum
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 
 class CompletelyCustomStatus(str, Enum):
     """Generated from canonical definition demo.canonical#/$defs/Status/1. Source: local schema."""
@@ -32,7 +32,7 @@ from dataclasses import dataclass
 class ArbitrarySelectedRecord:
     value: CompletelyCustomVariant
 ''', encoding='utf-8')
-    (root / 'impl/random_impl_module.py').write_text('''from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+    (root / 'impl/random_impl_module.py').write_text('''from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 @AIaDataObjectJsonSchema(schema_id="demo.canonical#/$defs/Node")
 class ImplementationWithNonAlgitesName:
     pass
@@ -58,7 +58,7 @@ def test_external_contract_index_uses_annotations_not_generated_prefixes(tmp_pat
     java.mkdir(parents=True)
     python.mkdir(parents=True)
     (java / 'SomeCustomContract.java').write_text('''package demo;
-@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(
     schemaId = "demo.naming#/$defs/ReadContract", schemaUrl = "https://example.org/demo.schema.json")
 public interface SomeCustomContract {}
 ''', encoding='utf-8')
@@ -67,9 +67,8 @@ public interface SomeCustomContract {}
 class CustomNamedReadContract:
     pass
 ''', encoding='utf-8')
-    assert _existing_contracts((tmp_path,), frozenset({'https://example.org/demo.schema.json'}), native_resolver=native_contract_resolver) == {
+    assert _existing_contracts((python.parent,), frozenset({'https://example.org/demo.schema.json'}), native_resolver=native_contract_resolver) == {
         'https://example.org/demo.schema.json': {
-            'java': 'demo.SomeCustomContract',
             'python_module': 'demo.unconventional_module',
             'python_type': 'CustomNamedReadContract',
             'identity': TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'naming'), (), 'ReadContract'),

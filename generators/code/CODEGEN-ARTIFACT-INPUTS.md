@@ -10,22 +10,39 @@ replace them with artifacts that actually exist in the configured local store.
 A setting's entire key, including qualifiers after `:`, is its identity.
 Packaged defaults, all discovered classpath overlays, one explicitly selected
 `--settings-file`, and explicit CLI values are merged in priority order.
-The later value for an identical key replaces **the complete earlier value**;
-an empty assignment removes a key. No pass converts a `:java` / `:python`
+Scalar settings use the later value for an identical key;
+the Defs input and dependency list selectors accumulate entries for the same key. No pass converts a `:java` / `:python`
 qualified key into a legacy `java:...` value. Such values are no longer valid
 on the native CLI. The bootstrap passes qualified options as well.
 
 ## Defs inputs
 
+Java CLI:
+
 ```properties
---defs-input-artifacts:java=eu.algites.lib:pub.lib.General_example.defsintf:1.1-SNAPSHOT;eu.algites.lib:pub.lib.General_another.defsintf:1.1-SNAPSHOT
---defs-input-artifacts:python=example-definitions>=1.1.dev0,<1.1a0;another-definitions==1.2
---schema-input-dir:xmldefs=src/product/xmldefs
---schema-input-dir:yamldefs=src/product/yamldefs
---schema-input-dir:jsondefs=src/product/jsondefs
---technology-dointf-output-dir:java=src/product/java.gen
---technology-dointf-output-dir:python=src/product/python.gen
+--defs-input-artifacts:xmldefs=eu.algites.lib:pub.lib.General_example.defsintf:1.1-SNAPSHOT
+--defs-input-paths:xmldefs=src/product/xmldefs
+--defs-input-paths:yamldefs=src/product/yamldefs
+--defs-input-paths:jsondefs=src/product/jsondefs
+--defs-dependency-paths=/libraries/dependency.jar
+--dointf-output-dir=src/product/java.gen
 ```
+
+Python CLI:
+
+```properties
+--defs-input-artifacts:xmldefs=example-definitions>=1.1.dev0,<1.1a0;another-definitions==1.2
+--defs-input-paths:xmldefs=src/product/xmldefs
+--defs-input-paths:yamldefs=src/product/yamldefs
+--defs-input-paths:jsondefs=src/product/jsondefs
+--defs-dependency-paths=/libraries/dependency.whl
+--dointf-output-dir=src/product/python.gen
+```
+
+The input selector qualifier is the schema kind (`xmldefs`, `yamldefs`,
+`jsondefs`), not the output technology. Dependency selectors, including
+`--defs-dependency-artifacts`, use the native CLI technology and do not
+select schemas for generation.
 
 The selected Java JARs and Python wheels must actually contain source schema
 resources (`*.xsd`, `*.yamldef.schema.json`, `*.jsondef.schema.json`). Defs
@@ -36,24 +53,24 @@ artifacts are not scanned. Existing directory inputs remain supported.
 ## SDO inputs
 
 ```properties
---sdo-input-artifacts:java=eu.algites.lib:pub.lib.General_example.defsintf:1.1-SNAPSHOT
---sdo-input-artifacts:python=example-defsintf>=1.1.dev0,<1.1a0
---dointf-input-classes:java=eu.example.AIiPerson_1;eu.example.AIiAddress_1
---dointf-input-classes:python=eu.example.person:AIiPerson_1;eu.example.address:AIiAddress_1
---sdo-input-paths:java=src/product/java.gen
---sdo-input-paths:python=src/product/python.gen
---technology-sdointf-output-dir:java=src/product/java.gen
---technology-sdoimpl-output-dir:java=src/product/java.gen
---technology-sdointf-output-dir:python=src/product/python.gen
---technology-sdoimpl-output-dir:python=src/product/python.gen
+--sdo-input-artifacts=eu.algites.lib:pub.lib.General_example.defsintf:1.1-SNAPSHOT
+--sdo-input-artifacts=example-defsintf>=1.1.dev0,<1.1a0
+--dointf-input-classes=eu.example.AIiPerson_1;eu.example.AIiAddress_1
+--dointf-input-classes=eu.example.person:AIiPerson_1;eu.example.address:AIiAddress_1
+--sdo-input-paths=src/product/java.gen
+--sdo-input-paths=src/product/python.gen
+--technology-sdointf-output-dir=src/product/java.gen
+--technology-sdoimpl-output-dir=src/product/java.gen
+--technology-sdointf-output-dir=src/product/python.gen
+--technology-sdoimpl-output-dir=src/product/python.gen
 ```
 
 The class selectors narrow the selected sources. Java uses Java class FQNs;
-Python uses `importable.module:Class`. `--sdo-input-paths:java` accepts a
+Python uses `importable.module:Class`. `--sdo-input-paths` accepts a
 semicolon-separated set of local JAR or class-directory paths, and the Python
 variant accepts wheels or source directories. Supporting Java binary paths and
-Python module paths are supplied with `--sdo-dependency-paths:java` and
-`--sdo-dependency-paths:python` respectively. They are **not automatically
+Python module paths are supplied with `--sdo-dependency-paths` and
+`--sdo-dependency-paths` respectively. They are **not automatically
 included** in the generation selection.
 
 ## Shared artifact selector grammar
@@ -82,7 +99,7 @@ required build-time dependencies from source before invoking the CLI.
 ## Example staged publication
 
 Create two separate Modustro artifact directories with their own
-`modustro-artifact.yml`. Run Defs Codegen so its `--technology-dointf-output-dir`
+`modustro-artifact.yml`. Run Defs Codegen so its `--dointf-output-dir`
 points into the `defsintf` artifact, compile and publish that artifact locally,
 then run SDO Codegen selecting this compiled `defsintf` via
 `--sdo-input-artifacts`. Direct SDO outputs into the `sdo` artifact, compile

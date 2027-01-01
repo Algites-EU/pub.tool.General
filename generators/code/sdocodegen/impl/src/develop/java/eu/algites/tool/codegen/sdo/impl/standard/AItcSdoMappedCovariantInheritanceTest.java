@@ -45,7 +45,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @AIaDataObject
     public interface AIigMappedParent_1 extends AIiDataObject {
         /** @return all rules in schema order */
-        @AIaDataObjectField(dataFieldName = "Rule")
+        @AIaDataObjectField()
         List<? extends AIigMappedBaseRule_1> getRuleList();
     }
 
@@ -61,14 +61,14 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @AIaDataObject
     public interface AIigObjectHolder_1 extends AIiDataObject {
         /** @return one nested contract */
-        @AIaDataObjectField(dataFieldName = "Configuration")
+        @AIaDataObjectField()
         AIigMappedBaseRule_1 getConfiguration();
     }
 
     /** Verify scalar and list-item naming remain separate without a list setter. */
     @Test
     public void testGenericFieldParameterNaming() {
-        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression").generate(
+        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression", new Names("AIig"), "regression", new Names("AIcgd")).generate(
                 AIigObjectHolder_1.class, "g", new Names("AIig"),
                 new Names("AIigd"), new Names("AIcgd"), "impl.intf", "impl");
         String source = result.mutableInterface().source();
@@ -79,15 +79,15 @@ public final class AItcSdoMappedCovariantInheritanceTest {
 
     /** Plain bounded collection; the collection itself is never a DataObject. */
     @AIaDataObject
-    @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(
+    @eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(
             schemaId = "regression.bounded", schemaVersion = 1)
-    @eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(
+    @eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(
             schemaId = "regression.bounded.yaml", schemaVersion = 1)
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(
+    @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(
             namespace = "urn:regression", namespaceLocalName = "BoundedHolder")
     public interface AIigBoundedHolder_1 extends AIiDataObject {
         /** @return bounded values, initially empty and without a setter */
-        @AIaDataObjectField(dataFieldName = "Types", minItemCount = 1)
+        @AIaDataObjectField(minItemCount = 1)
         eu.algites.lib.common.list.AIiBoundedList<? extends String> getTypesList();
     }
 
@@ -97,7 +97,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testBoundedGetterAndSchemaMetadataSurviveSdoGeneration() {
-        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression").generate(
+        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression", new Names("AIig"), "regression", new Names("AIcgd")).generate(
                 AIigBoundedHolder_1.class, "g", new Names("AIig"),
                 new Names("AIigd"), new Names("AIcgd"), "impl.intf", "impl");
         String writable = result.mutableInterface().source();
@@ -126,11 +126,11 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @AIaDataObject
     public interface AIigChoiceContainer_1 extends AIiDataObject {
         /** @return zero or more immutable choice values */
-        @AIaDataObjectField(dataFieldName = "Segments")
+        @AIaDataObjectField()
         List<? extends AIigNameFragmentsSegmentChoice_1> getSegmentsList();
 
         /** @return an unannotated helper that must retain its read-only name */
-        @AIaDataObjectField(dataFieldName = "Content")
+        @AIaDataObjectField()
         AIigNameFragmentsSegmentValueContent_1 getContent();
     }
 
@@ -143,7 +143,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testAuxiliaryChoiceTypesKeepReadOnlyReferences() throws IOException {
-        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression", new Names("AIig"), "regression", new Names("AIcgd"));
         Assert.assertFalse(AIcSdoCodegenService.isSdoInput(AIigNameFragmentsSegmentChoice_1.class));
         Assert.assertFalse(AIcSdoCodegenService.isSdoInput(AIigNameFragmentsSegmentValueContent_1.class));
         var locResult = locService.generate(AIigChoiceContainer_1.class, "g",
@@ -195,8 +195,8 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      * Minimal deterministic naming profile used only by this compiler regression.
      * It is intentionally independent of deployed naming resources.
      */
-    private static final class Names implements AIiNameConventionCatalog {
-        @Override public String convertVariableValueBetweenConventions(String aValue, String aSource, String aTarget) {
+    private static final class Names implements AIiNameConventionCatalog<eu.algites.lib.naming.convention.AIigCommonNamingConventions_1> {
+        @Override public String convertVariableValueBetweenVariableConventions(String aValue, String aSource, String aTarget) {
             if (aSource.equals(aTarget)) return aValue;
             if (!"upper_camel_case_1".equals(aSource) || !"lower_kebab_case_1".equals(aTarget))
                 throw new IllegalArgumentException("Unsupported test identifier conversion: " + aSource + " -> " + aTarget);
@@ -220,15 +220,15 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         /** {@inheritDoc} */
 
         /** {@inheritDoc} */
-        @Override public String resolveVariableConventionId(String aProfile, String aStructuralRole, String aVariableName) {
+        @Override public String evaluateVariableConventionIdInNameComposition(String aProfile, String aStructuralRole, String aVariableName) {
             return "upper_camel_case_1";
         }
 
         /** {@inheritDoc} */
-        @Override public boolean isNameValueMatchingConvention(String aProfile, String aStructuralRole, String aName) { return true; }
+        @Override public boolean isNameMatchingConventionForStructuralRole(String aProfile, String aStructuralRole, String aName) { return true; }
 
         /** {@inheritDoc} */
-        @Override public Map<String, AIiNameComponentValue> extractVariableValues(String aProfile, String aStructuralRole, String aName) {
+        @Override public Map<String, AIiNameComponentValue> extractVariableValuesFromName(String aProfile, String aStructuralRole, String aName) {
             if ("standard_getter".equals(aStructuralRole))
                 return AIiNameComponentValue.singleValues(Map.of("identifier", aName.substring(3)));
             if ("type_name".equals(aStructuralRole)) {
@@ -246,7 +246,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
         }
 
         /** {@inheritDoc} */
-        @Override public String composeNameValue(String aProfile, String aStructuralRole,
+        @Override public String composeNameFromVariableValues(String aProfile, String aStructuralRole,
                 Map<String, AIiNameComponentValue> aValues, Map<String,String> aSourceConvention) {
             String locName = java.util.Objects.requireNonNullElse(
                     AIiNameComponentValue.singleValueOrNull(aValues, "identifier"), "");
@@ -272,26 +272,26 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @eu.algites.lib.data.dataobject.AIaDataObject
     public interface AIigUnifiedBase_1 extends AIiDataObject {
         /** @return optional identifier conventions */
-        @AIaDataObjectField(dataFieldName = "IdentifierConventions",
-                presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED)
+        @AIaDataObjectField(presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.ALLOWED)
         String getIdentifierConventions();
     }
 
     /** The same contract refined by XML and JSON metadata on a single type. */
     @eu.algites.lib.data.dataobject.AIaDataObject
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(
+    @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(
             namespace = "urn:unified", namespaceLocalName = "UnifiedDerived",
-            definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE)
-    @eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(
+            definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE)
+    @eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(
             schemaId = "urn:unified", schemaVersion = 1)
     public interface AIigUnifiedDerived_1 extends AIigUnifiedBase_1 {
         /** @return required identifier conventions */
         @Override
-        @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema(
+        @eu.algites.lib.data.dataobject.binding.json.AIaDataObjectFieldJsonSchema(dataFieldName="IdentifierConventions")
+        @eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectFieldYamlSchema(dataFieldName="IdentifierConventions")
+        @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectFieldXmlSchema(
                 namespaceLocalName = "IdentifierConventions",
-                valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ELEMENT)
-        @AIaDataObjectField(dataFieldName = "IdentifierConventions",
-                presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED)
+                valueKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlNamedValueKind.ELEMENT)
+        @AIaDataObjectField(presence = eu.algites.lib.data.dataobject.AInFieldPresenceKind.REQUIRED)
         String getIdentifierConventions();
     }
 
@@ -301,7 +301,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testUnifiedReadContractWithModernFormatMetadata() {
-        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression").generate(
+        var result = new AIcSdoCodegenService("regression", "regression", "regression", "regression", new Names("AIig"), "regression", new Names("AIcgd")).generate(
                 AIigUnifiedDerived_1.class, "g", new Names("AIig"),
                 new Names("AIigd"), new Names("AIcgd"), "impl.intf", "impl");
         String concrete = result.implementation().source();
@@ -321,7 +321,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testMappedCovariantGetterAndGenericParentCompile() throws IOException {
-        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression", new Names("AIig"), "regression", new Names("AIcgd"));
         var locInput = new Names("AIig");
         var locMutable = new Names("AIigd");
         var locConcrete = new Names("AIcgd");
@@ -352,7 +352,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
                         && !locNewSdo.contains("impl.yamldefs.AIcYamlSmartDataObject"),
                         "New SDO source cannot link the legacy per-format runtime: " + locNewSdo);
                 if (locRead == AIigMappedParent_1.class) {
-                    Assert.assertTrue(locNewMutable.contains("AIaDataObjectField(dataFieldName = \"Rule\""),
+                    Assert.assertTrue(locNewMutable.contains("AIaDataObjectField"),
                             "New SDO annotations must not emit the deprecated fieldName: " + locNewMutable);
                 }
                 for (var locSource : List.of(locResult.mutableInterface(), locResult.implementation())) {
@@ -412,7 +412,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @AIaDataObject
     public interface AIigFixedEntry_1 extends AIiDataObject {
         /** @return unique item name */
-        @AIaDataObjectField(dataFieldName = "Name")
+        @AIaDataObjectField()
         String getName();
     }
 
@@ -420,20 +420,20 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @AIaDataObject(setterInheritancePolicy = AInFieldSetterInheritancePolicy.INHERIT_AS_FIXED_PARAMETER)
     public interface AIigFixedHolder_1 extends AIiDataObject {
         /** @return one embedded object */
-        @AIaDataObjectField(dataFieldName = "Entry")
+        @AIaDataObjectField()
         AIigFixedEntry_1 getEntry();
 
         /** @return indexed, mutable collection of entries */
-        @AIaDataObjectField(dataFieldName = "Entries")
+        @AIaDataObjectField()
         @AIaDataObjectListKeyDefinition(name = "ByName", fields = {"Name"}, required = true)
         AIiMultiMappedList<? extends AIigFixedEntry_1> getEntryList();
 
         /** @return ordinary bounded list of values */
-        @AIaDataObjectField(dataFieldName = "Labels")
+        @AIaDataObjectField()
         eu.algites.lib.common.list.AIiBoundedList<? extends String> getLabelsList();
 
         /** @return ordinary bounded list of nested DataObjects */
-        @AIaDataObjectField(dataFieldName = "ExtraEntries")
+        @AIaDataObjectField()
         List<? extends AIigFixedEntry_1> getExtraEntriesList();
     }
 
@@ -441,23 +441,23 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @AIaDataObject
     public interface AIigFixedChild_1 extends AIigFixedHolder_1 {
         /** @return optional freeform description */
-        @AIaDataObjectField(dataFieldName = "Description")
+        @AIaDataObjectField()
         String getDescription();
     }
 
     @AIaDataObject
     public interface AIigFixedIntermediate_1 extends AIigFixedChild_1 {
         @Override
-        @AIaDataObjectField(dataFieldName = "Entry")
+        @AIaDataObjectField()
         AIigFixedEntry_1 getEntry();
     }
 
     @AIaDataObject(setterInheritancePolicy = AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
     public interface AIigGenericBranch_1 extends AIiDataObject {
-        @AIaDataObjectField(dataFieldName = "Entry", setterInheritancePolicy = AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
+        @AIaDataObjectField(setterInheritancePolicy = AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
         AIigFixedEntry_1 getEntry();
 
-        @AIaDataObjectField(dataFieldName = "Other")
+        @AIaDataObjectField()
         AIigFixedEntry_1 getOther();
     }
 
@@ -470,7 +470,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     @AIaDataObject
     public interface AIigPolicyGrandchild_1 extends AIigJoinedPolicy_1 {
         @Override
-        @AIaDataObjectField(dataFieldName = "Entry")
+        @AIaDataObjectField()
         AIigFixedEntry_1 getEntry();
     }
 
@@ -483,7 +483,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     public interface AIigFixedInvalidChild_1 extends AIigFixedHolder_1 {
         /** @return an illegal narrowing of a fixed setter */
         @Override
-        @AIaDataObjectField(dataFieldName = "Entry")
+        @AIaDataObjectField()
         AIigFixedSpecialEntry_1 getEntry();
     }
 
@@ -492,7 +492,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     public interface AIigFixedInvalidListChild_1 extends AIigFixedHolder_1 {
         /** @return illegally narrowed collection */
         @Override
-        @AIaDataObjectField(dataFieldName = "Entries")
+        @AIaDataObjectField()
         AIiMultiMappedList<? extends AIigFixedSpecialEntry_1> getEntryList();
     }
 
@@ -506,7 +506,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
      */
     @Test
     public void testFixedCollectionsAndSettersCompileWithMutableCalls() throws IOException {
-        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression", new Names("AIig"), "regression", new Names("AIcgd"));
         var locInput = new Names("AIig");
         var locMutable = new Names("AIigd");
         var locConcrete = new Names("AIcgd");
@@ -628,7 +628,7 @@ public final class AItcSdoMappedCovariantInheritanceTest {
     /** A child cannot use a narrower nested SDO type with a fixed inherited setter. */
     @Test
     public void testFixedInheritedFieldRejectsNarrowing() {
-        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression");
+        var locService = new AIcSdoCodegenService("regression", "regression", "regression", "regression", new Names("AIig"), "regression", new Names("AIcgd"));
         Assert.expectThrows(AIxCodegenValidationException.class, () ->
                 locService.generate(AIigFixedInvalidChild_1.class, "g",
                         new Names("AIig"), new Names("AIigd"), new Names("AIcgd"),

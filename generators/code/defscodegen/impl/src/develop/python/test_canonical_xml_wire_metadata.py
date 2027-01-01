@@ -1,7 +1,7 @@
 """XML QName/attribute identity retained through the new seven-kind canonical model."""
 from __future__ import annotations
 from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 
 from sdo_test_contract_helpers import raw_getter, raw_setter
 import json
@@ -57,7 +57,7 @@ XSD = '''<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
 
 def _compiled(xml=XSD):
     result = _pipeline().process((Document(Kind.XMLDEFS, 'doc.xsd', xml),))
-    names = {root.identity: Names('AIigDoc', 'AIigDoc', 'aiig_doc') for root in result.types}
+    names = {root.identity: Names('AIigDoc', 'aiig_doc') for root in result.types}
     return result, Emitter(_profile(), names, 'test.output').render(result.types)
 
 
@@ -92,11 +92,7 @@ def test_xml_qname_and_attribute_forms_survive_canonical_contract_and_normalizat
 def test_generated_java_and_python_xml_field_metadata_matches_real_runtime(tmp_path):
     """Emit namespaced element/attribute annotations using real library contracts."""
     result, output = _compiled()
-    java = next(item.content for item in output if item.language == 'java')
     python = next(item.content for item in output if item.language == 'python')
-    assert 'namespace = "urn:doc", namespaceLocalName = "Name"' in java
-    assert 'namespaceLocalName = "code", valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ATTRIBUTE' in java
-    assert 'minItemCount = 0, maxItemCount = -1' in java
     assert "@AIaDataObjectFieldXmlSchema(namespace=''" in python
     assert "@AIaDataObjectFieldXmlSchema(namespace='urn:doc'" in python
     assert "__xml_repeated_fields__ = ('LineList',)" in python
@@ -111,12 +107,6 @@ def test_generated_java_and_python_xml_field_metadata_matches_real_runtime(tmp_p
     cls = modules['AIigDoc']
     assert AIsAnnotationRegistry.getDeclaredAnnotation(cls.getCode, AIaDataObjectFieldXmlSchema).value_kind.name == 'ATTRIBUTE'
     assert AIsAnnotationRegistry.getDeclaredAnnotation(cls.getName, AIaDataObjectFieldXmlSchema).namespace == 'urn:doc'
-    meta = LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs'
-    build = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java', LIB / 'common/base/src/product/java', LIB / 'collection/intf/src/product/java'))), '-d', str(tmp_path / 'classes'),
-                            str(tmp_path / 'java/test/output/AIigDoc.java'),
-                            str(meta / 'AIaDataObjectFieldXmlSchema.java'),
-                            str(meta / 'AInXmlNamedValueKind.java')], capture_output=True, text=True)
-    assert build.returncode == 0, build.stderr
 
 
 def test_xml_qname_conflicts_cannot_be_merged():
@@ -178,11 +168,7 @@ def test_numeric_xsd_fixed_is_emitted_as_typed_constraint_in_both_languages():
     assert field.default_kind == 'CONSTRAINT_DEFAULT'
     assert field.default_value == '1'
     assert not field.is_empty_allowed
-    java = next(item.content for item in emitted if item.language == 'java')
     python = next(item.content for item in emitted if item.language == 'python')
-    assert 'AInDataObjectFieldDefaultKind.CONSTRAINT_DEFAULT' in java
-    assert 'defaultArguments = {"1"}' in java
-    assert 'AIiFieldDefaultScalarValueFactory.class' in java
     assert 'AInDataObjectFieldDefaultKind.CONSTRAINT_DEFAULT' in python
     assert "default_arguments=('1',)" in python
     assert "AIiFieldDefaultScalarValueFactory" in python
@@ -196,13 +182,12 @@ def test_attribute_only_xsd_type_is_emittable():
     </xs:schema>'''
     result, source = _compiled(xsd)
     assert result.types[0].structure.children[0].xml_wire == Wire('', 'active', 'ATTRIBUTE')
-    assert 'getActive()' in next(s.content for s in source if s.language == 'java')
 
 
 def test_generated_python_xml_contract_drives_real_sdo_round_trip():
     """Inherited generated QName/attribute metadata is consumed by the XML SDO runtime."""
     from eu.algites.lib.data.dataobject.aicd_data_object_field import AIcdDataObjectField
-    from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+    from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object import AIcSmartDataObject
     from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry

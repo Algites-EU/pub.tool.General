@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from eu.algites.lib.naming.convention.impl.intf.aiigd_name_fragments_1 import AIigdNameFragments_1
     from eu.algites.tool.codegen.sdo.naming.aiig_sdocodegen_naming_conventions_property_sdo_codegen_name_conventions_1 import AIigSdocodegenNamingConventionsPropertySdoCodegenNameConventions_1
     from eu.algites.tool.codegen.sdo.naming.impl.intf.aiigd_sdocodegen_naming_conventions_property_sdo_codegen_name_conventions_1 import AIigdSdocodegenNamingConventionsPropertySdoCodegenNameConventions_1
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.common.object.props.labels.aia_field_label import AIaFieldLabel
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy

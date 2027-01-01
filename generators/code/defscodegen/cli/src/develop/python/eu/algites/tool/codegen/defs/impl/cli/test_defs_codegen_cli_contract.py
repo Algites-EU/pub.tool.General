@@ -1,7 +1,7 @@
 """Python counterparts of the independent Java Defs CLI regression tests."""
 from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 from pathlib import Path
 import pytest
 
@@ -13,8 +13,77 @@ from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _effective
 def test_unknown_native_cli_argument_is_rejected():
     """Unknown command options are errors in both languages."""
     with pytest.raises((ValueError, KeyError), match='unexpected'):
-        _effective(['--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1',
+        _effective(['--defs-codegen-naming-convention=algites-python-defscodegen-standard_1',
                     '--unexpected=true'])
+
+
+def test_input_selectors_are_kind_qualified_and_dependencies_are_native():
+    options = _effective([
+        '--defs-codegen-naming-convention=algites-python-defscodegen-standard_1',
+        '--defs-input-paths:xmldefs=one;two',
+        '--defs-input-paths:xmldefs=three',
+        '--defs-input-paths:jsondefs=json',
+        '--defs-input-artifacts:yamldefs=example==1.0',
+        '--defs-dependency-paths=source;archive.whl',
+        '--defs-dependency-artifacts=dependency==1.0',
+        '--dointf-output-dir=out'])
+    assert options['defs-input-paths:xmldefs'] == 'one;two;three'
+    assert options['defs-input-paths:jsondefs'] == 'json'
+    assert options['defs-input-artifacts:yamldefs'] == 'example==1.0'
+    assert options['defs-dependency-paths'] == 'source;archive.whl'
+    assert options['defs-dependency-artifacts'] == 'dependency==1.0'
+    assert options['dointf-output-dir'] == 'out'
+
+
+def test_native_cli_selects_input_kinds_and_keeps_dependencies_out_of_generation(tmp_path, monkeypatch):
+    from zipfile import ZipFile
+    import json
+    from eu.algites.tool.codegen.defs.impl.cli import _standard_cli as cli
+    from eu.algites.tool.codegen.defs.impl.cli import canonical_defs_codegen_cli as canonical
+
+    directory = tmp_path / 'schemas' / 'example'
+    directory.mkdir(parents=True)
+    (directory / 'local_1.jsondef.schema.json').write_text('{}')
+    (directory / 'not_selected_1.xsd').touch()
+    archive = tmp_path / 'inputs.whl'
+    with ZipFile(archive, 'w') as package:
+        package.writestr('example/archived_1.xsd', '')
+        package.writestr('example/archived_1.yamldef.schema.json', '{}')
+        package.writestr('example/not_selected_1.jsondef.schema.json', '{}')
+    dependency = tmp_path / 'dependency'
+    dependency.mkdir()
+    (dependency / 'dependency_1.xsd').touch()
+
+    resolutions = []
+    def resolve(specs, technology):
+        resolutions.append(technology)
+        return (archive,)
+
+    monkeypatch.setattr(cli, 'resolve_artifacts', resolve)
+    manifests = []
+    def capture(paths, **kwargs):
+        manifests.extend(json.loads(path.read_text()) for path in paths)
+        return 0
+
+    monkeypatch.setattr(canonical, '_execute_manifests', capture)
+    options = _effective([
+        '--defs-codegen-naming-convention=algites-python-defscodegen-standard_1',
+        f'--repository-root={tmp_path}',
+        '--defs-input-paths:jsondefs=schemas',
+        f'--defs-input-paths:xmldefs={archive}',
+        '--defs-input-artifacts:yamldefs=example==1.0',
+        '--defs-dependency-paths=dependency',
+        '--defs-dependency-artifacts=example-dependency==1.0',
+        '--dointf-output-dir=out'])
+    assert cli._execute_effective(options) == 0
+    assert resolutions == ['python', 'python']
+    assert {(item['kind'], Path(item['path']).name)
+            for manifest in manifests for item in manifest['inputs']} == {
+        ('jsondefs', 'local_1.jsondef.schema.json'),
+        ('xmldefs', 'archived_1.xsd'),
+        ('yamldefs', 'archived_1.yamldef.schema.json')}
+    assert all(manifest['output_dirs'] == {'python': 'out'} for manifest in manifests)
+    assert all(str(dependency) in manifest['reference_roots'] for manifest in manifests)
 
 
 def test_python_enum_coalescing_is_order_independent_and_rejects_value_changes(tmp_path, native_contract_resolver):
@@ -40,7 +109,7 @@ def test_python_enum_coalescing_is_order_independent_and_rejects_value_changes(t
     root.mkdir(parents=True)
     (root / 'aing_status_1.py').write_text(merged.content)
     native_key = TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'status', '1'), (), 'Status')
-    resolved = _existing_contracts((tmp_path,), frozenset({native_key}), native_resolver=native_contract_resolver)
+    resolved = _existing_contracts((root.parent,), frozenset({native_key}), native_resolver=native_contract_resolver)
     assert set(resolved) == {native_key}
     assert all(value['python_type'] == 'AIngStatus_1' for value in resolved.values())
     with pytest.raises(ValueError):
@@ -71,8 +140,8 @@ def test_unified_external_contract_index_prefers_derived_read_only_java_python(t
     (python / 'mutable.py').write_text(('from demo.child import Child\nfrom eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject as Writable\n@AIaDataObjectJsonSchema(schema_url="' +
                                         f'{identity}' +
                                         '", schema_id="shared#/$defs/Shared", schema_version=1)\nclass Mutable(Child, Writable):\n    def setValue(self, value): ...\n'),encoding='utf-8')
-    selected = _existing_contracts((tmp_path,), frozenset({identity}), native_resolver=native_contract_resolver)
-    assert selected[identity]['java'] == 'demo.Child'
+    selected = _existing_contracts((python.parent,), frozenset({identity}), native_resolver=native_contract_resolver)
+    assert 'java' not in selected[identity]
     assert selected[identity]['python_module'] == 'demo.child'
     assert selected[identity]['python_type'] == 'Child'
 
@@ -82,9 +151,9 @@ def test_unified_external_contract_index_prefers_derived_read_only_java_python(t
                                          ('jsondefs', '.jsondef.schema.json'),
                                          ('yamldefs', '.yamldef.schema.json')])
 def test_source_package_keeps_repeated_technology_and_src_segments(tmp_path, branch, kind, suffix):
-    from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _local_selections, _files_for_path
+    from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _local_selection, _files_for_path
     artifact = tmp_path / 'artifact'
-    root = artifact / 'src' / branch / kind
+    root = artifact / 'custom' / branch / 'schemas'
     source = root / 'eu' / 'algites' / kind / 'schema_1'
     source = source.with_name(source.name + suffix)
     nested = root / 'eu' / 'src' / 'product' / kind / ('nested_1' + suffix)
@@ -92,16 +161,17 @@ def test_source_package_keeps_repeated_technology_and_src_segments(tmp_path, bra
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text('fixture')
     (artifact / 'modustro-artifact.yml').touch()
-    assert _local_selections(source) == [(root, source)]
-    assert _local_selections(nested) == [(root, nested)]
+    assert _local_selection(root, kind) == root
+    assert set(_files_for_path(root, root, source='input', kind=kind)) == {
+        (kind, source, f'eu.algites.{kind}'), (kind, nested, f'eu.src.product.{kind}')}
     assert list(_files_for_path(source, root, source='input', kind=kind)) == [
         (kind, source, f'eu.algites.{kind}')]
     assert list(_files_for_path(nested, root, source='input', kind=kind)) == [
         (kind, nested, f'eu.src.product.{kind}')]
 
 
-def test_artifact_selection_only_scans_direct_source_roots(tmp_path):
-    from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _local_selections, _files_for_path
+def test_explicit_schema_directory_only_scans_selected_format(tmp_path):
+    from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _local_selection, _files_for_path
     artifact = tmp_path / 'artifact'
     root = artifact / 'src/product/yamldefs'
     develop = artifact / 'src/develop/jsondefs'
@@ -114,29 +184,30 @@ def test_artifact_selection_only_scans_direct_source_roots(tmp_path):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.touch()
     (artifact / 'modustro-artifact.yml').touch()
-    assert set(_local_selections(artifact)) == {(root, root), (develop, develop)}
-    assert _local_selections(artifact / 'src/product') == [(root, root)]
+    assert _local_selection(root, 'yamldefs') == root
     assert list(_files_for_path(root, root, source='input', kind='yamldefs')) == [
         ('yamldefs', product, 'eu.example')]
-    for invalid in (stray, fake, artifact / 'docs', artifact / 'build'):
+    for invalid in (stray, fake, artifact / 'missing'):
         with pytest.raises(ValueError):
-            _local_selections(invalid)
+            _local_selection(invalid, 'yamldefs')
+    with pytest.raises(ValueError):
+        _local_selection(root, 'java')
 
 
 def test_external_selection_preserves_root_and_sibling_imports(tmp_path):
     from eu.algites.tool.codegen.defs.impl.cli._standard_cli import (
-        _local_selections, _stage_external_input, _files_for_path)
+        _local_selection, _stage_external_input, _files_for_path)
     repository = tmp_path / 'repo'
     repository.mkdir()
-    root = tmp_path / 'external/src/develop/yamldefs'
+    root = tmp_path / 'external/custom'
     source = root / 'eu/example/yamldefs/main_1.yamldef.schema.json'
     sibling = root / 'eu/example/other_1.yamldef.schema.json'
     for file in (source, sibling):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.touch()
-    assert _local_selections(source) == [(root, source)]
-    staged, staged_root = _stage_external_input(source, root, repository, repository / 'run', 'java', 0)
-    assert staged_root.parts[-3:] == ('src', 'develop', 'yamldefs')
+    assert _local_selection(root, 'yamldefs') == root
+    staged, staged_root = _stage_external_input(source, root, repository, repository / 'run', 'yamldefs', 0)
+    assert staged_root.is_relative_to(repository)
     assert (staged_root / sibling.relative_to(root)).is_file()
     assert list(_files_for_path(staged, staged_root, source='input', kind='yamldefs')) == [
         ('yamldefs', staged, 'eu.example.yamldefs')]
@@ -149,21 +220,22 @@ def test_explicit_archive_resources_keep_full_package(tmp_path):
     root = tmp_path / 'unpacked'
     with ZipFile(archive, 'w') as zip_file:
         zip_file.writestr('eu/example/yamldefs/valid_1.yamldef.schema.json', '{}')
-        zip_file.writestr('META-INF/ignored_1.xsd', '')
+        zip_file.writestr('META-INF/ignored_1.yamldef.schema.json', '')
+        zip_file.writestr('eu/example/ignored_1.xsd', '')
     _unpack_archive(archive, root)
-    assert list(_files_for_path(root, root, source='input', kind=None)) == [
+    assert list(_files_for_path(root, root, source='input', kind='yamldefs', archived=True)) == [
         ('yamldefs', root / 'eu/example/yamldefs/valid_1.yamldef.schema.json', 'eu.example.yamldefs')]
 
 
-def test_declared_artifact_owns_root_even_under_matching_checkout_ancestor(tmp_path):
-    from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _local_selections
+def test_explicit_root_wins_even_under_matching_checkout_ancestor(tmp_path):
+    from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _local_selection
     artifact = tmp_path / 'src/product/yamldefs/checkout/artifact'
     root = artifact / 'src/develop/yamldefs'
     source = root / 'eu/example/yamldefs/schema_1.yamldef.schema.json'
     source.parent.mkdir(parents=True)
     source.touch()
     (artifact / 'modustro-artifact.yml').touch()
-    assert _local_selections(source) == [(root, source)]
+    assert _local_selection(root, 'yamldefs') == root
 
 
 def test_selected_enum_in_another_package_is_bound_without_published_artifact(tmp_path, monkeypatch):
@@ -192,8 +264,8 @@ def test_selected_enum_in_another_package_is_bound_without_published_artifact(tm
         'type': 'object', 'properties': {key: {'$ref': uri + '#/$defs/ItemsInheritancePolicy'}
                                         for key in ('First', 'Second')}}))
     assert main([f'--repository-root={tmp_path}',
-                 '--defs-input-paths:python=artifact/src/product/jsondefs',
-                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen',
+                 '--defs-input-paths:jsondefs=artifact/src/product/jsondefs',
+                 '--dointf-output-dir=artifact/src/product/python.gen',
                  '--semantic-structure-identity-path-resolution-kind=SCHEMA_NAMESPACE_ID_OR_FAILURE',
                  '--semantic-name-conflict-resolution-kind=SEMANTIC_NAME_IDENTITY_HASH_PART_POSTFIX']) == 0
     output = artifact / 'src/product/python.gen/demo'
@@ -231,8 +303,8 @@ def test_selected_anchor_across_packages_uses_final_public_contract(tmp_path, mo
         'x-algites-schema-id': 'demo.model', 'x-algites-schema-version': 1,
         'type': 'object', 'properties': locProperties}))
     assert main([f'--repository-root={tmp_path}',
-                 '--defs-input-paths:python=artifact/src/product/jsondefs',
-                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen']) == 0
+                 '--defs-input-paths:jsondefs=artifact/src/product/jsondefs',
+                 '--dointf-output-dir=artifact/src/product/python.gen']) == 0
     locOutput = tmp_path / 'artifact/src/product/python.gen/demo'
     locModel = (locOutput / 'aiig_model_1.py').read_text()
     for locName in ('first', 'second'):
@@ -278,26 +350,16 @@ def test_selected_xml_collection_wrapper_across_packages(tmp_path, monkeypatch):
         <xs:element name="Ordinary" type="t:Ordinary"/>
       </xs:sequence></xs:complexType></xs:schema>''')
     assert main([f'--repository-root={tmp_path}',
-                 '--dointf-naming-convention:java=algites-java-gen-intf-versioned-file-name_1',
-                 '--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned-file-name_1',
-                 '--common-codegen-naming-convention:java=algites-java-codegen-common_1',
-                 '--defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1',
-                 '--naming-conventions-file:java=classpath:algites-java-name-conventions.yml',
-                 '--naming-conventions-file:codegen_common_java=classpath:algites-java-common-codegen-conventions.yml',
-                 '--naming-conventions-file:codegen_defs_java=classpath:algites-java-defs-codegen-conventions.yml',
-                 '--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1',
-                 '--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned-file-name_1',
-                 '--common-codegen-naming-convention:python=algites-python-codegen-common_1',
-                 '--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1',
-                 '--naming-conventions-file:python=classpath:algites-python-name-conventions.yml',
-                 '--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml',
-                 '--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml',
-                 '--defs-dependency-paths:java=artifact',
-                 '--defs-dependency-paths:python=artifact',
-                 '--defs-input-paths:java=artifact/src/product/xmldefs',
-                 '--defs-input-paths:python=artifact/src/product/xmldefs',
-                 '--technology-dointf-output-dir:java=artifact/src/product/java.gen',
-                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen']) == 0
+                 '--dointf-naming-convention=algites-python-gen-intf-versioned-file-name_1',
+                 '--output-enum-technology-naming-convention=algites-python-gen-enum-versioned-file-name_1',
+                 '--common-codegen-naming-convention=algites-python-codegen-common_1',
+                 '--defs-codegen-naming-convention=algites-python-defscodegen-standard_1',
+                 '--naming-conventions-file:sourcecode=classpath:algites-python-name-conventions.yml',
+                 '--naming-conventions-file:codegen_common=classpath:algites-python-common-codegen-conventions.yml',
+                 '--naming-conventions-file:codegen_defs=classpath:algites-python-defs-codegen-conventions.yml',
+                 '--defs-dependency-paths=artifact/src/product/xmldefs',
+                 '--defs-input-paths:xmldefs=artifact/src/product/xmldefs',
+                 '--dointf-output-dir=artifact/src/product/python.gen']) == 0
     locOutput = tmp_path / 'artifact/src/product'
     import importlib
     import sys
@@ -324,7 +386,6 @@ def test_selected_xml_collection_wrapper_across_packages(tmp_path, monkeypatch):
         for locName in set(sys.modules) - locPrevious:
             if locName == 'demo' or locName.startswith('demo.'):
                 sys.modules.pop(locName, None)
-    assert (locOutput / 'java.gen/demo/AIigModel_1.java').is_file()
     assert not list(locOutput.rglob('AIigIds_1.java'))
     assert not list(locOutput.rglob('aiig_ids_1.py'))
 
@@ -358,26 +419,25 @@ def test_selected_root_registry_across_packages_and_versions(tmp_path, monkeypat
             'Second': {'$ref': 'owner/revision_2.jsondef.schema.json'},
             'Detail': {'$ref': 'owner/revision_1.jsondef.schema.json#/$defs/Detail'}}}))
     arguments = [f'--repository-root={tmp_path}']
-    for language in ('java', 'python'):
+    for language in ('python',):
         arguments.extend([
-            f'--defs-input-paths:{language}=artifact/src/product/jsondefs',
-            f'--technology-dointf-output-dir:{language}=artifact/src/product/{language}.gen',
-            f'--dointf-naming-convention:{language}=algites-{language}-gen-intf-versioned-file-name_1',
-            f'--output-enum-technology-naming-convention:{language}=algites-{language}-gen-enum-versioned-file-name_1',
-            f'--common-codegen-naming-convention:{language}=algites-{language}-codegen-common_1',
-            f'--defs-codegen-naming-convention:{language}=algites-{language}-defscodegen-standard_1',
-            f'--naming-conventions-file:{language}=classpath:algites-{language}-name-conventions.yml',
-            f'--naming-conventions-file:codegen_common_{language}=classpath:algites-{language}-common-codegen-conventions.yml',
-            f'--naming-conventions-file:codegen_defs_{language}=classpath:algites-{language}-defs-codegen-conventions.yml'])
+            f'--defs-input-paths:jsondefs=artifact/src/product/jsondefs',
+            f'--dointf-output-dir=artifact/src/product/{language}.gen',
+            f'--dointf-naming-convention=algites-{language}-gen-intf-versioned-file-name_1',
+            f'--output-enum-technology-naming-convention=algites-{language}-gen-enum-versioned-file-name_1',
+            f'--common-codegen-naming-convention=algites-{language}-codegen-common_1',
+            f'--defs-codegen-naming-convention=algites-{language}-defscodegen-standard_1',
+            f'--naming-conventions-file:sourcecode=classpath:algites-{language}-name-conventions.yml',
+            f'--naming-conventions-file:codegen_common=classpath:algites-{language}-common-codegen-conventions.yml',
+            f'--naming-conventions-file:codegen_defs=classpath:algites-{language}-defs-codegen-conventions.yml'])
     assert main(arguments) == 0
     output = tmp_path / 'artifact/src/product/python.gen/demo'
     model = (output / 'aiig_model_1.py').read_text()
     assert 'AIigRevision_1' in model and 'AIigRevision_2' in model and 'AIigDetail_1' in model
     assert 'demo.owner.aiig_revision_1' in model and 'demo.owner.aiig_revision_2' in model
     assert 'AIigModel_1' in (output / 'owner/aiig_revision_1.py').read_text()
-    java = (tmp_path / 'artifact/src/product/java.gen/demo/AIigModel_1.java').read_text()
-    assert all(token in java for token in ('AIigRevision_1', 'AIigRevision_2', 'AIigDetail_1'))
-    assert 'AIxPendingContract' not in model + java
+    assert not (tmp_path / 'artifact/src/product/java.gen').exists()
+    assert 'AIxPendingContract' not in model
     # A duplicate published document URI must fail before replacing any outputs.
     (owner / 'duplicate_1.jsondef.schema.json').write_text(
         (owner / 'revision_1.jsondef.schema.json').read_text())
@@ -541,8 +601,27 @@ def test_manifest_compilation_plans_python_enum(tmp_path, monkeypatch):
         '$id': 'https://defs.dev.algites.eu/api/jsondefs/demo/status_1.jsondef.schema.json',
         'type': 'string', 'enum': ['ready', 'pending']}))
     assert main([f'--repository-root={tmp_path}',
-                 '--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1',
-                 '--defs-input-paths:python=artifact/src/product/jsondefs',
-                 '--technology-dointf-output-dir:python=artifact/src/product/python.gen']) == 0
+                 '--defs-codegen-naming-convention=algites-python-defscodegen-standard_1',
+                 '--defs-input-paths:jsondefs=artifact/src/product/jsondefs',
+                 '--dointf-output-dir=artifact/src/product/python.gen']) == 0
     namespace = runpy.run_path(str(artifact / 'src/product/python.gen/demo/aing_status_1.py'))
     assert {member.value for member in namespace['AIngStatus_1']} == {'ready', 'pending'}
+
+
+@pytest.mark.parametrize('option,diagnostic', [
+    ('--dointf-naming-convention:python=old', 'ALG-CDG-DEFS-ERR-00034'),
+    ('--dointf-output-dir:java=artifact/src/product/java.gen', 'ALG-CDG-DEFS-ERR-00034'),
+    ('--technology-dointf-output-dir:python=missing', 'ALG-CDG-DEFS-ERR-00034'),
+    ('--schema-input-dir:xmldefs=missing', 'ALG-CDG-DEFS-ERR-00034'),
+    ('--defs-input-paths=missing', 'ALG-CDG-DEFS-ERR-00033'),
+    ('--defs-dependency-paths:java=missing', 'ALG-CDG-DEFS-ERR-00033'),
+    ('--defs-dependency-artifacts:java=missing', 'ALG-CDG-DEFS-ERR-00033'),
+    ('--defs-input-paths:java=missing', 'ALG-CDG-DEFS-ERR-00033'),
+    ('--defs-input-artifacts:java=missing', 'ALG-CDG-DEFS-ERR-00033'),
+])
+def test_native_only_python_cli(tmp_path, option, diagnostic):
+    from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import main
+    with pytest.raises(ValueError, match=diagnostic):
+        main([f'--repository-root={tmp_path}',
+              '--dointf-output-dir=artifact/src/product/python.gen', option])
+    assert not (tmp_path / 'artifact').exists()

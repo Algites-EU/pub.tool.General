@@ -29,7 +29,7 @@ def _sources(schema, source_kind=SourceKind.JSONDEFS):
     types = _pipeline().process((AIcdDefsCodegenSourceDocument(source_kind, 'contract.schema', payload),)).types
     declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(types)
     names = {item.identity: AIcdDefsCodegenEmissionName(
-        f'AIigT{index}', f'AIigT{index}', f'aiig_t{index}')
+        f'AIigT{index}', f'aiig_t{index}')
         for index, item in enumerate(declarations)}
     output = AIcDefsCodegenCanonicalSourceEmitter(
         _profile(), names, 'equivalence.contract').render(types)
@@ -37,11 +37,6 @@ def _sources(schema, source_kind=SourceKind.JSONDEFS):
     for entry in output:
         result[entry.language, entry.relative_path.split('/')[-1]] = entry.content
     return result
-
-
-def _java_getters(source):
-    """Read the public parameterless getter surface from an interface."""
-    return set(re.findall(r'\b(get[A-Z]\w*)\s*\(\s*\)\s*;', source))
 
 
 def _python_getters(source):
@@ -64,24 +59,13 @@ class TestReadOnlyContractParity:
     def test_field_getters_and_dataobject_annotations(self, schema, source_kind):
         """Java and Python must expose exactly the same named getter roles."""
         sources = _sources(schema, source_kind)
-        for (_, file), java in sources.items():
-            if not file.endswith('.java') or 'interface ' not in java:
-                continue
-            stem = file.removesuffix('.java').lower()
-            python_file = 'aiig_' + stem.removeprefix('aiig') + '.py'
-            # Names in the fixture use AIigT0 / aiig_t0, with package-independent lookup.
-            index = re.search(r'(\d+)$', stem)
-            if index:
-                python_file = f'aiig_t{index.group(1)}.py'
-            python = sources['python', python_file]
-            assert _java_getters(java) == _python_getters(python)
-            assert '@eu.algites.lib.data.dataobject.AIaDataObject(' in java
-            assert 'AIcdDataObject(' in python
-            for getter in _java_getters(java):
-                assert 'AIaDataObjectField' in java
-                assert '@AIaDataObjectField' in python
-            assert 'void set' not in java
-            assert 'def set' not in python
+        for (language, _), source in sources.items():
+            assert language == 'python'
+            assert 'AIcdDataObject(' in source
+            if _python_getters(source):
+                assert '@AIaDataObjectField' in source
+            assert 'def set' not in source
+            compile(source, '<generated contract>', 'exec')
 
     @pytest.mark.parametrize('values,expected_type', (
         (['ready', 'blocked'], 'String'),
@@ -93,32 +77,9 @@ class TestReadOnlyContractParity:
         type_name = ('string' if isinstance(values[0], str) else
                      'boolean' if isinstance(values[0], bool) else 'integer')
         sources = _sources({'$id': 'urn:enum', 'type': type_name, 'enum': values})
-        java = sources['java', 'AIigT0.java']
         python = sources['python', 'aiig_t0.py']
-        import subprocess
-        from test_canonical_source_emitter import JAVA_SOURCEPATH
         namespace = {}
         exec(compile(python, '<generated enum>', 'exec'), namespace)
         enum_type = namespace['AIigT0']
         assert [member.code() for member in enum_type] == values
         assert all(type(member.code()) is type(values[0]) for member in enum_type)
-        enum_file = tmp_path / 'AIigT0.java'
-        enum_file.write_text(java)
-        probe = tmp_path / 'EnumProbe.java'
-        probe.write_text("""
-            import equivalence.contract.AIigT0;
-            public class EnumProbe {
-                public static void main(String[] args) throws Exception {
-                    for (var member : AIigT0.values()) {
-                        var code = member.code();
-                        System.out.println(code.getClass().getName() + ":" + code);
-                    }
-                }
-            }
-        """)
-        subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH, '-d', str(tmp_path),
-                        str(enum_file), str(probe)], check=True)
-        lines = subprocess.check_output(['java', '-cp', str(tmp_path), 'EnumProbe'], text=True).splitlines()
-        java_type = expected_type if '.' in expected_type else 'java.lang.' + expected_type
-        assert lines == [java_type + ':' + (str(value).lower() if isinstance(value, bool) else str(value))
-                         for value in values]

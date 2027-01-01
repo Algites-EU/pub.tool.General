@@ -18,6 +18,7 @@ from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AI
 from eu.algites.tool.codegen.common.workspace import (
     artifact_root, invocation_workspace, publish_sources, cleanup_inactive_workspaces)
 from ._layered_settings import expand as expand_layered_settings
+from eu.algites.tool.codegen.sdo.aicd_sdo_codegen_naming import AIcdSdoCodegenNaming
 from eu.algites.tool.codegen.common.naming_catalog_resolver import resolve_naming_catalog
 
 
@@ -51,6 +52,11 @@ def _declared_dataobject_candidates(tree):
     for node in tree.body:
         if not isinstance(node, ast.ClassDef):
             continue
+        if any(isinstance(member, ast.Assign)
+               and any(isinstance(target, ast.Name) and target.id == '__data_object_choice_variant_imports__'
+                       for target in member.targets) for member in node.body):
+            yield node.name
+            continue
         for decorator in node.decorator_list:
             target = decorator.func if isinstance(decorator, ast.Call) else decorator
             if ((isinstance(target, ast.Name) and target.id in names)
@@ -75,7 +81,10 @@ def _main(arguments: list[str]):
     input_convention_id: str | None = None
     mutable_convention_id: str | None = None
     concrete_convention_id: str | None = None
+    nested_conventions = [None, None, None]
     naming_sources: list[str] = []
+    common_sources: list[str] = []
+    sdo_sources: list[str] = []
     default_sdo_impl = None
     default_sdo_rop = None
     dependency_paths: list[str] = []
@@ -98,16 +107,6 @@ def _main(arguments: list[str]):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00024__INVALID_SDO_OPTION, (f'{option}',))
         key, value = option[2:].split('=', 1)
         name, *qualifiers = key.split(':')
-        if (qualifiers == ['java']
-                and name in {'technology-sdointf-output-dir',
-                             'technology-sdoimpl-output-dir', 'generated-dataobject-method-naming-convention',
-                             'common-codegen-naming-convention', 'sdo-codegen-naming-convention',
-                             'dointf-naming-convention', 'sdointf-naming-convention',
-                             'sdoimpl-naming-convention',
-                             'sdo-dependency-artifacts', 'sdo-dependency-paths',
-                             'sdo-input-artifacts', 'sdo-input-paths', 'dointf-input-classes',
-                             'default-sdo-implementation-class', 'default-sdo-rop-implementation-class'}):
-            continue  # The Java SDO CLI consumes the corresponding Java keys.
         if name in {'repository-root', 'sdointf-subpackage', 'sdoclass-subpackage',
                     'setter-inheritance-policy', 'codegen-validate-one-input-at-a-time-only',
                     'cleanup-output-folder-before-generation'} and not qualifiers:
@@ -121,35 +120,40 @@ def _main(arguments: list[str]):
             elif name == 'setter-inheritance-policy': setter_policy = value
             else: validation_policy = parse_boolean(value)
         elif name == 'naming-conventions-file' and len(qualifiers) == 1:
-            naming_sources.append(value)
+            catalog_sources = {"sourcecode": naming_sources, "codegen_common": common_sources, "codegen_sdo": sdo_sources}
+            if qualifiers[0] not in catalog_sources:
+                raise ValueError(f'Unknown SDO naming catalog qualifier: {qualifiers[0]}')
+            catalog_sources[qualifiers[0]].append(value)
         elif name in {'technology-sdointf-output-dir',
-                      'technology-sdoimpl-output-dir'} and qualifiers == ['python']:
+                      'technology-sdoimpl-output-dir'} and not qualifiers:
             directories[name] = value
-        elif name == 'generated-dataobject-method-naming-convention' and qualifiers == ['python']:
+        elif name == 'generated-dataobject-method-naming-convention' and not qualifiers:
             method_profile = value
-        elif name == 'common-codegen-naming-convention' and qualifiers == ['python']:
+        elif name == 'common-codegen-naming-convention' and not qualifiers:
             common_profile = value
-        elif name == 'sdo-codegen-naming-convention' and qualifiers == ['python']:
+        elif name == 'sdo-codegen-naming-convention' and not qualifiers:
             sdo_profile = value
-        elif name == 'dointf-naming-convention' and qualifiers == ['python']:
+        elif name == 'dointf-naming-convention' and not qualifiers:
             input_convention_id = value
-        elif name == 'sdointf-naming-convention' and qualifiers == ['python']:
+        elif name == 'sdointf-naming-convention' and not qualifiers:
             mutable_convention_id = value
-        elif name == 'sdoimpl-naming-convention' and qualifiers == ['python']:
+        elif name == 'sdoimpl-naming-convention' and not qualifiers:
             concrete_convention_id = value
-        elif name == 'default-sdo-implementation-class' and qualifiers == ['python']:
+        elif name in ('nested-dointf-naming-convention', 'nested-sdointf-naming-convention', 'nested-sdoimpl-naming-convention') and not qualifiers:
+            nested_conventions[('nested-dointf-naming-convention', 'nested-sdointf-naming-convention', 'nested-sdoimpl-naming-convention').index(name)] = value
+        elif name == 'default-sdo-implementation-class' and not qualifiers:
             default_sdo_impl = value
-        elif name == 'default-sdo-rop-implementation-class' and qualifiers == ['python']:
+        elif name == 'default-sdo-rop-implementation-class' and not qualifiers:
             default_sdo_rop = value
-        elif name == 'sdo-dependency-artifacts' and qualifiers == ['python']:
+        elif name == 'sdo-dependency-artifacts' and not qualifiers:
             dependency_artifacts.extend(part.strip() for part in value.split(';') if part.strip())
-        elif name == 'sdo-dependency-paths' and qualifiers == ['python']:
+        elif name == 'sdo-dependency-paths' and not qualifiers:
             dependency_paths.extend(part.strip() for part in value.split(';') if part.strip())
-        elif name == 'sdo-input-artifacts' and qualifiers == ['python']:
+        elif name == 'sdo-input-artifacts' and not qualifiers:
             input_artifacts.extend(part.strip() for part in value.split(';') if part.strip())
-        elif name == 'sdo-input-paths' and qualifiers == ['python']:
+        elif name == 'sdo-input-paths' and not qualifiers:
             input_paths.extend(part.strip() for part in value.split(';') if part.strip())
-        elif name == 'dointf-input-classes' and qualifiers == ['python']:
+        elif name == 'dointf-input-classes' and not qualifiers:
             input_classes = [item.strip() for item in value.split(';') if item.strip()]
         else:
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00040__UNKNOWN_OR_UNQUALIFIED_PYTHON_SDO_OPTION, (f'{option}',))
@@ -166,19 +170,23 @@ def _main(arguments: list[str]):
         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00019__BOTH_PYTHON_SDO_OUTPUT_DIRECTORIES_ARE_REQUIRED, ())
     mutable_root = (root / directories['technology-sdointf-output-dir']).resolve()
     concrete_root = (root / directories['technology-sdoimpl-output-dir']).resolve()
-    catalog = resolve_naming_catalog('python:sdocodegen', naming_sources, root)
-    if common_profile is not None or sdo_profile is not None:
-        if not common_profile or not sdo_profile or method_profile is not None:
-            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00025__SDO_NEEDS_COMMON_AND_SDO_NAMING_PROFILES_AND_BOTH, ())
-        catalog = catalog.with_codegen_naming_profiles(common_profile, sdo_profile, 'sdo')
+    from eu.algites.lib.naming.convention.ain_naming_catalog_content_resolution_kind import AInNamingCatalogContentResolutionKind
+    catalog = resolve_naming_catalog('python', naming_sources, root)
+    common_catalog = resolve_naming_catalog('python:commoncodegen', common_sources, root)
+    sdo_catalog = resolve_naming_catalog('python:sdocodegen', sdo_sources, root)
+    if not common_profile or not sdo_profile or method_profile is not None:
+        raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00025__SDO_NEEDS_COMMON_AND_SDO_NAMING_PROFILES_AND_BOTH, ())
+    content = sdo_catalog.get_content(AInNamingCatalogContentResolutionKind.RESOLVED_CATALOG)
+    selected = next((item for item in content.getSdoCodegenNameConventions().getNameConventions().getNameConventionList()
+                     if item.getName() == sdo_profile), None)
+    if selected is None or selected.getCommonNamingConvention() != common_profile:
+        raise ValueError(f'SDO naming convention must reference the selected common naming convention: {sdo_profile}')
     if not all((input_convention_id, mutable_convention_id, concrete_convention_id)):
         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00020__SELECT_DOINTF_NAMING_CONVENTION_PYTHON_SDOINTF_NAMING_CONVENTION_PYTHON, ())
-    method_name_convention_id = sdo_profile or method_profile
     profiles = [input_convention_id, mutable_convention_id, concrete_convention_id]
     for convention_id in profiles:
-        try: catalog.profile(convention_id)
-        except KeyError as exc:
-            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00031__MISSING_NAMING_PROFILE_FOR, (repr(convention_id), 'SDO')) from exc
+        if convention_id not in catalog.get_name_convention_ids():
+            raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00031__MISSING_NAMING_PROFILE_FOR, (repr(convention_id), 'SDO'))
     if clean:
         artifact = artifact_root(root, mutable_root)
         if artifact != artifact_root(root, concrete_root):
@@ -205,11 +213,23 @@ def _main(arguments: list[str]):
         # not every sibling in the enclosing technology source tree.
         direct_source_files: dict[Path, set[Path]] = {}
         unrestricted_source_roots: set[Path] = set()
-        def python_module_root(source: Path) -> Path:
-            return next((parent for parent in source.parents
-                         if parent.name in {'python', 'python.gen'}), source.parent)
         archives = list(resolve_artifacts(parse_artifacts(';'.join(input_artifacts), 'python'), 'python')) if input_artifacts else []
         archives += [(root / value).resolve() for value in input_paths]
+        dependencies = [(root / value).resolve() for value in dependency_paths]
+        if dependency_artifacts:
+            dependencies += list(resolve_artifacts(parse_artifacts(';'.join(dependency_artifacts), 'python'), 'python'))
+
+        explicit_roots = [path for path in (*archives, *dependencies) if path.is_dir()]
+
+        def python_module_root(source: Path) -> Path:
+            """Resolve a file against selected or already configured Python import roots."""
+            for candidate in (*explicit_roots, *(Path(path or '.').resolve() for path in sys.path)):
+                if candidate.is_dir() and source.is_relative_to(candidate):
+                    relative = source.relative_to(candidate).with_suffix('')
+                    if all(part.isidentifier() for part in relative.parts):
+                        return candidate
+            return source.parent
+
         for archive in archives:
             if archive.is_dir():
                 source = archive.resolve()
@@ -238,13 +258,12 @@ def _main(arguments: list[str]):
         if selected_qualified and not source_roots:
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00028__EXPLICIT_CLASSES_REQUIRE_A_SELECTED_SOURCE_ROOT_OR_INPUT, ())
         added = []
-        dependencies = [(root / value).resolve() for value in dependency_paths]
-        if dependency_artifacts:
-            dependencies += list(resolve_artifacts(parse_artifacts(';'.join(dependency_artifacts), 'python'), 'python'))
         for index, dependency in enumerate(dependencies):
             if not dependency.exists():
                 raise FileNotFoundError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00029__SDO_DEPENDENCY_NOT_FOUND, f'{dependency}'))
-            if dependency.is_file():
+            if dependency.is_file() and dependency.suffix == '.py':
+                dependency = python_module_root(dependency.resolve())
+            elif dependency.is_file():
                 target = run / 'tmp' / f'dependency-{index}'
                 target.mkdir(parents=True)
                 with ZipFile(dependency) as zf:
@@ -258,8 +277,6 @@ def _main(arguments: list[str]):
                         dst.parent.mkdir(parents=True, exist_ok=True)
                         dst.write_bytes(zf.read(entry))
                 dependency = target
-            if dependency.is_file() and dependency.suffix == '.py':
-                dependency = python_module_root(dependency.resolve())
             absolute = str(dependency)
             if absolute not in sys.path:
                 sys.path.insert(0, absolute)
@@ -273,11 +290,10 @@ def _main(arguments: list[str]):
         try:
             for source_root in source_roots:
                 selected = {}
-                for source in sorted(source_root.rglob('*.py')):
-                    if (source_root not in unrestricted_source_roots
-                            and source_root in direct_source_files
-                            and source.resolve() not in direct_source_files[source_root]):
-                        continue
+                sources = (direct_source_files[source_root]
+                           if source_root in direct_source_files and source_root not in unrestricted_source_roots
+                           else source_root.rglob('*.py'))
+                for source in sorted(sources):
                     try:
                         module = ast.parse(source.read_text(encoding='utf-8'), filename=str(source))
                         for declaration in _declared_dataobject_candidates(module):
@@ -292,6 +308,9 @@ def _main(arguments: list[str]):
                 # contracts that do not use the generated filename grammar.
                 for module, selected_class in selected_qualified:
                     candidate = Path(*module.split('.')).with_suffix('.py')
+                    if (source_root in direct_source_files and source_root not in unrestricted_source_roots
+                            and (source_root / candidate).resolve() not in direct_source_files[source_root]):
+                        continue
                     if (source_root / candidate).is_file():
                         # A syntax error was already reported during the source
                         # discovery pass. Do not abort exhaustive validation by
@@ -315,8 +334,14 @@ def _main(arguments: list[str]):
                     groups = [{relative: type_name} for (relative, _), type_name in selected.items()]
                     for group in groups:
                         try:
-                            generated = AIcSdoCodegenService(default_sdo_impl, default_sdo_rop).generate_from_sources(
-                                source_root, group, naming=(*profiles, catalog, method_name_convention_id),
+                            generated = AIcSdoCodegenService(default_sdo_impl, default_sdo_rop, tuple(nested_conventions)).generate_from_sources(
+                                source_root, group, naming=AIcdSdoCodegenNaming(
+                                    input_name_convention_id=input_convention_id,
+                                    mutable_name_convention_id=mutable_convention_id,
+                                    concrete_name_convention_id=concrete_convention_id,
+                                    name_catalog=catalog, common_catalog=common_catalog,
+                                    common_name_convention_id=common_profile,
+                                    sdo_catalog=sdo_catalog, sdo_name_convention_id=sdo_profile),
                                 mutable_subpackage=mutable_package,
                                 concrete_subpackage=concrete_package)
                             results.update({(source_root, key, next(iter(group.values()))): item for key, item in generated.items()})
@@ -373,7 +398,7 @@ def main(args=None):
     options = {key: value for option in expanded if option.startswith('--') and '=' in option
                for key, value in [option[2:].split('=', 1)]}
     root = Path(options.get('repository-root', '.')).resolve()
-    mutable_output = options.get('technology-sdointf-output-dir:python')
+    mutable_output = options.get('technology-sdointf-output-dir')
     if mutable_output is None:
         return _main(expanded)
     artifact = artifact_root(root, root / mutable_output)

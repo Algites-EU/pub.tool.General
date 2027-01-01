@@ -25,7 +25,7 @@ from importlib import import_module
 from types import MappingProxyType
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_symbols import (
-    generated_type, generated_selected_type, choice_variant_identity)
+    generated_type, generated_selected_type)
 from typing import Any
 
 # Stable schema identity, not a generated class/module prefix. Concrete names
@@ -35,6 +35,8 @@ from typing import Any
 # held in a stable, separate source package (not in any *.gen tree).
 _ROOT = 'eu.algites.tool.codegen.defs.model'
 _SCHEMA = 'eu.algites.tool.codegen.defs.model.canonical-model#/$defs/'
+_SCHEMA_URL = ('https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/model/'
+               'canonical-model_1.jsondef.schema.json#/$defs/')
 
 
 @lru_cache(maxsize=64)
@@ -42,24 +44,7 @@ def _schema_identity(stem: str) -> str:
     """Identify the schema declaration represented by a canonical model role."""
     if stem == 'canonical_model':
         return _SCHEMA.removesuffix('#/$defs/')
-    parts = stem.split('_')
-    if parts[0] == 'structure' and len(parts) > 1:
-        parent = 'Structure'
-        member = ''.join(part.title() for part in parts[1:])
-    elif parts[:3] == ['element', 'list', 'child'] and len(parts) > 3:
-        parent = 'ElementListChild'
-        member = ''.join(part.title() for part in parts[3:])
-    else:
-        return _SCHEMA + ''.join(part.title() for part in parts)
-    # The structural choice is declared by x-algites-defscodegen-choice:
-    # variants originate from properties, not from JSON Schema validation oneOf.
-    # A first-stage bootstrap may still contain the old, manifest-verified
-    # generated contracts; accept their IDs until the next complete refresh.
-    identity = choice_variant_identity(_ROOT, schema_prefix=_SCHEMA + parent + '#/properties/',
-                                       field_name=member, allow_missing=True)
-    if identity is not None:
-        return identity
-    return choice_variant_identity(_ROOT, schema_prefix=_SCHEMA + parent + '#/oneOf/', field_name=member)
+    return _SCHEMA + ''.join(part.title() for part in stem.split('_'))
 
 
 def _impl(stem: str):
@@ -86,7 +71,7 @@ def _impl(stem: str):
 def _enum(stem: str):
     """Resolve schema enum by provenance rather than a guessed symbol name."""
     return generated_type(_ROOT, role='enum', schema_id=
-                          _SCHEMA + ''.join(part.title() for part in stem.split('_')))
+                          _SCHEMA_URL + ''.join(part.title() for part in stem.split('_')))
 
 
 AIngStructureKind_1 = _enum('structure_kind')
@@ -115,13 +100,8 @@ AIcgdSourceBindings_1 = _impl('source_bindings')
 AIcgdSourceBindingGroup_1 = _impl('source_binding_group')
 AIcgdCanonicalModel_1 = _impl('canonical_model')
 
-# Resolve the inline enum by schema provenance, not a forward reference
-# in a getter or a naming-profile-specific Python symbol.
-_XmlWireValueKind = generated_type(
-    _ROOT, role='enum', schema_id=(
-        'generators/code/defscodegen/intf/src/product/jsondefs/'
-        'eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json'
-        '#/$defs/XmlWireName/properties/value_kind#synthetic:synthetic_inline_enum_type'))
+# Resolve the named enum by its schema declaration.
+_XmlWireValueKind = _enum('xml_wire_name_value_kind')
 
 _NODES = (AIcgdType_1, AIcgdElementList_1, AIcgdElement_1,
           AIcgdCollectionNode_1, AIcgdMap_1, AIcgdResolutionTerminalTypeNode_1,
@@ -242,19 +222,20 @@ def _choice_variant(choice_contract: type, field: str, value: Any):
     :param choice_contract: Generated read-only CHOICE interface.
     :param field: Source schema field name of the selected alternative.
     :param value: Payload represented by that alternative.
-    :return: Generated immutable read-only variant with its typed SDO payload.
+    :return: Generated mutable variant with its typed SDO payload.
     :raises LookupError: If no unique matching variant exists.
     """
-    from importlib import import_module
-    matches = []
-    for entry in getattr(choice_contract, '__xml_choice_variant_imports__', ()):
-        module, symbol = entry.split(':', 1)
-        variant = getattr(import_module(module), symbol)
-        if getattr(variant, '__xml_choice_component_names__', ()) == (field,):
-            matches.append(variant)
+    from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_choice import choice_variants, variant_fields
+    matches = [(variant, getter) for variant in choice_variants(choice_contract)
+               for definition, getter in variant_fields(variant)
+               if definition.dataFieldName == field]
     if len(matches) != 1:
         raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00017__EXPECTED_ONE_GENERATED_CHOICE_VARIANT_FOR_GOT, (f'{field!r}', f'{choice_contract.__name__}', f'{len(matches)}'))
-    return matches[0](value)
+    variant, getter = matches[0]
+    implementation = generated_selected_type(_ROOT, variant_contract=variant)
+    result = implementation()
+    getattr(result, 'set' + getter.__name__[3:])(value)
+    return result
 
 
 def _selected(node: Any, *, child: bool = False):
@@ -275,9 +256,9 @@ def _snake(word: str):
 def _type_content_variant(kind: str, value: Any) -> Any:
     """Construct the generated TypeContent alternative for a resolved TYPE.
 
-    :param kind: ``structure`` or ``target_identity``.
-    :param value: Generated Structure variant or nonempty target identity.
-    :return: Generated immutable TypeContent variant.
+    :param kind: ``structure`` or ``reference``.
+    :param value: Generated Structure or TypeReference variant.
+    :return: Generated mutable TypeContent variant.
     """
     contract = _schema_choice_from_field('Type', 'getContent')
     return _choice_variant(contract, kind, value)
@@ -289,23 +270,11 @@ def _unselected(value: Any):
         return None
     if isinstance(value, _NODES):
         return value
-    components = getattr(type(value), '__xml_choice_component_names__', ())
-    if len(components) == 1:
-        name = components[0]
-        getter = getattr(value, 'get' + ''.join(p[:1].upper() + p[1:] for p in name.split('_')), None)
-        if not callable(getter):
-            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00019__GENERATED_CHOICE_LACKS_GETTER_FOR, (f'{type(value).__name__}', f'{name}'))
-        return getter()
-    if hasattr(value, 'value'):
-        selected = value.value
-        getters = {}
-        for contract in type(selected).__mro__:
-            for method in vars(contract).values():
-                metadata = AIsAnnotationRegistry.getDeclaredAnnotation(method, AIaDataObjectField)
-                if metadata is not None:
-                    getters[metadata.field_name] = method
-        if len(getters) == 1:
-            return getattr(selected, next(iter(getters.values())).__name__)()
+    from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_choice import variant_type, variant_fields
+    if variant_type(type(value)) is not None:
+        fields = variant_fields(type(value))
+        if len(fields) == 1:
+            return getattr(value, fields[0][1].__name__)()
     raise TypeError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00111__EXPECTED_A_GENERATED_CANONICAL_CHOICE_GOT, f'{type(value)!r}'))
 
 
@@ -589,13 +558,10 @@ def _validate(cls, values):
 
 _TYPE_SOURCE_FIELDS = frozenset(('identity', 'name', 'path_segments', 'inherited_from_types',
                                  'target_identity', 'schema_version'))
-_LEGACY_TYPE_ABI = callable(getattr(AIcgdType_1, 'getName', None))
 
 
 def materialize_type_contract(a_node, a_fields):
-    """Populate the regenerated Type SDO; the original seed lacks these fields."""
-    if _LEGACY_TYPE_ABI:
-        return
+    """Populate the structured fields of the canonical Type SDO."""
 
     def identity(a_value):
         schema = _impl('schema_identity')()
@@ -657,12 +623,12 @@ def _install(cls, fields, defaults):
             raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00024__MISSING_MANDATORY_CANONICAL_FIELDS, (f'{missing}',))
         _validate(cls, values)
         original_init(self)
-        if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI:
+        if cls is AIcgdType_1:
             self._source_processing_fields = {field: values[field] for field in _TYPE_SOURCE_FIELDS}
-        content_contract = cls is AIcgdType_1 and callable(getattr(self, 'setContent', None))
+        content_contract = cls is AIcgdType_1
         for field in fields:
             value = values[field]
-            if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI and field in _TYPE_SOURCE_FIELDS:
+            if cls is AIcgdType_1 and field in _TYPE_SOURCE_FIELDS:
                 continue
             if content_contract and field in ('structure', 'target_identity'):
                 # New generated TYPE persists these exclusively in ``content``.
@@ -684,9 +650,6 @@ def _install(cls, fields, defaults):
                          'inherited_from_types', 'key_definitions', 'reference_identities'):
                 if field != 'reference_identities' or value:
                     _set_collection(self, method_suffix, value)
-            elif cls is AIcgdSourceBinding_1 and field == 'schema_id' and not hasattr(self, 'setSchemaId'):
-                # Transitional support for the pre-SchemaId ABI seed.
-                self._legacy_schema_id = value
             else:
                 # SourceBindings is a nominal SDO value, not a list. Its
                 # generated setter must be used directly.
@@ -694,8 +657,6 @@ def _install(cls, fields, defaults):
         if content_contract:
             if values['structure'] is not None:
                 self.setContent(_type_content_variant('structure', _selected(values['structure'])))
-            elif values['target_identity'] and _LEGACY_TYPE_ABI:
-                self.setContent(_type_content_variant('target_identity', values['target_identity']))
 
 
     cls.__init__ = init
@@ -705,31 +666,21 @@ def _install(cls, fields, defaults):
     cls.__hash__ = None
     for field in fields:
         def getter(self, field=field):
-            if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI and field in _TYPE_SOURCE_FIELDS:
+            if cls is AIcgdType_1 and field in _TYPE_SOURCE_FIELDS:
                 return self._source_processing_fields[field]
-            if cls is AIcgdType_1 and not _LEGACY_TYPE_ABI and field == 'structure' and self.target_identity:
+            if cls is AIcgdType_1 and field == 'structure' and self.target_identity:
                 return None
-            if (cls is AIcgdType_1 and field in ('structure', 'target_identity')
-                    and callable(getattr(self, 'getContent', None))):
-                # The frontend may hold an unresolved symbolic TYPE with
-                # no selected content until the linker resolves its target.
-                # The generated SDO rightly rejects reading an absent required
-                # Content field, so inspect presence before accessing it.
-                present = getattr(self, '_isPresent_Content', None)
-                if callable(present) and not present():
+            if cls is AIcgdType_1 and field == 'structure':
+                # Unresolved symbolic types may not have content until linking.
+                if not self._isPresent_Content():
                     if self.getResolutionState() == AIngResolutionState_1.RESOLVED:
                         raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00028__RESOLVED_CANONICAL_TYPE_IS_MISSING_REQUIRED_CONTENT, ())
                     return defaults.get(field)
                 selected = self.getContent()
                 if selected is None:
                     return defaults.get(field)
-                if field == 'structure':
-                    method = getattr(selected, 'getStructure', None)
-                    return _unselected(method()) if callable(method) else None
-                method = getattr(selected, 'getTargetIdentity', None)
-                return method() if callable(method) else ''
-            if cls is AIcgdSourceBinding_1 and field == 'schema_id' and not hasattr(self, 'getSchemaId'):
-                return getattr(self, '_legacy_schema_id', None)
+                method = getattr(selected, 'getStructure', None)
+                return _unselected(method()) if callable(method) else None
             stem = ''.join(p.title() for p in field.split('_'))
             raw = (_collection(self, stem) if field in
                    ('children', 'values', 'fields', 'path_segments',

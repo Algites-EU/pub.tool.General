@@ -102,7 +102,7 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
     }
 
     private static void assign(AIiDefsCanonicalStructure aNode, SchemaKey aSchema, List<String> aParent,
-            Map<String,Integer> aCounts, Map<String,TypeKey> aKeys, Map<TypeKey,String> aOwners) {
+            Map<String,TypeKey> aKeys, Map<TypeKey,String> aOwners) {
         if (aNode instanceof AIcDefsCanonicalType locType) {
             if (isReference(locType)) return;
             var locExisting = aKeys.get(locType.identity());
@@ -112,35 +112,36 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
                             locType.identity() + ": " + locExisting + " vs " + aSchema + "/" + aParent));
                 return;
             }
-            String locName = locType.name();
-            if (locType.origin() == AIngDefinitionOrigin_1.SYNTHETIC) {
-                String locId = locType.identity();
-                int locMarker = locId.lastIndexOf("#synthetic:");
-                if (locMarker < 0) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH));
-                String locRole = locId.substring(locMarker + "#synthetic:".length());
-                int locOrdinal = aCounts.merge(locRole, 1, Integer::sum);
-                String locStem = locRole.replaceFirst("^synthetic_", "").replaceFirst("_type$", "");
-                var locBuilder = new StringBuilder();
-                for (String locWord : locStem.split("_")) {
-                    if (!locWord.isEmpty()) locBuilder.append(Character.toUpperCase(locWord.charAt(0))).append(locWord.substring(1));
-                }
-                if (!locType.hasExplicitSyntheticName())
-                    locName = locBuilder.append(locOrdinal).toString();
-            }
             var locKey = locType.canonicalIdentity();
-            if (locKey == null) locKey = new TypeKey(aSchema, aParent, locName);
-            else locKey = new TypeKey(aSchema, locKey.typePathComponents(), locKey.typeName());
+            if (locKey == null) {
+                locKey = new TypeKey(aSchema, aParent, locType.name());
+            } else {
+                if (!locKey.schemaIdentity().equals(aSchema) || !locKey.typePathComponents().equals(aParent))
+                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                            AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
+                            locType.identity() + ": " + locKey + " vs " + aSchema + "/" + aParent));
+                locKey = new TypeKey(aSchema, aParent, locKey.typeName());
+            }
             locType.bindCanonicalIdentity(locKey);
-            locName = locKey.typeName();
+            if (locType.origin() == AIngDefinitionOrigin_1.SYNTHETIC
+                    && eu.algites.lib.diagnostic.AInDiagnosticSeverity.TRACE.isLogEnabled())
+                AIsCatalogDiagnostics.trace(AIsDefsCodegenDiagnosticIds.Trace.T00006__SYNTHETIC_TYPE_IDENTITY,
+                        locType.identity(), locType.name(), String.valueOf(locType.hasExplicitSyntheticName()),
+                        String.valueOf(locKey));
             var locPrevious = aKeys.putIfAbsent(locType.identity(), locKey);
             if (locPrevious != null && !locPrevious.equals(locKey))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, locType.identity() + ": " + locPrevious + " vs " + locKey));
             var locOwner = aOwners.putIfAbsent(locKey, locType.identity());
             if (locOwner != null && !locOwner.equals(locType.identity()))
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, locKey + ": " + locOwner + ", " + locType.identity()));
-            assign(locType.structure(), aSchema, append(aParent, locName), new HashMap<>(), aKeys, aOwners);
+            var locStructure = locType.structure();
+            var locParent = locStructure instanceof AIcDefsCanonicalCollectionNode
+                    || locStructure instanceof AIcDefsCanonicalElementList locGroup
+                    && locGroup.composition() == AIngComposition_1.CHOICE
+                    ? aParent : append(aParent, locKey.typeName());
+            assign(locStructure, aSchema, locParent, aKeys, aOwners);
         } else {
-            for (var locChild : children(aNode)) assign(locChild, aSchema, aParent, aCounts, aKeys, aOwners);
+            for (var locChild : children(aNode)) assign(locChild, aSchema, aParent, aKeys, aOwners);
         }
     }
 
@@ -156,7 +157,7 @@ public final class AIcDefsCodegenCanonicalIdentityIndex {
                 if (locSchema != null) locSchemas.add(locSchema);
             }
             if (locSchemas.size() > 1) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, locRoot.identity() + ": " + locSchemas));
-            if (!locSchemas.isEmpty()) assign(locRoot, locSchemas.iterator().next(), List.of(), new HashMap<>(), locKeys, locOwners);
+            if (!locSchemas.isEmpty()) assign(locRoot, locSchemas.iterator().next(), List.of(), locKeys, locOwners);
         }
         return Collections.unmodifiableMap(locKeys);
     }

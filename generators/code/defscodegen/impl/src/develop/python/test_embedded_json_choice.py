@@ -74,15 +74,10 @@ def test_embedded_choice_emits_typed_sealed_contract(kind):
         AIcDefsCodegenCanonicalSourceEmitter as Emitter, AIcdDefsCodegenEmissionName as Name)
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'artifact.schema.json', SCHEMA),))
     types = Emitter.declarations(result.types)
-    names = {node.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}') for i,node in enumerate(types)}
+    names = {node.identity: Name(f'AIigT{i}', f'aiig_t{i}') for i,node in enumerate(types)}
     outputs = _emitter(result.types, names).render(result.types)
-    java = '\n'.join(item.content for item in outputs if item.language == 'java')
     python = '\n'.join(item.content for item in outputs if item.language == 'python')
-    assert 'sealed interface' in java
     fmt = kind.name[:-4].title()
-    assert f'AIaDataObjectField{fmt}Schema(embedded = true)' in java
-    assert '@eu.algites.lib.data.dataobject.AIaDataObjectField(embedded' not in java
-    assert 'getTechnologyKindsSelection()' in java
     assert f'AIaDataObjectField{fmt}Schema(embedded=True)' in python
     assert '@AIaDataObjectField(embedded' not in python
     for item in outputs:
@@ -134,7 +129,7 @@ def test_generated_choice_runtime_roundtrip(tmp_path, monkeypatch):
     schema['properties']['TechnologyKindIds']['items'] = {'$ref':'#/$defs/TechnologyKind'}
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.JSONDEFS, 'artifact.schema.json', schema),))
     declarations = Emitter.declarations(result.types)
-    names = {node.identity:Name(f'AIigT{i}',f'AIigT{i}',f'aiig_t{i}') for i,node in enumerate(declarations)}
+    names = {node.identity:Name(f'AIigT{i}',f'aiig_t{i}') for i,node in enumerate(declarations)}
     package = 'embedded_choice_runtime_fixture'
     for item in Emitter(_profile(), names, package).render(result.types):
         if item.language == 'python':
@@ -300,7 +295,7 @@ def test_generated_embedded_reference_variants_roundtrip(tmp_path, monkeypatch):
     schema = _reference_choice_schema()
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.JSONDEFS, 'composition.schema.json', schema),))
     declarations = Emitter.declarations(result.types)
-    names = {node.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}') for i, node in enumerate(declarations)}
+    names = {node.identity: Name(f'AIigT{i}', f'aiig_t{i}') for i, node in enumerate(declarations)}
     package = 'embedded_reference_runtime_fixture'
     outputs = Emitter(_profile(), names, package).render(result.types)
     for item in outputs:

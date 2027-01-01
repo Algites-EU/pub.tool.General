@@ -1,16 +1,18 @@
 """Generated SmartDataObject implementation for AIigElementList_1."""
 from __future__ import annotations
-from eu.algites.tool.codegen.defs.model.aing_composition_1 import AIngComposition_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
     from eu.algites.tool.codegen.defs.model.aiig_element_list_child_1 import AIigElementListChild_1
+    from eu.algites.tool.codegen.defs.model.aing_composition_1 import AIngComposition_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_element_list_1 import AIigdElementList_1
 from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
@@ -21,16 +23,17 @@ from eu.algites.tool.codegen.defs.model.aiig_element_list_1 import AIigElementLi
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementList', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementList', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='ElementList', schema_location='')
 class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
-    """Generated implementation; inherited fields use parent behavior."""
+    """Generated implementation of all effective contract fields."""
 
     def getComposition(self) -> AIngComposition_1:
         return self.get_EffectiveField('Composition')
 
-    def setComposition(self, a_value: object) -> None:
+    def setComposition(self, a_value: AIngComposition_1) -> None:
         self.set_RawField('Composition', a_value)
 
-    def _getRaw_Composition(self) -> object:
+    def _getRaw_Composition(self) -> AIngComposition_1:
         return self.get_RawField('Composition')
 
     def _isPresent_Composition(self) -> bool:
@@ -54,10 +57,10 @@ class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
     def getMinItemCount(self) -> int:
         return self.get_EffectiveField('MinItemCount')
 
-    def setMinItemCount(self, a_value: object) -> None:
+    def setMinItemCount(self, a_value: int) -> None:
         self.set_RawField('MinItemCount', a_value)
 
-    def _getRaw_MinItemCount(self) -> object:
+    def _getRaw_MinItemCount(self) -> int:
         return self.get_RawField('MinItemCount')
 
     def _isPresent_MinItemCount(self) -> bool:
@@ -69,10 +72,10 @@ class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
     def getMaxItemCount(self) -> int:
         return self.get_EffectiveField('MaxItemCount')
 
-    def setMaxItemCount(self, a_value: object) -> None:
+    def setMaxItemCount(self, a_value: int) -> None:
         self.set_RawField('MaxItemCount', a_value)
 
-    def _getRaw_MaxItemCount(self) -> object:
+    def _getRaw_MaxItemCount(self) -> int:
         return self.get_RawField('MaxItemCount')
 
     def _isPresent_MaxItemCount(self) -> bool:
@@ -84,10 +87,10 @@ class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
     def getMinProperties(self) -> int:
         return self.get_EffectiveField('MinProperties')
 
-    def setMinProperties(self, a_value: object) -> None:
+    def setMinProperties(self, a_value: int) -> None:
         self.set_RawField('MinProperties', a_value)
 
-    def _getRaw_MinProperties(self) -> object:
+    def _getRaw_MinProperties(self) -> int:
         return self.get_RawField('MinProperties')
 
     def _isPresent_MinProperties(self) -> bool:
@@ -99,10 +102,10 @@ class AIcgdElementList_1(AIcTypedSmartDataObject, AIigdElementList_1):
     def getMaxProperties(self) -> int:
         return self.get_EffectiveField('MaxProperties')
 
-    def setMaxProperties(self, a_value: object) -> None:
+    def setMaxProperties(self, a_value: int) -> None:
         self.set_RawField('MaxProperties', a_value)
 
-    def _getRaw_MaxProperties(self) -> object:
+    def _getRaw_MaxProperties(self) -> int:
         return self.get_RawField('MaxProperties')
 
     def _isPresent_MaxProperties(self) -> bool:

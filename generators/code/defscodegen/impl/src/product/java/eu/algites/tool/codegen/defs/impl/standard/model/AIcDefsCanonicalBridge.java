@@ -5,6 +5,7 @@ import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 
 import eu.algites.tool.codegen.defs.model.*;
 import eu.algites.tool.codegen.defs.model.impl.*;
+import eu.algites.tool.codegen.defs.model.impl.intf.AIigdStructure_1;
 import java.math.*;
 import java.util.*;
 
@@ -15,25 +16,39 @@ import java.util.*;
  */
 public final class AIcDefsCanonicalBridge {
     private AIcDefsCanonicalBridge() { }
-    /** Wrap the SDO itself into its schema-generated sealed choice. @param node input @return selected variant */
-    public static AIigStructure_1 select(AIiDefsCanonicalStructure node) {
-        Objects.requireNonNull(node, "node");
-        if (node instanceof AIcDefsCanonicalType x) {
-            return new AIigStructureVariantType1_1(x);
-        } else if (node instanceof AIcDefsCanonicalElementList x) {
-            return new AIigStructureVariantElementList2_1(x);
-        } else if (node instanceof AIcDefsCanonicalElement x) {
-            return new AIigStructureVariantElement3_1(x);
-        } else if (node instanceof AIcDefsCanonicalCollectionNode x) {
-            return new AIigStructureVariantList4_1(x);
-        } else if (node instanceof AIcDefsCanonicalMap x) {
-            return new AIigStructureVariantMap5_1(x);
-        } else if (node instanceof AIcDefsCanonicalResolutionTerminalTypeNode x) {
-            return new AIigStructureVariantResolutionTerminalTypeNode6_1(x);
-        } else if (node instanceof AIcDefsCanonicalEnum x) {
-            return new AIigStructureVariantEnum7_1(x);
+    /** Wrap the SDO itself into its schema-generated sealed choice. @param aNode input @return selected variant */
+    public static AIigdStructure_1 select(AIiDefsCanonicalStructure aNode) {
+        Objects.requireNonNull(aNode, "aNode");
+        if (aNode instanceof AIcDefsCanonicalType x) {
+            var locVariant = new AIcgdStructureVariantType1_1();
+            locVariant.setType(x);
+            return locVariant;
+        } else if (aNode instanceof AIcDefsCanonicalElementList x) {
+            var locVariant = new AIcgdStructureVariantElementList2_1();
+            locVariant.setElementList(x);
+            return locVariant;
+        } else if (aNode instanceof AIcDefsCanonicalElement x) {
+            var locVariant = new AIcgdStructureVariantElement3_1();
+            locVariant.setElement(x);
+            return locVariant;
+        } else if (aNode instanceof AIcDefsCanonicalCollectionNode x) {
+            var locVariant = new AIcgdStructureVariantList4_1();
+            locVariant.setList(x);
+            return locVariant;
+        } else if (aNode instanceof AIcDefsCanonicalMap x) {
+            var locVariant = new AIcgdStructureVariantMap5_1();
+            locVariant.setMap(x);
+            return locVariant;
+        } else if (aNode instanceof AIcDefsCanonicalResolutionTerminalTypeNode x) {
+            var locVariant = new AIcgdStructureVariantResolutionTerminalTypeNode6_1();
+            locVariant.setResolutionTerminalTypeNode(x);
+            return locVariant;
+        } else if (aNode instanceof AIcDefsCanonicalEnum x) {
+            var locVariant = new AIcgdStructureVariantEnum7_1();
+            locVariant.setEnum(x);
+            return locVariant;
         }
-        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00057__UNRECOGNIZED_SCHEMA_GENERATED_CANONICAL_STRUCTURE, new String[]{String.valueOf(node)});
+        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00057__UNRECOGNIZED_SCHEMA_GENERATED_CANONICAL_STRUCTURE, new String[]{String.valueOf(aNode)});
     }
     /** Unwrap a generated sealed choice with its typed SDO inside. @param selected variant @return SDO node */
     public static AIiDefsCanonicalStructure unselect(AIigStructure_1 selected) {
@@ -55,13 +70,21 @@ public final class AIcDefsCanonicalBridge {
     public static AIigElementListChild_1 selectChild(AIiDefsCanonicalStructure node) {
         Objects.requireNonNull(node, "node");
         if (node instanceof AIcDefsCanonicalElementList x) {
-            return new AIigElementListChildVariantElementList2_1(x);
+            var locVariant = new AIcgdElementListChildVariantElementList2_1();
+            locVariant.setElementList(x);
+            return locVariant;
         } else if (node instanceof AIcDefsCanonicalElement x) {
-            return new AIigElementListChildVariantElement1_1(x);
+            var locVariant = new AIcgdElementListChildVariantElement1_1();
+            locVariant.setElement(x);
+            return locVariant;
         } else if (node instanceof AIcDefsCanonicalCollectionNode x) {
-            return new AIigElementListChildVariantList3_1(x);
+            var locVariant = new AIcgdElementListChildVariantList3_1();
+            locVariant.setList(x);
+            return locVariant;
         } else if (node instanceof AIcDefsCanonicalMap x) {
-            return new AIigElementListChildVariantMap4_1(x);
+            var locVariant = new AIcgdElementListChildVariantMap4_1();
+            locVariant.setMap(x);
+            return locVariant;
         }
         throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00060__INVALID_ELEMENTLIST_CHILD_STRUCTURE, new String[]{String.valueOf(node.kind())});
     }

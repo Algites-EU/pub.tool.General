@@ -3,7 +3,6 @@
 The public DataObject contract must never silently expose Object/Any values.
 """
 from pathlib import Path
-import subprocess
 import warnings
 
 import pytest
@@ -13,7 +12,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
     AIngStructureKind_1 as StructureKind,
 )
 from test_canonical_schema_frontend import frontend
-from test_canonical_indexed_json_maps import _emit, LIB
+from test_canonical_indexed_json_maps import _emit
 
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
@@ -33,23 +32,14 @@ def test_real_array_key_is_not_interpreted_as_object_map(kind, tmp_path):
     assert indexed.key_definitions[0].selector == 'Entry'
     assert indexed.key_definitions[0].source_pointer.endswith('/x-algites-defscodegen-key')
     output = _emit(schema, kind)
-    root_java = output['regression/output/AIigT0.java']
-    assert 'AIiMultiMappedList<? extends AIigT1> getEntryList()' in root_java
-    assert 'KEY_ID___BY_NAME = "ByName"' in root_java
-    assert 'fields = {CONST.DATA_FIELD_NAME___NAME}' in root_java
-    assert 'Map<String, Object>' not in '\n'.join(output.values())
-    sources = []
+    root_python = output['regression/output/aiig_t0.py']
+    assert 'AIiMultiMappedList[AIigT1]' in root_python
+    assert 'getEntryList(self)' in root_python
+    assert "KEY_ID___BY_NAME = 'ByName'" in root_python
+    assert 'DATA_FIELD_NAME___NAME' in root_python
     for filename, content in output.items():
-        if filename.endswith('.java'):
-            dst = tmp_path / filename
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_text(content)
-            sources.append(dst)
-    cp = ':'.join(map(str, (LIB/'data/dataobject/intf/src/product/java',
-                            LIB/'common/util/src/product/java', LIB/'common/base/src/product/java', LIB/'collection/intf/src/product/java')))
-    result = subprocess.run(['javac', '-sourcepath', cp, '-d', str(tmp_path/'classes'),
-                             *map(str, sources)], capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
+        assert filename.endswith('.py')
+        compile(content, filename, 'exec')
 
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
@@ -64,9 +54,9 @@ def test_untyped_additional_properties_warns_but_has_no_map_getter(kind, additio
     assert 'Hint:' in message and '$ref' in message and 'roundtrip' in message
     assert [f.name for f in root.structure.children] == ['Value']
     code = '\n'.join(_emit(schema, kind).values())
-    assert 'getValue()' in code
+    assert 'getValue(self)' in code
     assert 'getAdditionalProperties' not in code
-    assert 'Map<String, Object>' not in code
+    assert 'dict[str, object]' not in code
 
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))

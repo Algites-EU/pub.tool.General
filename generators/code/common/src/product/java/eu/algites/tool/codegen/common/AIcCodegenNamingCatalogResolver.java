@@ -2,9 +2,9 @@ package eu.algites.tool.codegen.common;
 
 import eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery;
 import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
+import eu.algites.lib.naming.convention.AIcdNameConventionProviderResolutionContext;
+import eu.algites.lib.common.object.merging.AIngListMergeStrategy_1;
 import eu.algites.lib.naming.convention.AIiNameConventionCatalogProviderFactory;
-import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
-import eu.algites.lib.naming.convention.impl.standard.AIcCustomNameConventionCatalog;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URL;
@@ -22,10 +22,10 @@ public final class AIcCodegenNamingCatalogResolver {
      * configuration location. No copies of classpath resources are made.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static AIiNameConventionCatalog resolve(String aCategory, List<String> aSources, Path aBase)
+    public static AIiNameConventionCatalog<?> resolve(String aCategory, List<String> aSources, Path aBase)
             throws IOException {
         var locRegistry = AIsCategoryProviderDiscovery.getRegistry();
-        AIiNameConventionCatalog locStandard = (AIiNameConventionCatalog) locRegistry.getInstance(
+        AIiNameConventionCatalog<?> locStandard = (AIiNameConventionCatalog<?>) locRegistry.getInstance(
                 (Class) AIiNameConventionCatalogProviderFactory.class, aCategory, null);
         List<URL> locUrls = new ArrayList<>();
         for (String locSource : aSources) {
@@ -46,10 +46,12 @@ public final class AIcCodegenNamingCatalogResolver {
                 locUrls.add(aBase.resolve(locSource).normalize().toUri().toURL());
             }
         }
-        AIiNameConventionCatalog locEffective = locUrls.isEmpty() ? locStandard
-                : locStandard.createNewCatalogByApplyOf(new AIcCustomNameConventionCatalog(locUrls));
-        if (!(locEffective instanceof AIcNameConventionCatalog))
-            throw new IllegalArgumentException("The selected catalog does not support Codegen catalog operations");
+        AIiNameConventionCatalog<?> locEffective = locStandard;
+        for (URL locUrl : locUrls)
+            locEffective = (AIiNameConventionCatalog<?>) locRegistry.getInstance(
+                    (Class) AIiNameConventionCatalogProviderFactory.class, aCategory,
+                    new AIcdNameConventionProviderResolutionContext(locUrl, locEffective,
+                            AIngListMergeStrategy_1.APPEND_IGNORE_ITEMS_MATCHING_BY_KEY));
         return locEffective;
     }
 }

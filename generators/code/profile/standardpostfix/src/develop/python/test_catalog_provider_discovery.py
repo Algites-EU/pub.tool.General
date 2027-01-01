@@ -10,6 +10,6 @@ def test_discovered_catalog(category):
     registry.register_factories('profile', (AIcStandardPostfixCodegenNameConventionCatalogProviderFactory(),))
     catalog = registry.get_instance(AIiNameConventionCatalogProviderFactory, category, None, 'standardpostfix')
     assert catalog is registry.get_instance(AIiNameConventionCatalogProviderFactory, category, None, 'standardpostfix')
-    assert catalog.convert_variable_value_between_conventions('CustomerAddress', 'upper_camel_case_1', 'all_lower_1') == 'customeraddress'
+    assert catalog.convert_variable_value_between_variable_conventions('CustomerAddress', 'upper_camel_case_1', 'all_lower_1') == 'customeraddress'
     language, generator = category.split(':')
     assert f'standardpostfix-{language}-{generator}-standard_1' in catalog.get_name_convention_ids()

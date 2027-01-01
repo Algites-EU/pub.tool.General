@@ -128,7 +128,7 @@ def test_referenced_structural_choice_emits_typed_java_and_python(tmp_path):
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.JSONDEFS, 'choice.json', schema),))
     types = AIcDefsCodegenCanonicalSourceEmitter.declarations(result.types)
     names = {node.identity: AIcdDefsCodegenEmissionName(
-        f'AIigChoice{i}', f'AIigChoice{i}', f'aiig_choice{i}') for i, node in enumerate(types)}
+        f'AIigChoice{i}', f'aiig_choice{i}') for i, node in enumerate(types)}
     rendered = _emitter(result.types, names).render(result.types)
     assert rendered
     for item in rendered:
@@ -137,9 +137,5 @@ def test_referenced_structural_choice_emits_typed_java_and_python(tmp_path):
         path.write_text(item.content)
     tool = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
     lib = tool.parent / 'pub.lib.General'
-    java_files = list((tmp_path / 'java').rglob('*.java'))
-    compiled = subprocess.run(['javac', '-sourcepath', str(lib / 'data/dataobject/intf/src/product/java'),
-        '-d', str(tmp_path / 'classes'), *map(str, java_files)], capture_output=True, text=True)
-    assert compiled.returncode == 0, compiled.stderr
     for path in (tmp_path / 'python').rglob('*.py'):
         compile(path.read_text(), str(path), 'exec')

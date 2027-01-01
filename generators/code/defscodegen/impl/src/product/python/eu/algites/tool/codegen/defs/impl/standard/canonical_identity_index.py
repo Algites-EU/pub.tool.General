@@ -3,17 +3,17 @@
 Keys are index snapshots, not a second serialized canonical model. The caller
 supplies parsed schema components; this layer never parses URIs or filenames.
 """
-from collections import defaultdict
 from dataclasses import dataclass, field, replace
 
 from .canonical_generated_model import (
     AIcgdType_1 as Type, AIcgdElementList_1 as Group, AIcgdElement_1 as Element,
     AIcgdCollectionNode_1 as Collection, AIcgdMap_1 as Map,
     AIngResolutionState_1 as State, AIngDefinitionOrigin_1 as Origin,
+    AIngComposition_1 as Composition,
 )
 
 from .ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds as D
-from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text, catalog_trace
 
 
 def _components(a_values):
@@ -93,12 +93,12 @@ def declaration_keys(a_roots, a_schema_identities):
 
     The result maps current source-local declaration identifiers to structural
     identity keys. An input without explicit schema components is not indexed.
-    A synthetic type's ordinal is local to the containing type and role.
+    The frontend supplies each type's name; the containing types supply its path.
     """
     a_schema_identities = normalize_schemas(a_schema_identities)
     result = {}
     owners = {}
-    def visit(a_node, a_schema, a_parent, a_counts):
+    def visit(a_node, a_schema, a_parent):
         if isinstance(a_node, Type):
             if a_node.target_identity or a_node.resolution_state is State.REFERENCE:
                 return
@@ -108,41 +108,41 @@ def declaration_keys(a_roots, a_schema_identities):
                     raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
                         f"{a_node.identity!r}: {prior!r} vs {a_schema!r}/{a_parent!r}"))
                 return
-            if a_node.origin is Origin.SYNTHETIC:
-                role = a_node.identity.rpartition("#synthetic:")[2]
-                if not role:
-                    raise ValueError(catalog_text(D.Error.E00120__SYNTHETIC_TYPE_MUST_PRESERVE_ITS_SEMANTIC_PATH))
-                a_counts[role] += 1
-                name = (a_node.name if getattr(a_node, '_explicit_synthetic_name', False)
-                        else "".join(word.title() for word in role.removeprefix("synthetic_").removesuffix("_type").split("_")) + str(a_counts[role]))
-            else:
-                name = a_node.name
             key = getattr(a_node, '_canonical_identity_key', None)
             if key is not None:
                 if key.schema_identity != a_schema or key.type_path_components != a_parent:
-                    raise ValueError(f'Conflicting canonical identity: {key!r}')
+                    raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY,
+                        f"{a_node.identity!r}: {key!r} vs {a_schema!r}/{a_parent!r}"))
                 key = replace(key, schema_identity=a_schema)
             else:
-                key = TypeIdentityKey(a_schema, a_parent, name)
+                key = TypeIdentityKey(a_schema, a_parent, a_node.name)
             a_node._canonical_identity_key = key
-            name = key.type_name
+            if a_node.origin is Origin.SYNTHETIC:
+                catalog_trace(D.Trace.T00006__SYNTHETIC_TYPE_IDENTITY, a_node.identity,
+                              a_node.name, getattr(a_node, '_explicit_synthetic_name', False), key)
             prior = result.setdefault(a_node.identity, key)
             if prior != key:
                 raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, f"{a_node.identity!r}: {prior!r} vs {key!r}"))
             owner = owners.setdefault(key, a_node.identity)
             if owner != a_node.identity:
                 raise ValueError(catalog_text(D.Error.E00109__DUPLICATE_CANONICAL_TYPE_IDENTITY, f"{key!r}: {owner!r}, {a_node.identity!r}"))
-            visit(a_node.structure, a_schema, (*a_parent, name), defaultdict(int))
+            # Collection aliases do not own source classes. Choice variants are
+            # peers of their base interface, including inside another type.
+            structure = a_node.structure
+            parent = (a_parent if isinstance(structure, Collection) or
+                      isinstance(structure, Group) and structure.composition is Composition.CHOICE
+                      else (*a_parent, key.type_name))
+            visit(structure, a_schema, parent)
         elif isinstance(a_node, Group):
             for child in a_node.children:
-                visit(child, a_schema, a_parent, a_counts)
+                visit(child, a_schema, a_parent)
         elif isinstance(a_node, Element):
-            visit(a_node.structure, a_schema, a_parent, a_counts)
+            visit(a_node.structure, a_schema, a_parent)
         elif isinstance(a_node, Collection):
-            visit(a_node.item, a_schema, a_parent, a_counts)
+            visit(a_node.item, a_schema, a_parent)
         elif isinstance(a_node, Map):
-            visit(a_node.key_type, a_schema, a_parent, a_counts)
-            visit(a_node.value_type, a_schema, a_parent, a_counts)
+            visit(a_node.key_type, a_schema, a_parent)
+            visit(a_node.value_type, a_schema, a_parent)
 
     for root in a_roots:
         schemas = {a_schema_identities[b.source_resource]
@@ -151,7 +151,7 @@ def declaration_keys(a_roots, a_schema_identities):
         if len(schemas) > 1:
             raise ValueError(catalog_text(D.Error.E00604__CONFLICTING_CANONICAL_IDENTITY, f"{root.identity!r}: {schemas!r}"))
         if schemas:
-            visit(root, next(iter(schemas)), (), defaultdict(int))
+            visit(root, next(iter(schemas)), ())
     return result
 
 

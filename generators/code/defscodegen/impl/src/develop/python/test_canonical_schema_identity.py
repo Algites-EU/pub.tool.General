@@ -151,20 +151,16 @@ def test_structured_metadata_is_independent_of_generated_name():
         'properties': {}, 'additionalProperties': False}, 'Contract', schema_identity_key=key)
     result = _pipeline().process((doc,))
     root, = result.types
-    names = {root.identity: AIcdDefsCodegenEmissionName('AIigDifferent', 'AIigDifferent', 'aiig_different')}
-    for language in ('java', 'python'):
+    names = {root.identity: AIcdDefsCodegenEmissionName('AIigDifferent', 'aiig_different')}
+    for language in ('python',):
         emitter = AIcDefsCodegenCanonicalSourceEmitter(_naming(), names, 'test.output',
-            target_language=language, resolver=result.resolver(),
+            resolver=result.resolver(),
             schema_urls={(Kind.JSONDEFS, 'a.json'): 'https://example.org/published/model.json'})
         files = emitter.render(result.types)
         source = next(f.content for f in files if f.language == language)
-        if language == 'java':
-            assert 'schemaPathPrefix = "private"' in source and 'typeName = "Contract"' not in source
-            assert 'schemaUrl = "https://example.org/published/model.json"' in source
-        else:
-            assert "schema_path_prefix='private'" in source and "type_name='Contract'" not in source
-            assert "schema_url='https://example.org/published/model.json'" in source
-            compile(source, 'generated.py', 'exec')
+        assert "schema_path_prefix='private'" in source and "type_name='Contract'" not in source
+        assert "schema_url='https://example.org/published/model.json'" in source
+        compile(source, 'generated.py', 'exec')
 
 
 def test_canonical_annotation_identity_and_xml_publication():
@@ -185,10 +181,10 @@ def test_canonical_annotation_identity_and_xml_publication():
         doc = AIcdDefsCodegenSourceDocument(kind, resource, content, 'Sample', schema_identity_key=key)
         result = _pipeline().process((doc,))
         root, = result.types
-        names = {root.identity: AIcdDefsCodegenEmissionName('AIigSample', 'AIigSample', 'aiig_sample')}
+        names = {root.identity: AIcdDefsCodegenEmissionName('AIigSample', 'aiig_sample')}
         for urls in ({(kind, resource): url}, {}):
             emitter = AIcDefsCodegenCanonicalSourceEmitter(naming, names, 'test.output',
-                schema_urls=urls, target_language='python', resolver=result.resolver())
+                schema_urls=urls, resolver=result.resolver())
             generated = next(f.content for f in emitter.render(result.types) if f.language == 'python')
             tree = ast.parse(generated)
             def fields(name):
@@ -217,13 +213,18 @@ def test_structured_inheritance_and_nested_identity():
             schema_identity_key=key)
     a = document(Kind.JSONDEFS, 'urn:a', 'a.json', '$defs')
     b = document(Kind.YAMLDEFS, 'urn:b', 'b.yaml', 'definitions')
-    result = _pipeline().process((a,b))
+    result = _pipeline().process((a,b), conflict_kind="FAIL")
     roots = {n.name: n for n in result.types}
     assert roots['Child'].inherited_from_types == (roots['Base'].identity,)
     assert roots['Child']._canonical_parent_identities == (roots['Base']._canonical_identity_key,)
     nested = [k for k in result.identity_keys.values() if k.type_path_components]
     assert len(nested) == 2
     assert {k.type_path_components for k in nested} == {('Base',), ('Child',)}
+    assert {k.type_name for k in nested} == {'PropertyNested'}
+    for alias, identity in result.identity_keys.items():
+        if identity in nested and alias in result.name_assignments:
+            assert not result.name_assignments[alias].postfix
+            assert not result.name_assignments[alias].subpackage
 
 
 def test_external_reference_serializes_recovered_identity():
@@ -262,13 +263,13 @@ def test_external_selected_source_resolves_identity_before_payload():
     # The producer's symbol may be registered only under another representation's alias.
     contracts = {'urn:producer': {'identity': key, 'java': 'producer.Read',
                                   'python_type': 'Read', 'python_module': 'producer.read'}}
-    names = {result.types[0].identity: AIcdDefsCodegenEmissionName('AIigChild', 'AIigChild', 'aiig_child')}
-    for language in ('java', 'python'):
+    names = {result.types[0].identity: AIcdDefsCodegenEmissionName('AIigChild', 'aiig_child')}
+    for language in ('python',):
         emitter = AIcDefsCodegenCanonicalSourceEmitter(_naming(), names, 'demo',
-            external_parents=contracts, target_language=language, resolver=result.resolver())
+            external_parents=contracts, resolver=result.resolver())
         files = emitter.render(result.types)
         source = next(f.content for f in files if f.language == language)
-        assert ('extends producer.Read' if language == 'java' else 'from producer.read import Read') in source
+        assert 'from producer.read import Read' in source
 
 
 def test_identifier_priority_and_location_fallback():

@@ -43,8 +43,29 @@ public final class AItcDefsCodegenCanonicalIdentityIndexTest {
         Assert.assertSame(locResolver.resolveType(new TypeKey(locOld, List.of(), "Root")).orElseThrow(), locRoots.get(1));
         for (int i = 1; i <= 2; i++) {
             var locExpected = ((AIcDefsCanonicalElement)((AIcDefsCanonicalElementList)locRoots.get(0).structure()).children().get(i-1)).structure();
-            Assert.assertSame(locResolver.resolveType(new TypeKey(locPublic, List.of("Root"), "ChoiceVariant" + i)).orElseThrow(), locExpected);
+            Assert.assertSame(locResolver.resolveType(new TypeKey(locPublic, List.of("Root"), "GeneratedChoice" + i)).orElseThrow(), locExpected);
         }
+    }
+
+    @Test
+    public void nestedPathsPreserveLocalNamesAtEveryLevel() {
+        var locSchema = new SchemaKey(null, List.of("example"), "model", "1");
+        var locBindings = Map.of(AIngSourceInputKind_1.JSONDEFS,
+                List.of(new AIcDefsCanonicalSourceBinding("model.json", "#", "root")));
+        AIcDefsCanonicalType locNested = new AIcDefsCanonicalType("leaf", "PropertyStreetLocation",
+                AIngDefinitionOrigin_1.SYNTHETIC, List.of("StreetLocation"), List.of(),
+                new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
+                AIngResolutionState_1.RESOLVED, locBindings);
+        for (String locName : List.of("PropertyAddress", "PropertyAddress", "Company")) {
+            locNested = new AIcDefsCanonicalType(locName + "/" + locNested.identity(), locName,
+                    AIngDefinitionOrigin_1.SYNTHETIC, List.of(locName), List.of(),
+                    new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
+                            List.of(new AIcDefsCanonicalElement("member", locNested, List.of(), locBindings))),
+                    AIngResolutionState_1.RESOLVED, locBindings);
+        }
+        var locKeys = declarationKeys(List.of(locNested), Map.of("model.json", locSchema));
+        Assert.assertEquals(locKeys.get("leaf"),
+                new TypeKey(locSchema, List.of("Company", "PropertyAddress", "PropertyAddress"), "PropertyStreetLocation"));
     }
 
     @Test

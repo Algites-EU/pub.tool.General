@@ -289,9 +289,12 @@ public final class AIcDefsCodegenSemanticIdentity {
             var d=locDescriptions.get(t.identity());
             boolean emits=!(t.structure() instanceof AIcDefsCanonicalCollectionNode)
                     && (!(t.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode)||d.choiceMember());
-            String name=t.name().toLowerCase(Locale.ROOT);
+            String locName=t.name().toLowerCase(Locale.ROOT);
+            var locScope = d.canonicalKey() != null && !d.canonicalKey().typePathComponents().isEmpty()
+                    ? d.semanticPath().subList(0, d.semanticPath().size() - 1) : List.<String>of();
             locCandidates.add(new Candidate(0,locDocs.get(source(t)).kind().name(),t.identity(),t.name(),
-                    List.of(name,t.schemaVersion()),d,emits,suffix->List.of(name+suffix.toLowerCase(Locale.ROOT),t.schemaVersion())));
+                    append(locScope, locName, t.schemaVersion()), d, emits,
+                    aSuffix -> append(locScope, locName + aSuffix.toLowerCase(Locale.ROOT), t.schemaVersion())));
             return t;
         });
         Map<String,Assignment> locAssignments=new LinkedHashMap<>();
@@ -305,6 +308,12 @@ public final class AIcDefsCodegenSemanticIdentity {
         })).toList();
         return new CanonicalPlan(locTypes,locDescriptions,Map.copyOf(locAssignments));
     }
+    private static String collisionDescription(List<Candidate> aCandidates) {
+        return aCandidates.stream().map(aCandidate -> "alias=" + aCandidate.identity()
+                + ", typeIdentity=" + aCandidate.structure().canonicalKey()
+                + ", sourceFolder=" + aCandidate.structure().folderPath()
+                + ", output=" + aCandidate.outputKey()).toList().toString();
+    }
     private static String key(List<String> aValues) { return json(aValues); }
     private static String path(Candidate aCandidate) { return key(aCandidate.structure().semanticPath()); }
     public static Map<CandidateKey,Assignment> allocate(List<Candidate> aCandidates,
@@ -316,7 +325,7 @@ public final class AIcDefsCodegenSemanticIdentity {
             if(locCandidate.emits())locBuckets.computeIfAbsent(key(locCandidate.outputKey()),x->new ArrayList<>()).add(locCandidate);
         }
         var locOccupied=new HashSet<>(locBuckets.keySet());
-        var locOccupiedSubpackages=new HashSet<String>();
+        var locOccupiedSubpackages=new HashMap<String,List<Candidate>>();
         var locOrder=Comparator.comparing(Candidate::dialect).thenComparing(AIcDefsCodegenSemanticIdentity::path)
                 .thenComparing(Candidate::identity);
         for (var locBucket:locBuckets.values()) {
@@ -381,14 +390,19 @@ public final class AIcDefsCodegenSemanticIdentity {
                         suffix=Integer.toString(number);
                     }else{
                         String digest=aStrategy.name().contains("STRUCTURAL_HASH")?primary.structure().structuralHash():primary.structure().identityHash();
-                        if(aStrategy.name().endsWith("SUBPACKAGE")&&g.stream().noneMatch(c->c.structure().choiceMember())){
+                        if(aStrategy.name().endsWith("SUBPACKAGE") && g.stream().noneMatch(aCandidate ->
+                                aCandidate.structure().choiceMember() || aCandidate.structure().canonicalKey() != null
+                                        && !aCandidate.structure().canonicalKey().typePathComponents().isEmpty())){
                             String locKey=key(primary.outputKey());
                             for(int len=12;len<=64;len+=4){
                                 sub="h"+digest.substring(0,len);
-                                if(!locOccupiedSubpackages.contains(locKey+":"+sub))break;
+                                if(!locOccupiedSubpackages.containsKey(locKey+":"+sub))break;
                             }
-                            if(locOccupiedSubpackages.contains(locKey+":"+sub))sub+=primary.structure().identityHash().substring(0,12);
-                            if(!locOccupiedSubpackages.add(locKey+":"+sub))throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00040__UNRESOLVABLE_SEMANTIC_SUBPACKAGE_COLLISION, new String[]{String.valueOf(primary.identity())});
+                            if(locOccupiedSubpackages.containsKey(locKey+":"+sub))sub+=primary.structure().identityHash().substring(0,12);
+                            var locPrevious = locOccupiedSubpackages.putIfAbsent(locKey+":"+sub, g);
+                            if(locPrevious != null) throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00040__UNRESOLVABLE_SEMANTIC_SUBPACKAGE_COLLISION,
+                                    new String[]{"output=" + locKey + ":" + sub + "; first=" + collisionDescription(locPrevious)
+                                            + "; second=" + collisionDescription(g)});
                         }
                         else {
                             for(int len=12;len<=64;len+=4){

@@ -40,7 +40,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 @AIcdDataObject()
 class AIigParent_1(AIiDataObject, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='RuleList')
+    @AIaDataObjectField()
     def getRuleList(self) -> AIiBoundedList[AIigBaseRule_1]: ...
 ''',
         'json_child': '''from __future__ import annotations
@@ -52,7 +52,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 @AIcdDataObject()
 class AIigJsonChild_1(AIigParent_1, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='RuleList')
+    @AIaDataObjectField()
     def getRuleList(self) -> AIiMultiMappedList[AIigJsonRule_1]: ...
 ''',
     }

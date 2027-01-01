@@ -1,6 +1,6 @@
 """Regression cases for cross-artifact writable generic inheritance."""
 from __future__ import annotations
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 import importlib
 import sys
 from pathlib import Path
@@ -27,7 +27,7 @@ def test_nested_generic_setter_refinement_and_mutable_inheritance(tmp_path, monk
     (root / '__init__.py').touch()
     _write(root, 'aiig_a', '''from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 @AIcdDataObject()
 @AIaDataObjectJsonSchema(schema_id='sample.a', schema_version=1)
 class AIigA(AIiDataObject, abstract=True):
@@ -35,7 +35,7 @@ class AIigA(AIiDataObject, abstract=True):
 ''')
     _write(root, 'aiig_b', '''from .aiig_a import AIigA
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 @AIcdDataObject()
 @AIaDataObjectJsonSchema(schema_id='sample.b', schema_version=1)
 class AIigB(AIigA, abstract=True):
@@ -45,26 +45,26 @@ class AIigB(AIigA, abstract=True):
 from .aiig_a import AIigA
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 @AIcdDataObject()
 @AIaDataObjectJsonSchema(schema_id='sample.c', schema_version=1)
 class AIigC(AIiDataObject, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='A')
+    @AIaDataObjectField()
     def getA(self) -> list[AIigA]: ...
 ''')
     _write(root, 'aiig_d', '''from __future__ import annotations
 from .aiig_c import AIigC
 from .aiig_b import AIigB
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 @AIcdDataObject()
 @AIaDataObjectJsonSchema(schema_id='sample.d', schema_version=1)
 class AIigD(AIigC, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='A')
+    @AIaDataObjectField()
     def getA(self) -> list[AIigB]: ...
 ''')
     monkeypatch.syspath_prepend(str(tmp_path))
@@ -104,12 +104,12 @@ def test_fixed_setter_rejects_refined_getter(tmp_path, monkeypatch):
     @AIcdDataObject()
     @AIaDataObjectJsonSchema(schema_id='fixed.c', schema_version=1)
     class AIigC(AIiDataObject, abstract=True):
-        @AIaDataObjectField(dataFieldName='A', setter_inheritance_policy=Policy.INHERIT_AS_FIXED_PARAMETER)
+        @AIaDataObjectField(setter_inheritance_policy=Policy.INHERIT_AS_FIXED_PARAMETER)
         def getA(self) -> AIigA: ...
     @AIcdDataObject()
     @AIaDataObjectJsonSchema(schema_id='fixed.d', schema_version=1)
     class AIigD(AIigC, abstract=True):
-        @AIaDataObjectField(dataFieldName='A')
+        @AIaDataObjectField()
         def getA(self) -> AIigB: ...
     for cls in (AIigA, AIigB, AIigC, AIigD):
         cls.__module__ = 'fixture.module'
@@ -131,7 +131,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 @AIcdDataObject()
 class AIigFixedItem_1(AIiDataObject, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='Name')
+    @AIaDataObjectField()
     def getName(self) -> str: ...
 ''')
     _write(root, 'aiig_fixed_parent_1', '''from __future__ import annotations
@@ -144,11 +144,11 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 @AIcdDataObject(setter_inheritance_policy=Policy.INHERIT_AS_FIXED_PARAMETER)
 class AIigFixedParent_1(AIiDataObject, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='Items')
+    @AIaDataObjectField()
     def getItemsList(self) -> AIiMultiMappedList[AIigFixedItem_1]: ...
-    @AIaDataObjectField(dataFieldName='Labels')
+    @AIaDataObjectField()
     def getLabelsList(self) -> list[str]: ...
-    @AIaDataObjectField(dataFieldName='Item')
+    @AIaDataObjectField()
     def getItem(self) -> AIigFixedItem_1: ...
 ''')
     _write(root, 'aiig_fixed_child_1', '''from .aiig_fixed_parent_1 import AIigFixedParent_1
@@ -157,7 +157,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 @AIcdDataObject()
 class AIigFixedChild_1(AIigFixedParent_1, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='Description')
+    @AIaDataObjectField()
     def getDescription(self) -> str: ...
 ''')
     monkeypatch.syspath_prepend(str(tmp_path))

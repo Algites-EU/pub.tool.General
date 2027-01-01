@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.yamldef.schema.json
 # New shared/specialized codegen naming profile. Legacy .old profiles are unchanged.
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/naming/defscodegen-naming-conventions_1.yamldef.schema.json
+StandardConventionsFile: standard-conventions.yml
 NameCompositions:
   NameComposition:
     - NameCompositionId: standardpostfix-python-synthetic_property_type_1
@@ -9,8 +10,8 @@ NameCompositions:
             Kind: variable
             Content:
               NameRegexp:
-                Name: ownerType
-                Regexp: .+
+                Name: rootOwnerType
+                Regexp: .*
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
@@ -26,23 +27,11 @@ NameCompositions:
         - NameFragmentsSegmentValue:
             Kind: variable
             Content:
-              NameRegexp:
-                Name: ownerType
-                Regexp: .+
-        - NameFragmentsSegmentValue:
-            Kind: variable
-            Content:
               NameConvention:
                 Name: identifier
                 Convention: upper_camel_case_1
     - NameCompositionId: standardpostfix-python-synthetic_collection_item_type_1
       Segments:
-        - NameFragmentsSegmentValue:
-            Kind: variable
-            Content:
-              NameRegexp:
-                Name: ownerType
-                Regexp: .+
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
@@ -56,12 +45,6 @@ NameCompositions:
     - NameCompositionId: standardpostfix-python-synthetic_map_value_type_1
       Segments:
         - NameFragmentsSegmentValue:
-            Kind: variable
-            Content:
-              NameRegexp:
-                Name: ownerType
-                Regexp: .+
-        - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
               Value: Value
@@ -73,12 +56,6 @@ NameCompositions:
                 Convention: upper_camel_case_1
     - NameCompositionId: standardpostfix-python-synthetic_positional_item_type_1
       Segments:
-        - NameFragmentsSegmentValue:
-            Kind: variable
-            Content:
-              NameRegexp:
-                Name: ownerType
-                Regexp: .+
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
@@ -100,9 +77,9 @@ NameCompositions:
         - NameFragmentsSegmentValue:
             Kind: variable
             Content:
-              NameRegexp:
+              NameConvention:
                 Name: ownerType
-                Regexp: .+
+                Convention: upper_camel_case_1
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:
@@ -121,12 +98,6 @@ NameCompositions:
                 Regexp: '[0-9]+'
     - NameCompositionId: standardpostfix-python-synthetic_group_type_1
       Segments:
-        - NameFragmentsSegmentValue:
-            Kind: variable
-            Content:
-              NameRegexp:
-                Name: ownerType
-                Regexp: .+
         - NameFragmentsSegmentValue:
             Kind: constant_string
             Content:

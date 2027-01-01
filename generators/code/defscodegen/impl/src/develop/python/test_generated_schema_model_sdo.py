@@ -14,8 +14,8 @@ from jsonschema import Draft202012Validator
 
 from eu.algites.tool.codegen.defs.model.aiig_type_1 import AIigType_1
 from eu.algites.tool.codegen.defs.model.aiig_resolution_terminal_type_node_1 import AIigResolutionTerminalTypeNode_1
-from eu.algites.tool.codegen.defs.model.aiig_structure_variant_resolution_terminal_type_node6_1 import AIigStructureVariantResolutionTerminalTypeNode6_1
-from eu.algites.tool.codegen.defs.model.aiig_type_content_variant_structure1_1 import AIigTypeContentVariantStructure1_1
+from eu.algites.tool.codegen.defs.model.impl.aicgd_structure_variant_resolution_terminal_type_node6_1 import AIcgdStructureVariantResolutionTerminalTypeNode6_1
+from eu.algites.tool.codegen.defs.model.impl.aicgd_type_content_variant_structure1_1 import AIcgdTypeContentVariantStructure1_1
 from eu.algites.tool.codegen.defs.model.aing_resolution_terminal_type_node_kind_1 import AIngResolutionTerminalTypeNodeKind_1
 from eu.algites.tool.codegen.defs.model.aing_definition_origin_1 import AIngDefinitionOrigin_1
 from eu.algites.tool.codegen.defs.model.aing_resolution_state_1 import AIngResolutionState_1
@@ -36,7 +36,8 @@ def _model():
     scalar.setResolutionTerminalTypeNodeKind(AIngResolutionTerminalTypeNodeKind_1.STRING)
     scalar.setFormat('')
     assert isinstance(scalar, AIigResolutionTerminalTypeNode_1)
-    structure = AIigStructureVariantResolutionTerminalTypeNode6_1(scalar)
+    structure = AIcgdStructureVariantResolutionTerminalTypeNode6_1()
+    structure.setResolutionTerminalTypeNode(scalar)
 
     source_binding = AIcgdSourceBinding_1()
     source_binding.setSourceResource('schema.json')
@@ -53,7 +54,9 @@ def _model():
     node.setName('Node')
     node.setOrigin(AIngDefinitionOrigin_1.NATIVE_DECLARATION)
     node.setResolutionState(AIngResolutionState_1.RESOLVED)
-    node.setContent(AIigTypeContentVariantStructure1_1(structure))
+    content = AIcgdTypeContentVariantStructure1_1()
+    content.setStructure(structure)
+    node.setContent(content)
     node.setSourceBindings(source_bindings)
     assert isinstance(node, AIigType_1)
     result = AIcgdCanonicalModel_1()
@@ -66,7 +69,7 @@ def test_generated_typed_canonical_model_round_trips_to_schema_payload():
     from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_data_tree import AIsSmartDataObjectDataTree
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     registry = AIcSmartDataObjectBindingRegistry.builder().build()
-    registry.registerAll((AIcgdCanonicalModel_1, AIcgdType_1, AIcgdResolutionTerminalTypeNode_1, AIcgdSourceBinding_1, AIcgdSourceBindings_1, AIcgdSourceBindingGroup_1))
+    registry.registerAll((AIcgdCanonicalModel_1, AIcgdType_1, AIcgdResolutionTerminalTypeNode_1, AIcgdStructureVariantResolutionTerminalTypeNode6_1, AIcgdTypeContentVariantStructure1_1, AIcgdSourceBinding_1, AIcgdSourceBindings_1, AIcgdSourceBindingGroup_1))
     result = AIsSmartDataObjectDataTree.toData(_model(), registry)
     tool = next(parent for parent in Path(__file__).resolve().parents if parent.name == 'pub.tool.General')
     schema = json.loads((tool / 'generators/code/defscodegen/intf/src/product/jsondefs/'

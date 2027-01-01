@@ -1,4 +1,4 @@
-"""Public reference resolution must ignore developer fixtures, not real conflicts."""
+"""Public reference resolution uses explicit resource roots and rejects conflicts."""
 from __future__ import annotations
 
 import importlib.util
@@ -28,7 +28,7 @@ def _write(root: Path, relative: str, *, name: str):
 def test_development_example_does_not_shadow_published_schema(tmp_path):
     example = _write(tmp_path, 'generators/code/defs/src/develop/examples/jsondefs/example_1.jsondef.schema.json', name='example')
     published = _write(tmp_path, 'builder/common/src/product/jsondefs/example/schema_1.jsondef.schema.json', name='product')
-    result = module.SchemaReferenceResolver((tmp_path,), tmp_path / 'cache').resolve(URI)
+    result = module.SchemaReferenceResolver((published.parent,), tmp_path / 'cache').resolve(URI)
     assert result.origin == str(published)
     assert str(example) != result.origin
 

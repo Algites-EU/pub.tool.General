@@ -36,7 +36,7 @@ def test_diamond_contract_generated_and_constructed(tmp_path, monkeypatch):
             'from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField\n'
             '@AIcdDataObject()\n'
             f'class {name}({parent}):\n'
-            f'    @AIaDataObjectField(dataFieldName={field!r})\n'
+            f'    @AIaDataObjectField()\n'
             f'    def get{field}(self): raise NotImplementedError\n')
     monkeypatch.syspath_prepend(str(tmp_path))
     generator = configured_service()

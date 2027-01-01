@@ -4,7 +4,7 @@ import pytest
 
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.common.aix_codegen_validation_exception import AIxCodegenValidationException
 from explicit_sdo_fixture import configured_service
 

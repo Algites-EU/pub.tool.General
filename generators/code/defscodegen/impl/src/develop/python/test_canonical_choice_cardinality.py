@@ -48,7 +48,7 @@ def document(kind, minimum, maximum):
 def generate(kind, minimum, maximum):
     result = _pipeline().process((document(kind, minimum, maximum),))
     declarations = Emitter.declarations(result.types)
-    names = {node.identity: Name(f'AIigT{i}_1', f'AIigT{i}_1', f'aiig_t{i}_1')
+    names = {node.identity: Name(f'AIigT{i}_1', f'aiig_t{i}_1')
              for i, node in enumerate(declarations)}
     return declarations, names, Emitter(_profile(), names, "choice_cardinality_fixture").render(result.types)
 
@@ -70,9 +70,6 @@ def test_choice_bounds_and_emission(kind, minimum, maximum):
     assert group.structure.composition is Composition.CHOICE
     assert (group.structure.min_item_count, group.structure.max_item_count) == (1, 1)
     assert len(group.structure.children) == 2
-    java = '\n'.join(item.content for item in outputs if item.language == 'java')
-    assert 'sealed interface' in java
-    assert ('AIiBoundedList<? extends' in java) == (maximum != 1)
     for item in outputs:
         if item.language == 'python':
             compile(item.content, item.relative_path, 'exec')
@@ -125,16 +122,13 @@ def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):
     profile_path = 'src/product/config/eu/algites/lib/naming/convention/sourcecode'
     library = LIB / 'naming/convention/profile/algites' / profile_path
     tool = TOOL / 'generators/code/profile/algites' / profile_path
-    catalog = AIcNameConventionCatalog.load_many([
-        library / 'algites-python-name-conventions.yml',
-        tool / 'algites-python-common-codegen-conventions.yml',
-        tool / 'algites-python-sdo-codegen-conventions.yml',
-    ]).with_codegen_naming_profiles('algites-python-codegen-common_1',
-                                    'algites-python-sdocodegen-standard_1', 'sdo')
+    catalog = AIcNameConventionCatalog.load(library / 'algites-python-name-conventions.yml')
+    locCommon = AIcNameConventionCatalog.load(tool / 'algites-python-common-codegen-conventions.yml')
+    locSdo = AIcNameConventionCatalog.load(tool / 'algites-python-sdo-codegen-conventions.yml')
     generated = AIcSdoCodegenService().generate(read, naming=(
         'algites-python-gen-intf-versioned-file-name_1',
         'algites-python-gen-data-intf-versioned-file-name_1',
-        'algites-python-gen-data-class-versioned-file-name_1', catalog, 'algites-python-sdocodegen-standard_1'))
+        'algites-python-gen-data-class-versioned-file-name_1', catalog, locCommon, 'algites-python-codegen-common_1', locSdo, 'algites-python-sdocodegen-standard_1'))
     choice = next(node for node in declarations if node.name == 'Choice1')
     choice_name = names[choice.identity].python_type
     for source in (generated.mutable_interface.source, generated.implementation.source):
@@ -171,7 +165,7 @@ def test_xml_choice_serializes_qnames(tmp_path, monkeypatch):
                   '<xs:element name="Root" type="Test"/></xs:schema>'))
     result = _pipeline().process((doc,))
     declarations = Emitter.declarations(result.types)
-    names = {node.identity: Name(f'AIigT{i}_1', f'AIigT{i}_1', f'aiig_t{i}_1')
+    names = {node.identity: Name(f'AIigT{i}_1', f'aiig_t{i}_1')
              for i, node in enumerate(declarations)}
     outputs = Emitter(_profile(), names, 'xml_choice_fixture').render(result.types)
     for item in outputs:

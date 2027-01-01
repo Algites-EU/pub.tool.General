@@ -1,5 +1,5 @@
 """Regression checks for localized metadata in handwritten SmartDO read contracts."""
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.lib.common.object.props.labels.aia_field_label import AIaFieldLabel
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
@@ -12,11 +12,11 @@ from explicit_sdo_fixture import configured_service, explicit_generic_manifest
 class AIiTestDocument_1(AIiDataObject, abstract=True):
     """Simulates a manually maintained, importable read-only contract."""
     __module__ = 'test.documents.contract'
-    @AIaDataObjectField(dataFieldName='CertificatePrivateKey')
+    @AIaDataObjectField()
     def getCertificatePrivateKey(self):
         """Return the signing key."""
 
-    @AIaDataObjectField(dataFieldName='Password')
+    @AIaDataObjectField()
     @AIaFieldLabel(label='User-specified password label')
     def getPassword(self):
         """Return the password."""
@@ -39,9 +39,9 @@ def test_sdo_preserves_contract_level_labels_alongside_generated_defaults():
             'PrivateKey': AIaFieldLabel(label='Explicit private key',
                 labels=(AIaFieldLabel.Entry(label='Explicit hint', roleCode='field.description'),))
         }
-        @AIaDataObjectField(dataFieldName='PrivateKey')
+        @AIaDataObjectField()
         def getPrivateKey(self): ...
-        @AIaDataObjectField(dataFieldName='Certificate')
+        @AIaDataObjectField()
         def getCertificate(self): ...
 
     source = configured_service().generate(AIiMixedAnnotations_1, 'd').mutable_interface.source

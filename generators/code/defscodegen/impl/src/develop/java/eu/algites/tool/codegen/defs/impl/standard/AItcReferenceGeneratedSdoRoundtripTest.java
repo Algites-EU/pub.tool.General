@@ -49,7 +49,6 @@ public final class AItcReferenceGeneratedSdoRoundtripTest {
             Path locProduct = Files.createDirectories(locRoot.resolve("artifact/src/product"));
             Files.createFile(locRoot.resolve("artifact/modustro-artifact.yml"));
             var locArgs = new ArrayList<String>(List.of("--repository-root=" + locRoot));
-            var locInputs = new ArrayList<String>();
             Path locXsd = null;
             for (String locKind : List.of("jsondefs", "yamldefs", "xmldefs")) {
                 String locSingular = locKind.substring(0, locKind.length() - 1);
@@ -57,7 +56,7 @@ public final class AItcReferenceGeneratedSdoRoundtripTest {
                 Path locTarget = locProduct.resolve(locKind).resolve(PACKAGE.replace('.', '/')).resolve(locFile);
                 Files.createDirectories(locTarget.getParent());
                 Files.writeString(locTarget, resource(RESOURCE + locFile));
-                locInputs.add(locRoot.relativize(locTarget).toString());
+                locArgs.add("--defs-input-paths:" + locKind + "=" + locRoot.relativize(locProduct.resolve(locKind)));
                 locArgs.add("--input-schema-naming-convention:" + locKind + "=algites-" + locSingular + "-schema-versioned-file-name_1");
                 locArgs.add("--naming-conventions-file:" + locKind + "=classpath:algites-" + locSingular + "-name-conventions.yml");
                 if (locKind.equals("xmldefs")) {
@@ -65,7 +64,7 @@ public final class AItcReferenceGeneratedSdoRoundtripTest {
                     Files.writeString(locTarget.resolveSibling("variant-value_1.xsd"), resource(WIRE));
                 }
             }
-            for (String locLanguage : List.of("java", "python")) {
+            for (String locLanguage : List.of("java")) {
                 locArgs.add("--dointf-naming-convention:" + locLanguage + "=algites-" + locLanguage + "-gen-intf-versioned-file-name_1");
                 locArgs.add("--output-enum-technology-naming-convention:" + locLanguage + "=algites-" + locLanguage + "-gen-enum-versioned-file-name_1");
                 locArgs.add("--common-codegen-naming-convention:" + locLanguage + "=algites-" + locLanguage + "-codegen-common_1");
@@ -73,21 +72,18 @@ public final class AItcReferenceGeneratedSdoRoundtripTest {
                 locArgs.add("--naming-conventions-file:" + locLanguage + "=classpath:algites-" + locLanguage + "-name-conventions.yml");
                 locArgs.add("--naming-conventions-file:codegen_common_" + locLanguage + "=classpath:algites-" + locLanguage + "-common-codegen-conventions.yml");
                 locArgs.add("--naming-conventions-file:codegen_defs_" + locLanguage + "=classpath:algites-" + locLanguage + "-defs-codegen-conventions.yml");
-                locArgs.add("--defs-input-paths:" + locLanguage + "=" + String.join(";", locInputs));
-                locArgs.add("--defs-dependency-paths:" + locLanguage + "=artifact");
-                locArgs.add("--technology-dointf-output-dir:" + locLanguage + "=artifact/src/product/" + locLanguage + ".gen");
+                locArgs.add("--defs-dependency-paths=artifact");
+                locArgs.add("--dointf-output-dir=artifact/src/product/" + locLanguage + ".gen");
             }
             Assert.assertEquals(AIcDefsCodegenCanonicalCli.run(locArgs), 0);
             Path locRead = locProduct.resolve("java.gen");
             Path locSdo = Files.createDirectories(locRoot.resolve("sdo"));
             Path locClasses = Files.createDirectories(locRoot.resolve("classes"));
             compile(locRead, locClasses);
-            var locNames = AIcNameConventionCatalog.loadAll(List.of(
-                    "resource:algites-java-name-conventions.yml",
-                    "resource:algites-java-common-codegen-conventions.yml",
-                    "resource:algites-java-sdo-codegen-conventions.yml"))
-                    .withCodegenNamingProfiles("algites-java-codegen-common_1", "algites-java-sdocodegen-standard_1", "sdo");
-            var locService = new AIcSdoCodegenService("algites-java-gen-intf-versioned-file-name_1", "algites-java-gen-data-intf-versioned-file-name_1", "algites-java-gen-data-class-versioned-file-name_1", "algites-java-sdocodegen-standard_1");
+            var locNames = AIcNameConventionCatalog.loadResource("algites-java-name-conventions.yml");
+            var locCommon = AIcNameConventionCatalog.loadResource("algites-java-common-codegen-conventions.yml");
+            var locSdo = AIcNameConventionCatalog.loadResource("algites-java-sdo-codegen-conventions.yml");
+            var locService = new AIcSdoCodegenService("algites-java-gen-intf-versioned-file-name_1", "algites-java-gen-data-intf-versioned-file-name_1", "algites-java-gen-data-class-versioned-file-name_1", "algites-java-codegen-common_1", locCommon, "algites-java-sdocodegen-standard_1", locSdo);
             var locImplementations = new ArrayList<String>();
             try (var locLoader = new URLClassLoader(new URL[]{locClasses.toUri().toURL()}, getClass().getClassLoader())) {
                 for (Path locSource : sources(locRead)) {

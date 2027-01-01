@@ -70,11 +70,11 @@ def generated_sdo(request, tmp_path: Path, monkeypatch):
         from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
         @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.{policy})
         class AIigHolder_1(AIiDataObject, abstract=True):
-            @AIaDataObjectField(dataFieldName='ItemsList')
+            @AIaDataObjectField()
             def getItemsList(self) -> AIiMultiMappedList[AIigItem_1]: raise NotImplementedError
-            @AIaDataObjectField(dataFieldName='PlainItemsList')
+            @AIaDataObjectField()
             def getPlainItemsList(self) -> AIiBoundedList[AIigItem_1]: raise NotImplementedError
-            @AIaDataObjectField(dataFieldName='Item')
+            @AIaDataObjectField()
             def getItem(self) -> AIigItem_1: raise NotImplementedError
     ''')
     _module(package, 'aiig_child_1', '''

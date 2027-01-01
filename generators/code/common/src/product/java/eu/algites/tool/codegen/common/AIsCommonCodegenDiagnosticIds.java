@@ -146,5 +146,6 @@ public final class AIsCommonCodegenDiagnosticIds {
 
     public static final class Trace {
         private Trace() {}
+        public static final String T00001__PYTHON_RUNTIME_SYS_PATH = "ALG-CDG-CMN-" + AInDiagnosticSeverity.TRACE.getCode() + "-00001";
     }
 }

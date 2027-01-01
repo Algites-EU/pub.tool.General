@@ -33,7 +33,7 @@
   snapshots**, never independent SDO inputs. Current read-only `java.gen`
   sources are passed to the Java CLI and compiled in memory; ABI class
   directories may be dependencies but not unqualified
-  `--sdo-input-paths:java` scanner roots.
+  `--sdo-input-paths` scanner roots.
 - If generated read-only interfaces are unavailable, bootstrap may supply
   explicitly named handwritten DataObject interfaces from `src/product/java`.
   Do not scan technology-specific legacy ABI interface projections.
@@ -53,8 +53,8 @@ The Java and Python configurations have the same roles with language-specific id
 ```text
 --naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml
 --naming-conventions-file:codegen_sdo=classpath:algites-java-sdo-codegen-conventions.yml
---common-codegen-naming-convention:java=algites-java-codegen-common_1
---sdo-codegen-naming-convention:java=algites-java-sdocodegen-standard_1
+--common-codegen-naming-convention=algites-java-codegen-common_1
+--sdo-codegen-naming-convention=algites-java-sdocodegen-standard_1
 ```
 
 The Common and SDO profiles must reference the same
@@ -68,14 +68,14 @@ contracts. They do not need the original YAML/JSON/XML schema files.
 
 ### Configurable writable and read-only proxy base classes
 
-The Java and Python native SDO CLIs accept these optional, technology-qualified
+The Java and Python native SDO CLIs accept these optional, native
 selectors:
 
 ```text
---default-sdo-implementation-class:java=com.example.MySdoBase
---default-sdo-rop-implementation-class:java=com.example.MyReadOnlyProxyBase
---default-sdo-implementation-class:python=my_app.sdo.MySdoBase
---default-sdo-rop-implementation-class:python=my_app.sdo.MyReadOnlyProxyBase
+--default-sdo-implementation-class=com.example.MySdoBase
+--default-sdo-rop-implementation-class=com.example.MyReadOnlyProxyBase
+--default-sdo-implementation-class=my_app.sdo.MySdoBase
+--default-sdo-rop-implementation-class=my_app.sdo.MyReadOnlyProxyBase
 ```
 
 When omitted, the generated writable implementation extends
@@ -116,14 +116,14 @@ YAMLDEFS. In particular, it does not accept the historical
 ```sh
 python -m eu.algites.tool.codegen.sdo.impl.cli.aic_sdo_codegen_cli \
   --repository-root=. \
-  --sdo-input-paths:python=src/product/python.gen \
-  --technology-sdointf-output-dir:python=src/product/python.gen \
-  --technology-sdoimpl-output-dir:python=src/product/python.gen \
-  --dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1 \
-  --sdointf-naming-convention:python=algites-python-gen-data-intf-versioned-file-name_1 \
-  --sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned-file-name_1 \
-  --common-codegen-naming-convention:python=algites-python-codegen-common_1 \
-  --sdo-codegen-naming-convention:python=algites-python-sdocodegen-standard_1 \
+  --sdo-input-paths=src/product/python.gen \
+  --technology-sdointf-output-dir=src/product/python.gen \
+  --technology-sdoimpl-output-dir=src/product/python.gen \
+  --dointf-naming-convention=algites-python-gen-intf-versioned-file-name_1 \
+  --sdointf-naming-convention=algites-python-gen-data-intf-versioned-file-name_1 \
+  --sdoimpl-naming-convention=algites-python-gen-data-class-versioned-file-name_1 \
+  --common-codegen-naming-convention=algites-python-codegen-common_1 \
+  --sdo-codegen-naming-convention=algites-python-sdocodegen-standard_1 \
   --naming-conventions-file:codegen_common=classpath:algites-python-common-codegen-conventions.yml \
   --naming-conventions-file:codegen_sdo=classpath:algites-python-sdo-codegen-conventions.yml \
   --sdointf-subpackage=impl.intf \
@@ -145,8 +145,8 @@ profile, independently of the incoming read-interface and output type naming:
 ```text
 --naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml
 --naming-conventions-file:codegen_sdo=classpath:algites-java-sdo-codegen-conventions.yml
---common-codegen-naming-convention:java=algites-java-codegen-common_1
---sdo-codegen-naming-convention:java=algites-java-sdocodegen-standard_1
+--common-codegen-naming-convention=algites-java-codegen-common_1
+--sdo-codegen-naming-convention=algites-java-sdocodegen-standard_1
 ```
 
 For Python use `:python` with `algites-python-*` filenames and IDs.
@@ -158,13 +158,13 @@ through `CommonNamingConvention`. Both IDs and both catalog entries
 or inconsistent Common reference is an error. Defs-specific names are not
 consumed by SDO Codegen.
 
-The old `--generated-dataobject-method-naming-convention:TECH=ID` is retained
+The old `--generated-dataobject-method-naming-convention=ID` is retained
 only as an explicit alternative for callers not yet migrated. The stock SDO
 `*.settings` files exclusively use the separate Common/SDO parameters.
 
 ### Explicit Java and Python inputs and dependencies
 
-Use the four **technology-qualified** public selectors below. All accept
+Use the four **native** public selectors below. All accept
 semicolon-separated lists and additive repetition of a selector. The selected
 input list alone controls which annotated read-only DO interfaces produce
 SDOs. The dependency lists supply their inherited or referenced DO contracts
@@ -172,18 +172,21 @@ and required runtime imports but **never become additional SDO targets**.
 
 | Parameter | Meaning |
 |---|---|
-| `--sdo-input-artifacts:TECH=LIST` | JARs/wheels/distributions to generate from |
-| `--sdo-input-paths:TECH=LIST` | Local input source trees, compiled class trees, JAR/wheel files |
-| `--sdo-dependency-artifacts:TECH=LIST` | Packaged dependency contracts, resolution only |
-| `--sdo-dependency-paths:TECH=LIST` | Direct dependency source/class paths and archives, resolution only |
+| `--sdo-input-artifacts=LIST` | JARs/wheels/distributions to generate from |
+| `--sdo-input-paths=LIST` | Local input source trees, compiled class trees, JAR/wheel files |
+| `--sdo-dependency-artifacts=LIST` | Packaged dependency contracts, resolution only |
+| `--sdo-dependency-paths=LIST` | Direct dependency source/class paths and archives, resolution only |
 
 `TECH` is `java` or `python`. Java reads interfaces from source or bytecode
 according to the selected path; Python reads annotated, importable classes
 from source trees or wheels. A direct
-`--sdo-input-paths:python=/path/to/file.py` or
-`--sdo-input-paths:java=/path/to/Interface.java` selects only the specified
-source file, not sibling contracts. Python retains the containing `python` or
-`python.gen` import root to load dependencies; Java source compilation also
+`--sdo-input-paths=/path/to/file.py` or
+`--sdo-input-paths=/path/to/Interface.java` selects only the specified
+source file, not sibling contracts. For a Python file, the import root is a selected directory or an existing
+Python import-path entry containing the file. If neither applies, its containing
+directory is used for a standalone module. For a file in a namespace package,
+supply its import root as a dependency directory (or on the Python import path);
+no special source directory names are recognized. Java source compilation also
 resolves required referenced types. Direct `.py` dependency paths likewise
 add only their import root, never a new generation target. If the input selection is empty, there is no
 implicit scan of all available dependencies. Naming convention selection is
@@ -280,7 +283,7 @@ language defaults.
 `--check` verifies generated outputs without changes, and `--clean-only`
 performs the generator's output cleanup without regenerating. Positional
 single-contract CLI entry points have been removed. For an individual contract,
-use `--dointf-input-classes:java` (legacy filter) or a selected input path and role mapping.
+use `--dointf-input-classes` (legacy filter) or a selected input path and role mapping.
 
 ### Portable classpath catalog locations
 
@@ -377,7 +380,7 @@ Generated source must never be corrected by hand.
 SDO Codegen resolves **one effective field descriptor** before emitting a
 writable interface and implementation. Field identity comes from the
 read-only getter and the configured naming convention, not the XML QName.
-`@AIaDataObjectField` (Python: getter decorator with `dataFieldName`)
+`@AIaDataObjectField` (Python: getter decorator)
 provides common cardinality, constraints and default policies; an XML-only
 override may refine its return type and QName without repeating the common
 field annotation.
@@ -417,8 +420,8 @@ Java (processing a binary JAR):
 ```sh
 java -cp "$CLASSPATH" eu.algites.tool.codegen.sdo.impl.cli.AIcSdoCodegenCli \
     --settings-file=config/my-sdocodegen.settings \
-    --sdo-input-artifacts:java=eu.example:read-contracts:1.1-SNAPSHOT \
-    --sdo-dependency-paths:java=build/libs/dependencies
+    --sdo-input-artifacts=eu.example:read-contracts:1.1-SNAPSHOT \
+    --sdo-dependency-paths=build/libs/dependencies
 ```
 
 Python (using the native source loader):
@@ -507,7 +510,7 @@ documented in [Code Generators Reference Guide](../CODEGEN-REFERENCE.md).
 
 #### Field restrictions and nominal XML elements
 
-The SDO generator consumes `AIaDataObjectField.fieldName`, `presence`
+The SDO generator consumes `AIaDataObjectField` metadata such as `presence`
 (`REQUIRED`, `ALLOWED`, `FORBIDDEN`), `allowsNull`, and `namingConvention`
 metadata. Human-readable labels are resolved through `AIaFieldLabel`;
 default values are expressed by the separate getter annotation
@@ -566,8 +569,8 @@ corresponding `:python` qualifier and catalog IDs):
 ```text
 --naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml
 --naming-conventions-file:codegen_sdo=classpath:algites-java-sdo-codegen-conventions.yml
---common-codegen-naming-convention:java=algites-java-codegen-common_1
---sdo-codegen-naming-convention:java=algites-java-sdocodegen-standard_1
+--common-codegen-naming-convention=algites-java-codegen-common_1
+--sdo-codegen-naming-convention=algites-java-sdocodegen-standard_1
 ```
 
 In `INHERIT_AS_GENERIC_PARAMETER` mode, two mandatory SDO-only structure
@@ -643,9 +646,9 @@ legacy test inventories cannot substitute for active build tests.
 
 | Anotace | Java package | Python modul |
 |---|---|---|
-| `AIaDataObjectJsonSchema` | `eu.algites.lib.data.dataobject.jsonschema` | `eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema` |
-| `AIaDataObjectXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema` |
-| `AIaDataObjectFieldXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema` |
+| `AIaDataObjectJsonSchema` | `eu.algites.lib.data.dataobject.binding.json` | `eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema` |
+| `AIaDataObjectXmlSchema` | `eu.algites.lib.data.dataobject.binding.xml` | `eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema` |
+| `AIaDataObjectFieldXmlSchema` | `eu.algites.lib.data.dataobject.binding.xml` | `eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema` |
 
 Format-specific schema annotations are supplied by the dedicated
 DataObject XML/JSON/YAML packages; compatible older aliases may remain
@@ -861,7 +864,7 @@ contract.
 ### Active input contracts and regression coverage
 
 Active Python SDO tests use the getter decorator
-`@AIaDataObjectField(dataFieldName=...)`, independent
+`@AIaDataObjectField`, independent
 `__json_schema__`/`__xml_schema__` metadata and the neutral `impl.common`
 runtime. Handwritten DO contracts are tested through the same independent
 SDO CLI, not by importing an obsolete generator implementation.

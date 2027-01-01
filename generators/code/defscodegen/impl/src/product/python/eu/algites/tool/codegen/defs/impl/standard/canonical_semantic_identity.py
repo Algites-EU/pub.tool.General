@@ -258,7 +258,10 @@ def plan_canonical_names(roots, documents, policy, strategy, mode, *, a_identity
         d = descriptions[node.identity]
         kind = documents_by_resource[_source(node)].kind.name
         emits = not isinstance(node.structure, CollectionNode) and (not isinstance(node.structure, ResolutionTerminalTypeNode) or d.choice_member)
-        candidates.append(Candidate(0, kind, node.identity, node.name, (node.name.casefold(), node.schema_version), d, emits))
+        scope = d.semantic_path[:-1] if d.canonical_key is not None and d.canonical_key.type_path_components else ()
+        def postfix_key(a_postfix):
+            return (*scope, node.name.casefold() + a_postfix.casefold(), node.schema_version)
+        candidates.append(Candidate(0, kind, node.identity, node.name, postfix_key(''), d, emits, postfix_key))
         return node
     for root in roots:
         _rewrite(root, visit)
@@ -307,7 +310,7 @@ def allocate(candidates, strategy, disambiguation):
             buckets[c.output_key].append(c)
     reserved = {key for key in buckets}
     occupied = set(reserved)
-    occupied_subpackages = set()
+    occupied_subpackages = {}
     for key, bucket in sorted(buckets.items()):
         # Group same-dialect equivalent synthetic types first, then connect
         # their format counterparts by the selected semantic path.
@@ -392,7 +395,9 @@ def allocate(candidates, strategy, disambiguation):
                     # A structural hash can be identical for distinct nominal
                     # alternatives (e.g. CHOICE). Keep identity as a secondary
                     # discriminator, never merge their distinct alternatives.
-                    if strategy.name.endswith('SUBPACKAGE') and not any(c.structure.choice_member for c in group):
+                    if strategy.name.endswith('SUBPACKAGE') and not any(
+                            c.structure.choice_member or c.structure.canonical_key is not None
+                            and c.structure.canonical_key.type_path_components for c in group):
                         for length in range(12, 65, 4):
                             package = 'h' + digest[:length]
                             if (key, package) not in occupied_subpackages:
@@ -400,8 +405,9 @@ def allocate(candidates, strategy, disambiguation):
                         else:
                             package += representative.structure.identity_hash[:12]
                             if (key, package) in occupied_subpackages:
-                                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00040__UNRESOLVABLE_SEMANTIC_SUBPACKAGE_COLLISION, (str(representative.identity),))
-                        occupied_subpackages.add((key, package))
+                                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00040__UNRESOLVABLE_SEMANTIC_SUBPACKAGE_COLLISION, (f'output={(key, package)}; first={occupied_subpackages[(key, package)]}; '
+                                                                                                                      f'second={[(c.identity, c.structure.canonical_key, c.structure.folder_path, c.output_key) for c in group]}',))
+                        occupied_subpackages[(key, package)] = [(c.identity, c.structure.canonical_key, c.structure.folder_path, c.output_key) for c in group]
                     else:
                         # Java sealed CHOICE variants must remain in their
                         # parent's package in the unnamed-module build. Use a

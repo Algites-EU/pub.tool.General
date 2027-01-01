@@ -327,17 +327,18 @@
       <xs:element name="max_properties" type="xs:int" minOccurs="0" />
     </xs:sequence>
   </xs:complexType>
+  <xs:simpleType name="XmlWireNameValueKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="ELEMENT" />
+      <xs:enumeration value="ATTRIBUTE" />
+    </xs:restriction>
+  </xs:simpleType>
   <xs:complexType name="XmlWireName">
     <xs:annotation><xs:documentation>Exact XML field QName and attribute/element kind, independent of semantic schema ID.</xs:documentation></xs:annotation>
     <xs:sequence>
       <xs:element name="namespace_uri" type="xs:string" minOccurs="1" />
       <xs:element name="local_name" type="xs:string" minOccurs="1" />
-      <xs:element name="value_kind" minOccurs="1">
-        <xs:simpleType><xs:restriction base="xs:string">
-          <xs:enumeration value="ELEMENT" />
-          <xs:enumeration value="ATTRIBUTE" />
-        </xs:restriction></xs:simpleType>
-      </xs:element>
+      <xs:element name="value_kind" type="tns:XmlWireNameValueKind" minOccurs="1" />
     </xs:sequence>
   </xs:complexType>
   <xs:complexType name="Element">

@@ -37,11 +37,11 @@ public final class AItcSdoCustomCloneBaseTest {
         var mutable = new AItcSdoXmlFieldProjectionTest.Names("mutable");
         var concrete = new AItcSdoXmlFieldProjectionTest.Names("concrete");
         var contract = AItcSdoXmlFieldProjectionTest.AIigChild_1.class;
-        var unchanged = new AIcSdoCodegenService("common", "common", "common", "smoke").generate(contract, "gd", input, mutable,
+        var unchanged = new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete")).generate(contract, "gd", input, mutable,
                 concrete, "intf", "impl").implementation().source();
         Assert.assertTrue(unchanged.contains("extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<"));
         Assert.assertTrue(unchanged.contains("extends eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy<"));
-        var configured = new AIcSdoCodegenService("common", "common", "common", "smoke",
+        var configured = new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete"),
                 CustomSdoBase.class.getCanonicalName(), CustomRopBase.class.getCanonicalName());
         var customized = configured.generate(contract, "gd", input, mutable,
                 concrete, "intf", "impl").implementation().source();
@@ -53,7 +53,7 @@ public final class AItcSdoCustomCloneBaseTest {
         var input = new AItcSdoXmlFieldProjectionTest.Names("input");
         var mutable = new AItcSdoXmlFieldProjectionTest.Names("mutable");
         var concrete = new AItcSdoXmlFieldProjectionTest.Names("concrete");
-        var service = new AIcSdoCodegenService("common", "common", "common", "smoke",
+        var service = new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete"),
                 "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject",
                 "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy");
         var failure = Assert.expectThrows(
@@ -65,7 +65,7 @@ public final class AItcSdoCustomCloneBaseTest {
     }
     @Test public void testMissingConfiguredBase() {
         var locNames = new AItcSdoXmlFieldProjectionTest.Names("input");
-        var locService = new AIcSdoCodegenService("common", "common", "common", "smoke", "example.missing.Base",
+        var locService = new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete"), "example.missing.Base",
                 "eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObjectProxy");
         var locFailure = Assert.expectThrows(
                 eu.algites.tool.codegen.common.AIxCodegenValidationException.class,

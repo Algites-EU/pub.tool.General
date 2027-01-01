@@ -1,3 +1,4 @@
+from eu.algites.tool.codegen.sdo.aicd_sdo_codegen_naming import AIcdSdoCodegenNaming
 """Regression: collection contracts are not generated as DataObjects.
 
 The obsolete Java list/DataObject forwarding hybrid is deliberately unsupported.
@@ -29,7 +30,10 @@ def test_sdo_codegen_rejects_collection_as_dataobject():
     """The generator may only accept fields containing lists, not list SDOs."""
     service = AIcSdoCodegenService()
     with pytest.raises(AIxCodegenValidationException, match='A collection is not a DataObject'):
-        service.generate(AIiMultiMappedList, naming=('', '', '', None, ''))
+        service.generate(AIiMultiMappedList, naming=AIcdSdoCodegenNaming(
+            input_name_convention_id='', mutable_name_convention_id='', concrete_name_convention_id='',
+            name_catalog=None, common_catalog=None, common_name_convention_id='',
+            sdo_catalog=None, sdo_name_convention_id=''))
 
 
 def test_no_active_java_forwarding_type_or_generator_reference():

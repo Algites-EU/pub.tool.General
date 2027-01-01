@@ -1,12 +1,11 @@
 """End-to-end tests for canonical scalar, collection and object field facets.
 
-These intentionally inspect the emitted Java and Python *source*, not just the
+These intentionally inspect the emitted Python *source*, not just the
 frontend's in-memory model, to prevent a silently discarded restriction.
 """
 from pathlib import Path
-import subprocess
 
-from test_canonical_source_emitter import _pipeline, _emitter, JAVA_SOURCEPATH
+from test_canonical_source_emitter import _pipeline, _emitter
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import AIngSourceInputKind_1 as Kind
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcdDefsCodegenEmissionName, AIcDefsCodegenCanonicalSourceEmitter
@@ -14,7 +13,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import 
 
 def _render(source, kind, suffix, tmp_path):
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'schema.' + suffix, source),))
-    names = {item.identity: AIcdDefsCodegenEmissionName('AIig' + item.name, 'AIig' + item.name, 'aiig_' + item.name.lower())
+    names = {item.identity: AIcdDefsCodegenEmissionName('AIig' + item.name, 'aiig_' + item.name.lower())
              for item in AIcDefsCodegenCanonicalSourceEmitter.declarations(result.types)}
     files = _emitter(result.types, names).render(result.types)
     sources = {}
@@ -25,11 +24,6 @@ def _render(source, kind, suffix, tmp_path):
         sources[(file.language, output.stem)] = file.content
         if file.language == 'python':
             compile(file.content, str(output), 'exec')
-    java = list((tmp_path / 'java').rglob('*.java'))
-    compiled = subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH,
-                               '-d', str(tmp_path / 'classes'), *map(str, java)],
-                              capture_output=True, text=True)
-    assert compiled.returncode == 0, compiled.stderr
     return sources
 
 
@@ -48,12 +42,7 @@ def _assert_pipeline_diagnostic(document, diagnostic, *, original_error=ValueErr
     assert isinstance(caught.value.__cause__, original_error), caught.value
 
 
-def _assert_constraints(java, python):
-    for token in ('@eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 2, maxLength = 12, pattern = "[A-Z]+", format = "uuid")',
-                  '@eu.algites.lib.data.dataobject.AIaDataObjectFieldNumericConstraints(minimum = "1.5", maximum = "10", exclusiveMaximum = true, format = "decimal")',
-                  '@eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 2, maxItems = 4, uniqueItems = true)',
-                  '@eu.algites.lib.data.dataobject.AIaDataObjectFieldObjectConstraints(minProperties = 1, maxProperties = 3)'):
-        assert token in java, token
+def _assert_constraints(python):
     for token in ('@AIaDataObjectFieldStringConstraints(min_length=2, max_length=12, pattern=\'[A-Z]+\', format=\'uuid\')',
                   "@AIaDataObjectFieldNumericConstraints(minimum='1.5', maximum='10', exclusive_maximum=True, format='decimal')",
                   '@AIaDataObjectFieldListConstraints(min_items=2, max_items=4, unique_items=True)',
@@ -71,14 +60,14 @@ def _json_schema():
                  'properties': {'x': {'type': 'string'}}}}}
 
 
-def test_json_schema_constraints_are_emitted_and_java_compiles(tmp_path):
+def test_json_schema_constraints_are_emitted_and_python_compiles(tmp_path):
     files = _render(_json_schema(), Kind.JSONDEFS, 'json', tmp_path)
-    _assert_constraints(next(content for (language, _), content in files.items() if language == 'java' and 'getArtifact' in content), next(content for (language, _), content in files.items() if language == 'python' and 'getArtifact' in content))
+    _assert_constraints(next(content for (language, _), content in files.items() if language == 'python' and 'getArtifact' in content))
 
 
-def test_yamldefs_constraints_are_emitted_and_java_compiles(tmp_path):
+def test_yamldefs_constraints_are_emitted_and_python_compiles(tmp_path):
     files = _render(_json_schema(), Kind.YAMLDEFS, 'yaml', tmp_path)
-    _assert_constraints(next(content for (language, _), content in files.items() if language == 'java' and 'getArtifact' in content), next(content for (language, _), content in files.items() if language == 'python' and 'getArtifact' in content))
+    _assert_constraints(next(content for (language, _), content in files.items() if language == 'python' and 'getArtifact' in content))
 
 
 def test_xsd_referenced_simple_type_facets_are_emitted(tmp_path):
@@ -93,13 +82,9 @@ def test_xsd_referenced_simple_type_facets_are_emitted(tmp_path):
       <xs:element name="items" type="xs:string" minOccurs="2" maxOccurs="4"/>
     </xs:sequence></xs:complexType></xs:schema>'''
     files = _render(schema, Kind.XMLDEFS, 'xsd', tmp_path)
-    java = files['java', 'AIigDocument']
     python = files['python', 'aiig_document']
-    assert '@eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 2, maxLength = 12, pattern = "[A-Z]+")' in java
     assert '@AIaDataObjectFieldStringConstraints(min_length=2, max_length=12, pattern=\'[A-Z]+\')' in python
-    assert '@eu.algites.lib.data.dataobject.AIaDataObjectFieldNumericConstraints(minimum = "1.5", maximum = "10", exclusiveMaximum = true)' in java
     assert '@AIaDataObjectFieldNumericConstraints(minimum=\'1.5\', maximum=\'10\', exclusive_maximum=True)' in python
-    assert '@eu.algites.lib.data.dataobject.AIaDataObjectFieldListConstraints(minItems = 2, maxItems = 4)' in java
     assert '@AIaDataObjectFieldListConstraints(min_items=2, max_items=4)' in python
 
 
@@ -114,14 +99,9 @@ def test_xsd_sequence_and_attribute_facets_are_direct_getters(tmp_path):
       <xs:minLength value="3"/><xs:pattern value="[A-Z]+"/>
     </xs:restriction></xs:simpleType></xs:attribute></xs:complexType></xs:schema>'''
     files = _render(schema, Kind.XMLDEFS, 'xsd', tmp_path)
-    java = files['java', 'AIigEntry']
     python = files['python', 'aiig_entry']
-    assert 'String getName()' in java and 'String getCode()' in java
-    assert '@eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 1, maxLength = 64)' in java
-    assert '@eu.algites.lib.data.dataobject.AIaDataObjectFieldStringConstraints(minLength = 3, pattern = "[A-Z]+")' in java
     assert '@AIaDataObjectFieldStringConstraints(min_length=1, max_length=64)' in python
     assert '@AIaDataObjectFieldStringConstraints(min_length=3, pattern=\'[A-Z]+\')' in python
-    assert 'valueKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlNamedValueKind.ATTRIBUTE' in java
 
 
 def test_conjunctive_numeric_bounds_keep_stricter_exclusive_limit(tmp_path):
@@ -129,11 +109,8 @@ def test_conjunctive_numeric_bounds_keep_stricter_exclusive_limit(tmp_path):
         'type': 'number', 'minimum': 1.5, 'exclusiveMinimum': 2.5,
         'maximum': 100, 'exclusiveMaximum': 10}}}
     files = _render(source, Kind.JSONDEFS, 'json', tmp_path)
-    java = next(content for (language, _), content in files.items()
-                if language == 'java' and 'getPrice' in content)
     python = next(content for (language, _), content in files.items()
                   if language == 'python' and 'getPrice' in content)
-    assert 'AIaDataObjectFieldNumericConstraints(minimum = "2.5", maximum = "10", exclusiveMinimum = true, exclusiveMaximum = true)' in java
     assert "AIaDataObjectFieldNumericConstraints(minimum='2.5', maximum='10', exclusive_minimum=True, exclusive_maximum=True)" in python
 
 
@@ -204,10 +181,7 @@ def test_xsd_named_simple_type_references_preserve_string_and_numeric_facets(tmp
        </xs:sequence><xs:attribute name="code" type="t:Code"/></xs:complexType>
     </xs:schema>'''
     files = _render(schema, Kind.XMLDEFS, 'xsd', tmp_path)
-    java = files['java', 'AIigDocument']
     python = files['python', 'aiig_document']
-    assert java.count('AIaDataObjectFieldStringConstraints(minLength = 2, maxLength = 8, pattern = "[A-Z]+")') == 2
-    assert 'AIaDataObjectFieldNumericConstraints(minimum = "1.5", maximum = "100", exclusiveMinimum = true)' in java
     assert python.count("AIaDataObjectFieldStringConstraints(min_length=2, max_length=8, pattern='[A-Z]+')") == 2
     assert "AIaDataObjectFieldNumericConstraints(minimum='1.5', maximum='100', exclusive_minimum=True)" in python
 
@@ -226,10 +200,6 @@ def test_xsd_named_enum_remains_nominal_while_scalar_facets_are_inlined(tmp_path
         <xs:element name="status" type="t:Status"/>
       </xs:sequence></xs:complexType></xs:schema>'''
     files = _render(xsd, Kind.XMLDEFS, 'xsd', tmp_path)
-    java = files['java', 'AIigRecord']
-    assert 'AIaDataObjectFieldStringConstraints(minLength = 2)' in java
-    assert 'AIigStatus getStatus()' in java
-    assert ('java', 'AIigStatus') in files
 
 
 def test_xsd_multilevel_named_scalar_restrictions_merge_and_emit(tmp_path):
@@ -257,11 +227,7 @@ def test_xsd_multilevel_named_scalar_restrictions_merge_and_emit(tmp_path):
       </xs:sequence><xs:attribute name="alias" type="m:MidCode"/></xs:complexType>
     </xs:schema>'''
     files = _render(schema, Kind.XMLDEFS, 'xsd', tmp_path)
-    java = files['java', 'AIigInvoice']
     python = files['python', 'aiig_invoice']
-    assert 'AIaDataObjectFieldStringConstraints(minLength = 3, maxLength = 8, pattern = "[A-Z]+")' in java
-    assert 'AIaDataObjectFieldStringConstraints(minLength = 3, maxLength = 20, pattern = "[A-Z]+")' in java
-    assert 'AIaDataObjectFieldNumericConstraints(minimum = "2", maximum = "10", exclusiveMinimum = true)' in java
     assert "AIaDataObjectFieldStringConstraints(min_length=3, max_length=8, pattern='[A-Z]+')" in python
     assert "AIaDataObjectFieldStringConstraints(min_length=3, max_length=20, pattern='[A-Z]+')" in python
     assert "AIaDataObjectFieldNumericConstraints(minimum='2', maximum='10', exclusive_minimum=True)" in python
@@ -303,13 +269,9 @@ def test_json_yaml_inline_scalar_allof_intersects_representable_facets(tmp_path)
             {'maximum': 10}]}}}
     for kind, suffix in ((Kind.JSONDEFS, 'json'), (Kind.YAMLDEFS, 'yaml')):
         files = _render(source, kind, suffix, tmp_path / suffix)
-        java = next(content for (language, _), content in files.items()
-                    if language == 'java' and 'getCode' in content)
         python = next(content for (language, _), content in files.items()
                       if language == 'python' and 'getCode' in content)
-        assert 'AIaDataObjectFieldStringConstraints(minLength = 3, maxLength = 8, pattern = "[A-Z]+")' in java
         assert "AIaDataObjectFieldStringConstraints(min_length=3, max_length=8, pattern='[A-Z]+')" in python
-        assert 'AIaDataObjectFieldNumericConstraints(minimum = "5", maximum = "10", exclusiveMinimum = true)' in java
         assert "AIaDataObjectFieldNumericConstraints(minimum='5', maximum='10', exclusive_minimum=True)" in python
 
 
@@ -350,11 +312,8 @@ def test_json_yaml_scalar_allof_exact_multiple_of_lcm(tmp_path):
             {'multipleOf': 0.2}, {'multipleOf': 0.3}]}}}
     for kind, suffix in ((Kind.JSONDEFS, 'json'), (Kind.YAMLDEFS, 'yaml')):
         files = _render(document, kind, suffix, tmp_path / suffix)
-        java = next(content for (language, _), content in files.items()
-                    if language == 'java' and 'getLot' in content)
         python = next(content for (language, _), content in files.items()
                       if language == 'python' and 'getLot' in content)
-        assert 'AIaDataObjectFieldNumericConstraints(multipleOf = "0.6")' in java
         assert "AIaDataObjectFieldNumericConstraints(multiple_of='0.6')" in python
 
 

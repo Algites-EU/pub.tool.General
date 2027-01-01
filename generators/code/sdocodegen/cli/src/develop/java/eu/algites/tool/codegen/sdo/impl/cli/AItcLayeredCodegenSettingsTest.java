@@ -16,10 +16,10 @@ import org.testng.annotations.Test;
 /** Exercises real settings resource precedence, independently of bootstrap. */
 public class AItcLayeredCodegenSettingsTest {
     private static final String RESOURCE = "eu/algites/tool/codegen/sdo/sdocodegen-java.settings";
-    private static final String COMMON = "--common-codegen-naming-convention:java=algites-java-codegen-common_1";
-    private static final String SDO = "--sdo-codegen-naming-convention:java=algites-java-sdocodegen-standard_1";
-    private static final String CURRENT = "--dointf-naming-convention:java=algites-java-gen-intf-versioned-file-name_1";
-    private static final String OLD = "--dointf-naming-convention:java=algites-java-old-intf-versioned_1";
+    private static final String COMMON = "--common-codegen-naming-convention=algites-java-codegen-common_1";
+    private static final String SDO = "--sdo-codegen-naming-convention=algites-java-sdocodegen-standard_1";
+    private static final String CURRENT = "--dointf-naming-convention=algites-java-gen-intf-versioned-file-name_1";
+    private static final String OLD = "--dointf-naming-convention=algites-java-old-intf-versioned_1";
 
     @Test
     public void testCurrentSourceProfileOverridesPublishedCopy() throws Exception {
@@ -49,8 +49,8 @@ public class AItcLayeredCodegenSettingsTest {
         Path locOther = locRoot.resolve("other");
         writeResource(locSource, String.join("\n", COMMON, SDO, CURRENT));
         writeResource(locOther, String.join("\n",
-                "--common-codegen-naming-convention:java=standardprefix-java-codegen-common_1",
-                "--sdo-codegen-naming-convention:java=standardprefix-java-sdocodegen-standard_1"));
+                "--common-codegen-naming-convention=standardprefix-java-codegen-common_1",
+                "--sdo-codegen-naming-convention=standardprefix-java-sdocodegen-standard_1"));
         try {
             expand(new URL[]{locSource.toUri().toURL(), locOther.toUri().toURL()}, new String[0]);
             Assert.fail("Independent profile families must not merge");
@@ -67,14 +67,14 @@ public class AItcLayeredCodegenSettingsTest {
         Path locFresh = locRoot.resolve("fresh");
         Path locStale = locRoot.resolve("stale");
         writeResource(locFresh, String.join("\n", COMMON, SDO,
-                "--dointf-naming-convention:java=source-input_1"));
+                "--dointf-naming-convention=source-input_1"));
         writeResource(locStale, OLD_SELECTOR);
         URL locFreshUrl = locFresh.toUri().toURL();
         URL locStaleUrl = locStale.toUri().toURL();
         for (URL[] locUrls : List.of(new URL[]{locFreshUrl, locStaleUrl}, new URL[]{locStaleUrl, locFreshUrl})) {
             List<String> locActual = expand(locUrls, new String[]{COMMON, SDO});
             Assert.assertFalse(locActual.contains(OLD_SELECTOR));
-            Assert.assertTrue(locActual.contains("--dointf-naming-convention:java=source-input_1"));
+            Assert.assertTrue(locActual.contains("--dointf-naming-convention=source-input_1"));
         }
     }
 

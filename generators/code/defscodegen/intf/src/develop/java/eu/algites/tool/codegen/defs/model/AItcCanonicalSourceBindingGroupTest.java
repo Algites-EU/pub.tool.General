@@ -1,9 +1,9 @@
 package eu.algites.tool.codegen.defs.model;
 
 import eu.algites.lib.data.dataobject.AIaDataObject;
-import eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema;
-import eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema;
-import eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema;
+import eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema;
+import eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema;
+import eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema;
 import eu.algites.lib.data.smartdataobject.AIiSmartDataObject;
 import eu.algites.tool.codegen.defs.model.impl.AIcgdSourceBindingGroup_1;
 import eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindingGroup_1;

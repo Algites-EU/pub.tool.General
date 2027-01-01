@@ -1,2 +1,11 @@
 Id: ALG-CDG-CMN-TRC
-Definitions: []
+Definitions:
+- Id: ALG-CDG-CMN-TRC-00001
+  SymbolicName: PYTHON_RUNTIME_SYS_PATH
+  LifecycleStatus: ACTIVE
+  Message: 'Python runtime sys.path for {p1}: {p2}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING

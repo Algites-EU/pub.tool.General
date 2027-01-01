@@ -15,6 +15,18 @@ import org.testng.annotations.Test;
 public final class AItcDefsCodegenCanonicalCliTest {
     /** Rejects an invocation without an output technology. */
     @Test
+    public void testCanonicalSchemaFromClasspath() throws Exception {
+        Path locBatch = Files.createTempDirectory("defs-schema-resource-");
+        Path locSchema = AIcDefsCodegenStandardCli.canonicalSchema(locBatch);
+        Assert.assertEquals(locSchema.getParent(), locBatch);
+        try (var locResource = AIcDefsCodegenStandardCli.class.getClassLoader().getResourceAsStream(
+                "eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json")) {
+            Assert.assertNotNull(locResource);
+            Assert.assertEquals(Files.readAllBytes(locSchema), locResource.readAllBytes());
+        }
+    }
+
+    @Test
     public void AIcJavaCanonicalCliRequiresOutputTechnology() throws Exception {
         try {
             AIcDefsCodegenCanonicalCli.run(List.of());
@@ -35,18 +47,138 @@ public final class AItcDefsCodegenCanonicalCliTest {
         }
     }
 
-    /** Selected foreign XML wrappers are structural lists, not generated nominal types. */
+    /** Reject foreign output and dependency selectors before touching generated output. */
     @Test
-    public void selectedXmlCollectionWrapperAcrossPackages() throws Exception {
+    public void nativeOnlyJavaCli() throws Exception {
+        Path locRepository = Files.createTempDirectory("defs-java-isolation-");
+        try {
+            for (String locOption : List.of(
+                    "--dointf-output-dir:python=artifact/src/product/python.gen",
+                    "--technology-dointf-output-dir:java=artifact/src/product/java.gen",
+                    "--defs-dependency-paths:python=missing",
+                    "--defs-dependency-artifacts:python=missing",
+                    "--defs-input-paths:python=missing",
+                    "--defs-input-artifacts:python=missing",
+                    "--defs-input-paths=missing",
+                    "--schema-input-dir:xmldefs=missing")) {
+                try {
+                    AIcDefsCodegenCanonicalCli.run(List.of("--repository-root=" + locRepository,
+                            "--dointf-output-dir=artifact/src/product/java.gen", locOption));
+                    Assert.fail("Foreign technology option was accepted: " + locOption);
+                } catch (IllegalArgumentException locFailure) {
+                    Assert.assertTrue(locFailure.getMessage().contains("ALG-CDG-DEFS-ERR-00491"), locFailure.getMessage());
+                }
+                Assert.assertFalse(Files.exists(locRepository.resolve("artifact")));
+            }
+        } finally {
+            Files.delete(locRepository);
+        }
+    }
+
+    /** Generate a versioned hierarchy, compile it and recover its complete TypeKeys. */
+    @Test
+    public void generatedNestedContractRoundTrip() throws Exception {
         Path locTool = Path.of("").toAbsolutePath();
         Path locSuffix = Path.of("generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json");
         while (locTool != null && !Files.isRegularFile(locTool.resolve(locSuffix))) locTool = locTool.getParent();
         Assert.assertNotNull(locTool, "Missing Defs source checkout");
+        Path locRepository = Files.createTempDirectory("defs-hierarchical-roundtrip-");
+        try {
+            Path locSettings = locTool.resolve("generators/code/profile/algites/src/product/config/eu/algites/tool/codegen/defs/defscodegen-java.settings");
+            Path locNamingRoot = locTool.resolveSibling("pub.lib.General").resolve(
+                    "naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode");
+            String locCatalog = Files.readString(locNamingRoot.resolve("algites-java-name-conventions.yml"));
+            String locProfile = "algites-java-gen-intf-nested-type-name_1";
+            String locCustom = "test-java-versioned-nested-type-name_1";
+            String locStart = "      - name: " + locProfile + "\n";
+            int locBegin = locCatalog.indexOf(locStart);
+            Assert.assertTrue(locBegin >= 0);
+            int locEnd = locCatalog.indexOf("      - name:", locBegin + locStart.length());
+            String locVersioned = locCatalog.substring(locBegin, locEnd)
+                    .replace(locProfile, locCustom)
+                    .replace("Value: algites-java-gen-intf-file-name_1",
+                            "Value: algites-java-gen-intf-versioned-file-name_1");
+            Path locCustomCatalog = locRepository.resolve("custom-java-name-conventions.yml");
+            Files.writeString(locCustomCatalog, locCatalog.substring(0, locEnd)
+                    + locVersioned + locCatalog.substring(locEnd));
+            Path locStandard;
+            try (var locFiles = Files.walk(locTool.resolveSibling("pub.lib.General").resolve("naming/convention"))) {
+                locStandard = locFiles.filter(aPath -> aPath.getFileName().toString().equals("standard-conventions.yml")
+                        && aPath.toString().contains("/src/product/config/")).findFirst().orElseThrow();
+            }
+            Files.copy(locStandard, locRepository.resolve("standard-conventions.yml"));
+
+            Path locInput = locRepository.resolve("artifact/src/product/jsondefs/demo");
+            Files.createDirectories(locInput);
+            Files.createFile(locRepository.resolve("artifact/modustro-artifact.yml"));
+            Files.writeString(locInput.resolve("company_2.jsondef.schema.json"), """
+                    {"$id":"https://defs.dev.algites.eu/api/jsondefs/demo/company_2.jsondef.schema.json",
+                     "type":"object","properties":{
+                       "Address":{"type":"object","properties":{
+                         "Location":{"type":"object","properties":{"Street":{"type":"string"}}}}},
+                       "Office":{"type":"object","properties":{
+                         "Location":{"type":"object","properties":{"City":{"type":"string"}}}}}}}
+                    """);
+            Assert.assertEquals(AIcDefsCodegenCanonicalCli.run(List.of(
+                    "--settings-file=" + locSettings, "--repository-root=" + locRepository,
+                    "--naming-conventions-file:sourcecode=" + locCustomCatalog,
+                    "--nested-dointf-naming-convention=" + locCustom,
+                    "--defs-input-paths:jsondefs=artifact/src/product/jsondefs",
+                    "--dointf-output-dir=artifact/src/product/java.gen")), 0);
+
+            Path locSources = locRepository.resolve("artifact/src/product/java.gen");
+            Path locClasses = Files.createDirectory(locRepository.resolve("classes"));
+            var locArgs = new java.util.ArrayList<String>(List.of("-d", locClasses.toString()));
+            try (var locFiles = Files.walk(locSources)) {
+                locFiles.filter(aPath -> aPath.toString().endsWith(".java"))
+                        .forEach(aPath -> locArgs.add(aPath.toString()));
+            }
+            Assert.assertTrue(locArgs.size() > 2, "No generated Java contracts");
+            Assert.assertEquals(javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                    locArgs.toArray(String[]::new)), 0);
+
+            var locNaming = new AIcDefsCodegenExternalContractIndex.NativeNaming(
+                    java.util.Map.of("java", eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.load(locCustomCatalog)),
+                    java.util.Map.of("java", java.util.Map.of(
+                            "common_interface", "algites-java-gen-intf-versioned-file-name_1",
+                            "nested_interface", locCustom,
+                            "nested_enum", "algites-java-gen-enum-nested-type-name_1",
+                            "enum", "algites-java-gen-enum-versioned-file-name_1")),
+                    java.util.Set.of("jsondefs"), (aNamespace, aLocation) -> null);
+            var locSchema = new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(
+                    null, List.of("demo"), "company", "2");
+            var locExpected = java.util.Map.of(
+                    new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
+                            locSchema, List.of(), "Company"), "demo.AIigCompany_2",
+                    new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
+                            locSchema, List.of("Company"), "PropertyAddress"), "demo.AIigCompany_2.AIigPropertyAddress_2",
+                    new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
+                            locSchema, List.of("Company", "PropertyAddress"), "PropertyLocation"), "demo.AIigCompany_2.AIigPropertyAddress_2.AIigPropertyLocation_2",
+                    new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
+                            locSchema, List.of("Company"), "PropertyOffice"), "demo.AIigCompany_2.AIigPropertyOffice_2",
+                    new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
+                            locSchema, List.of("Company", "PropertyOffice"), "PropertyLocation"), "demo.AIigCompany_2.AIigPropertyOffice_2.AIigPropertyLocation_2");
+            var locSourceIndex = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locSources), locExpected.keySet(), locNaming);
+            var locBinaryIndex = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locClasses), locExpected.keySet(), locNaming);
+            Assert.assertEquals(locSourceIndex.keySet(), locExpected.keySet());
+            Assert.assertEquals(locBinaryIndex, locSourceIndex);
+            for (var locEntry : locExpected.entrySet()) {
+                Assert.assertEquals(locBinaryIndex.get(locEntry.getKey()).identity(), locEntry.getKey());
+                Assert.assertEquals(locBinaryIndex.get(locEntry.getKey()).javaType(), locEntry.getValue());
+            }
+            Assert.assertFalse(Files.exists(locRepository.resolve("artifact/src/product/python.gen")));
+        } finally {
+            try (var locFiles = Files.walk(locRepository)) {
+                for (Path locPath : locFiles.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(locPath);
+            }
+        }
+    }
+
+    /** Selected foreign XML wrappers are structural lists, not generated nominal types. */
+    @Test
+    public void selectedXmlCollectionWrapperAcrossPackages() throws Exception {
         Path locRepository = Files.createTempDirectory("defs-wrapper-test");
         try {
-            Path locSchema = locRepository.resolve(locSuffix);
-            Files.createDirectories(locSchema.getParent());
-            Files.copy(locTool.resolve(locSuffix), locSchema);
             Path locRoot = locRepository.resolve("artifact/src/product/xmldefs/demo");
             Files.createDirectories(locRoot.resolve("owner"));
             Files.createFile(locRepository.resolve("artifact/modustro-artifact.yml"));
@@ -77,27 +209,18 @@ public final class AItcDefsCodegenCanonicalCliTest {
                     """);
             Assert.assertEquals(AIcDefsCodegenCanonicalCli.run(List.of(
                     "--repository-root=" + locRepository,
-                    "--dointf-naming-convention:java=algites-java-gen-intf-versioned-file-name_1",
-                    "--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned-file-name_1",
-                    "--common-codegen-naming-convention:java=algites-java-codegen-common_1",
-                    "--defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1",
-                    "--naming-conventions-file:java=classpath:algites-java-name-conventions.yml",
-                    "--naming-conventions-file:codegen_common_java=classpath:algites-java-common-codegen-conventions.yml",
-                    "--naming-conventions-file:codegen_defs_java=classpath:algites-java-defs-codegen-conventions.yml",
-                    "--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1",
-                    "--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned-file-name_1",
-                    "--common-codegen-naming-convention:python=algites-python-codegen-common_1",
-                    "--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1",
-                    "--naming-conventions-file:python=classpath:algites-python-name-conventions.yml",
-                    "--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml",
-                    "--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml",
-                    "--defs-dependency-paths:java=artifact", "--defs-dependency-paths:python=artifact",
+                    "--dointf-naming-convention=algites-java-gen-intf-versioned-file-name_1",
+                    "--output-enum-technology-naming-convention=algites-java-gen-enum-versioned-file-name_1",
+                    "--common-codegen-naming-convention=algites-java-codegen-common_1",
+                    "--defs-codegen-naming-convention=algites-java-defscodegen-standard_1",
+                    "--naming-conventions-file:sourcecode=classpath:algites-java-name-conventions.yml",
+                    "--naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml",
+                    "--naming-conventions-file:codegen_defs=classpath:algites-java-defs-codegen-conventions.yml",
+                    "--defs-dependency-paths=artifact/src/product/xmldefs",
                     "--input-schema-naming-convention:xmldefs=algites-xmldef-schema-versioned-file-name_1",
                     "--naming-conventions-file:xmldefs=classpath:algites-xmldef-name-conventions.yml",
-                    "--defs-input-paths:java=artifact/src/product/xmldefs",
-                    "--defs-input-paths:python=artifact/src/product/xmldefs",
-                    "--technology-dointf-output-dir:java=artifact/src/product/java.gen",
-                    "--technology-dointf-output-dir:python=artifact/src/product/python.gen")), 0);
+                    "--defs-input-paths:xmldefs=artifact/src/product/xmldefs",
+                    "--dointf-output-dir=artifact/src/product/java.gen")), 0);
             Path locOutput = locRepository.resolve("artifact/src/product");
             Path locClasses = Files.createDirectory(locRepository.resolve("classes"));
             var locArguments = new java.util.ArrayList<String>(List.of("-d", locClasses.toString()));
@@ -115,7 +238,7 @@ public final class AItcDefsCodegenCanonicalCliTest {
                 var locGeneric = (java.lang.reflect.ParameterizedType) locGetter.getGenericReturnType();
                 var locItem = (java.lang.reflect.WildcardType) locGeneric.getActualTypeArguments()[0];
                 Assert.assertEquals(locItem.getUpperBounds()[0], String.class);
-                var locXml = locGetter.getAnnotation(eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectFieldXmlSchema.class);
+                var locXml = locGetter.getAnnotation(eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectFieldXmlSchema.class);
                 Assert.assertNotNull(locXml);
                 Assert.assertEquals(locXml.collectionItemElementName(), "Item");
                 Assert.assertEquals(locXml.collectionItemElementNamespace(), "urn:owner");
@@ -126,8 +249,6 @@ public final class AItcDefsCodegenCanonicalCliTest {
                 Assert.assertEquals(locModel.getMethod("getOrdinary").getReturnType(),
                         locLoader.loadClass("demo.AIigOrdinary_1"));
             }
-            Assert.assertTrue(Files.isRegularFile(locOutput.resolve("python.gen/demo/aiig_model_1.py")));
-            Assert.assertTrue(Files.isRegularFile(locOutput.resolve("python.gen/demo/aiig_ordinary_1.py")));
             try (var locFiles = Files.walk(locOutput)) {
                 Assert.assertFalse(locFiles.anyMatch(aPath -> List.of("AIigIds_1.java", "aiig_ids_1.py")
                         .contains(aPath.getFileName().toString())));
@@ -141,15 +262,8 @@ public final class AItcDefsCodegenCanonicalCliTest {
     /** Unanchored roots, versioned pointers and cyclic package references use the source registry. */
     @Test
     public void selectedRootRegistryAcrossPackagesAndVersions() throws Exception {
-        Path locTool = Path.of("").toAbsolutePath();
-        Path locSuffix = Path.of("generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json");
-        while (locTool != null && !Files.isRegularFile(locTool.resolve(locSuffix))) locTool = locTool.getParent();
-        Assert.assertNotNull(locTool, "Missing Defs source checkout");
         Path locRepository = Files.createTempDirectory("defs-registry-test");
         try {
-            Path locSchema = locRepository.resolve(locSuffix);
-            Files.createDirectories(locSchema.getParent());
-            Files.copy(locTool.resolve(locSuffix), locSchema);
             Path locRoot = locRepository.resolve("artifact/src/product/jsondefs/demo");
             Files.createDirectories(locRoot.resolve("owner"));
             Files.createFile(locRepository.resolve("artifact/modustro-artifact.yml"));
@@ -172,37 +286,25 @@ public final class AItcDefsCodegenCanonicalCliTest {
                     """);
             var args = List.of(
                     "--repository-root=" + locRepository,
-                    "--dointf-naming-convention:java=algites-java-gen-intf-versioned-file-name_1",
-                    "--output-enum-technology-naming-convention:java=algites-java-gen-enum-versioned-file-name_1",
-                    "--common-codegen-naming-convention:java=algites-java-codegen-common_1",
-                    "--defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1",
-                    "--naming-conventions-file:java=classpath:algites-java-name-conventions.yml",
-                    "--naming-conventions-file:codegen_common_java=classpath:algites-java-common-codegen-conventions.yml",
-                    "--naming-conventions-file:codegen_defs_java=classpath:algites-java-defs-codegen-conventions.yml",
-                    "--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1",
-                    "--output-enum-technology-naming-convention:python=algites-python-gen-enum-versioned-file-name_1",
-                    "--common-codegen-naming-convention:python=algites-python-codegen-common_1",
-                    "--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1",
-                    "--naming-conventions-file:python=classpath:algites-python-name-conventions.yml",
-                    "--naming-conventions-file:codegen_common_python=classpath:algites-python-common-codegen-conventions.yml",
-                    "--naming-conventions-file:codegen_defs_python=classpath:algites-python-defs-codegen-conventions.yml",
-                    "--defs-dependency-paths:java=artifact", "--defs-dependency-paths:python=artifact",
+                    "--dointf-naming-convention=algites-java-gen-intf-versioned-file-name_1",
+                    "--output-enum-technology-naming-convention=algites-java-gen-enum-versioned-file-name_1",
+                    "--common-codegen-naming-convention=algites-java-codegen-common_1",
+                    "--defs-codegen-naming-convention=algites-java-defscodegen-standard_1",
+                    "--naming-conventions-file:sourcecode=classpath:algites-java-name-conventions.yml",
+                    "--naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml",
+                    "--naming-conventions-file:codegen_defs=classpath:algites-java-defs-codegen-conventions.yml",
+                    "--defs-dependency-paths=artifact/src/product/jsondefs",
                     "--input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned-file-name_1",
                     "--naming-conventions-file:jsondefs=classpath:algites-jsondef-name-conventions.yml",
-                    "--defs-input-paths:java=artifact/src/product/jsondefs",
-                    "--defs-input-paths:python=artifact/src/product/jsondefs",
-                    "--technology-dointf-output-dir:java=artifact/src/product/java.gen",
-                    "--technology-dointf-output-dir:python=artifact/src/product/python.gen");
+                    "--defs-input-paths:jsondefs=artifact/src/product/jsondefs",
+                    "--dointf-output-dir=artifact/src/product/java.gen");
             Assert.assertEquals(AIcDefsCodegenCanonicalCli.run(args), 0);
             Path locOutput = locRepository.resolve("artifact/src/product");
             String java = Files.readString(locOutput.resolve("java.gen/demo/AIigModel_1.java"));
-            String python = Files.readString(locOutput.resolve("python.gen/demo/aiig_model_1.py"));
             for (String token : List.of("AIigRevision_1", "AIigRevision_2", "AIigDetail_1")) {
                 Assert.assertTrue(java.contains(token), token);
-                Assert.assertTrue(python.contains(token), token);
             }
-            Assert.assertTrue(Files.readString(locOutput.resolve("python.gen/demo/owner/aiig_revision_1.py")).contains("AIigModel_1"));
-            Assert.assertFalse(java.contains("AIxPendingContract") || python.contains("AIxPendingContract"));
+            Assert.assertFalse(java.contains("AIxPendingContract"));
             Files.copy(locRoot.resolve("owner/revision_1.jsondef.schema.json"),
                     locRoot.resolve("owner/duplicate_1.jsondef.schema.json"));
             try {
@@ -211,7 +313,7 @@ public final class AItcDefsCodegenCanonicalCliTest {
             } catch (IllegalArgumentException ex) {
                 Assert.assertTrue(ex.getMessage().contains("Duplicate schema URI"), ex.getMessage());
             }
-            Assert.assertEquals(Files.readString(locOutput.resolve("python.gen/demo/aiig_model_1.py")), python);
+            Assert.assertEquals(Files.readString(locOutput.resolve("java.gen/demo/AIigModel_1.java")), java);
         } finally {
             try (var files = Files.walk(locRepository)) {
                 for (Path path : files.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(path);

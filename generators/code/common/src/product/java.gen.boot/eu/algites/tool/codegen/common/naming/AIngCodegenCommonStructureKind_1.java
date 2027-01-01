@@ -25,8 +25,10 @@ public enum AIngCodegenCommonStructureKind_1 implements eu.algites.lib.common.en
     POSITIONAL_ITEM_SYNTHETIC_GETTER(CONST.ENUM_ITEM_CODE___POSITIONAL_ITEM_SYNTHETIC_GETTER),
     /** Exact wire value const_container_interface. */
     CONST_CONTAINER_INTERFACE(CONST.ENUM_ITEM_CODE___CONST_CONTAINER_INTERFACE),
-    /** Exact wire value field_name_constant. */
-    FIELD_NAME_CONSTANT(CONST.ENUM_ITEM_CODE___FIELD_NAME_CONSTANT),
+    /** Exact wire value data_field_name_constant. */
+    DATA_FIELD_NAME_CONSTANT(CONST.ENUM_ITEM_CODE___DATA_FIELD_NAME_CONSTANT),
+    /** Exact wire value semantic_field_name_constant. */
+    SEMANTIC_FIELD_NAME_CONSTANT(CONST.ENUM_ITEM_CODE___SEMANTIC_FIELD_NAME_CONSTANT),
     /** Exact wire value key_id_constant. */
     KEY_ID_CONSTANT(CONST.ENUM_ITEM_CODE___KEY_ID_CONSTANT),
     /** Exact wire value enum_item_code_constant. */
@@ -42,7 +44,8 @@ public enum AIngCodegenCommonStructureKind_1 implements eu.algites.lib.common.en
         String ENUM_ITEM_CODE___MULTI_MAPPED_LIST_VALUE_SYNTHETIC_GETTER = "multi_mapped_list_value_synthetic_getter";
         String ENUM_ITEM_CODE___POSITIONAL_ITEM_SYNTHETIC_GETTER = "positional_item_synthetic_getter";
         String ENUM_ITEM_CODE___CONST_CONTAINER_INTERFACE = "const_container_interface";
-        String ENUM_ITEM_CODE___FIELD_NAME_CONSTANT = "field_name_constant";
+        String ENUM_ITEM_CODE___DATA_FIELD_NAME_CONSTANT = "data_field_name_constant";
+        String ENUM_ITEM_CODE___SEMANTIC_FIELD_NAME_CONSTANT = "semantic_field_name_constant";
         String ENUM_ITEM_CODE___KEY_ID_CONSTANT = "key_id_constant";
         String ENUM_ITEM_CODE___ENUM_ITEM_CODE_CONSTANT = "enum_item_code_constant";
     }

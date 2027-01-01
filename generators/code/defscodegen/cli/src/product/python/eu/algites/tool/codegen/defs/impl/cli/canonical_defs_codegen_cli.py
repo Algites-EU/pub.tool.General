@@ -15,6 +15,7 @@ from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameCom
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_model_linker import _linked_external_ids
+from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import TypeIdentityKey
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
 from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_trace
@@ -30,9 +31,9 @@ from pathlib import Path
 import tempfile
 import xml.etree.ElementTree as ET
 from urllib.parse import urljoin
-from typing import Any, Mapping
+from typing import Any, Mapping, NamedTuple
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import yaml
 
@@ -41,7 +42,7 @@ from eu.algites.tool.codegen.common.naming_catalog_resolver import resolve_namin
 from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import (
     AIcgdEnum_1, AIngSourceInputKind_1, AIcgdType_1,
     AIcgdElementList_1, AIcgdElement_1, AIcgdCollectionNode_1, AIcgdMap_1,
-    AIcgdResolutionTerminalTypeNode_1, replace as model_replace)
+    AIcgdResolutionTerminalTypeNode_1, merge_bindings, replace as model_replace)
 from eu.algites.tool.codegen.defs.impl.standard.schema_reference_resolver import (
     SchemaReferenceResolver)
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_frontend import is_plain_scalar_schema, is_xml_collection_wrapper
@@ -92,9 +93,16 @@ def _profile(manifest_file: Path, language: str, setting: Mapping[str, str]):
     """Resolve one target's Common/Defs profile plus explicit source-code catalog."""
     if 'sdo_file' in setting or 'sdo_id' in setting:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00058__SDO_NAMING_BELONGS_TO_THE_INDEPENDENT_SDO_CODEGEN_NOT))
-    sources = [setting[key] for key in ('sourcecode_catalog', 'common_file', 'defs_file') if setting.get(key)]
-    catalog = resolve_naming_catalog(language + ':defscodegen', sources, manifest_file.parent)
-    return resolve_catalog_codegen_naming_profile(catalog, setting['common_id'], setting['defs_id'])
+    from eu.algites.lib.naming.convention.ain_naming_catalog_content_resolution_kind import AInNamingCatalogContentResolutionKind
+    source = resolve_naming_catalog(language, [setting['sourcecode_catalog']] if setting.get('sourcecode_catalog') else [], manifest_file.parent)
+    common = resolve_naming_catalog(language + ':commoncodegen', [setting['common_file']] if setting.get('common_file') else [], manifest_file.parent)
+    defs = resolve_naming_catalog(language + ':defscodegen', [setting['defs_file']] if setting.get('defs_file') else [], manifest_file.parent)
+    content = defs.get_content(AInNamingCatalogContentResolutionKind.RESOLVED_CATALOG)
+    selected = next((item for item in content.getDefsCodegenNameConventions().getNameConventions().getNameConventionList()
+                     if item.getName() == setting['defs_id']), None)
+    if selected is None or selected.getCommonNamingConvention() != setting['common_id']:
+        raise ValueError(f"Defs naming convention must reference the selected common naming convention: {setting['defs_id']}")
+    return resolve_catalog_codegen_naming_profile(source, common, defs, setting['common_id'], setting['defs_id'])
 
 
 def _dependency_document(kind, resource, content, manifest, manifest_file):
@@ -179,12 +187,13 @@ def _documents(repository: Path, inputs: list[dict[str, str]],
         content = (file.read_text(encoding='utf-8') if kind == 'xmldefs'
                    else _read_document(file))
         catalog, selected = catalogs[kind]
-        parsed = catalog.recognize_filename(file.name, {selected})
-        if parsed is None or not AIiNameComponentValue.single_value_or_none(parsed.variables, 'identifier'):
+        matches = catalog.parse_name_by_matching_conventions(file.name, ('file_name_stem', 'file_name_suffix'), {selected})
+        parsed = matches[0] if len(matches) == 1 else None
+        if parsed is None or not AIiNameComponentValue.single_value_or_none(parsed.extracted_variable_values, 'identifier'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00072__FILENAME_DOES_NOT_MATCH_CONFIGURED_PROFILE_WITH_IDENTIFIER_AND, f'{file}', f'{kind}', f'{selected!r}'))
-        variables = parsed.variables
-        source_identifier_convention = catalog.resolve_variable_convention_id(selected, 'file_name_stem', "identifier")
-        root_name = catalog.compose_name_value(selected, 'type_name', variables,
+        variables = parsed.extracted_variable_values
+        source_identifier_convention = catalog.evaluate_variable_convention_id_in_name_composition(selected, 'file_name_stem', "identifier")
+        root_name = catalog.compose_name_from_variable_values(selected, 'type_name', variables,
                                    {'identifier': source_identifier_convention})
         from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import extract_schema_identity, STANDARD_PROFILE, declared_schema_id, declared_schema_source_location
         setting = input_naming[kind]
@@ -205,7 +214,7 @@ def _documents(repository: Path, inputs: list[dict[str, str]],
 
 
 def _names(declarations, identity_keys, profile, compositions: Mapping[str, str],
-           language: str, assignments=None) -> dict[str, tuple[str, str]]:
+           assignments=None, *, qualify=True) -> dict[str, tuple[str, str]]:
     """Use selected catalog compositions to form exact names for every TYPE."""
     result = {}
     for declaration in declarations:
@@ -218,22 +227,50 @@ def _names(declarations, identity_keys, profile, compositions: Mapping[str, str]
         variables = {'version': AIcdSingleNameComponentValue(version)} if version is not None else {}
         postfix = (assignments or {}).get(declaration.identity, Assignment()).postfix
         semantic_name = declaration.name + postfix
-        typename = profile.output_name(compositions[role], 'type_name', compositions[role], semantic_name, **variables)
-        module = (profile.output_name(compositions[role], 'file_name_stem', compositions.get(role + '_file', compositions[role]), semantic_name,
-                                        **variables) if language == 'python' else typename)
+        nested = bool(key.type_path_components)
+        nested_role = 'nested_' + role
+        convention = compositions.get(nested_role) if nested else compositions[role]
+        if not convention:
+            raise ValueError(f'Missing nested output naming convention for {role}')
+        typename = profile.output_name(convention, 'type_name', convention, semantic_name, **variables)
+        module = ('_' if nested else profile.output_name(compositions[role], 'file_name_stem',
+                  compositions.get(role + '_file', compositions[role]), semantic_name, **variables)
+)
         result[declaration.identity] = (typename, module)
+    if qualify:
+        from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import TypeIdentityKey
+        owners = {identity_keys[identity]: identity for identity in result}
+        for identity in sorted(result, key=lambda value: len(identity_keys[value].type_path_components)):
+            key = identity_keys[identity]
+            if not key.type_path_components:
+                continue
+            parent = TypeIdentityKey(key.schema_identity, key.type_path_components[:-1],
+                                     key.type_path_components[-1])
+            owner = owners.get(parent)
+            if owner is None:
+                raise ValueError(f'Missing containing type: {parent!r}')
+            typename, module = result[owner]
+            result[identity] = (typename + '.' + result[identity][0], module)
     return result
 
 
+
+
+class Contract(NamedTuple):
+    """Existing Python contract with a distinct source alias and canonical key."""
+
+    source_alias: str | None
+    identity: TypeIdentityKey | None
+    symbol: str
+    parents: frozenset[str]
 
 
 def _native_contract_resolver(manifest, manifest_file):
     """Use the existing language/format naming selections to resolve contracts."""
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
     from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import extract_declared_schema_identity, _standard_catalog, STANDARD_PROFILE
-    from ._class_contracts import Contract
     catalogs = {language: _profile(manifest_file, language, setting).catalog
-                for language, setting in manifest['profiles'].items()}
+                for language, setting in manifest['profiles'].items() if language == 'python'}
     conventions = manifest['output_compositions']
     formats = {kind: setting for kind, setting in manifest.get('input_naming', {}).items()
                if setting.get('identity_from_identifier_profile') or setting.get('identity_from_source_location_profile')}
@@ -245,33 +282,56 @@ def _native_contract_resolver(manifest, manifest_file):
         catalog = catalogs.get(language)
         if catalog is None:
             return None
-        matches = []
-        profiles = set()
-        for role in ('enum',) if enum else ('common_interface', 'business_parent'):
-            profile = conventions[language].get(role)
-            if not profile or profile in profiles or not catalog.is_name_value_matching_convention(profile, 'type_name', name):
-                continue
-            profiles.add(profile)
-            values = catalog.extract_variable_values(profile, 'type_name', name)
-            identifier = AIiNameComponentValue.require_single_value(values, 'identifier')
-            origin = catalog.resolve_variable_convention_id(profile, 'type_name', 'identifier')
-            type_name = catalog.convert_variable_value_between_conventions(identifier, origin, 'upper_camel_case_1')
-            schema_name = catalog.convert_variable_value_between_conventions(identifier, origin, 'lower_kebab_case_1')
-            parts = package.split('.')
-            if not all(catalog.is_name_value_matching_convention(profile, 'package_segment_name', part) for part in parts):
-                continue
-            path = tuple(AIiNameComponentValue.require_single_value(
-                catalog.extract_variable_values(profile, 'package_segment_name', part), 'identifier') for part in parts)
-            matches.append(TypeIdentityKey(SchemaIdentityKey(None, path, schema_name,
-                AIiNameComponentValue.single_value_or_none(values, 'version')), (), type_name))
-        if len(matches) > 1:
-            raise ValueError(f'Ambiguous native contract naming convention: {package}.{name}')
-        return next(iter(matches), None)
+        components = name.split('.')
+
+        def extract(component, roles):
+            matches = []
+            profiles = set()
+            for role in roles:
+                profile = conventions[language].get(role)
+                if not profile or profile in profiles or not catalog.is_name_matching_convention_for_structural_role(profile, 'type_name', component):
+                    continue
+                profiles.add(profile)
+                values = catalog.extract_variable_values_from_name(profile, 'type_name', component)
+                identifier = AIiNameComponentValue.require_single_value(values, 'identifier')
+                origin = catalog.evaluate_variable_convention_id_in_name_composition(profile, 'type_name', 'identifier')
+                type_name = catalog.convert_variable_value_between_variable_conventions(identifier, origin, 'upper_camel_case_1')
+                schema_name = catalog.convert_variable_value_between_variable_conventions(identifier, origin, 'lower_kebab_case_1')
+                matches.append((profile, type_name, schema_name, AIiNameComponentValue.single_value_or_none(values, 'version')))
+            if len(matches) > 1:
+                raise ValueError(f'Ambiguous native contract naming convention: {package}.{name}')
+            return next(iter(matches), None)
+
+        root = extract(components[0], ('enum',) if enum and len(components) == 1
+                       else ('common_interface', 'business_parent'))
+        if root is None:
+            return None
+        profile, type_name, schema_name, version = root
+        parts = package.split('.')
+        if not all(catalog.is_name_matching_convention_for_structural_role(profile, 'package_segment_name', part) for part in parts):
+            return None
+        path = tuple(AIiNameComponentValue.require_single_value(
+            catalog.extract_variable_values_from_name(profile, 'package_segment_name', part), 'identifier') for part in parts)
+        owners = []
+        for index, component in enumerate(components[1:], 1):
+            owners.append(type_name)
+            nested = extract(component, ('nested_enum',) if enum and index == len(components) - 1
+                             else ('nested_interface',))
+            if nested is None:
+                return None
+            _, type_name, _, local_version = nested
+            if local_version is not None and local_version != version:
+                raise ValueError(f'Nested contract version differs from the root: {name}')
+        return TypeIdentityKey(SchemaIdentityKey(None, path, schema_name, version), tuple(owners), type_name)
 
     def resolve(language, package, name, enum, parents, symbol, annotations):
         result = []
         prefix = annotations.get('AIaDataObject', {}).get('schemaPathPrefix') or None
         annotated = False
+        native_key = native(language, package, name, enum)
+        nested_path = native_key.type_path_components if native_key is not None else ()
+        if '.' in name and not nested_path:
+            return result
         for kind, annotation in (('jsondefs', 'AIaDataObjectJsonSchema'), ('yamldefs', 'AIaDataObjectYamlSchema'),
                                  ('xmldefs', 'AIaDataObjectXmlSchema')):
             fields = annotations.get(annotation)
@@ -294,7 +354,7 @@ def _native_contract_resolver(manifest, manifest_file):
                 if not profile or not raw:
                     continue
                 catalog = _standard_catalog() if profile == STANDARD_PROFILE else xml_catalog
-                if not catalog.is_name_value_matching_convention(profile, 'schema_identity', raw):
+                if not catalog.is_name_matching_convention_for_structural_role(profile, 'schema_identity', raw):
                     continue
                 schema = extract_declared_schema_identity(raw, raw, catalog, profile)
                 alias = ('xml:element:' + ('{' + namespace + '}' if namespace else '') + type_name
@@ -309,7 +369,9 @@ def _native_contract_resolver(manifest, manifest_file):
                 version = str(fields.get('schemaVersion', -1))
                 schema = SchemaIdentityKey(prefix, tuple(path[:-1]), path[-1],
                                            None if version == '-1' else version)
-                if re.fullmatch(r'/(?:\$defs|definitions)/[^/]+', pointer):
+                if nested_path:
+                    type_name = native_key.type_name
+                elif re.fullmatch(r'/(?:\$defs|definitions)/[^/]+', pointer):
                     type_name = pointer.rsplit('/', 1)[-1].replace('~1', '/').replace('~0', '~')
                 elif not pointer:
                     key = native(language, package, name, enum)
@@ -319,8 +381,11 @@ def _native_contract_resolver(manifest, manifest_file):
                 else:
                     continue
                 alias = fields.get('schemaUrl') or None
+                if nested_path and alias and pointer:
+                    alias = alias.split('#', 1)[0] + '#' + pointer
             if schema is not None:
-                result.append(Contract(alias, TypeIdentityKey(schema, (), type_name), symbol, parents))
+                result.append(Contract(alias, TypeIdentityKey(schema, nested_path,
+                    native_key.type_name if nested_path else type_name), symbol, parents))
         if not annotated:
             key = native(language, package, name, enum)
             if key is not None:
@@ -330,41 +395,29 @@ def _native_contract_resolver(manifest, manifest_file):
     return resolve
 
 
-def _native_java_annotations(content):
-    result = {}
-    for annotation, arguments in re.findall(
-            r'@(?:[\w.]+\.)?(AIaDataObject(?:JsonSchema|YamlSchema|XmlSchema)?)\s*\(([^)]*)\)', content):
-        fields = {}
-        for name, value in re.findall(r'(\w+)\s*=\s*("(?:\\.|[^"\\])*"|-?\d+|[\w.]+\.(?:TYPE|ELEMENT))', arguments):
-            fields[name] = (json.loads(value) if value.startswith('"') else
-                            int(value) if re.fullmatch(r'-?\d+', value) else value.rsplit('.', 1)[-1])
-        result[annotation] = fields
-    return result
-
-
 def _existing_contracts(roots: tuple[Path, ...],
                         required_ids: frozenset | None, native_resolver) -> dict:
     """Find external contracts by schema identity and actual interface inheritance.
 
     One unified DataObject can declare independent XMLDEFS, JSONDEFS and
     YAMLDEFS identities. Each points to the same canonical read-only contract;
-    transient compiled/ABI seed copies cannot override the current source.
+    all explicitly supplied candidates are peers.
     Genuine unrelated source declarations sharing an identity are errors.
     """
     if native_resolver is None:
         raise TypeError("native_resolver is required")
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import TypeIdentityKey
-    from ._class_contracts import Contract, read_class_contracts
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import register_schema
     schemas = {}
     aliases = {}
-    # schema identity -> technology -> fully qualified symbol -> immediate bases
-    candidates: dict[TypeIdentityKey, dict[str, dict[str, frozenset[str]]]] = {}
-    origins: dict[tuple[TypeIdentityKey, str, str], Path] = {}
+    # schema identity -> fully qualified Python symbol -> immediate bases
+    candidates: dict[TypeIdentityKey, dict[str, frozenset[str]]] = {}
+    origins: dict[tuple[TypeIdentityKey, str], Path] = {}
+    python_symbols = {}
     if required_ids is not None and not required_ids:
         return {}
 
-    def add_candidate(a_contract: Contract, language: str, source: Path) -> None:
+    def add_candidate(a_contract: Contract, source: Path) -> None:
         """Index the complete contract and retain exact collision provenance."""
         key_id, identity, symbol, parents = a_contract
         if identity is None:
@@ -373,18 +426,15 @@ def _existing_contracts(roots: tuple[Path, ...],
         if key_id is not None:
             aliases.setdefault(key_id, set()).add(identity)
         key_id = identity
-        group = candidates.setdefault(key_id, {}).setdefault(language, {})
+        group = candidates.setdefault(key_id, {})
         previous = group.get(symbol)
         if previous is not None and previous != parents:
-            original = origins[(key_id, language, symbol)]
+            original = origins[(key_id, symbol)]
             raise ValueError(
-                _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00076__CONFLICTING_GENERATED_CONTRACT_DEFINITIONS_FOR_PARENTS_PARENTS, f'{key_id}', f'{language}', f'{symbol}', f'{original}', f'{sorted(previous)}', f'{source}', f'{sorted(parents)}'))
+                _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00076__CONFLICTING_GENERATED_CONTRACT_DEFINITIONS_FOR_PARENTS_PARENTS, f'{key_id}', 'python', f'{symbol}', f'{original}', f'{sorted(previous)}', f'{source}', f'{sorted(parents)}'))
         if previous is None:
             group[symbol] = parents
-            origins[(key_id, language, symbol)] = source
-
-    java_package = re.compile(r'^package\s+([a-zA-Z0-9_.]+)\s*;', re.M)
-    java_type = re.compile(r'\bpublic\s+interface\s+([A-Za-z0-9_]+)\b')
+            origins[(key_id, symbol)] = source
 
     def python_schema_keys(aDeclaration: ast.ClassDef, aImports: dict[str, str]):
         """Read only schema decorators attached to this class, without importing it."""
@@ -435,14 +485,10 @@ def _existing_contracts(roots: tuple[Path, ...],
         'eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object.AIcTypedSmartDataObject',
         'eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy.AIcSmartDataObjectProxy',
     })
-    java_sdo_bases = frozenset({
-        'eu.algites.lib.data.smartdataobject.AIiSmartDataObject',
-        'eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject',
-    })
+    choice_symbols = set()
 
-    def python_declarations(content: str, module: str):
+    def python_declarations(tree: ast.Module, module: str):
         """Use actual producer symbols and class-local schema metadata; never import a dependency."""
-        tree = ast.parse(content)
         imports: dict[str, str] = {}
         for statement in tree.body:
             if isinstance(statement, ast.ImportFrom):
@@ -455,180 +501,96 @@ def _existing_contracts(roots: tuple[Path, ...],
                     imports[alias.asname or alias.name.split('.')[0]] = (
                         alias.name if alias.asname else alias.name.split('.')[0])
 
-        def resolve(node: ast.expr) -> str:
+        def resolve(node: ast.expr, scope=(), local_names=frozenset()) -> str:
             if isinstance(node, ast.Subscript):
-                return resolve(node.value)
+                return resolve(node.value, scope, local_names)
             if isinstance(node, ast.Name):
+                if node.id in local_names:
+                    return '.'.join((module, *scope, node.id))
                 return imports.get(node.id, module + '.' + node.id)
             if isinstance(node, ast.Attribute):
-                return resolve(node.value) + '.' + node.attr
+                return resolve(node.value, scope, local_names) + '.' + node.attr
             return ''
 
-        for declaration in tree.body:
-            if not isinstance(declaration, ast.ClassDef):
-                continue
-            bases = frozenset(resolve(base) for base in declaration.bases)
-            if bases.intersection({'enum.Enum', 'enum.IntEnum', 'enum.StrEnum'}):
-                yield declaration.name, frozenset(), True, python_schema_keys(declaration, imports)
-                continue
-            annotations = python_schema_keys(declaration, imports)
-            implementation = any(isinstance(decorator, ast.Call) and
-                resolve(decorator.func) == (
-                    'eu.algites.lib.data.smartdataobject.impl.common.'
-                    'aia_smart_data_object_implementation_binding.AIaSmartDataObjectImplementationBinding')
-                for decorator in declaration.decorator_list)
-            eligible = (annotations or
-                'eu.algites.lib.data.dataobject.aii_data_object.AIiDataObject' in bases)
-            if eligible and not implementation and not bases.intersection(python_sdo_bases):
-                yield declaration.name, bases, False, annotations
+        def declarations(statements, scope=()):
+            # A class body sees previously declared siblings, not the names
+            # of later classes or the lexical locals of an outer class body.
+            local_names = set()
+            for declaration in statements:
+                if not isinstance(declaration, ast.ClassDef):
+                    continue
+                path = (*scope, declaration.name)
+                qualified = '.'.join(path)
+                bases = frozenset(resolve(base, scope, local_names) for base in declaration.bases)
+                is_choice = any(isinstance(statement, ast.Assign) and any(
+                    isinstance(target, ast.Name) and target.id == '__data_object_choice_variant_imports__'
+                    for target in statement.targets) for statement in declaration.body)
+                if is_choice:
+                    choice_symbols.add(module + '.' + qualified)
+                is_choice_variant = bool(bases.intersection(choice_symbols))
+                if bases.intersection({'enum.Enum', 'enum.IntEnum', 'enum.StrEnum'}):
+                    yield qualified, frozenset(), True, python_schema_keys(declaration, imports)
+                else:
+                    annotations = python_schema_keys(declaration, imports)
+                    implementation = any(isinstance(decorator, ast.Call) and
+                        resolve(decorator.func) == (
+                            'eu.algites.lib.data.smartdataobject.impl.common.'
+                            'aia_smart_data_object_implementation_binding.AIaSmartDataObjectImplementationBinding')
+                        for decorator in declaration.decorator_list)
+                    eligible = (annotations or is_choice or is_choice_variant or
+                        'eu.algites.lib.data.dataobject.aii_data_object.AIiDataObject' in bases)
+                    if eligible and not implementation and not bases.intersection(python_sdo_bases):
+                        yield qualified, bases, False, annotations
+                yield from declarations(declaration.body, path)
+                local_names.add(declaration.name)
 
-    def java_bases(content: str, match: re.Match[str], package: str) -> frozenset[str]:
-        """Resolve source parents as binary .class parents using Java imports."""
-        header = content[match.end():content.find('{', match.end())]
-        imports = {
-            name.rsplit('.', 1)[-1]: name
-            for name in re.findall(r'^\s*import\s+(?!static\b)([\w.]+)\s*;',
-                                   content, flags=re.M)
-        }
-        # The common contract can have parameterized parents. Remove generic
-        # arguments at arbitrary nesting depth before splitting interface names.
-        depth = 0
-        flat = []
-        for character in header:
-            if character == '<':
-                depth += 1
-            elif character == '>':
-                depth -= 1
-            elif depth == 0:
-                flat.append(character)
-        if depth != 0:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00077__MALFORMED_GENERIC_INTERFACE_PARENTS_FOR, f'{package}', f'{match.group(1)}'))
-        inheritance = re.search(r'\bextends\s+(.+)', ''.join(flat), flags=re.S)
-        if not inheritance:
-            return frozenset()
-        return frozenset(
-            name if '.' in name else imports.get(name, package + '.' + name)
-            for part in inheritance.group(1).split(',')
-            if part.strip() and (name := part.strip().split()[0])
-        )
+        yield from declarations(tree.body)
 
-
-    def indexable_files(root: Path) -> dict[str, list[Path]]:
-        """Scan a dependency root without entering previous bootstrap workspaces.
-
-        A source checkout can contain arbitrarily many historic setuptools
-        ``build/lib`` trees under ``build/run/bootstrap/<run-id>``. They are
-        *not* declared dependencies and must never affect contract selection,
-        even when the checkout has no current source for a requested identity.
-        Explicitly unpacked JAR/wheel roots still work: their importable files
-        are directly below the selected root, not in a nested ``build`` tree.
-        """
-        excluded = {'.git', '.gradle', '.tox', '.venv', '__pycache__',
-                    'build', 'dist', 'target', 'node_modules'}
-        found: dict[str, list[Path]] = {'.class': [], '.java': [], '.py': []}
+    def indexable_files(root: Path) -> list[Path]:
+        """Scan the explicitly supplied native import root."""
+        found: list[Path] = []
         for folder, children, names in os.walk(root, topdown=True, followlinks=False):
             directory = Path(folder)
             children[:] = [name for name in sorted(children)
-                           if name not in excluded and not (directory / name).is_symlink()]
+                           if not (directory / name).is_symlink()]
             for name in sorted(names):
                 file = directory / name
-                if file.suffix in found and file.is_file() and not file.is_symlink():
-                    found[file.suffix].append(file)
+                if file.suffix == '.py' and file.is_file() and not file.is_symlink():
+                    found.append(file)
         return found
 
-    for root in roots:
-        discovered = indexable_files(root)
-        for file in discovered['.class']:
-            for contract in read_class_contracts(file, native_resolver):
-                add_candidate(contract, 'java', file)
-        for branch, extension in (('java.gen', '.java'), ('python.gen', '.py')):
-            for file in discovered[extension]:
-                relative_parts = file.relative_to(root).parts
-                source_root = next((parent for parent in file.parents
-                                    if parent.name in (branch, branch + '.boot') or
-                                    (parent.name == branch.removesuffix('.gen')
-                                     and parent.parent.name == 'product' and parent.parent.parent.name == 'src')), None)
-                # Source checkout paths are explicit; unpacked distributions
-                # use the dependency root (or its installation wrapper).
-                module_parts = relative_parts
-                wrapper = next((i for i, part in enumerate(relative_parts[:-1])
-                                if part in {'site-packages', 'purelib', 'platlib'}), None)
-                if wrapper is not None:
-                    module_parts = relative_parts[wrapper + 1:]
-                published_python_module = (branch == 'python.gen' and
-                    (wrapper is not None or (
-                        not (root / 'devops').is_dir() and
-                        not (root / 'modustro-artifact.yml').exists() and
-                        not any(relative_parts[i:i+3] in (('src', 'product', 'python'), ('src', 'develop', 'python'))
-                                for i in range(len(relative_parts) - 2)))))
-                if file.stat().st_size > 2_000_000 or (source_root is None and not published_python_module):
-                    continue
-                content = file.read_text(encoding='utf-8')
-                if branch == 'python.gen':
-                    module = ('.'.join(file.relative_to(source_root).with_suffix('').parts)
-                              if source_root is not None else '.'.join(module_parts).removesuffix('.py'))
-                    for name, parents, is_enum, annotations in python_declarations(content, module):
-                        if source_root is not None and source_root.name.endswith('.boot') and not is_enum:
-                            continue
-                        if '.' in module:
-                            for contract in native_resolver('python', module.rsplit('.', 1)[0], name, is_enum,
-                                                            parents, module + '.' + name, annotations):
-                                add_candidate(contract, 'python', file)
-                        continue
-                    continue
-                pack = java_package.search(content)
-                enum_type = re.search(r'\bpublic\s+enum\s+(\w+)', content)
-                if enum_type and pack:
-                    for contract in native_resolver('java', pack.group(1), enum_type.group(1), True, frozenset(),
-                            pack.group(1) + '.' + enum_type.group(1), _native_java_annotations(content[:enum_type.start()])):
-                        add_candidate(contract, 'java', file)
-                    continue
-                if source_root is not None and source_root.name.endswith('.boot'):
-                    continue
-                typ = java_type.search(content)
-                if not pack or not typ:
-                    continue
-                package = pack.group(1)
-                parents = java_bases(content, typ, package)
-                annotations = _native_java_annotations(content[:typ.start()])
-                if parents.intersection(java_sdo_bases) or (not annotations and
-                        'eu.algites.lib.data.dataobject.AIiDataObject' not in parents):
-                    continue
-                for contract in native_resolver('java', package, typ.group(1), False, parents,
-                        package + '.' + typ.group(1), annotations):
-                    add_candidate(contract, 'java', file)
+    def collect_choices(statements, module, scope=()):
+        for declaration in statements:
+            if not isinstance(declaration, ast.ClassDef):
                 continue
+            path = (*scope, declaration.name)
+            if any(isinstance(statement, ast.Assign) and any(
+                    isinstance(target, ast.Name) and target.id == '__data_object_choice_variant_imports__'
+                    for target in statement.targets) for statement in declaration.body):
+                choice_symbols.add('.'.join((module, *path)))
+            collect_choices(declaration.body, module, path)
 
-    def unique_most_derived(key_id: str, language: str,
+    source_modules = []
+    for root in roots:
+        for file in indexable_files(root):
+            if file.stat().st_size > 2_000_000:
+                continue
+            module = '.'.join(file.relative_to(root).with_suffix('').parts)
+            tree = ast.parse(file.read_text(encoding='utf-8'), filename=str(file))
+            source_modules.append((file, module, tree))
+            collect_choices(tree.body, module)
+    for file, module, tree in source_modules:
+        for name, parents, is_enum, annotations in python_declarations(tree, module):
+            if '.' in module:
+                symbol = module + '.' + name
+                python_symbols[symbol] = (module, name)
+                for contract in native_resolver('python', module.rsplit('.', 1)[0], name, is_enum,
+                                                parents, symbol, annotations):
+                    add_candidate(contract, file)
+
+    def unique_most_derived(key_id: TypeIdentityKey,
                             group: dict[str, frozenset[str]]) -> str:
-        """Select the unique source interface, ignoring stale packaging copies.
-
-        Source checkout scanning excludes historic build and staging trees.
-        When a separate compiled/ABI dependency is explicitly selected along
-        with live ``src/product/*.gen`` sources, the live source prevails for
-        its identity. Real source-to-source ambiguities remain errors, and
-        standalone unpacked distributions remain supported.
-        """
-        # Staging ABI seeds (*.gen.boot), compiled copies, and wheel build/lib
-        # may still expose obsolete per-format interfaces. They are not peers
-        # of newly regenerated product contracts. Prefer the real product
-        # source *for this same identity and language*, independent of format.
-        source_component = 'java.gen' if language == 'java' else 'python.gen'
-        live_present = any(
-            source_component in origins[(key_id, language, symbol)].parts
-            for symbol in group)
-        if live_present:
-            group = {
-                symbol: bases for symbol, bases in group.items()
-                if source_component in origins[(key_id, language, symbol)].parts
-                or not (any(part.endswith('.gen.boot') for part in
-                            origins[(key_id, language, symbol)].parts)
-                        or any(pair == ('build', 'lib') for pair in zip(
-                            origins[(key_id, language, symbol)].parts,
-                            origins[(key_id, language, symbol)].parts[1:]))
-                        or origins[(key_id, language, symbol)].suffix == '.class')
-            }
-
+        """Select the unique most-derived explicitly supplied contract."""
         def ancestors(symbol: str) -> set[str]:
             found: set[str] = set()
             pending = list(group[symbol])
@@ -642,7 +604,7 @@ def _existing_contracts(roots: tuple[Path, ...],
         choices = [symbol for symbol in group if all(
             symbol == other or other in ancestors(symbol) for other in group)]
         if len(choices) != 1:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00078__AMBIGUOUS_EXISTING_GENERATED_CONTRACT_UNRELATED_CANDIDATES, f'{key_id}', f'{language}', str(', '.join((f'{symbol} [{origins[key_id, language, symbol]}]' for symbol in sorted(group))))))
+            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00078__AMBIGUOUS_EXISTING_GENERATED_CONTRACT_UNRELATED_CANDIDATES, f'{key_id}', 'python', str(', '.join((f'{symbol} [{origins[key_id, symbol]}]' for symbol in sorted(group))))))
         return choices[0]
 
     # Resolve source aliases at the input boundary only. Candidate selection is
@@ -663,15 +625,12 @@ def _existing_contracts(roots: tuple[Path, ...],
         if key_id.schema_identity in schemas:
             canonical_schema = register_schema(schemas, key_id.schema_identity)
             key_id = TypeIdentityKey(canonical_schema, key_id.type_path_components, key_id.type_name)
-        languages = candidates.get(key_id)
-        if languages is None:
+        group = candidates.get(key_id)
+        if group is None:
             continue
         selected = {}
-        if 'java' in languages:
-            selected['java'] = unique_most_derived(key_id, 'java', languages['java'])
-        if 'python' in languages:
-            symbol = unique_most_derived(key_id, 'python', languages['python'])
-            selected['python_module'], selected['python_type'] = symbol.rsplit('.', 1)
+        symbol = unique_most_derived(key_id, group)
+        selected['python_module'], selected['python_type'] = python_symbols[symbol]
         selected["identity"] = key_id
         canonical_result[key_id] = selected
     result = {canonical_result[key]["identity"]: canonical_result[key] for key in requested if key in canonical_result}
@@ -749,21 +708,19 @@ class AIcdDefsCodegenExternalParents:
     scalar_schemas: dict[str, Mapping[str, Any]]
 
 
-def _has_external_contract_symbols(contract, languages):
+def _has_external_contract_symbols(contract):
     """Require only the symbols used by the selected output technologies."""
-    return all(contract.get(symbol) for language in languages
-               for symbol in (('java',) if language == 'java' else ('python_module', 'python_type')))
+    return all(contract.get(symbol) for symbol in ('python_module', 'python_type'))
 
 
 def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                       documents: tuple[AIcdDefsCodegenSourceDocument, ...],
-                      selected_contracts=None, registry=None, dependency_documents=None, target=None
+                      selected_contracts=None, registry=None, dependency_documents=None
                       ) -> AIcdDefsCodegenExternalParents:
     """Verify remote parent schemas and bind them to existing external interfaces."""
     repository = _selected_file(manifest_file, manifest['repository_root'])
     roots = tuple(_selected_file(manifest_file, path) for path in manifest.get('reference_roots', ()))
     source_roots = tuple(root for root in roots if root.is_dir())
-    languages = (target,) if target is not None else manifest.get('profiles', {'java': {}, 'python': {}}).keys()
     required = _required_external_contract_ids(documents)
     existing_required = required - set(selected_contracts or {}) - (set(registry.uris) if registry else set())
     contract_index = (_existing_contracts(source_roots, existing_required, _native_contract_resolver(manifest, manifest_file))
@@ -817,7 +774,7 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                     if is_plain_scalar_schema(candidate):
                         scalar_schemas[reference] = candidate
             continue  # Validation-only references are not necessarily API types.
-        if not _has_external_contract_symbols(contract, languages):
+        if not _has_external_contract_symbols(contract):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00080__INCOMPLETE_EXTERNAL_JAVA_PYTHON_CONTRACT, str(reference)))
         # A selected enum declaration was read directly from a source input.
         # Its own compilation validates it; no publication or network fetch is required.
@@ -845,11 +802,17 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00090__XSD_IMPORT_REQUIRES_SCHEMALOCATION_IN, str(source.resource)))
             if local_schema is not None or resolver.has_mapping(namespace) or (registry and namespace in registry.xml_namespaces) or (location and location.startswith('https://')):
                 indexed = registry.xml_namespaces.get(namespace, ()) if registry else ()
-                imported = (indexed[0].content.encode('utf-8') if len(indexed) == 1
-                            else local_schema.content if local_schema is not None
-                            else resolver.resolve(location or namespace, namespace=namespace).content)
-                location = location or namespace
-                document_uri = location.partition('#')[0]
+                document_uri = (location or namespace).partition('#')[0]
+                if len(indexed) == 1:
+                    imported = indexed[0].content.encode('utf-8') if isinstance(indexed[0].content, str) else indexed[0].content
+                    location = indexed[0].resource
+                else:
+                    resolved = local_schema if local_schema is not None else resolver.resolve(location or namespace, namespace=namespace)
+                    imported = resolved.content
+                    location = resolved.origin if local_schema is not None else resolved.uri
+                    if '://' not in location:
+                        path = Path(location).resolve()
+                        location = str(path.relative_to(repository.resolve())) if path.is_relative_to(repository.resolve()) else str(path)
             else:
                 if '://' in location or Path(location).is_absolute():
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00099__UNSUPPORTED_XSD_IMPORT_LOCATION, str(location)))
@@ -860,8 +823,11 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                     raise FileNotFoundError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00101__MISSING_LOCAL_XSD_IMPORT, str(str(target))))
                 imported = target.read_bytes()
                 document_uri = ''
+                location = str(target.resolve().relative_to(repository.resolve()))
             imported_root = ET.fromstring(imported)
-            imported_documents[location] = imported
+            previous = imported_documents.setdefault(location, imported)
+            if previous != imported:
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00745__CONFLICTING_DEPENDENCY_SOURCE, location))
             if imported_root.get('targetNamespace', '') != namespace:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00091__XSD_IMPORTED_TARGETNAMESPACE_MISMATCH, str(location)))
             if dependency_documents is not None:
@@ -886,7 +852,7 @@ def _external_parents(manifest: Mapping[str, Any], manifest_file: Path,
                     continue
                 if (document_uri or identity in (selected_contracts or {})) and identity in contract_index and identity in required:
                     contract = contract_index[identity]
-                    if _has_external_contract_symbols(contract, languages):
+                    if _has_external_contract_symbols(contract):
                         result[identity] = contract
     if dependency_documents is not None:
         for resource, content in scalar_schemas.items():
@@ -903,7 +869,7 @@ class AIcdDefsCodegenRegisteredManifest:
 
 class SchemaRegistry:
     """Invocation-scoped source index; registration never depends on emitted files."""
-    pending = {'java': 'AIxPendingContract', 'python_type': 'AIxPendingContract',
+    pending = {'python_type': 'AIxPendingContract',
                'python_module': 'aix_pending_contract'}
 
     def __init__(self, manifests):
@@ -1102,7 +1068,7 @@ def _finalize_selected_contracts(compilations: list[AIcdDefsCodegenManifestCompi
                             interface=locCompositions['common_interface'],
                             interface_file=locCompositions['common_interface_file'])
             locNames = _names(locDeclarations, locCompiled.identity_keys, locNaming, locRoles,
-                              locLanguage, locPlan)
+                              locPlan)
             for locNode in locDeclarations:
                 locAliases = {alias for alias in locRequested if registry.matches(alias, locNode)}
                 if not locAliases.intersection(locRequested):
@@ -1117,8 +1083,7 @@ def _finalize_selected_contracts(compilations: list[AIcdDefsCodegenManifestCompi
                 if locSubpackage:
                     locPackageName += '.' + locSubpackage
                 for locAlias in locAliases.intersection(locRequested):
-                    locSymbol = ({'java': locPackageName + '.' + locType} if locLanguage == 'java'
-                                 else {'python_type': locType, 'python_module': locPackageName + '.' + locModule})
+                    locSymbol = {'python_type': locType, 'python_module': locPackageName + '.' + locModule}
                     locIdentity = locCompiled.identity_keys.get(locNode.identity)
                     if locIdentity is not None:
                         locSymbol['identity'] = locIdentity
@@ -1133,16 +1098,12 @@ def _finalize_selected_contracts(compilations: list[AIcdDefsCodegenManifestCompi
         if not locSymbols.get(locAlias):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00081__SELECTED_SCHEMA_DECLARATION_HAS_NO_EMITTED_NOMINAL_CONTRACT, str(locAlias)))
         locSymbol = locSymbols[locAlias]
-        # Single-language generation still validates both emitter projections.
-        locSymbol.setdefault('java', 'AIxUnusedExternal')
-        locSymbol.setdefault('python_type', 'AIxUnusedExternal')
-        locSymbol.setdefault('python_module', 'aix_unused_external')
         for locCompilation in compilations:
             if locCompilation.external.get(locAlias) == registry.pending:
                 locCompilation.external[locAlias] = dict(locSymbol)
 
 
-def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=None, target=None) -> AIcdDefsCodegenManifestCompilation:
+def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=None) -> AIcdDefsCodegenManifestCompilation:
     """Construct and render all output targets without modifying the repository.
 
     This is intentionally strict: the manifest provides the original schema
@@ -1153,6 +1114,8 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
     manifest = registry.batches[manifest_file].manifest if registry else _read_document(manifest_file)
     if {'mutable_sdo_java', 'mutable_sdo_python'} & manifest.keys():
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00060__DEFS_CODEGEN_PRODUCES_READ_ONLY_DATAOBJECT_CONTRACTS_ONLY_RUN))
+    if set(manifest['profiles']) != {'python'} or set(manifest['output_compositions']) != {'python'}:
+        raise ValueError('Python DefsCodegen requires a Python-only output profile')
     root_value = manifest['repository_root']
     repository = _selected_file(manifest_file, root_value)
     if not repository.is_dir():
@@ -1179,14 +1142,12 @@ def _compile_manifest(manifest_file: Path, *, selected_contracts=None, registry=
             schema_urls[(source.kind, source.resource)] = location
     dependency_documents = list(registry.dependencies_for(documents)) if registry else []
     parents = _external_parents(
-        manifest, manifest_file, documents, selected_contracts, registry, dependency_documents, target)
+        manifest, manifest_file, documents, selected_contracts, registry, dependency_documents)
     external = parents.contracts
     if 'versions' in manifest:
         raise ValueError('Manifest versions are no longer supported; configure schema identity conventions')
     batches = []
-    for language in sorted(manifest['profiles']):
-        if target is not None and language != target:
-            continue
+    for language in ('python',):
         settings = manifest['profiles'][language]
         profiles = registry.naming_profiles if registry else {}
         key = (manifest_file.parent, language, json.dumps(settings, sort_keys=True))
@@ -1239,24 +1200,29 @@ def _plan_compilations(compilations: list[AIcdDefsCodegenManifestCompilation]):
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00093__CONFLICTING_SEMANTIC_NAMING_STRATEGIES_FOR, str(package)))
             settings[domain] = strategy, mode
             compositions = manifest['output_compositions'][language]
-            selected = _names(declarations, compiled.identity_keys, naming, compositions, language)
+            selected = _names(declarations, compiled.identity_keys, naming, compositions, qualify=False)
             choices = AIcDefsCodegenCanonicalSourceEmitter._choice_parents(
                 {node.identity: node for node in declarations})
             kind = '+'.join(sorted({doc.kind.name for doc in documents}))
             for node in declarations:
                 typename, module = selected[node.identity]
                 early = compiled.name_assignments.get(node.identity, Assignment())
-                key = (typename.casefold(), module.casefold(), early.subpackage)
+                identity_key = compiled.identity_keys[node.identity]
+                schema_key = identity_key.schema_identity
+                scope = ((schema_key.schema_path_components, schema_key.schema_name,
+                          schema_key.schema_version, identity_key.type_path_components)
+                         if identity_key.type_path_components else ())
+                key = (repr(scope), typename.casefold(), module.casefold(), early.subpackage)
                 # Scalar/list aliases don't generate a public nominal symbol.
                 emits = (not isinstance(node.structure, AIcgdCollectionNode_1)
                          and (not isinstance(node.structure, AIcgdResolutionTerminalTypeNode_1) or node.identity in choices))
                 # Reserve the actual naming-profile rendering, including existing
                 # natural names such as Configuration2, not a guessed filename.
                 def postfix_key(suffix, node=node, naming=naming, compiled=compiled,
-                                compositions=compositions, language=language, early=early):
-                    pair = _names((node,), compiled.identity_keys, naming, compositions, language,
-                                  {node.identity: Assignment(suffix)})[node.identity]
-                    return (*tuple(name.casefold() for name in pair), early.subpackage)
+                                compositions=compositions, language=language, early=early, scope=scope, choices=choices):
+                    pair = _names((node,), compiled.identity_keys, naming, compositions,
+                                  {node.identity: Assignment(suffix)}, qualify=False)[node.identity]
+                    return (repr(scope), *tuple(name.casefold() for name in pair), early.subpackage)
                 if AInDiagnosticSeverity.TRACE.is_log_enabled():
                     catalog_trace(AIsDefsCodegenDiagnosticIds.Trace.T00001__CANONICAL_TYPE_IDENTITY,
                                   (domain, kind), node.identity, compiled.identity_keys.get(node.identity),
@@ -1305,13 +1271,9 @@ def _render_compilation(compilation: AIcdDefsCodegenManifestCompilation, assignm
         declarations, identities = batch.declarations, batch.identities
         plan = assignments.get(language, {})
         selected = _names(declarations, compiled.identity_keys, naming,
-                          manifest['output_compositions'][language], language, plan)
-        # This target may carry different (yet semantically equivalent) synthetic
-        # identifier spellings than the other language's naming profile.
+                          manifest['output_compositions'][language], plan)
         names = {node.identity: AIcdDefsCodegenEmissionName(
-            selected[node.identity][0] if language == 'java' else f'AIxUnused{index}',
-            selected[node.identity][0] if language == 'python' else f'AIxUnused{index}',
-            selected[node.identity][1] if language == 'python' else f'aix_unused_{index}',
+            selected[node.identity][0], selected[node.identity][1],
             plan.get(node.identity, Assignment()).subpackage,
             plan.get(node.identity, Assignment()).representative)
             for index, node in enumerate(declarations)}
@@ -1326,26 +1288,36 @@ def _render_compilation(compilation: AIcdDefsCodegenManifestCompilation, assignm
             for node in opted_in:
                 if isinstance(node.structure, AIcgdEnum_1):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00102__BUSINESS_PARENT_REQUIRES_A_DATAOBJECT_INTERFACE, str(node.identity)))
-                pair = _names((node,), compiled.identity_keys, naming, roles, language, plan)[node.identity]
+                pair = _names((node,), compiled.identity_keys, naming, roles, plan, qualify=False)[node.identity]
                 parent_names[node.identity] = pair
         if not compositions.get('common_interface') or not compositions.get('common_interface_file'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00082__MISSING_EXPLICIT_COMMON_INTERFACE_NAMING_COMPOSITIONS_FOR, f'{manifest_file}', f'{language}'))
         common_roles = dict(compositions, interface=compositions['common_interface'],
                             interface_file=compositions['common_interface_file'])
         common_selected = _names(declarations, compiled.identity_keys, naming, common_roles,
-                                 language, plan)
+                                 plan)
         common_names = {node.identity: AIcdDefsCodegenEmissionName(
-            common_selected[node.identity][0] if language == 'java' else f'AIxUnused{index}',
-            common_selected[node.identity][0] if language == 'python' else f'AIxUnused{index}',
-            common_selected[node.identity][1] if language == 'python' else f'aix_unused_{index}',
+            common_selected[node.identity][0], common_selected[node.identity][1],
             plan.get(node.identity, Assignment()).subpackage,
             plan.get(node.identity, Assignment()).representative)
             for index, node in enumerate(declarations)}
         for table in (names, common_names):
+            by_key = {compiled.identity_keys[identity]: identity for identity in table}
+            for identity in sorted(table, key=lambda value: len(compiled.identity_keys[value].type_path_components)):
+                key = compiled.identity_keys[identity]
+                if not key.type_path_components:
+                    continue
+                parent = replace(key, type_path_components=key.type_path_components[:-1],
+                                 type_name=key.type_path_components[-1])
+                owner = table[by_key[parent]]
+                symbol = table[identity]
+                if symbol.subpackage and symbol.subpackage != owner.subpackage:
+                    raise ValueError(f'A nested type cannot move to another package: {key!r}')
+                table[identity] = replace(symbol, subpackage=owner.subpackage)
             for identity, symbol in tuple(table.items()):
                 if symbol.representative:
                     primary = table[symbol.representative]
-                    table[identity] = AIcdDefsCodegenEmissionName(primary.java_type, primary.python_type,
+                    table[identity] = AIcdDefsCodegenEmissionName(primary.python_type,
                         primary.python_module, primary.subpackage, symbol.representative)
         # The source dialect no longer has its own public DO interface.
         # Emit its enum/value types separately; unified interfaces come from
@@ -1353,8 +1325,8 @@ def _render_compilation(compilation: AIcdDefsCodegenManifestCompilation, assignm
         emitter = AIcDefsCodegenCanonicalSourceEmitter(
             naming, names, package, compositions['interface'],
             external_parents=external, schema_urls=schema_urls, qualified_references=qualified,
-            business_parents=parent_names, target_language=language, resolver=compiled.resolver(external))
-        produced = [item for item in emitter.render(compiled.types) if item.language == language]
+            business_parents=parent_names, resolver=compiled.resolver(external))
+        produced = emitter.render(compiled.types)
         output_root = _inside(repository, manifest['output_dirs'][language], generated=True)
         if include_common_context:
             # Retain the linked, representation-specific canonical graph as the
@@ -1363,12 +1335,10 @@ def _render_compilation(compilation: AIcdDefsCodegenManifestCompilation, assignm
             shared_emitter = AIcDefsCodegenCanonicalSourceEmitter(
                 naming, common_names, package, external_parents=external,
                 schema_urls=schema_urls, common_projection=True, qualified_references=qualified,
-                business_parents=parent_names, target_language=language, resolver=compiled.resolver(external))
+                business_parents=parent_names, resolver=compiled.resolver(external))
             shared_files = shared_emitter.render(compiled.types)
             nodes = {node.identity: node for node in declarations}
             for shared in shared_files:
-                if shared.language != language:
-                    continue
                 relative = (output_root / shared.relative_path).relative_to(repository).as_posix()
                 common_context[relative] = AIcdDefsCodegenCommonContext(node=shared.declaration, nodes=nodes,
                     emitter=shared_emitter, language=language, original=shared.content)
@@ -1427,63 +1397,40 @@ def publish(repository: Path, outputs: Mapping[str, str], check: bool = False,
 
 
 
-_ENUM_JAVA_ALTERNATE = re.compile(r'(?m)^ \* <p>Equivalent schema identity: TypeIdentityKey\(.*?</p>\n')
 _ENUM_PYTHON_ALTERNATE = re.compile(r'(?m)\n    Equivalent schema identity: TypeIdentityKey\(.*?(?=\n|""")')
-_ENUM_JAVA_SOURCE_CONSTANT = re.compile(
-    r'(?m)^\s*public static final String CANONICAL_SOURCE_(?:ID|RESOURCE)\s*=\s*"(?:\\.|[^"\\])*";\s*$')
 
 
-def _enum_api(source: str, *, python: bool) -> str:
-    """Compare executable enum contracts, not representation-specific Javadocs.
-
-    Only Java's canonical SOURCE_ID and SOURCE_RESOURCE fields are excluded:
-    these denote the original wire schema rather than the shared enum ABI.
-    CANONICAL_SOURCE_VERSION and all enum values/methods stay in the comparison.
-    """
-    if python:
-        tree = ast.parse(re.sub(r"(?m)^    (?:__data_object__|__equivalent_data_objects__) = .*\s*$", "", source))
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef,
-                                 ast.AsyncFunctionDef)) and node.body:
-                first = node.body[0]
-                if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
-                        and isinstance(first.value.value, str)):
-                    node.body.pop(0)
-        return ast.dump(tree, include_attributes=False)
-    without_sources = _ENUM_JAVA_SOURCE_CONSTANT.sub('', source)
-    without_sources = re.sub(r"(?m)^@eu\.algites\.lib\.data\.dataobject\.AIaDataObject\((?:description|schemaPathPrefix) = .*\)\s*$", "", without_sources)
-    without_comments = re.sub(r'/\*.*?\*/', '', without_sources, flags=re.DOTALL)
-    return '\n'.join(line.strip() for line in without_comments.splitlines() if line.strip())
+def _enum_api(source: str) -> str:
+    """Compare executable Python enum contracts without schema provenance."""
+    tree = ast.parse(re.sub(r"(?m)^    (?:__data_object__|__equivalent_data_objects__) = .*\s*$", "", source))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef,
+                             ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                    and isinstance(first.value.value, str)):
+                node.body.pop(0)
+    return ast.dump(tree, include_attributes=False)
 
 
 def _coalesce_equivalent_enum_sources(existing, proposed, path: str):
     """Merge enum API and structured provenance before publication."""
     from dataclasses import replace
     a, b = existing.content, proposed.content
-    is_java = path.endswith('.java')
-    is_python = path.endswith('.py')
-    if not ((is_java and 'public enum ' in a and 'public enum ' in b)
-            or (is_python and 'class ' in a and 'class ' in b and 'Enum' in a and 'Enum' in b)):
+    if not (path.endswith('.py') and 'class ' in a and 'class ' in b and 'Enum' in a and 'Enum' in b):
         if a == b:
             return existing
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00062__CONFLICTING_DEFS_OUTPUTS_AT_NON_ENUM_DECLARATION_COLLISION, path))
-    if not existing.identities or not proposed.identities or _enum_api(a, python=is_python) != _enum_api(b, python=is_python):
+    if not existing.identities or not proposed.identities or _enum_api(a) != _enum_api(b):
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00063__CONFLICTING_DEFS_ENUM_DECLARATIONS_AT_VERSUS_ENUM_VALUES_VERSION, path, str(existing.identities), str(proposed.identities)))
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import normalize_type_keys
     identities = tuple(sorted(set(normalize_type_keys(existing.identities + proposed.identities)), key=lambda key: (key.schema_identity.schema_path_components, key.schema_identity.schema_name, key.schema_identity.schema_version or "", key.type_path_components, key.type_name)))
     primary = existing if existing.type_identity == identities[0] else proposed
-    source = (_ENUM_PYTHON_ALTERNATE if is_python else _ENUM_JAVA_ALTERNATE).sub('', primary.content)
-    source = re.sub(r"(?m)^@eu\.algites\.lib\.data\.dataobject\.AIaDataObject\(schemaPathPrefix = .*\)\n", "", source)
+    source = _ENUM_PYTHON_ALTERNATE.sub('', primary.content)
     source = re.sub(r"(?m)^    __equivalent_data_objects__ = .*\n", "", source)
     if len(identities) > 1:
-        if is_java:
-            additions = ''.join(f' * <p>Equivalent schema identity: {key}</p>\n' for key in identities[1:])
-            end = source.find(' * @author ')
-            if end < 0:
-                end = source.find(' */')
-        else:
-            additions = ''.join(f'\n    Equivalent schema identity: {key}' for key in identities[1:])
-            end = source.find('"""', source.find('Canonical identity:'))
+        additions = ''.join(f'\n    Equivalent schema identity: {key}' for key in identities[1:])
+        end = source.find('"""', source.find('Canonical identity:'))
         if end >= 0:
             source = source[:end] + additions + source[end:]
     return replace(primary, content=source, type_identity=identities[0], identities=identities)
@@ -1540,6 +1487,7 @@ def _common_member(member, counterparts):
                             if all(isinstance(v, AIcgdCollectionNode_1) for v in structures)
                             else _combine_common_scalar(structures))
         return model_replace(member, structure=common_structure,
+                             source_bindings=merge_bindings(*(v.source_bindings for v in values)),
                              min_item_count=minimum_bound('min_item_count'),
                              max_item_count=maximum_bound('max_item_count'),
                              default_kind=member.default_kind if all(v.default_kind == member.default_kind
@@ -1562,17 +1510,14 @@ def _common_member(member, counterparts):
     return member
 
 
-def _merge_common_contract(path: str, contexts) -> str:
-    """Project a single common interface from all available format contracts.
+def _project_common_node(path: str, contexts):
+    """Project one declaration from all available schema representations.
 
-    Source identities and wire metadata remain on the format-specific contracts.
+    Source identities and wire metadata retain their independent bindings.
     Every semantic member must have a matching, typed neutral declaration; a
     mismatch is reported with its output path rather than silently discarded.
     Source provenance selects a stable representative for documentation.
     """
-    contexts = sorted(contexts, key=lambda context: (
-        AIngSourceInputKind_1.XMLDEFS not in context.node.source_bindings,
-        context.language, context.original))
     if len({context.node.inherit_nongenerated_business_parent_interface for context in contexts}) != 1:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00066__CONFLICTING_BUSINESS_PARENT_INHERITANCE_ACROSS_SCHEMA_FORMATS, f'{path}'))
     if len({context.emitter.business_parents.get(context.node.identity) for context in contexts}) != 1:
@@ -1594,33 +1539,51 @@ def _merge_common_contract(path: str, contexts) -> str:
             if previous != value:
                 raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00097__CONFLICTING_PUBLISHED_SCHEMA_URL_FOR, f'{path}', f'{key}'))
 
-    def render_shared(node, nodes, emitter, language):
-        renderer = emitter.with_source_representations(representations, schema_urls)
-        parents = renderer._choice_parents(nodes)
-        return (renderer._java_source(node, nodes, parents) if language == 'java'
-                else renderer._python_source(node, nodes, parents))
-
-    if len(contexts) == 1:
-        context = contexts[0]
-        node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
-        return render_shared(node, nodes, emitter, language)
-    # Exclusive alternatives are not objects with a common getter map. Their
-    # shared CHOICE interface is deliberately empty; the concrete variants
-    # remain format-owned and keep their complete alternative metadata.
+    first = contexts[0]
+    emitter = first.emitter.with_source_representations(representations, schema_urls)
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import normalize_type_keys
+    keys = [context.emitter.resolver.identity_key(context.node.identity)
+            for context in contexts if context.emitter.resolver is not None]
+    keys = [key for key in keys if key is not None]
+    if keys:
+        normalized = normalize_type_keys(keys)
+        if len(set(normalized)) != 1:
+            raise ValueError(f'Conflicting structured identities at {path}: {keys!r}')
+        emitter._projection_identity_key = normalized[0]
+    bindings = {kind: source.source_bindings[kind] for kind, source in representations.items()}
+    node = first.node
     shapes = [context.node.structure for context in contexts]
+    if len(contexts) == 1:
+        return node, first.nodes, emitter
+    if all(isinstance(item, AIcgdEnum_1) for item in shapes):
+        signatures = {(item.base_scalar_type, tuple(value.wire_value for value in item.values))
+                      for item in shapes}
+        if len(signatures) != 1:
+            raise ValueError(f'Incompatible nested enum at {path}')
+        return model_replace(node, source_bindings=bindings), first.nodes, emitter
+    if all(isinstance(item, AIcgdResolutionTerminalTypeNode_1) for item in shapes):
+        return model_replace(node, source_bindings=bindings,
+                             structure=_combine_common_scalar(shapes)), first.nodes, emitter
     if all(isinstance(item, AIcgdElementList_1) and item.composition.name == 'CHOICE'
            for item in shapes):
-        context = contexts[0]
-        node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
-        return render_shared(node, nodes, emitter, language)
+        alternatives = {}
+        for context in contexts:
+            for child in context.node.structure.children:
+                key = context.emitter.resolver.identity_key(child.structure.identity)
+                if key is None:
+                    raise ValueError(f'Missing structured CHOICE variant identity at {path}')
+                alternatives.setdefault(key, child)
+                emitter.output_names[child.structure.identity] = context.emitter.output_names[child.structure.identity]
+        return model_replace(node, source_bindings=bindings,
+                             structure=model_replace(node.structure, children=tuple(alternatives.values()))), first.nodes, emitter
     entries = []
     for context in contexts:
-        node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
+        node, nodes, local_emitter, language = context.node, context.nodes, context.emitter, context.language
         structure = node.structure
-        if not isinstance(structure, AIcgdElementList_1):
+        if not isinstance(structure, AIcgdElementList_1) or structure.composition.name not in ('ALL', 'SEQUENCE'):
             raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00083__COMMON_REPRESENTATION_MERGING_OF_NON_OBJECT_TYPES_REQUIRES_AN, f'{path}'))
         target = language
-        fields = {field[0]: field for field in emitter._fields(node, nodes, target)}
+        fields = {field[0]: field for field in local_emitter._fields(node, nodes)}
         children = {member.name: member for member in structure.children
                     if isinstance(member, (AIcgdElement_1, AIcgdCollectionNode_1, AIcgdMap_1))}
         entries.append(AIcdDefsCodegenCommonEntry(context=context, fields=fields, children=children))
@@ -1649,49 +1612,55 @@ def _merge_common_contract(path: str, contexts) -> str:
                 _catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00085__INCOMPATIBLE_TYPES_FOR_SEMANTIC_FIELD_HARMONIZE_THE_XML_JSON, f'{path}', f'{name!r}', f'{differences}'))
     first = entries[0]
     context = first.context
-    node, nodes, emitter, language = context.node, context.nodes, context.emitter, context.language
+    node, nodes = context.node, context.nodes
     children = [(_common_member(member, tuple(entry.children[member.name] for entry in entries[1:]))
                  if member.name in shared else None)
                 for member in node.structure.children if hasattr(member, 'name')]
-    bindings = {}
-    for source in representations.values():
-        for kind, values in source.source_bindings.items():
-            if kind in bindings:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00098__AMBIGUOUS_SOURCE_REPRESENTATION, f'{path}', f'{kind}'))
-            bindings[kind] = values
     projected = model_replace(node, source_bindings=bindings, structure=model_replace(node.structure,
         children=tuple(child for child in children if child is not None)))
-    # Preserve the other named declarations as type-resolution dependencies,
-    # including synthetic types referenced by retained common getters.
-    projected_types = dict(nodes, **{node.identity: projected})
-    return render_shared(projected, projected_types, emitter, language)
+    return projected, nodes, emitter
 
+
+def _merge_common_contract(path: str, contexts) -> str:
+    """Merge each emitted declaration by its complete structured identity."""
+    def project(group):
+        group = sorted(group, key=lambda context: (
+            AIngSourceInputKind_1.XMLDEFS not in context.node.source_bindings,
+            tuple(sorted(kind.name for kind in context.node.source_bindings)),
+            context.language, context.original))
+        node, nodes, emitter = _project_common_node(path, group)
+        if len(group) == 1:
+            return node, nodes, emitter, emitter._choice_parents(nodes)
+        children = {}
+        symbols = {}
+        names_by_key = {}
+        for context in group:
+            parents = context.emitter._choice_parents(context.nodes)
+            for child in context.emitter._nested_types(context.node, context.nodes, parents):
+                key = context.emitter.resolver.identity_key(child.identity)
+                if key is None:
+                    raise ValueError(f'Missing structured nested identity at {path}: {child.identity}')
+                symbol = context.emitter.output_names[child.identity]
+                name = symbol.python_type
+                if symbols.setdefault(name, key) != key or names_by_key.setdefault(key, name) != name:
+                    raise ValueError(f'Conflicting nested identities at {path}: {name}')
+                children.setdefault(key, []).append(model_context_replace(context, node=child))
+        emitter._projected_children = tuple(project(items) for items in children.values())
+        return node, nodes, emitter, emitter._choice_parents(nodes)
+
+    from dataclasses import replace as model_context_replace
+    node, nodes, emitter, parents = project(contexts)
+    return emitter._python_tree(node, nodes, parents)
 
 def _execute_manifests(manifests: list[Path], *, check: bool = False,
                        cleanup_output_folder_before_generation: bool = False) -> int:
     """Internal canonical compilation, never a second public configuration API."""
     if not manifests:
         raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00068__NO_DEFS_INPUT_SCHEMAS_SELECTED))
-    if (os.environ.get('ALGITES_DEFS_PARALLEL_TARGETS') == '1'
-            and all(set(_read_document(path)['profiles']) == {'java', 'python'} for path in manifests)):
-        from concurrent.futures import ProcessPoolExecutor
-        from multiprocessing import get_context
-        # Keep every package in the same naming domain in one process. Only
-        # rendered sources cross process boundaries, never live SDO instances.
-        print('Defs Codegen: parallel targets java + python (2 processes)', flush=True)
-        with ProcessPoolExecutor(max_workers=2, mp_context=get_context('spawn')) as pool:
-            java, python = [pool.submit(_prepare_outputs, manifests, lang)
-                            for lang in ('java', 'python')]
-            repository, outputs = java.result()
-            other_repository, other = python.result()
-        if repository != other_repository:
-            raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00086__ALL_DEFS_INPUTS_MUST_SHARE_ONE_REPOSITORY_ROOT))
-        for path, content in other.items():
-            if path in outputs:
-                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00087__SOURCE_SPECIFIC_COMMON_OUTPUT_COLLISION, str(path)))
-            outputs[path] = content
-    else:
-        repository, outputs = _prepare_outputs(manifests)
+    for manifest in manifests:
+        if set(_read_document(manifest)['profiles']) != {'python'}:
+            raise ValueError('Python DefsCodegen requires a Python-only output profile')
+    repository, outputs = _prepare_outputs(manifests)
     # One publication barrier, including cleanup and check-only mode.
     for path in publish(repository, outputs, check=check,
                         cleanup_output_folder_before_generation=cleanup_output_folder_before_generation):
@@ -1699,9 +1668,9 @@ def _execute_manifests(manifests: list[Path], *, check: bool = False,
     return 0
 
 
-def _prepare_outputs(manifests, target=None):
+def _prepare_outputs(manifests):
     registry = SchemaRegistry(manifests)
-    compilations = [_compile_manifest(manifest, registry=registry, target=target) for manifest in manifests]
+    compilations = [_compile_manifest(manifest, registry=registry) for manifest in manifests]
     plans = _plan_compilations(compilations)
     _finalize_selected_contracts(compilations, plans, registry)
     prepared = [_render_compilation(compilation, {batch.language: plans[index, batch.language]

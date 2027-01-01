@@ -185,7 +185,7 @@ public final class AIcDefsCodegenCanonicalCli {
     private static List<AIcdDefsCodegenSourceDocument> documents(Path manifest, Map<String,Object> options, Path root) throws Exception {
         var documents = new ArrayList<AIcdDefsCodegenSourceDocument>();
         Map<String, Object> inputNaming = mapping(options.get("input_naming"), "input_naming");
-        var inputCatalogs = new LinkedHashMap<String, AIiNameConventionCatalog>();
+        var inputCatalogs = new LinkedHashMap<String, AIiNameConventionCatalog<?>>();
         var locLocations = options.containsKey("schema_source_locations_property_file")
                 ? AIcDefsCodegenSchemaReferenceResolver.readSourceLocations(absolute(manifest, string(options, "schema_source_locations_property_file")))
                 : Map.<String,String>of();
@@ -209,12 +209,14 @@ public final class AIcDefsCodegenCanonicalCli {
                 catalog = AIcCodegenNamingCatalogResolver.resolve(family, catalogPath == null ? List.of() : List.of(catalogPath), manifest.toAbsolutePath().getParent());
                 inputCatalogs.put(locCatalogKey, catalog);
             }
-            var matched = ((AIcNameConventionCatalog) catalog).recognizeFilename(file.getFileName().toString(), Set.of(sourceProfile));
-            if (matched == null || !matched.variables().containsKey("identifier")) {
+            var locMatches = catalog.parseNameByMatchingConventions(file.getFileName().toString(),
+                    List.of("file_name_stem", "file_name_suffix"), Set.of(sourceProfile));
+            var locMatched = locMatches.size() == 1 ? locMatches.get(0) : null;
+            if (locMatched == null || !locMatched.extractedVariableValues().containsKey("identifier")) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00711__FILENAME_DOES_NOT_MATCH_WITH_IDENTIFIER_AND_VERSION, String.valueOf(file), String.valueOf(sourceProfile)));
             }
-            String identifierRule = catalog.resolveVariableConventionId(sourceProfile, "file_name_stem", "identifier");
-            String rootName = catalog.composeNameValue(sourceProfile, "type_name", matched.variables(), java.util.Collections.singletonMap("identifier", identifierRule));
+            String identifierRule = catalog.evaluateVariableConventionIdInNameComposition(sourceProfile, "file_name_stem", "identifier");
+            String rootName = catalog.composeNameFromVariableValues(sourceProfile, "type_name", locMatched.extractedVariableValues(), java.util.Collections.singletonMap("identifier", identifierRule));
             String locIdentifierProfile = (String) selected.get("identity_from_identifier_profile");
             String locLocationProfile = (String) selected.get("identity_from_source_location_profile");
             String locDeclaredId = AIcDefsCodegenSchemaIdentity.declaredSchemaId(sourceKind, content);
@@ -225,7 +227,7 @@ public final class AIcDefsCodegenCanonicalCli {
             if (identityKey == null)
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00755__MISSING_SCHEMA_IDENTITY_SOURCE, String.valueOf(relative)));
             documents.add(new AIcdDefsCodegenSourceDocument(sourceKind, relative, content,
-                    rootName, string(options,"package_name").replace('.','/') + "/" + AIiNameComponentValue.requireSingleValue(matched.variables(), "identifier"), identityKey));
+                    rootName, string(options,"package_name").replace('.','/') + "/" + AIiNameComponentValue.requireSingleValue(locMatched.extractedVariableValues(), "identifier"), identityKey));
         }
         if (documents.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00464__NO_DEFS_INPUT_DOCUMENTS));
         return List.copyOf(documents);
@@ -407,10 +409,9 @@ public final class AIcDefsCodegenCanonicalCli {
         }
         Map<String, Object> profiles = mapping(options.get("profiles"), "profiles");
         Map<String, Object> compositions = mapping(options.get("output_compositions"), "output compositions");
-        var javaNaming = profile(manifest, profiles.containsKey("java") ? "java" : "python", mapping(profiles.containsKey("java")
-                ? profiles.get("java") : profiles.get("python"), "java profile"));
-        var pythonNaming = profile(manifest, profiles.containsKey("python") ? "python" : "java", mapping(profiles.containsKey("python")
-                ? profiles.get("python") : profiles.get("java"), "python profile"));
+        if (!profiles.keySet().equals(Set.of("java")) || !compositions.keySet().equals(Set.of("java")))
+            throw new IllegalArgumentException("Java DefsCodegen requires a Java-only output profile");
+        var javaNaming = profile(manifest, "java", mapping(profiles.get("java"), "java profile"));
         if (options.containsKey("versions"))
             throw new IllegalArgumentException("Manifest versions are no longer supported; configure schema identity conventions");
         String packageName = string(options, "package_name");
@@ -418,13 +419,9 @@ public final class AIcDefsCodegenCanonicalCli {
         // as the Python native pipeline; unknown schema keywords fail closed.
         boolean locIgnoreUnsupported = Boolean.TRUE.equals(options.get("ignore_unsupported_schema_keywords"));
         var schemaValidator = new AIcDefsCodegenCanonicalSchemaValidator(canonicalSchema, locIgnoreUnsupported);
-        var compiler = new AIcDefsCodegenCanonicalCompiler(javaNaming, pythonNaming,
-                schemaValidator::validate,
-                stringMap(mapping(compositions.containsKey("java") ? compositions.get("java")
-                        : compositions.get("python"), "java output compositions"), "java"),
-                stringMap(mapping(compositions.containsKey("python") ? compositions.get("python")
-                        : compositions.get("java"), "python output compositions"), "python"),
-                packageName).withIgnoreUnsupportedSchemaKeywords(locIgnoreUnsupported).withTargetLanguages(compositions.keySet()).withSemanticNaming(
+        var compiler = new AIcDefsCodegenCanonicalCompiler(javaNaming, schemaValidator::validate,
+                stringMap(mapping(compositions.get("java"), "java output compositions"), "java"),
+                packageName).withIgnoreUnsupportedSchemaKeywords(locIgnoreUnsupported).withSemanticNaming(
                     IdentityKind.valueOf(String.valueOf(options.getOrDefault(
                         "semantic-structure-identity-path-resolution-kind","SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH"))),
                     ConflictKind.valueOf(String.valueOf(options.getOrDefault(
@@ -452,15 +449,12 @@ public final class AIcDefsCodegenCanonicalCli {
         existingRequired.removeAll(registry.uris.keySet());
         var discovered = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
         if (!existingRequired.isEmpty())
-            discovered.putAll(existingContracts(roots, existingRequired, nativeNaming(manifest, options, profiles, compositions), compositions.keySet()));
+            discovered.putAll(existingContracts(roots, existingRequired, nativeNaming(manifest, options, profiles, compositions)));
         discovered.putAll(selectedContracts);
         for (var entry : declarations.entrySet()) {
             var binding = mapping(entry.getValue(), "external contract " + entry.getKey());
             dependencyDocuments.add(dependencyDocument(resolver.resolve(entry.getKey(), null), options, manifest));
-            external.put(entry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    compositions.containsKey("java") ? string(binding, "java") : (String) binding.get("java"),
-                    compositions.containsKey("python") ? string(binding, "python_type") : (String) binding.get("python_type"),
-                    compositions.containsKey("python") ? string(binding, "python_module") : (String) binding.get("python_module")));
+            external.put(entry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(string(binding, "java")));
         }
         // Resolve the parent schema, then bind it to the previously generated
         // compiled interface. Availability of HTTPS content alone is not enough.
@@ -717,16 +711,17 @@ public final class AIcDefsCodegenCanonicalCli {
     /**
      * Inspect verified generated DataObject contracts from declared dependency
      * checkouts. Only schema IDs/URLs and declaration identities are read; no
-     * external Python or Java code is imported or executed.
+     * external Java code is loaded or executed.
      * @param roots declared source checkouts containing already generated contracts
-     * @return public URI/QName to both compiled technology names
+     * @return public URI/QName to compiled Java technology names
      * @throws IOException on unreadable declared source roots
      */
     private static AIcDefsCodegenExternalContractIndex.NativeNaming nativeNaming(Path aManifest,
             Map<String, Object> aOptions, Map<String, Object> aProfiles, Map<String, Object> aCompositions) throws IOException {
-        Map<String, AIiNameConventionCatalog> locCatalogs = new LinkedHashMap<>();
+        Map<String, AIiNameConventionCatalog<?>> locCatalogs = new LinkedHashMap<>();
         Map<String, Map<String, String>> locConventions = new LinkedHashMap<>();
         for (String locLanguage : aProfiles.keySet()) {
+            if (!locLanguage.equals("java")) continue;
             locCatalogs.put(locLanguage, profile(aManifest, locLanguage, mapping(aProfiles.get(locLanguage), locLanguage)).catalog());
             locConventions.put(locLanguage, stringMap(mapping(aCompositions.get(locLanguage), locLanguage), locLanguage));
         }
@@ -751,22 +746,18 @@ public final class AIcDefsCodegenCanonicalCli {
                     String locProfile = locIdentifier != null && !aNamespace.isBlank() ? locIdentifier : locLocation;
                     if (locProfile == null || locRaw.isBlank()) return null;
                     var locCatalog = AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE.equals(locProfile) ? locStandard : locXmlCatalog;
-                    if (!locCatalog.isNameValueMatchingConvention(locProfile, "schema_identity", locRaw)) return null;
+                    if (!locCatalog.isNameMatchingConventionForStructuralRole(locProfile, "schema_identity", locRaw)) return null;
                     return AIcDefsCodegenSchemaIdentity.extractDeclared(locRaw, locRaw, locCatalog, locProfile);
                 });
     }
 
     static Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> existingContracts(
-            List<Path> aRoots, Set<String> aRequired, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming,
-            Set<String> aLanguages) throws IOException {
+            List<Path> aRoots, Set<String> aRequired, AIcDefsCodegenExternalContractIndex.NativeNaming aNaming) throws IOException {
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> locResult = new LinkedHashMap<>();
         for (var locEntry : AIcDefsCodegenExternalContractIndex.resolve(aRoots, aRequired, aNaming).entrySet()) {
             var locSymbols = locEntry.getValue();
-            if ((aLanguages.contains("java") && locSymbols.javaType() == null) ||
-                    (aLanguages.contains("python") && (locSymbols.pythonModule() == null ||
-                            locSymbols.pythonType() == null))) continue;
             locResult.put(locEntry.getKey(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    locSymbols.javaType(), locSymbols.pythonType(), locSymbols.pythonModule(), "", "", locSymbols.identity()));
+                    locSymbols.javaType(), "", "", locSymbols.identity()));
         }
         return locResult;
     }
@@ -808,21 +799,35 @@ public final class AIcDefsCodegenCanonicalCli {
             String locDocumentKey = location.isBlank() ? namespace : location;
             if (locLocalSchema != null || resolver.hasMapping(namespace) || registry.xmlNamespaces.containsKey(namespace) || location.startsWith("https://")) {
                 var indexed = registry.xmlNamespaces.getOrDefault(namespace, List.of());
-                content = indexed.size() == 1 ? (String) indexed.get(0).content()
-                        : new String(locLocalSchema != null ? locLocalSchema.content() : resolver.resolve(location.isBlank() ? namespace : location, namespace).content(), StandardCharsets.UTF_8);
+                if (indexed.size() == 1) {
+                    content = (String) indexed.get(0).content();
+                    locDocumentKey = indexed.get(0).resource();
+                } else {
+                    var locResolved = locLocalSchema != null ? locLocalSchema
+                            : resolver.resolve(location.isBlank() ? namespace : location, namespace);
+                    content = new String(locResolved.content(), StandardCharsets.UTF_8);
+                    locDocumentKey = locLocalSchema != null ? locResolved.origin() : locResolved.uri().toString();
+                    if (!locDocumentKey.contains("://")) {
+                        var locPath = Path.of(locDocumentKey).toAbsolutePath().normalize();
+                        locDocumentKey = locPath.startsWith(root) ? root.relativize(locPath).toString() : locPath.toString();
+                    }
+                }
             } else {
                 Path parent = inside(root, resource, false).getParent();
                 Path local = parent.resolve(location).normalize();
                 if (!local.startsWith(root)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00470__XSD_IMPORT_ESCAPES_REPOSITORY));
                 content = Files.readString(local);
-                locDocumentKey = local.toString();
+                locDocumentKey = root.relativize(local).toString();
             }
             var imported = factory.newDocumentBuilder().parse(
                     new InputSource(new StringReader(content))).getDocumentElement();
             if (!namespace.equals(imported.getAttribute("targetNamespace"))) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00471__XSD_IMPORT_NAMESPACE_MISMATCH, String.valueOf(location)));
             }
-            aImportedDocuments.put(locDocumentKey, content);
+            var locPrevious = aImportedDocuments.putIfAbsent(locDocumentKey, content);
+            if (locPrevious != null && !locPrevious.equals(content))
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                        AIsDefsCodegenDiagnosticIds.Error.E00745__CONFLICTING_DEPENDENCY_SOURCE, locDocumentKey));
             for (int n = 0; n < imported.getChildNodes().getLength(); n++) {
                 Node child = imported.getChildNodes().item(n);
                 if (!(child instanceof Element declaration) ||
@@ -854,13 +859,26 @@ public final class AIcDefsCodegenCanonicalCli {
      */
     private static AIcCodegenNamingProfileResolver.Profile profile(Path aManifest, String aLanguage,
             Map<String, Object> aSettings) throws IOException {
-        List<String> locSources = new ArrayList<>();
-        for (String locKey : List.of("sourcecode_catalog", "common_file", "defs_file"))
-            if (aSettings.get(locKey) instanceof String locSource && !locSource.isBlank()) locSources.add(locSource);
-        var locCatalog = AIcCodegenNamingCatalogResolver.resolve(aLanguage + ":defscodegen",
-                locSources, aManifest.toAbsolutePath().getParent());
-        return AIcCodegenNamingProfileResolver.resolveCatalog(locCatalog,
-                string(aSettings, "common_id"), string(aSettings, "defs_id"));
+        Path locBase = aManifest.toAbsolutePath().getParent();
+        var locSource = AIcCodegenNamingCatalogResolver.resolve(aLanguage,
+                catalogSources(aSettings, "sourcecode_catalog"), locBase);
+        var locCommon = AIcCodegenNamingCatalogResolver.resolve(aLanguage + ":commoncodegen",
+                catalogSources(aSettings, "common_file"), locBase);
+        var locDefs = AIcCodegenNamingCatalogResolver.resolve(aLanguage + ":defscodegen",
+                catalogSources(aSettings, "defs_file"), locBase);
+        String locCommonId = string(aSettings, "common_id");
+        String locDefsId = string(aSettings, "defs_id");
+        var locContent = (eu.algites.tool.codegen.defs.naming.AIigDefscodegenNamingConventions_1) locDefs.getContent(
+                eu.algites.lib.naming.convention.AInNamingCatalogContentResolutionKind.RESOLVED_CATALOG);
+        var locSelected = locContent.getDefsCodegenNameConventions().getNameConventions().getNameConventionList()
+                .getOneKeyMap().get(locDefsId);
+        if (locSelected == null || locSelected.isEmpty() || !locCommonId.equals(locSelected.get(0).getCommonNamingConvention()))
+            throw new IllegalArgumentException("Defs naming convention must reference the selected common naming convention: " + locDefsId);
+        return AIcCodegenNamingProfileResolver.resolveCatalog(locSource, locCommon, locDefs, locCommonId, locDefsId);
+    }
+
+    private static List<String> catalogSources(Map<String, Object> aSettings, String aKey) {
+        return aSettings.get(aKey) instanceof String locSource && !locSource.isBlank() ? List.of(locSource) : List.of();
     }
 
     /**

@@ -1,22 +1,25 @@
 """Generated SmartDataObject implementation for AIigElement_1."""
 from __future__ import annotations
-from eu.algites.tool.codegen.defs.model.aiig_key_definition_1 import AIigKeyDefinition_1
-from eu.algites.tool.codegen.defs.model.aiig_source_bindings_1 import AIigSourceBindings_1
-from eu.algites.tool.codegen.defs.model.aiig_xml_wire_name_1 import AIigXmlWireName_1
-from eu.algites.tool.codegen.defs.model.aing_element_kind_1 import AIngElementKind_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+    from eu.algites.tool.codegen.defs.model.aiig_key_definition_1 import AIigKeyDefinition_1
+    from eu.algites.tool.codegen.defs.model.aiig_source_bindings_1 import AIigSourceBindings_1
     from eu.algites.tool.codegen.defs.model.aiig_structure_1 import AIigStructure_1
+    from eu.algites.tool.codegen.defs.model.aiig_xml_wire_name_1 import AIigXmlWireName_1
+    from eu.algites.tool.codegen.defs.model.aing_element_kind_1 import AIngElementKind_1
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_key_definition_1 import AIigdKeyDefinition_1
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_source_bindings_1 import AIigdSourceBindings_1
+    from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_structure_1 import AIigdStructure_1
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_xml_wire_name_1 import AIigdXmlWireName_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_element_1 import AIigdElement_1
 from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
@@ -27,16 +30,17 @@ from eu.algites.tool.codegen.defs.model.aiig_element_1 import AIigElement_1
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Element', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Element', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='Element', schema_location='')
 class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1', 'AIigdKeyDefinition_1', 'AIigdSourceBindings_1']):
-    """Generated implementation; inherited fields use parent behavior."""
+    """Generated implementation of all effective contract fields."""
 
     def getElementKind(self) -> AIngElementKind_1:
         return self.get_EffectiveField('ElementKind')
 
-    def setElementKind(self, a_value: object) -> None:
+    def setElementKind(self, a_value: AIngElementKind_1) -> None:
         self.set_RawField('ElementKind', a_value)
 
-    def _getRaw_ElementKind(self) -> object:
+    def _getRaw_ElementKind(self) -> AIngElementKind_1:
         return self.get_RawField('ElementKind')
 
     def _isPresent_ElementKind(self) -> bool:
@@ -48,10 +52,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getName(self) -> str:
         return self.get_EffectiveField('Name')
 
-    def setName(self, a_value: object) -> None:
+    def setName(self, a_value: str) -> None:
         self.set_RawField('Name', a_value)
 
-    def _getRaw_Name(self) -> object:
+    def _getRaw_Name(self) -> str:
         return self.get_RawField('Name')
 
     def _isPresent_Name(self) -> bool:
@@ -69,10 +73,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getStructure(self) -> AIigStructure_1:
         return self.get_EffectiveField('Structure')
 
-    def setStructure(self, a_value: AIigStructure_1) -> None:
+    def setStructure(self, a_value: AIigdStructure_1) -> None:
         self.set_RawField('Structure', a_value)
 
-    def _getRaw_Structure(self) -> AIigStructure_1:
+    def _getRaw_Structure(self) -> AIigdStructure_1:
         return self.get_RawField('Structure')
 
     def _isPresent_Structure(self) -> bool:
@@ -84,10 +88,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getDescription(self) -> str:
         return self.get_EffectiveField('Description')
 
-    def setDescription(self, a_value: object) -> None:
+    def setDescription(self, a_value: str) -> None:
         self.set_RawField('Description', a_value)
 
-    def _getRaw_Description(self) -> object:
+    def _getRaw_Description(self) -> str:
         return self.get_RawField('Description')
 
     def _isPresent_Description(self) -> bool:
@@ -147,10 +151,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getMinItemCount(self) -> int:
         return self.get_EffectiveField('MinItemCount')
 
-    def setMinItemCount(self, a_value: object) -> None:
+    def setMinItemCount(self, a_value: int) -> None:
         self.set_RawField('MinItemCount', a_value)
 
-    def _getRaw_MinItemCount(self) -> object:
+    def _getRaw_MinItemCount(self) -> int:
         return self.get_RawField('MinItemCount')
 
     def _isPresent_MinItemCount(self) -> bool:
@@ -162,10 +166,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getMaxItemCount(self) -> int:
         return self.get_EffectiveField('MaxItemCount')
 
-    def setMaxItemCount(self, a_value: object) -> None:
+    def setMaxItemCount(self, a_value: int) -> None:
         self.set_RawField('MaxItemCount', a_value)
 
-    def _getRaw_MaxItemCount(self) -> object:
+    def _getRaw_MaxItemCount(self) -> int:
         return self.get_RawField('MaxItemCount')
 
     def _isPresent_MaxItemCount(self) -> bool:
@@ -177,10 +181,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getDefaultKind(self) -> str:
         return self.get_EffectiveField('DefaultKind')
 
-    def setDefaultKind(self, a_value: object) -> None:
+    def setDefaultKind(self, a_value: str) -> None:
         self.set_RawField('DefaultKind', a_value)
 
-    def _getRaw_DefaultKind(self) -> object:
+    def _getRaw_DefaultKind(self) -> str:
         return self.get_RawField('DefaultKind')
 
     def _isPresent_DefaultKind(self) -> bool:
@@ -198,10 +202,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getDefaultValue(self) -> str:
         return self.get_EffectiveField('DefaultValue')
 
-    def setDefaultValue(self, a_value: object) -> None:
+    def setDefaultValue(self, a_value: str) -> None:
         self.set_RawField('DefaultValue', a_value)
 
-    def _getRaw_DefaultValue(self) -> object:
+    def _getRaw_DefaultValue(self) -> str:
         return self.get_RawField('DefaultValue')
 
     def _isPresent_DefaultValue(self) -> bool:
@@ -219,10 +223,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getIsEmptyAllowed(self) -> bool:
         return self.get_EffectiveField('IsEmptyAllowed')
 
-    def setIsEmptyAllowed(self, a_value: object) -> None:
+    def setIsEmptyAllowed(self, a_value: bool) -> None:
         self.set_RawField('IsEmptyAllowed', a_value)
 
-    def _getRaw_IsEmptyAllowed(self) -> object:
+    def _getRaw_IsEmptyAllowed(self) -> bool:
         return self.get_RawField('IsEmptyAllowed')
 
     def _isPresent_IsEmptyAllowed(self) -> bool:
@@ -234,10 +238,10 @@ class AIcgdElement_1(AIcTypedSmartDataObject, AIigdElement_1['AIigdXmlWireName_1
     def getIsNullAllowed(self) -> bool:
         return self.get_EffectiveField('IsNullAllowed')
 
-    def setIsNullAllowed(self, a_value: object) -> None:
+    def setIsNullAllowed(self, a_value: bool) -> None:
         self.set_RawField('IsNullAllowed', a_value)
 
-    def _getRaw_IsNullAllowed(self) -> object:
+    def _getRaw_IsNullAllowed(self) -> bool:
         return self.get_RawField('IsNullAllowed')
 
     def _isPresent_IsNullAllowed(self) -> bool:

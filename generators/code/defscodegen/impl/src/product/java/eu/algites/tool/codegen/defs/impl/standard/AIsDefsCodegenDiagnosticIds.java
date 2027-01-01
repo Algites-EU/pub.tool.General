@@ -868,5 +868,7 @@ public final class AIsDefsCodegenDiagnosticIds {
         public static final String T00002__IDENTITY_ALLOCATION_GROUP = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.getCode() + "-00002";
         public static final String T00003__TECHNOLOGY_NAME_ALLOCATION = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.getCode() + "-00003";
         public static final String T00004__COMMON_FIELD_MERGE = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.getCode() + "-00004";
+        public static final String T00005__SYNTHETIC_TYPE_NAMING = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.getCode() + "-00005";
+        public static final String T00006__SYNTHETIC_TYPE_IDENTITY = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.getCode() + "-00006";
     }
 }

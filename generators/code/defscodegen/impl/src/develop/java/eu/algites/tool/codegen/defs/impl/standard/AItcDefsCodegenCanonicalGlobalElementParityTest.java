@@ -51,8 +51,7 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         var locList = (AIcDefsCanonicalCollectionNode) ((AIcDefsCanonicalElement) ((AIcDefsCanonicalElementList) locTypes.get(2).structure()).children().get(0)).structure();
         Assert.assertEquals(locList.keyDefinitions().get(0).fields(), List.of("Id"));
         Assert.expectThrows(IllegalArgumentException.class, () -> new AIcDefsCodegenCanonicalSchemaFrontend(profile())
-                .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
-        var linked = AIcDefsCodegenCanonicalModelLinker.link(locRoots, aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(locRoots, Map.of("profiles.xsd", new SchemaKey(null, List.of(), "test", "1"))));
+                .loadXsd(locSchema.replace("xmlns:alias=\"urn:profiles\"", "xmlns:alias=\"urn:wrong\""), "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
     }
 
     @Test
@@ -95,13 +94,11 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
         var element = types.get(1);
         Assert.assertEquals(element.inheritedFromTypes(), List.of(types.get(0).identity()));
         var renderer = new AIcDefsCodegenCanonicalSourceEmitter(profile(), Map.of(
-                types.get(0).identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                        "AIigShared_1", "AIigShared_1", "aiig_shared_1"),
-                element.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                        "AIigSharedElement_1", "AIigSharedElement_1", "aiig_shared_element_1")),
+                types.get(0).identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigShared_1"),
+                element.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigSharedElement_1")),
                 "parity.test");
         var generated = renderer.render(types);
-        Assert.assertEquals(generated.size(), 4);
+        Assert.assertEquals(generated.size(), 2);
         for (var output : generated.stream().filter(aOutput -> aOutput.sourceText().contains("AInXmlObjectDefinitionKind.ELEMENT")).toList()) {
             Assert.assertTrue(output.sourceText().contains("AInXmlObjectDefinitionKind.ELEMENT"),
                     output.language());
@@ -198,17 +195,17 @@ public final class AItcDefsCodegenCanonicalGlobalElementParityTest {
     public void AIcIndexedGlobalElementEmitsTypedGetterAndKeyInBothLanguages() {
         var naming = emissionProfile();
         var locRoots = new AIcDefsCodegenCanonicalSchemaFrontend(naming)
-                        .loadXsd(KEYED_ROOT, "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1")));
+                        .loadXsd(KEYED_ROOT, "profiles.xsd", new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, java.util.List.of(), "test", "1"));
+        var linked = AIcDefsCodegenCanonicalModelLinker.link(locRoots, aPayload -> {}, java.util.Set.of(), Map.of(), Map.of(), declarationKeys(locRoots, Map.of("profiles.xsd", new SchemaKey(null, List.of(), "test", "1"))));
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> names =
                 new java.util.LinkedHashMap<>();
         for (var type : linked) {
             var javaName = "AIig" + type.name() + "_1";
-            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    javaName, javaName, "aiig_" + type.name().toLowerCase(java.util.Locale.ROOT) + "_1"));
+            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(javaName));
         }
         var outputs = new AIcDefsCodegenCanonicalSourceEmitter(naming, names, "parity.test")
                 .render(linked);
-        for (var language : List.of("java", "python")) {
+        for (var language : List.of("java")) {
             var root = outputs.stream().filter(item -> item.language().equals(language)
                     && item.declaration().identity().equals(linked.get(2).identity()))
                     .findFirst().orElseThrow();

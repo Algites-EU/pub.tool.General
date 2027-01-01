@@ -5,8 +5,8 @@ particular this module never imports the deprecated SmartDataObject metadata
 cache, since the Defs and SDO generators are independent of that runtime.
 """
 from __future__ import annotations
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
 from eu.algites.lib.data.dataobject.aia_data_object_field_list_constraints import AIaDataObjectFieldListConstraints

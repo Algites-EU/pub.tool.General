@@ -14,7 +14,7 @@ class BlockOtherCli(importlib.abc.MetaPathFinder):
 sys.meta_path.insert(0, BlockOtherCli())
 from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _effective
 try:
-    _effective(['--defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1',
+    _effective(['--defs-codegen-naming-convention=algites-python-defscodegen-standard_1',
                 '--unexpected=true'])
 except (ValueError, KeyError) as error:
     assert 'unexpected' in str(error), error

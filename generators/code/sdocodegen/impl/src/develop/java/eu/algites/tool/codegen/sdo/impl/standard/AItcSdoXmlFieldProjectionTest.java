@@ -2,7 +2,7 @@ package eu.algites.tool.codegen.sdo.impl.standard;
 
 import org.testng.annotations.Test;
 import eu.algites.lib.data.dataobject.*;
-import eu.algites.lib.data.dataobject.xmldefs.*;
+import eu.algites.lib.data.dataobject.binding.xml.*;
 import eu.algites.lib.naming.convention.*;
 import eu.algites.tool.codegen.sdo.impl.standard.*;
 import java.util.*;
@@ -49,8 +49,8 @@ public final class AItcSdoXmlFieldProjectionTest {
     AIigSourceBindings_1 getSourceBindings();
   }
   /** Deterministic naming adapter isolating XML wire semantics from catalogs. */
-  static final class Names implements AIiNameConventionCatalog {
-        @Override public String convertVariableValueBetweenConventions(String aValue, String aSource, String aTarget) {
+  static final class Names implements AIiNameConventionCatalog<eu.algites.lib.naming.convention.AIigCommonNamingConventions_1> {
+        @Override public String convertVariableValueBetweenVariableConventions(String aValue, String aSource, String aTarget) {
             if (aSource.equals(aTarget)) return aValue;
             if (!"upper_camel_case_1".equals(aSource) || !"lower_kebab_case_1".equals(aTarget))
                 throw new IllegalArgumentException("Unsupported test identifier conversion: " + aSource + " -> " + aTarget);
@@ -63,9 +63,9 @@ public final class AItcSdoXmlFieldProjectionTest {
     Names(String mode) { this.mode=mode; }
     public Set<String> getNameConventionIds() {return Set.of("common","xmldefs");}
     @Override public boolean hasStructuralRole(String aNameConventionId, String aStructuralRoleId) { return true; }
-    public String resolveVariableConventionId(String aProfile,String aStructuralRole, String aVariableName) {return "upper_camel_case_1";}
-    public boolean isNameValueMatchingConvention(String aProfile,String aStructuralRole,String value) {return true;}
-    public Map<String,AIiNameComponentValue> extractVariableValues(String aProfile,String aStructuralRole,String source) {
+    public String evaluateVariableConventionIdInNameComposition(String aProfile,String aStructuralRole, String aVariableName) {return "upper_camel_case_1";}
+    public boolean isNameMatchingConventionForStructuralRole(String aProfile,String aStructuralRole,String value) {return true;}
+    public Map<String,AIiNameComponentValue> extractVariableValuesFromName(String aProfile,String aStructuralRole,String source) {
       if (aStructuralRole.equals("standard_getter"))
         return AIiNameComponentValue.singleValues(Map.of("identifier",source.replaceFirst("^(get|is)",""),"version","1"));
       if (!aStructuralRole.equals("type_name")) throw new IllegalArgumentException("parse "+aStructuralRole);
@@ -78,7 +78,7 @@ public final class AItcSdoXmlFieldProjectionTest {
       if (!m.matches()) throw new IllegalArgumentException("bad name: "+source+" / "+aProfile);
       return AIiNameComponentValue.singleValues(Map.of("identifier",m.group(1),"version",m.group(2)));
     }
-    public String composeNameValue(String aProfile,String aStructuralRole,Map<String,AIiNameComponentValue> vars,Map<String,String> from) {
+    public String composeNameFromVariableValues(String aProfile,String aStructuralRole,Map<String,AIiNameComponentValue> vars,Map<String,String> from) {
       String id=AIiNameComponentValue.singleValueOrNull(vars, "identifier"),
           version=Objects.requireNonNullElse(AIiNameComponentValue.singleValueOrNull(vars, "version"), "1");
       String prefix="";
@@ -106,7 +106,7 @@ public final class AItcSdoXmlFieldProjectionTest {
   /** Check independently annotated XML wire metadata on neutral Java contracts. */
   @Test
   public void explicitXmlFieldsOnly() throws Exception {
-    var locGenerator = new AIcSdoCodegenService("common", "common", "common", "smoke");
+    var locGenerator = new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete"));
     Path locTemp = Files.createTempDirectory("sdo-xml-projection-");
     try {
       Path locClasses = Files.createDirectory(locTemp.resolve("classes"));

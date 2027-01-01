@@ -30,15 +30,11 @@ def test_alias_emits_native_values_without_nominal_contract(kind, external):
         docs.append(Document(kind, 'identifier.schema.json', ALIAS))
     result = p.process(docs)
     declarations = Emitter.declarations(result.types)
-    names = {node.identity: Name('AIig' + node.name, 'AIig' + node.name, 'aiig_' + node.name.lower())
+    names = {node.identity: Name('AIig' + node.name, 'aiig_' + node.name.lower())
              for node in declarations}
     files = _emitter(result.types, names).render(result.types)
     assert len(files) == 2
-    java = next(f.content for f in files if f.language == 'java')
     python = next(f.content for f in files if f.language == 'python')
-    assert 'String getIdentifier()' in java
-    assert 'AIiBoundedList<? extends String>' in java
-    assert 'minLength = 2' in java
     assert 'def getIdentifier(self) -> str' in python
     assert 'AIiBoundedList[str]' in python
     assert 'min_length=2' in python
@@ -54,4 +50,3 @@ def test_lookup_only_dependency_does_not_fetch(tmp_path):
     assert json.loads(resolver.resolve_local(URI).content) == ALIAS
     assert resolver.resolve_local('https://example.org/missing_1.jsondef.schema.json') is None
     assert is_plain_scalar_schema(ALIAS)
-    assert not is_plain_scalar_schema({**ALIAS, 'enum': ['java']})

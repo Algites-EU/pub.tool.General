@@ -71,10 +71,10 @@ def test_auxiliary_choice_fields_keep_read_only_type_annotations():
     @AIcdDataObject()
     class AIigChoiceContainer_1(AIiDataObject, abstract=True):
 
-        @AIaDataObjectField(dataFieldName='Segments')
+        @AIaDataObjectField()
         def getSegmentsList(self) -> list[AIigAuxiliaryChoice_1]: ...
 
-        @AIaDataObjectField(dataFieldName='Content')
+        @AIaDataObjectField()
         def getContent(self) -> AIigAuxiliaryContent_1: ...
 
     # A generated read-only DataObject normally resides in a nested package.
@@ -130,7 +130,7 @@ def test_business_parent_does_not_require_a_generated_mutable_parent():
     @AIcdDataObject()
     class AIigBusiness_1(AIiBusiness, abstract=True):
 
-        @AIaDataObjectField(dataFieldName='Text')
+        @AIaDataObjectField()
         def getText(self) -> str: ...
 
     AIigBusiness_1.__module__ = 'fixture.business'

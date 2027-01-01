@@ -11,6 +11,15 @@ Artifact:
 Dependencies:
   - DependencyKind: modustro
     Items:
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.dataobject.binding.json
+        Usages: [product_api]
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.dataobject.binding.xml
+        Usages: [product_api]
+      - GroupId: eu.algites.lib.data
+        ArtifactId: pub.lib.General_data.dataobject.binding.yaml
+        Usages: [product_api]
       - GroupId: eu.algites.lib.diagnostic
         ArtifactId: pub.lib.General_diagnostic.catalog.intf
         Usages: [product_api]

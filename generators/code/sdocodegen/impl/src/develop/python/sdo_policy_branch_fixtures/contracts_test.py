@@ -8,7 +8,7 @@ from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import A
 class AIigPolicyItem_1(AIiDataObject, abstract=True):
     __slots__ = ()
 
-    @AIaDataObjectField(dataFieldName='Name')
+    @AIaDataObjectField()
     def getName(self) -> str: ...
 
 
@@ -16,7 +16,7 @@ class AIigPolicyItem_1(AIiDataObject, abstract=True):
 class AIigPolicyFixed_1(AIiDataObject, abstract=True):
     __slots__ = ()
 
-    @AIaDataObjectField(dataFieldName='Item')
+    @AIaDataObjectField()
     def getItem(self) -> AIigPolicyItem_1: ...
 
 
@@ -24,7 +24,7 @@ class AIigPolicyFixed_1(AIiDataObject, abstract=True):
 class AIigPolicyIntermediate_1(AIigPolicyFixed_1, abstract=True):
     __slots__ = ()
 
-    @AIaDataObjectField(dataFieldName='Item')
+    @AIaDataObjectField()
     def getItem(self) -> AIigPolicyItem_1: ...
 
 
@@ -32,10 +32,10 @@ class AIigPolicyIntermediate_1(AIigPolicyFixed_1, abstract=True):
 class AIigPolicyGeneric_1(AIiDataObject, abstract=True):
     __slots__ = ()
 
-    @AIaDataObjectField(dataFieldName='Item', setter_inheritance_policy=Policy.INHERIT_AS_GENERIC_PARAMETER)
+    @AIaDataObjectField(setter_inheritance_policy=Policy.INHERIT_AS_GENERIC_PARAMETER)
     def getItem(self) -> AIigPolicyItem_1: ...
 
-    @AIaDataObjectField(dataFieldName='Other')
+    @AIaDataObjectField()
     def getOther(self) -> AIigPolicyItem_1: ...
 
 
@@ -53,6 +53,6 @@ class AIigPolicyJoinedReverse_1(AIigPolicyGeneric_1, AIigPolicyIntermediate_1, a
 class AIigPolicyGrandchild_1(AIigPolicyJoined_1, abstract=True):
     __slots__ = ()
 
-    @AIaDataObjectField(dataFieldName='Item')
+    @AIaDataObjectField()
     def getItem(self) -> AIigPolicyItem_1: ...
 

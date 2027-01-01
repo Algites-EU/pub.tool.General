@@ -37,7 +37,6 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00005__ONLY_ONE_SETTINGS_FILE_IS_PERMITTED, ())
     remainder = [value for value in arguments if not value.startswith('--settings-file=')]
     name = f'{generator}-{technology}-default.settings'
-    base = Path(f'generators/code/{generator}/intf/src/product/config/eu/algites/tool/codegen') / package.replace('.', '/')
     def resource_text(name: str, required: bool) -> str | None:
         resource_path = Path('eu/algites/tool/codegen') / package.replace('.', '/') / name
         try:
@@ -50,9 +49,6 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
             candidate = Path(prefix) / resource_path
             if candidate.is_file():
                 return candidate.read_text(encoding='utf-8')
-        candidate = base / name
-        if candidate.is_file():
-            return candidate.read_text(encoding='utf-8')
         if required:
             raise _catalog_fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00001__MISSING_PACKAGED_CODEGEN_DEFAULTS, (f'{name}',))
         return None
@@ -61,7 +57,6 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
     override_name = f'{generator}-{technology}.settings'
     # Profile resource identities stay public when implementation defaults move.
     profile_package = package.removesuffix('.old')
-    profile_base = Path(f'generators/code/{generator}/intf/src/product/config/eu/algites/tool/codegen') / profile_package.replace('.', '/')
     override_path = Path('eu/algites/tool/codegen') / profile_package.replace('.', '/') / override_name
     seen_files: set[Path] = set()
     overrides: list[tuple[str, str]] = []
@@ -86,7 +81,6 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
                                   packaged.read_text(encoding='utf-8')))
     except (ModuleNotFoundError, FileNotFoundError, TypeError):
         pass
-    append_file(profile_base / override_name)
     # sys.path[0] has the highest import precedence. Apply its files last,
     # so every discovered file contributes without losing that priority.
     for prefix in reversed(sys.path):
@@ -106,7 +100,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
     obsolete_prefixes = (
         '--input-technology-naming-convention:',
         '--output-technology-naming-convention:',
-        '--output-enum-technology-naming-convention:',
+        '--output-enum-technology-naming-convention',
     )
     stale_profiles = [source for source, content in overrides
                       if any(line.strip().startswith(obsolete_prefixes)
@@ -135,19 +129,19 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
         """
         keys = (
             '--input-schema-naming-convention:',
-            '--common-codegen-naming-convention:',
-            '--defs-codegen-naming-convention:',
-            '--sdo-codegen-naming-convention:',
-            '--dointf-naming-convention:',
-            '--sdointf-naming-convention:',
-            '--sdoimpl-naming-convention:',
-            '--output-enum-technology-naming-convention:',
-            '--dointf-naming-convention:',
+            '--common-codegen-naming-convention',
+            '--defs-codegen-naming-convention',
+            '--sdo-codegen-naming-convention',
+            '--dointf-naming-convention',
+            '--sdointf-naming-convention',
+            '--sdoimpl-naming-convention',
+            '--output-enum-technology-naming-convention',
+            '--dointf-naming-convention',
         )
         selected: dict[str, str] = {}
         for line in content.splitlines():
             token = line.strip()
-            if token.startswith(keys) and '=' in token:
+            if '=' in token and any(token.startswith(key if key.endswith(':') else key + '=') for key in keys):
                 key, value = token.split('=', 1)
                 if value:
                     selected[key] = value
@@ -165,13 +159,13 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
         Without family selectors, use the full signature to stay conservative.
         """
         family = {key: value for key, value in signature.items()
-                  if key.startswith(('--common-codegen-naming-convention:',
-                                     '--defs-codegen-naming-convention:',
-                                     '--sdo-codegen-naming-convention:'))}
+                  if key.startswith(('--common-codegen-naming-convention',
+                                     '--defs-codegen-naming-convention',
+                                     '--sdo-codegen-naming-convention'))}
         return tuple(sorted((family or signature).items()))
 
     # `overrides` is ordered from lower to higher precedence. Select the last
-    # revision of each family; source-mode checkout resources therefore supersede
+    # revision of each family; higher-priority import-path resources therefore supersede
     # stale installed artifacts without hiding *different* naming families.
     preferred: dict[tuple[tuple[str, str], ...], tuple[str, str]] = {}
     for candidate in overrides:
@@ -192,7 +186,7 @@ def expand(arguments: list[str], generator: str, technology: str, package: str) 
             matching = [signature for signature in families
                         if any(requested.get(key) == value for key, value in signature)
                         and not any(key in requested and requested[key] != value
-                                    and not key.startswith('--dointf-naming-convention:')
+                                    and not key.startswith('--dointf-naming-convention')
                                     for key, value in signature)]
             if not matching and any(any(requested.get(key) == value
                                         for key, value in signature)

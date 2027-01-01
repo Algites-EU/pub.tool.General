@@ -18,7 +18,7 @@ for location in ('generators/code/common/src/product/python',
                  'generators/code/defscodegen/cli/src/product/python'):
     sys.path.insert(0, str(TOOL / location))
 
-from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _execute_manifests, prepare, publish, _coalesce_equivalent_enum_sources
+from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _execute_manifests, _prepare_outputs, prepare, publish, _coalesce_equivalent_enum_sources
 
 
 def _run_private_batches(arguments: list[str]) -> int:
@@ -38,7 +38,9 @@ def _run_private_batches(arguments: list[str]) -> int:
             check = True
         else:
             raise ValueError(f'Unexpected private test batch argument: {argument}')
-    return _execute_manifests(manifests, check=check)
+    repository, outputs = _prepare_outputs(manifests)
+    list(publish(repository, outputs, check=check))
+    return 0
 
 
 def _manifest(tmp_path):
@@ -57,7 +59,7 @@ def _manifest(tmp_path):
                      'tool/codegen/defs/model/canonical-model_1.jsondef.schema.json')
     profiles = {}
     compositions = {}
-    for target in ('java', 'python'):
+    for target in ('python',):
         profiles[target] = {
             'common_file': str(common / f'algites-{target}-common-codegen-conventions.yml'),
             'common_id': f'algites-{target}-codegen-common_1',
@@ -75,8 +77,7 @@ def _manifest(tmp_path):
         'path': 'intf/src/product/jsondefs/example/api/records_1.jsondef.schema.json'}],
         'profiles': profiles, 'canonical_schema': str(schema),
         'output_compositions': compositions,
-        'output_dirs': {'java': 'intf/src/product/java.gen',
-                        'python': 'intf/src/product/python.gen'},
+        'output_dirs': {'python': 'intf/src/product/python.gen'},
         'package_name': 'example.api',
         'input_naming': {kind: {'catalog': str(external / f'algites-{kind.removesuffix("s")}-name-conventions.yml'),
                                 'profile': f'algites-{kind.removesuffix("s")}-schema-versioned-file-name_1'}
@@ -90,24 +91,15 @@ def test_real_naming_catalog_cli_runs_and_checks_all_outputs(tmp_path):
     manifest, root = _manifest(tmp_path)
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_dir = root / 'intf/src/product/java.gen/example/api'
     python_dir = root / 'intf/src/product/python.gen/example/api'
-    java_files = sorted(java_dir.glob('*.java'))
     py_files = sorted(python_dir.glob('*.py'))
-    assert len(java_files) == len(py_files) == 2
-    assert (java_dir / 'AIigNode_1.java').is_file()
-    node = (java_dir / 'AIigNode_1.java').read_text()
-    assert '@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(' in node
+    assert len(py_files) == 2
     assert (python_dir / 'aiig_node_1.py').is_file()
-    assert 'getValue()' in (java_dir / 'AIigNode_1.java').read_text()
     assert 'def setNext' not in (python_dir / 'aiig_node_1.py').read_text()
     for path in py_files:
         compile(path.read_text(), str(path), 'exec')
-    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
-                            *map(str, java_files)], capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
     state = root / 'build/defscodegen/generated-files.json'
-    assert len(json.loads(state.read_text())) == 4
+    assert len(json.loads(state.read_text())) == 2
 
 
 @pytest.mark.parametrize('kind,extension', [
@@ -129,18 +121,14 @@ def test_root_identity_is_composed_from_filename_not_schema_title(tmp_path, kind
     config['inputs'] = [{'kind': kind, 'path': source.relative_to(root).as_posix()}]
     config['versions'] = {}
     # Input source naming remains schema-specific; output contracts never do.
-    for language in ('java', 'python'):
+    for language in ('python',):
         assert config['output_compositions'][language]['interface'] == (
             f'algites-{language}-gen-intf-versioned-file-name_1')
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_path = root / 'intf/src/product/java.gen/example/api/AIigCommonNamingConventions_3.java'
     python_path = root / 'intf/src/product/python.gen/example/api/aiig_common_naming_conventions_3.py'
-    assert java_path.is_file() and python_path.is_file()
-    assert 'schemaVersion = 3' in java_path.read_text()
-    assert 'SharedNamingConventionTools' not in java_path.read_text()
-    assert not list(java_path.parent.glob('AIig_[jxy]CommonNamingConventions_3.java'))
+    assert (python_path.is_file())
     assert not list(python_path.parent.glob('aiig__[jxy]_common_naming_conventions_3.py'))
 
 
@@ -162,10 +150,8 @@ def test_filename_version_propagates_to_synthetic_types(tmp_path, kind, extensio
     config['versions'] = {}
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
-    java_files = list((root / 'intf/src/product/java.gen/example/api').glob('*.java'))
     python_files = list((root / 'intf/src/product/python.gen/example/api').glob('*.py'))
-    assert len(java_files) == len(python_files) == 2
-    assert all(path.stem.endswith('_4') for path in java_files)
+    assert len(python_files) == 2
     assert all(path.stem.endswith('_4') for path in python_files)
 
 
@@ -185,9 +171,6 @@ def test_xsd_declared_type_version_comes_from_input_filename(tmp_path):
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_file = root / 'intf/src/product/java.gen/example/api/AIigCommonNamingConventions_7.java'
-    assert java_file.is_file()
-    assert 'version: 7.' in java_file.read_text()
     assert (root / 'intf/src/product/python.gen/example/api/aiig_common_naming_conventions_7.py').is_file()
 
 
@@ -206,10 +189,10 @@ def test_existing_common_naming_schemas_have_one_catalog_derived_root():
         assert filepath.is_file()
         catalog = AIcNameConventionCatalog.load(naming / f'algites-{stem}-name-conventions.yml')
         chosen = f'algites-{stem}-schema-versioned-file-name_1'
-        parsed = catalog.recognize_filename(filepath.name, {chosen})
-        assert parsed and parsed.variables == AIiNameComponentValue.single_values({'identifier': 'common-naming-conventions', 'version': '1'})
-        derived = catalog.compose_name_value(chosen, 'type_name', parsed.variables,
-                                 {'identifier': catalog.resolve_variable_convention_id(chosen, 'file_name_stem', 'identifier')})
+        parsed = catalog.parse_name_by_matching_conventions(filepath.name, ('file_name_stem', 'file_name_suffix'), {chosen})[0]
+        assert parsed and parsed.extracted_variable_values == AIiNameComponentValue.single_values({'identifier': 'common-naming-conventions', 'version': '1'})
+        derived = catalog.compose_name_from_variable_values(chosen, 'type_name', parsed.extracted_variable_values,
+                                 {'identifier': catalog.evaluate_variable_convention_id_in_name_composition(chosen, 'file_name_stem', 'identifier')})
         assert derived == 'CommonNamingConventions'
 
 
@@ -229,21 +212,20 @@ def test_native_check_is_non_mutating_and_tampering_is_rejected(tmp_path):
         _run_private_batches(['--manifest', str(manifest), '--check'])
     assert not (root / 'build/defscodegen/generated-files.json').exists()
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
-    generated = root / 'intf/src/product/java.gen/example/api/AIigNode_1.java'
-    generated.write_text('changed outside generator')
+    changed = root / 'intf/src/product/python.gen/example/api/aiig_node_1.py'
+    changed.write_text(changed.read_text() + '\n# external edit\n')
     with pytest.raises(ValueError, match='modified outside Codegen|modified independently'):
         _run_private_batches(['--manifest', str(manifest)])
-    assert generated.read_text() == 'changed outside generator'
 
 
 def test_native_cli_rejects_outside_output_and_unknown_schema_semantics(tmp_path):
     manifest, root = _manifest(tmp_path)
     document = json.loads(manifest.read_text())
-    document['output_dirs']['java'] = '../elsewhere'
+    document['output_dirs']['python'] = '../elsewhere'
     manifest.write_text(json.dumps(document))
     with pytest.raises(ValueError, match='escapes|generated-source'):
         prepare(manifest)
-    document['output_dirs']['java'] = 'intf/src/product/java.gen'
+    document['output_dirs']['python'] = 'intf/src/product/python.gen'
     manifest.write_text(json.dumps(document))
     inputfile = root / 'intf/src/product/jsondefs/example/api/records_1.jsondef.schema.json'
     schema = json.loads(inputfile.read_text())
@@ -252,7 +234,6 @@ def test_native_cli_rejects_outside_output_and_unknown_schema_semantics(tmp_path
     with pytest.raises(ValueError, match='records_1.jsondef.schema.json.*pattern') as failure:
         prepare(manifest)
     assert isinstance(failure.value.__cause__, NotImplementedError)
-    assert not (root / 'intf/src/product/java.gen').exists()
 
 
 def test_native_cli_compiles_sealed_scalar_choice_with_real_catalogs(tmp_path):
@@ -269,15 +250,6 @@ def test_native_cli_compiles_sealed_scalar_choice_with_real_catalogs(tmp_path):
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    files = list((root / 'intf/src/product/java.gen/example/api').glob('*.java'))
-    assert len(files) == 5
-    parents = [path for path in files if 'sealed interface' in path.read_text()]
-    assert len(parents) == 1
-    children = [path for path in files if 'record ' in path.read_text()]
-    assert len(children) == 2
-    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
-                             *map(str, files)], capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
 
 
 def test_native_cli_valid_xmldefs_and_yamldefs_round_trip(tmp_path):
@@ -300,14 +272,6 @@ def test_native_cli_valid_xmldefs_and_yamldefs_round_trip(tmp_path):
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_files = list((root / 'intf/src/product/java.gen/example/api').glob('*.java'))
-    assert len(java_files) == 4
-    xml_meta = LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs'
-    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
-                             *map(str, java_files),
-                             str(xml_meta / 'AIaDataObjectFieldXmlSchema.java'),
-                             str(xml_meta / 'AInXmlNamedValueKind.java')], capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
 
 
 def test_native_cli_compiles_structured_choice_and_preserves_ownership(tmp_path):
@@ -326,18 +290,9 @@ def test_native_cli_compiles_structured_choice_and_preserves_ownership(tmp_path)
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_files = list((root / 'intf/src/product/java.gen/example/api').glob('*.java'))
     py_files = list((root / 'intf/src/product/python.gen/example/api').glob('*.py'))
-    assert len(java_files) == len(py_files) == 5
-    structured = [path.read_text() for path in java_files if 'record ' in path.read_text()
-                  and 'getName()' in path.read_text()]
-    assert len(structured) == 1
-    assert all('getAge()' in source for source in structured)
-    assert all('requireNonNull' in source for source in structured)
+    assert len(py_files) == 5
     assert any('def getAge(self) -> int | None' in path.read_text() for path in py_files)
-    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
-                             *map(str, java_files)], capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
 
 
 def test_native_cli_preserves_unbounded_integer_and_boolean_enum_codes(tmp_path):
@@ -353,7 +308,6 @@ def test_native_cli_preserves_unbounded_integer_and_boolean_enum_codes(tmp_path)
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_dir = root / 'intf/src/product/java.gen/example/api'
     py_dir = root / 'intf/src/product/python.gen/example/api'
     for filename, name, expected in (
             ('aing_big_code_1.py', 'AIngBigCode_1', [123456789012345678901234567890, -9]),
@@ -363,10 +317,6 @@ def test_native_cli_preserves_unbounded_integer_and_boolean_enum_codes(tmp_path)
         exec(compile(path.read_text(), str(path), 'exec'), namespace)
         assert [member.code() for member in namespace[name]] == expected
         assert all(type(member.code()) is type(expected[0]) for member in namespace[name])
-    java_files = list(java_dir.glob('*.java'))
-    result = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
-                             *map(str, java_files)], capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
 
 
 def test_publisher_rolls_back_partial_replace_and_preserves_ownership(tmp_path, monkeypatch):
@@ -446,9 +396,7 @@ def test_native_cli_xsd_direct_repeated_particle_compiles_and_checks(tmp_path):
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_dir = root / 'intf/src/product/java.gen/example/api'
     python_dir = root / 'intf/src/product/python.gen/example/api'
-    java = (java_dir / 'AIigXmlOrder_1.java').read_text()
     python = (python_dir / 'aiig_xml_order_1.py').read_text()
     from typing import get_origin, get_args, get_type_hints
     from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
@@ -458,14 +406,6 @@ def test_native_cli_xsd_direct_repeated_particle_compiles_and_checks(tmp_path):
     annotation = get_type_hints(getter, globalns=namespace)['return']
     assert get_origin(annotation) is AIiBoundedList
     assert get_args(annotation) == (str,)
-    generated = list(java_dir.glob('*.java'))
-    assert len(generated) == 3
-    meta = LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs'
-    compiled = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
-                               *map(str, generated),
-                               str(meta / 'AIaDataObjectFieldXmlSchema.java'),
-                               str(meta / 'AInXmlNamedValueKind.java')], capture_output=True, text=True)
-    assert compiled.returncode == 0, compiled.stderr
 
 
 def test_native_cli_emits_bounded_xsd_list_with_item_constraints(tmp_path):
@@ -483,13 +423,9 @@ def test_native_cli_emits_bounded_xsd_list_with_item_constraints(tmp_path):
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_dir = root / 'intf/src/product/java.gen/example/api'
     python_dir = root / 'intf/src/product/python.gen/example/api'
-    java = (java_dir / 'AIigXmlOrder_1.java').read_text()
     python = (python_dir / 'aiig_xml_order_1.py').read_text()
-    assert 'minItemCount = 2, maxItemCount = 5' in java
     assert 'min_item_count=2, max_item_count=5' in python
-    assert 'AIaDataObjectFieldListConstraints(minItems = 2, maxItems = 5)' in java
     assert 'AIaDataObjectFieldListConstraints(min_items=2, max_items=5)' in python
 
 
@@ -505,22 +441,9 @@ def test_native_cli_emits_and_checks_local_composite_xsd_indexes(tmp_path):
     manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
     assert _run_private_batches(['--manifest', str(manifest), '--check']) == 0
-    java_files = sorted((root / 'intf/src/product/java.gen/example/api').glob('*.java'))
     py_files = sorted((root / 'intf/src/product/python.gen/example/api').glob('*.py'))
-    assert len(java_files) == len(py_files) == 6
-    assert any('AIiMultiMappedList<' in path.read_text() for path in java_files)
+    assert len(py_files) == 6
     assert any('identity.code' in path.read_text() for path in py_files)
-    dependencies = [
-        LIB / 'collection/intf/src/product/java/eu/algites/lib/common/list/AIiMultiMappedList.java',
-        LIB / 'collection/intf/src/product/java/eu/algites/lib/common/list/AIiKeyDefinition.java',
-        LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinition.java',
-        LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinitions.java',
-        LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs/AIaDataObjectFieldXmlSchema.java',
-        LIB / 'data/dataobject/intf/src/product/java/eu/algites/lib/data/dataobject/xmldefs/AInXmlNamedValueKind.java',
-    ]
-    outcome = subprocess.run(['javac', '-sourcepath', ':'.join(str(LIB / path) for path in ('data/dataobject/intf/src/product/java', 'common/base/src/product/java', 'collection/intf/src/product/java')), '-d', str(tmp_path / 'classes'),
-                              *map(str, java_files + dependencies)], capture_output=True, text=True)
-    assert outcome.returncode == 0, outcome.stderr
 
 
 def test_native_defs_readonly_contract_is_accepted_by_independent_python_sdo(tmp_path, monkeypatch):
@@ -541,10 +464,10 @@ def test_native_defs_readonly_contract_is_accepted_by_independent_python_sdo(tmp
     settings = TOOL / ('generators/code/profile/algites/src/product/config/eu/algites/'
                        'tool/codegen/sdo/sdocodegen-python.settings')
     arguments = [f'--repository-root={root}',
-                 '--sdo-input-paths:python=intf/src/product/python.gen',
-                 '--technology-sdointf-output-dir:python=impl/src/product/python.gen',
-                 '--technology-sdoimpl-output-dir:python=impl/src/product/python.gen',
-                 '--dointf-input-classes:python=example.api.aiig_node_1:AIigNode_1',
+                 '--sdo-input-paths=intf/src/product/python.gen',
+                 '--technology-sdointf-output-dir=impl/src/product/python.gen',
+                 '--technology-sdoimpl-output-dir=impl/src/product/python.gen',
+                 '--dointf-input-classes=example.api.aiig_node_1:AIigNode_1',
                  '--sdointf-subpackage=impl.intf',
                  '--sdoclass-subpackage=impl']
     arguments.extend(line.strip() for line in settings.read_text().splitlines()
@@ -613,7 +536,7 @@ def test_native_xml_and_yaml_contracts_drive_independent_sdo(tmp_path, monkeypat
             ('xmldefs', xml_source, 'xml-type')):
         specific = json.loads(json.dumps(configuration))
         specific['inputs'] = [{'kind': kind, 'path': source.relative_to(root).as_posix()}]
-        for language in ('java', 'python'):
+        for language in ('python',):
             assert specific['output_compositions'][language]['interface'] == (
                 f'algites-{language}-gen-intf-versioned-file-name_1')
         path = tmp_path / f'canonical-{kind}.json'
@@ -626,10 +549,10 @@ def test_native_xml_and_yaml_contracts_drive_independent_sdo(tmp_path, monkeypat
     settings = TOOL / ('generators/code/profile/algites/src/product/config/eu/algites/'
                        'tool/codegen/sdo/sdocodegen-python.settings')
     arguments = [f'--repository-root={root}',
-                 '--sdo-input-paths:python=intf/src/product/python.gen',
-                 '--technology-sdointf-output-dir:python=impl/src/product/python.gen',
-                 '--technology-sdoimpl-output-dir:python=impl/src/product/python.gen',
-                 ('--dointf-input-classes:python=example.api.aiig_settings_1:AIigSettings_1;'
+                 '--sdo-input-paths=intf/src/product/python.gen',
+                 '--technology-sdointf-output-dir=impl/src/product/python.gen',
+                 '--technology-sdoimpl-output-dir=impl/src/product/python.gen',
+                 ('--dointf-input-classes=example.api.aiig_settings_1:AIigSettings_1;'
                   'example.api.aiig_xml_person_1:AIigXmlPerson_1'),
                  '--sdointf-subpackage=impl.intf', '--sdoclass-subpackage=impl']
     arguments.extend(line.strip() for line in settings.read_text().splitlines()
@@ -666,32 +589,27 @@ def test_native_xml_and_yaml_contracts_drive_independent_sdo(tmp_path, monkeypat
 
 
 
-def _enum_output(source, name, version='1', path='Status.java'):
+def _enum_output(source, name, version='1', path='status.py'):
     from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
     from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import AIcdDefsCodegenEmittedFile
-    return AIcdDefsCodegenEmittedFile('python' if path.endswith('.py') else 'java', path, source,
+    return AIcdDefsCodegenEmittedFile('python', path, source,
         TypeIdentityKey(SchemaIdentityKey(None, (), name, version), (), 'Status'), None)
 
 
 def test_multi_source_enum_merges_only_provenance_not_different_api():
-    """Three schema technologies can share an enum class without losing origin."""
+    """Three schema formats can share an enum without losing its structured origins."""
     def generated(identifier, member='READY'):
-        return _enum_output(('/**\n * Shared enum.\n'
-                f' * <p>Generated from canonical definition sample#/{identifier}/1.'
-                f' Source: schemas/{identifier}/status_1.schema#{identifier}.'
-                ' Do not edit manually.</p>\n'
-                ' * @author linhart1\n'
-                ' */\npublic enum Shared { ' + member + ' }\n'), identifier)
-    combined = _coalesce_equivalent_enum_sources(generated('json'), generated('xml'),
-                                                  'pkg/Shared.java')
-    combined = _coalesce_equivalent_enum_sources(combined, generated('yaml'),
-                                                  'pkg/Shared.java')
-    assert {key.schema_identity.schema_name for key in combined.identities} == {'json', 'xml', 'yaml'}
+        return _enum_output(
+            'from enum import Enum\nclass Status(Enum):\n'
+            f'    """Canonical identity: {identifier}"""\n    {member} = 1\n',
+            identifier)
+    combined = _coalesce_equivalent_enum_sources(generated('json'), generated('yaml'), 'status.py')
+    combined = _coalesce_equivalent_enum_sources(combined, generated('xml'), 'status.py')
+    assert len(combined.identities) == 3
     with pytest.raises(ValueError, match='Conflicting Defs enum declarations'):
-        _coalesce_equivalent_enum_sources(combined, generated('bad', 'BROKEN'), 'pkg/Shared.java')
+        _coalesce_equivalent_enum_sources(combined, generated('bad', 'BROKEN'), 'status.py')
     with pytest.raises(ValueError, match='Conflicting Defs outputs'):
-        _coalesce_equivalent_enum_sources(combined, _enum_output('public class Shared {}', 'same'),
-                                          'pkg/Shared.java')
+        _coalesce_equivalent_enum_sources(combined, _enum_output('class Status: pass', 'same'), 'status.py')
 
 
 def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path, native_contract_resolver):
@@ -720,20 +638,16 @@ def test_published_json_root_url_is_independent_of_logical_schema_id(tmp_path, n
         '$defs': {'Child': {'type': 'object', 'properties': {'Label': {'type': 'string'}}}},
     }))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
-    java_root = (root / 'intf/src/product/java.gen/example/api/AIigRecords_1.java').read_text()
     python_root = (root / 'intf/src/product/python.gen/example/api/aiig_records_1.py').read_text()
-    assert 'schemaId = "example.records"' in java_root
-    assert f'schemaUrl = "{published_url}"' in java_root
     assert "schema_id='example.records'" in python_root
     assert f"schema_url='{published_url}'" in python_root
     child = (root / 'intf/src/product/python.gen/example/api/aiig_child_1.py').read_text()
     assert "schema_id='example.records#/$defs/Child'" in child
-    contracts = _existing_contracts((root,), native_resolver=native_contract_resolver)
+    contracts = _existing_contracts((root / "intf/src/product/python.gen",), native_resolver=native_contract_resolver)
     for alias, class_name, module_name in (
             (published_url + '#/$defs/Child', 'AIigChild_1', 'aiig_child_1'),
             (published_url, 'AIigRecords_1', 'aiig_records_1')):
         contract = contracts[alias]
-        assert contract['java'] == 'example.api.' + class_name
         assert contract['python_module'] == 'example.api.' + module_name
         assert contract['python_type'] == class_name
         assert contract['identity'].schema_identity.schema_name == 'records'
@@ -758,11 +672,8 @@ def test_published_yaml_root_url_is_separate_from_schema_id(tmp_path, declared_l
     # Source dialect changes metadata, never the public output naming role.
     manifest.write_text(json.dumps(settings))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
-    java = (root / 'intf/src/product/java.gen/example/api/AIigProfile_1.java').read_text()
     python = (root / 'intf/src/product/python.gen/example/api/aiig_profile_1.py').read_text()
-    assert 'schemaId = "example.profile"' in java
     assert "schema_id='example.profile'" in python
-    assert (f'schemaUrl = "{uri}"' in java) == declared_location
     assert (f"schema_url='{uri}'" in python) == declared_location
 
 
@@ -798,20 +709,14 @@ def test_equivalent_enums_coalesce_across_xml_json_yaml_provenance():
     ``/xmldefs/`` and ``/jsondefs/`` source paths of the old backend.
     """
     package = TOOL / 'generators/code/defscodegen/intf/src/product'
-    java = (package / 'java.gen/eu/algites/tool/codegen/defs/model/AIngElementKind_1.java').read_text()
     python_source = (package / 'python.gen/eu/algites/tool/codegen/defs/model/aing_element_kind_1.py').read_text()
     json_identity = 'eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind'
     xml_identity = '{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/defs_1.xsd}ElementKind'
-    for suffix, original in (('.java', java), ('.py', python_source)):
+    for suffix, original in (('.py', python_source),):
         assert json_identity in original
         source = original.replace(json_identity, xml_identity)
-        if suffix == '.java':
-            source = source.replace('Serialized field with a wire name (REFERENCED)',
-                                    'Named serialized field (REFERENCED)')
-            source = source.replace('Canonical enum value REFERENCED.', 'Wire value REFERENCED.')
-        else:
-            source = source.replace('Serialized field with a wire name (REFERENCED)',
-                                    'Named serialized field (REFERENCED)')
+        source = source.replace('Serialized field with a wire name (REFERENCED)',
+                                'Named serialized field (REFERENCED)')
         path = f'example/api/AIngElementKind_1{suffix}'
         original, source = _enum_output(original, json_identity, path=path), _enum_output(source, xml_identity, path=path)
         forward = _coalesce_equivalent_enum_sources(original, source, path)
@@ -820,26 +725,19 @@ def test_equivalent_enums_coalesce_across_xml_json_yaml_provenance():
         assert len(forward.identities) == 2
         assert {key.schema_identity.schema_name for key in forward.identities} == {json_identity, xml_identity}
         assert _coalesce_equivalent_enum_sources(forward, source, path) == forward
-        if suffix == '.py':
-            compile(forward.content, path, 'exec')
-        else:
-            assert 'public enum AIngElementKind_1' in forward.content
+        compile(forward.content, path, 'exec')
 
 
 def test_enum_collision_rejects_different_values_and_retains_structured_versions():
-    """Enum compatibility uses wire codes and retains all distinct type keys."""
-    source = (TOOL / 'generators/code/defscodegen/intf/src/product/java.gen/'
-              'eu/algites/tool/codegen/defs/model/AIngElementKind_1.java').read_text()
-    json_identity = 'eu.algites.tool.codegen.defs.model.canonical-model#/$defs/ElementKind'
-    other_source = source.replace(json_identity, '{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/testdata/defs_1.xsd}ElementKind')
-    path = 'example/AIngElementKind_1.java'
+    source = 'from enum import Enum\nclass Status(Enum):\n    """Canonical identity: status"""\n    READY = 1\n'
+    path = 'status.py'
+    first = _enum_output(source, 'status', '1', path)
+    other = _enum_output(source, 'status', '2', path)
+    merged = _coalesce_equivalent_enum_sources(first, other, path)
+    assert {key.schema_identity.schema_version for key in merged.identities} == {'1', '2'}
+    different = _enum_output(source.replace('READY = 1', 'READY = 2'), 'different', '1', path)
     with pytest.raises(ValueError, match='Conflicting Defs enum declarations'):
-        _coalesce_equivalent_enum_sources(_enum_output(source, json_identity),
-            _enum_output(other_source.replace('ENUM_ITEM_CODE___EMBEDDED = "EMBEDDED"',
-                'ENUM_ITEM_CODE___EMBEDDED = "OTHER"'), 'xml', '1'), path)
-    result = _coalesce_equivalent_enum_sources(_enum_output(source, json_identity),
-        _enum_output(other_source, 'xml', '2'), path)
-    assert {key.schema_identity.schema_version for key in result.identities} == {'1', '2'}
+        _coalesce_equivalent_enum_sources(first, different, path)
 
 
 def test_xml_and_json_same_named_enum_emit_single_common_source(tmp_path):
@@ -870,12 +768,9 @@ def test_xml_and_json_same_named_enum_emit_single_common_source(tmp_path):
                                  '--manifest', str(xml_manifest)]) == 0
     assert _run_private_batches(['--manifest', str(xml_manifest),
                                  '--manifest', str(manifest), '--check']) == 0
-    java = root / 'intf/src/product/java.gen/example/api/AIngStatus_1.java'
     python = root / 'intf/src/product/python.gen/example/api/aing_status_1.py'
-    assert java.exists() and python.exists()
-    assert 'Equivalent schema identity:' in java.read_text()
+    assert (python.exists())
     assert 'Equivalent schema identity:' in python.read_text()
-    assert len(list(java.parent.glob('AIngStatus_1.java'))) == 1
     assert len(list(python.parent.glob('aing_status_1.py'))) == 1
     compile(python.read_text(), str(python), 'exec')
 
@@ -917,7 +812,7 @@ def test_real_canonical_elementkind_three_schema_enum_projection(tmp_path):
     elementkind = re.search(r'<xs:simpleType name="ElementKind">.*?</xs:simpleType>',
                             xsd, re.DOTALL).group()
     ns = re.search(r'targetNamespace="([^"]+)"', xsd).group(1)
-    candidates = {'.java': [], '.py': []}
+    candidates = {'.py': []}
     for kind, extension in (('jsondefs', '.jsondef.schema.json'),
                             ('yamldefs', '.yamldef.schema.json'),
                             ('xmldefs', '.xsd')):
@@ -940,8 +835,7 @@ def test_real_canonical_elementkind_three_schema_enum_projection(tmp_path):
         batch = tmp_path / (kind + '.json')
         batch.write_text(json.dumps(settings))
         generated = prepare(batch, include_common_context=True)[1]
-        for extension, typename in (('.java', 'AIngElementKind_1.java'),
-                                    ('.py', 'aing_element_kind_1.py')):
+        for extension, typename in (('.py', 'aing_element_kind_1.py'),):
             output = next(content for path, content in generated.items()
                           if path.endswith('/' + typename))
             candidates[extension].append(output)
@@ -956,14 +850,7 @@ def test_real_canonical_elementkind_three_schema_enum_projection(tmp_path):
         assert result == reverse
         assert len(result.identities) >= 1
         result = result.content
-        if extension == '.java':
-            compiled = tmp_path / 'AIngElementKind_1.java'
-            compiled.write_text(result)
-            proc = subprocess.run(['javac', '-sourcepath', str(LIB / 'common/base/src/product/java'), '-d', str(tmp_path / 'classes'), str(compiled)],
-                                  capture_output=True, text=True)
-            assert proc.returncode == 0, proc.stderr
-        else:
-            compile(result, path, 'exec')
+        compile(result, path, 'exec')
 
 
 def test_real_name_fragments_enum_merges_across_all_three_source_dialects(tmp_path):
@@ -994,7 +881,7 @@ def test_real_name_fragments_enum_merges_across_all_three_source_dialects(tmp_pa
         cfg['package_name'] = 'eu.algites.lib.naming.convention'
         # Every source dialect uses the same schema-neutral DataObject naming.
         # The source provenance of the enum remains distinct and is tested below.
-        for language in ('java', 'python'):
+        for language in ('python',):
             for role in ('interface', 'interface_file'):
                 suffix = '-file_1' if role == 'interface_file' else '_1'
                 cfg['output_compositions'][language][role] = (
@@ -1002,16 +889,14 @@ def test_real_name_fragments_enum_merges_across_all_three_source_dialects(tmp_pa
         test_manifest = tmp_path / f'{kind}.json'
         test_manifest.write_text(json.dumps(cfg))
         generated = prepare(test_manifest, include_common_context=True)[1]
-        for name in ('AIngNameFragmentsSegmentValueKind_1.java',
-                     'aing_name_fragments_segment_value_kind_1.py'):
+        for name in ('aing_name_fragments_segment_value_kind_1.py',):
             matches = [text for path, text in generated.items() if path.endswith(name)]
             assert len(matches) == 1, (kind, name)
             text = matches[0]
             assert text.type_identity is not None
             originals[(kind, name)] = text
 
-    for name in ('AIngNameFragmentsSegmentValueKind_1.java',
-                 'aing_name_fragments_segment_value_kind_1.py'):
+    for name in ('aing_name_fragments_segment_value_kind_1.py',):
         merged = originals[('jsondefs', name)]
         for kind in ('yamldefs', 'xmldefs'):
             merged = _coalesce_equivalent_enum_sources(merged, originals[(kind, name)], name)
@@ -1057,14 +942,11 @@ def test_nongenerated_business_parent(tmp_path, kind, flag):
                          business_parent_file=f'algites-{lang}-intf-file_1')
         manifest.write_text(json.dumps(config))
     assert _run_private_batches(['--manifest', str(manifest)]) == 0
-    java = (root / 'intf/src/product/java.gen/example/api/AIigNode_1.java').read_text()
     python = (root / 'intf/src/product/python.gen/example/api/aiig_node_1.py').read_text()
-    assert ('AIiNode' in java) is bool(flag)
     assert ('from .aii_node import AIiNode' in python) is bool(flag)
     assert ('class AIigNode_1(AIiNode,' in python) is bool(flag)
     if flag:
         # The handwritten implementation is deliberately absent during Defs generation.
-        assert not (root / 'intf/src/product/java.gen/example/api/AIiNode.java').exists()
         assert not (root / 'intf/src/product/python.gen/example/api/aii_node.py').exists()
 
 
@@ -1099,19 +981,19 @@ def test_business_parent_public_cli_and_python_import(tmp_path, monkeypatch):
     args = [f'--repository-root={root}',
             '--input-schema-naming-convention:jsondefs=algites-jsondef-schema-versioned-file-name_1',
             '--naming-conventions-file:jsondefs=' + config['input_naming']['jsondefs']['catalog']]
-    for lang in ('java', 'python'):
+    for lang in ('python',):
         profile = config['profiles'][lang]
         args += [
-            f'--defs-input-paths:{lang}=intf/src/product/jsondefs',
-            f'--technology-dointf-output-dir:{lang}=intf/src/product/{lang}.gen',
-            f'--dointf-naming-convention:{lang}=algites-{lang}-gen-intf-versioned-file-name_1',
-            f'--nongenerated-business-parent-intf-naming-convention:{lang}=algites-{lang}-intf-file-name_1',
-            f'--output-enum-technology-naming-convention:{lang}=algites-{lang}-gen-enum-versioned-file-name_1',
-            f'--common-codegen-naming-convention:{lang}=' + profile['common_id'],
-            f'--defs-codegen-naming-convention:{lang}=' + profile['defs_id'],
-            f'--naming-conventions-file:{lang}=' + profile['sourcecode_catalog'],
-            f'--naming-conventions-file:codegen_common_{lang}=' + profile['common_file'],
-            f'--naming-conventions-file:codegen_defs_{lang}=' + profile['defs_file']]
+            f'--defs-input-paths:jsondefs=intf/src/product/jsondefs',
+            f'--dointf-output-dir=intf/src/product/{lang}.gen',
+            f'--dointf-naming-convention=algites-{lang}-gen-intf-versioned-file-name_1',
+            f'--nongenerated-business-parent-intf-naming-convention=algites-{lang}-intf-file-name_1',
+            f'--output-enum-technology-naming-convention=algites-{lang}-gen-enum-versioned-file-name_1',
+            f'--common-codegen-naming-convention=' + profile['common_id'],
+            f'--defs-codegen-naming-convention=' + profile['defs_id'],
+            f'--naming-conventions-file:sourcecode=' + profile['sourcecode_catalog'],
+            f'--naming-conventions-file:codegen_common=' + profile['common_file'],
+            f'--naming-conventions-file:codegen_defs=' + profile['defs_file']]
     assert main(args) == 0
     assert main(args + ['--check']) == 0
     handwritten = root / 'intf/src/product/python/example/api/aii_node.py'
@@ -1141,36 +1023,22 @@ def test_business_parent_selected_technology_requires_its_own_convention(tmp_pat
     config = json.loads(manifest.read_text())
     source = root / config['inputs'][0]['path']
     schema = json.loads(source.read_text())
-    key = 'x-algites-defscodegen-inherit-nongenerated-business-parent-interface'
-    schema['$defs']['Node'][key] = True
+    schema['$defs']['Node']['x-algites-defscodegen-inherit-nongenerated-business-parent-interface'] = True
     source.write_text(json.dumps(schema))
-    config['output_compositions']['java'].update(
-        business_parent='algites-java-intf-file-name_1', business_parent_file='algites-java-intf-file_1')
-    manifest.write_text(json.dumps(config))
-    with pytest.raises(ValueError, match='nongenerated-business-parent-intf-naming-convention:python'):
+    with pytest.raises(ValueError, match='nongenerated-business-parent-intf-naming-convention'):
         _run_private_batches(['--manifest', str(manifest)])
-    del config['output_dirs']['python']
-    del config['profiles']['python']
-    del config['output_compositions']['python']
-    manifest.write_text(json.dumps(config))
-    assert _run_private_batches(['--manifest', str(manifest)]) == 0
-    assert (root / 'intf/src/product/java.gen/example/api/AIigNode_1.java').exists()
-    assert not (root / 'intf/src/product/python.gen').exists()
 
 
-def test_parallel_targets_match_serial_and_publish_only_on_success(tmp_path, monkeypatch):
+def test_private_publication_rejects_foreign_profiles(tmp_path):
     manifest, root = _manifest(tmp_path)
-    monkeypatch.setenv('ALGITES_DEFS_PARALLEL_TARGETS', '0')
-    assert _execute_manifests([manifest]) == 0
-    monkeypatch.setenv('ALGITES_DEFS_PARALLEL_TARGETS', '1')
-    assert _execute_manifests([manifest], check=True) == 0
-
-    # A successful Java worker must not publish before Python has finished.
     data = json.loads(manifest.read_text())
-    data['profiles']['python']['defs_file'] = str(tmp_path / 'missing.yml')
+    data['profiles']['java'] = dict(data['profiles']['python'])
     manifest.write_text(json.dumps(data))
-    for file in root.rglob('*.java'):
-        file.unlink()
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(ValueError, match='Python-only output profile'):
         _execute_manifests([manifest])
+    assert not list(root.rglob('*.py'))
+    del data['profiles']['java']
+    manifest.write_text(json.dumps(data))
+    assert _execute_manifests([manifest]) == 0
+    assert _execute_manifests([manifest], check=True) == 0
     assert not list(root.rglob('*.java'))

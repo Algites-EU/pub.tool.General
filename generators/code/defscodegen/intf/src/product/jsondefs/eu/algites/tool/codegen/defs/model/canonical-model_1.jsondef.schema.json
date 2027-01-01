@@ -671,6 +671,14 @@
       "maxProperties": 1,
       "additionalProperties": false
     },
+    "XmlWireNameValueKind": {
+      "type": "string",
+      "enum": [
+        "ELEMENT",
+        "ATTRIBUTE"
+      ],
+      "description": "XML node kind"
+    },
     "XmlWireName": {
       "type": "object",
       "title": "XML wire QName and kind",
@@ -686,11 +694,7 @@
           "description": "Original XML local part"
         },
         "value_kind": {
-          "type": "string",
-          "enum": [
-            "ELEMENT",
-            "ATTRIBUTE"
-          ],
+          "$ref": "#/$defs/XmlWireNameValueKind",
           "description": "XML node kind"
         }
       },

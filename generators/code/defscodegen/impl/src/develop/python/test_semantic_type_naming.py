@@ -47,7 +47,7 @@ def test_same_name_equivalent_types_share_symbol_and_distinct_types_compile(stra
     for node in declarations:
         a = assignments[0, node.identity]
         name = 'AIig' + node.name + a.postfix + '_1'
-        names[node.identity] = N(name, name, name.lower(), a.subpackage, a.representative)
+        names[node.identity] = N(name, name.lower(), a.subpackage, a.representative)
     output = E(_profile(), names, 'demo').render(graph.types)
     for item in output:
         path = tmp_path / item.relative_path
@@ -55,10 +55,6 @@ def test_same_name_equivalent_types_share_symbol_and_distinct_types_compile(stra
         path.write_text(item.content)
         if item.language == 'python':
             ast.parse(item.content)
-    if shutil.which('javac'):
-        subprocess.run(['javac', '-d', str(tmp_path / 'classes'),
-                        '-sourcepath', JAVA_SOURCEPATH,
-                        *map(str, tmp_path.rglob('*.java'))], check=True)
 
 
 def test_identity_is_independent_of_checkout_and_artifact_and_uses_folder_fallback():

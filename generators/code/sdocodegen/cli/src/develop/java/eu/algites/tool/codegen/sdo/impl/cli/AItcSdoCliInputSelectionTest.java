@@ -29,10 +29,8 @@ public final class AItcSdoCliInputSelectionTest {
         try {
             Path locSources = prepareFixture(locRoot);
             List<String> locArguments = arguments(locRoot);
-            locArguments.add("--sdo-input-paths:java=" + (aSingleFile
+            locArguments.add("--sdo-input-paths=" + (aSingleFile
                     ? locSources.resolve("example/AIigSelected_1.java") : locSources));
-            // A recognized peer-language option is permitted in a combined invocation.
-            locArguments.add("--sdo-input-paths:python=not-a-java-input");
             executeBatch(locArguments);
             Path locOutput = locRoot.resolve("artifact/src/product/java.gen");
             Assert.assertTrue(Files.isRegularFile(locOutput.resolve("example/impl/intf/AIigdSelected_1.java")));
@@ -54,8 +52,8 @@ public final class AItcSdoCliInputSelectionTest {
             Path locSources = prepareFixture(locRoot);
             Path locMissing = locRoot.resolve("missing.jar");
             List<String> locArguments = arguments(locRoot);
-            locArguments.add("--sdo-input-paths:java=" + locSources);
-            locArguments.add("--sdo-dependency-paths:java=" + locMissing);
+            locArguments.add("--sdo-input-paths=" + locSources);
+            locArguments.add("--sdo-dependency-paths=" + locMissing);
             locArguments.add("--codegen-validate-one-input-at-a-time-only=false");
             AIxCodegenValidationException locError = Assert.expectThrows(AIxCodegenValidationException.class,
                     () -> executeBatch(locArguments));
@@ -70,7 +68,7 @@ public final class AItcSdoCliInputSelectionTest {
     @DataProvider
     public Object[][] invalidOptions() {
         return new Object[][] {{"--technology-dointf-input-dir:java=old"},
-                {"--unexpected:python=value"}, {"--sdo-input-paths:python:extra=value"}};
+                {"--sdo-input-paths:python=value"}, {"--unexpected:python=value"}, {"--sdo-input-paths:python:extra=value"}};
     }
 
     @Test(dataProvider = "invalidOptions")
@@ -123,15 +121,15 @@ public final class AItcSdoCliInputSelectionTest {
                     .forEach(locArguments::add);
         }
         locArguments.add("--repository-root=" + aRoot);
-        locArguments.add("--technology-sdointf-output-dir:java=artifact/src/product/java.gen");
-        locArguments.add("--technology-sdoimpl-output-dir:java=artifact/src/product/java.gen");
+        locArguments.add("--technology-sdointf-output-dir=artifact/src/product/java.gen");
+        locArguments.add("--technology-sdoimpl-output-dir=artifact/src/product/java.gen");
         locArguments.add("--sdointf-subpackage=impl.intf");
         locArguments.add("--sdoclass-subpackage=impl");
         // Use the product runtime resolved by the build, not the test worker loader.
         String locRuntime = System.getProperty("modustro.test.runtimeArtifacts");
         Assert.assertNotNull(locRuntime, "Missing build-provided product runtime classpath");
         Assert.assertFalse(locRuntime.isBlank(), "Empty product runtime classpath");
-        locArguments.add("--sdo-dependency-paths:java=" + String.join(";",
+        locArguments.add("--sdo-dependency-paths=" + String.join(";",
                 locRuntime.split(Pattern.quote(File.pathSeparator))));
         return locArguments;
     }

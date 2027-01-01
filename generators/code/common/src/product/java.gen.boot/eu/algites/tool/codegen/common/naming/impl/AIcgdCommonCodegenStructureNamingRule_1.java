@@ -2,9 +2,9 @@ package eu.algites.tool.codegen.common.naming.impl;
 
 /** Generated mutable implementation of AIigCommonCodegenStructureNamingRule_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "CommonCodegenStructureNamingRule", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd", namespaceLocalName = "CommonCodegenStructureNamingRule")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd", namespaceLocalName = "CommonCodegenStructureNamingRule")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.common.naming.AIigCommonCodegenStructureNamingRule_1.class})
 public class AIcgdCommonCodegenStructureNamingRule_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdCommonCodegenStructureNamingRule_1, AIcgdCommonCodegenStructureNamingRule_1.ROP> implements eu.algites.tool.codegen.common.naming.impl.intf.AIigdCommonCodegenStructureNamingRule_1 {
     /** One stable read-only proxy belonging to this mutable SDO. */
@@ -17,11 +17,11 @@ public class AIcgdCommonCodegenStructureNamingRule_1 extends eu.algites.lib.data
     public AIcgdCommonCodegenStructureNamingRule_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdCommonCodegenStructureNamingRule_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
-    @Override public eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 getKind() { return (eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1) get_EffectiveField("Kind"); }
-    @Override public void setKind(eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 aKind) { set_RawField("Kind", aKind); }
-    @Override public eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 _getRaw_Kind() { return (eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1) get_RawField("Kind"); }
-    @Override public boolean _isPresent_Kind() { return isPresent_Field("Kind"); }
-    @Override public void _unset_Kind() { unset_Field("Kind"); }
+    @Override public eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 getStructuralRoleId() { return (eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1) get_EffectiveField("StructuralRoleId"); }
+    @Override public void setStructuralRoleId(eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 aStructuralRoleId) { set_RawField("StructuralRoleId", aStructuralRoleId); }
+    @Override public eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 _getRaw_StructuralRoleId() { return (eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1) get_RawField("StructuralRoleId"); }
+    @Override public boolean _isPresent_StructuralRoleId() { return isPresent_Field("StructuralRoleId"); }
+    @Override public void _unset_StructuralRoleId() { unset_Field("StructuralRoleId"); }
     @Override public java.lang.String getValue() { return (java.lang.String) get_EffectiveField("Value"); }
     @Override public void setValue(java.lang.String aValue) { set_RawField("Value", aValue); }
     @Override public java.lang.String _getRaw_Value() { return (java.lang.String) get_RawField("Value"); }
@@ -35,10 +35,10 @@ public class AIcgdCommonCodegenStructureNamingRule_1 extends eu.algites.lib.data
          * @param aOwner non-null mutable SDO owning this proxy
          */
         private ROP(AIcgdCommonCodegenStructureNamingRule_1 aOwner) { super(aOwner); }
-        /** Read Kind without exposing mutable SDOs or materializing unset fields.
+        /** Read StructuralRoleId without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 getKind() { return (eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1) getReadOnlyEffectiveField("Kind"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1 getStructuralRoleId() { return (eu.algites.tool.codegen.common.naming.AIngCodegenCommonStructureKind_1) getReadOnlyEffectiveField("StructuralRoleId"); }
         /** Read Value without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

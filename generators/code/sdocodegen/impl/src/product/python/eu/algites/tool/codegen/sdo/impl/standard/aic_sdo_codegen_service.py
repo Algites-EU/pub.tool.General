@@ -7,12 +7,12 @@ from __future__ import annotations
 
 from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameComponentValue
 from eu.algites.lib.naming.convention.aicd_single_name_component_value import AIcdSingleNameComponentValue
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
 from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
 
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_fatal as _catalog_fatal
 
@@ -28,7 +28,7 @@ from functools import lru_cache
 from pathlib import Path
 import sys
 from inspect import isclass
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping, get_type_hints, get_args, get_origin, Union
 from types import UnionType
 from eu.algites.lib.common.list.aii_multi_mapped_list import AIiMultiMappedList
@@ -37,13 +37,14 @@ from eu.algites.lib.common.set.aii_bounded_set import AIiBoundedSet
 from eu.algites.lib.common.set.aii_multi_mapped_set import AIiMultiMappedSet
 from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.smartdataobject.aii_smart_data_object import AIiSmartDataObject
-from eu.algites.lib.data.dataobject.xmldefs.aii_xml_data_object_namespace import AIiXmlDataObjectNamespace
+from eu.algites.lib.data.dataobject.binding.xml.aii_xml_data_object_namespace import AIiXmlDataObjectNamespace
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from ._read_contract_fields import (_data_object_fields, _declared_fields,
                                     _default_setter_inheritance_policy)
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.common.object.props.labels.aia_field_label import AIaFieldLabel
 from eu.algites.tool.codegen.sdo.aicd_generated_sdo_source import AIcdGeneratedSdoSource
+from eu.algites.tool.codegen.sdo.aicd_sdo_codegen_naming import AIcdSdoCodegenNaming
 from eu.algites.tool.codegen.sdo.aicd_sdo_generation_result import AIcdSdoGenerationResult
 from eu.algites.tool.codegen.sdo.aii_sdo_codegen_service import AIiSdoCodegenService
 from eu.algites.lib.naming.convention.aii_name_convention_catalog import AIiNameConventionCatalog
@@ -98,14 +99,51 @@ def _is_sdo_input(contract: type) -> bool:
             or issubclass(contract, AIiSmartDataObject)
             or contract.__module__.startswith('eu.algites.lib.data.dataobject')):
         return False
-    return AIsAnnotationRegistry.isDeclaredAnnotationPresent(contract, AIcdDataObject)
+    return (AIsAnnotationRegistry.isDeclaredAnnotationPresent(contract, AIcdDataObject)
+            or _is_choice_root(contract))
+
+
+def _is_choice_root(aContract):
+    return isclass(aContract) and bool(aContract.__dict__.get('__data_object_choice_variant_imports__'))
+
+
+def _choice_root_of_variant(aContract):
+    from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_choice import import_declared_type
+    return next((aBase for aBase in aContract.__bases__ if _is_choice_root(aBase)
+                 and aContract in tuple(import_declared_type(aRef)
+                     for aRef in aBase.__dict__['__data_object_choice_variant_imports__'])), None)
+
+
+def _contract_owner(aContract):
+    if not isclass(aContract):
+        return None
+    locParts = aContract.__qualname__.split('.')
+    if len(locParts) < 2 or '<locals>' in locParts:
+        return None
+    locOwner = sys.modules.get(aContract.__module__)
+    for locPart in locParts[:-1]:
+        locOwner = getattr(locOwner, locPart, None)
+        if locOwner is None:
+            return None
+    return locOwner if _is_sdo_input(locOwner) else None
+
+
+def _contract_path(aContract):
+    locOwner = _contract_owner(aContract)
+    return (*_contract_path(locOwner), aContract) if locOwner is not None else (aContract,)
+
+
+def _class_import(aContract):
+    return f'from {aContract.__module__} import {aContract.__qualname__.split(".")[0]}'
 
 
 class AIcSdoCodegenService(AIiSdoCodegenService):
     """Generate SDOs from annotated or handwritten read-only data-object contracts."""
 
     def __init__(self, default_sdo_implementation_class: str | None = None,
-                 default_sdo_rop_implementation_class: str | None = None):
+                 default_sdo_rop_implementation_class: str | None = None,
+                 nested_naming_conventions: tuple[str | None, str | None, str | None] = (None, None, None)):
+        self._nested_naming_conventions = nested_naming_conventions
         self._custom_sdo_base = self._resolve_base(default_sdo_implementation_class,
             'eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object',
             'AIcTypedSmartDataObject')
@@ -146,7 +184,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         return module, class_name
 
     def generate_from_sources(self, source_root: Path, contracts: Mapping[Path, str],
-                              marker: str = 'd', naming: object = None, mutable_subpackage: str = '', concrete_subpackage: str = '') -> dict[Path, AIcdSdoGenerationResult]:
+                              marker: str = 'd', naming: AIcdSdoCodegenNaming | None = None, mutable_subpackage: str = '', concrete_subpackage: str = '') -> dict[Path, AIcdSdoGenerationResult]:
         """Import read-only contract modules from source roots and reuse the reflection-based generator.
 
         No separate packaging or Python build step is needed. Relative imports from
@@ -218,9 +256,90 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             if inserted:
                 sys.path.remove(str(root))
 
-    def generate(self, read_contract: type, marker: str = 'd', naming: object = None, mutable_subpackage: str = '', concrete_subpackage: str = '') -> AIcdSdoGenerationResult:
-        """Generate native SDO types while preserving inherited field and label annotations."""
-        if naming is None or len(naming) != 5:
+    def generate(self, read_contract: type, marker: str = 'd', naming: AIcdSdoCodegenNaming | None = None, mutable_subpackage: str = '', concrete_subpackage: str = '') -> AIcdSdoGenerationResult:
+        """Generate the two lexical SDO hierarchies from the selected root contract."""
+        if _contract_owner(read_contract) is not None:
+            raise ValueError(f'Select the root DataObject contract: {read_contract.__qualname__}')
+        return self._generate_tree(read_contract, marker, naming, mutable_subpackage, concrete_subpackage)
+
+    def _generate_tree(self, aContract, aMarker, aNaming, aMutableSubpackage, aConcreteSubpackage):
+        locFragments = []
+
+        def collect(aOwner):
+            locPair = self._generate_one(aOwner, aMarker, aNaming, aMutableSubpackage, aConcreteSubpackage)
+            locFragments.append((aOwner, locPair))
+            locChildren = [value for value in vars(aOwner).values()
+                           if _is_sdo_input(value) and _contract_owner(value) is aOwner]
+            locChildren.sort(key=lambda value: value.__qualname__)
+            locPending = list(locChildren)
+            while locPending:
+                locChild = next((value for value in locPending
+                                 if not any(base in locPending for base in value.__bases__)), None)
+                if locChild is None:
+                    raise ValueError(f'Cyclic nested SDO inheritance: {aOwner.__qualname__}')
+                locPending.remove(locChild)
+                collect(locChild)
+
+        collect(aContract)
+        if len(locFragments) == 1:
+            return locFragments[0][1]
+
+        def combine(aRole):
+            locRoot = getattr(locFragments[0][1], aRole)
+            locImports = []
+            locChecking = []
+            locHelpers = []
+            locBodies = {}
+            locChildren = {}
+            for locContract, locPair in locFragments:
+                locSource = getattr(locPair, aRole).source
+                locLines = locSource.splitlines()
+                locModule = ast.parse(locSource)
+                locClass = next(item for item in locModule.body if isinstance(item, ast.ClassDef))
+                locStart = min([locClass.lineno, *(item.lineno for item in locClass.decorator_list)]) - 1
+                locBodies[locContract] = locLines[locStart:locClass.end_lineno]
+                locOwner = _contract_owner(locContract)
+                locChildren.setdefault(locOwner, []).append(locContract)
+                for locNode in locModule.body:
+                    if locNode is locClass or isinstance(locNode, ast.Expr):
+                        continue
+                    if isinstance(locNode, (ast.Import, ast.ImportFrom)):
+                        if isinstance(locNode, ast.ImportFrom) and locNode.module == locRoot.module_name:
+                            continue
+                        locText = ast.get_source_segment(locSource, locNode)
+                        if locText not in locImports:
+                            locImports.append(locText)
+                    elif isinstance(locNode, ast.If):
+                        for locImport in locNode.body:
+                            if isinstance(locImport, ast.ImportFrom) and locImport.module == locRoot.module_name:
+                                continue
+                            locText = ast.get_source_segment(locSource, locImport)
+                            if locText not in locChecking:
+                                locChecking.append(locText)
+                    else:
+                        locText = ast.get_source_segment(locSource, locNode)
+                        if locText not in locHelpers:
+                            locHelpers.append(locText)
+
+            def render(aOwner):
+                locBody = list(locBodies[aOwner])
+                for locChild in locChildren.get(aOwner, []):
+                    locBody.extend(['', *['    ' + line if line else '' for line in render(locChild)]])
+                return locBody
+
+            locFuture = 'from __future__ import annotations'
+            locImports = [line for line in locImports if line != locFuture]
+            locHeader = [f'"""Generated SDO hierarchy for {aContract.__name__}."""', locFuture, *locImports]
+            if locChecking:
+                locHeader.extend(['', 'if TYPE_CHECKING:', *['    ' + line for line in locChecking]])
+            locHeader.extend(['', *locHelpers, '', *render(aContract), ''])
+            return replace(locRoot, source='\n'.join(locHeader))
+
+        return AIcdSdoGenerationResult(combine('mutable_interface'), combine('implementation'))
+
+    def _generate_one(self, read_contract: type, marker: str, naming: AIcdSdoCodegenNaming | None, mutable_subpackage: str, concrete_subpackage: str):
+        """Generate a single class fragment before nesting it in its owner."""
+        if naming is None:
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00057__MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES, ())
         if isclass(read_contract) and issubclass(read_contract, (AIiBoundedList, AIiBoundedSet)):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00058__A_COLLECTION_IS_NOT_A_DATAOBJECT, (str(read_contract.__name__),))
@@ -233,22 +352,29 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00061__INVALID_MUTABLE_IMPLEMENTATION_MARKER, (f'{marker!r}',))
         if '.' not in read_contract.__module__:
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00062__READ_CONTRACT_MUST_LIVE_IN_AN_IMPORTABLE_PACKAGE, ())
-        input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id, name_catalog, method_name_convention_id = naming
-        if not isinstance(name_catalog, AIiNameConventionCatalog):
+        input_name_convention_id = naming.input_name_convention_id
+        mutable_name_convention_id = naming.mutable_name_convention_id
+        concrete_name_convention_id = naming.concrete_name_convention_id
+        name_catalog = naming.name_catalog
+        common_catalog = naming.common_catalog
+        common_name_convention_id = naming.common_name_convention_id
+        sdo_catalog = naming.sdo_catalog
+        sdo_name_convention_id = naming.sdo_name_convention_id
+        if not all(isinstance(item, AIiNameConventionCatalog) for item in (name_catalog, common_catalog, sdo_catalog)):
             raise TypeError(_catalog_text(AIsSdoCodegenDiagnosticIds.Error.E00073__SDO_NAMING_CATALOG_MUST_IMPLEMENT_AIINAMECONVENTIONCATALOG))
         if not all(isinstance(item, str) and item for item in
-                   (input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id, method_name_convention_id)):
+                   (input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id, common_name_convention_id, sdo_name_convention_id)):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00057__MISSING_EXPLICIT_SDO_INPUT_MUTABLE_IMPLEMENTATION_NAMING_PROFILES, ())
 
         def resolve_identity(owner, getter_name):
             if not input_name_convention_id:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00071__MISSING_SOURCE_GETTER_NAMING_CONVENTION_FOR, (str(owner.__name__),))
-            parsed = name_catalog.extract_variable_values(method_name_convention_id, 'standard_getter', getter_name)
+            parsed = common_catalog.extract_variable_values_from_name(common_name_convention_id, 'standard_getter', getter_name)
             identifier = AIiNameComponentValue.single_value_or_none(parsed, 'identifier')
             if not identifier:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00072__GETTER_NAMING_CONVENTION_LACKS_AN_IDENTIFIER, (str(getter_name),))
-            return name_catalog.convert_variable_value_between_conventions(identifier,
-                name_catalog.resolve_variable_convention_id(method_name_convention_id, 'standard_getter', "identifier"), 'upper_camel_case_1')
+            return common_catalog.convert_variable_value_between_variable_conventions(identifier,
+                common_catalog.evaluate_variable_convention_id_in_name_composition(common_name_convention_id, 'standard_getter', "identifier"), 'upper_camel_case_1')
 
         all_fields = _data_object_fields(read_contract, resolve_identity)
         owned_identifiers = {resolve_identity(read_contract, field.getter_name)
@@ -263,8 +389,15 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         # never from a parent's concrete class. They must therefore implement
         # every inherited semantic field, including format-only projections.
         fields = tuple(all_fields.values())
+        root_conventions = (input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id)
+
         def selected(contract, index):
-            return (input_name_convention_id, mutable_name_convention_id, concrete_name_convention_id)[index]
+            if _contract_owner(contract) is None:
+                return root_conventions[index]
+            value = self._nested_naming_conventions[index]
+            if not value:
+                raise ValueError(f'Missing nested SDO naming convention for {contract.__qualname__}')
+            return value
 
         def catalog() -> AIiNameConventionCatalog:
             return name_catalog
@@ -273,7 +406,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             """Require configured naming catalogs and roles for every generated accessor."""
             if naming is None:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00074__MISSING_REQUIRED_SDO_GENERATOR_NAMING_PROFILE, ())
-            return (catalog()), selected(contract, index)
+            return (catalog()), root_conventions[index]
 
         def semantic_identifier(name):
             """Use the canonical ID already resolved through the input getter catalog."""
@@ -282,41 +415,56 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         def accessor_name(contract, field, structure, index):
             profile_catalog, profile_name = accessor_profile(contract, index)
             identifier, source_convention = semantic_identifier(field.name)
-            return profile_catalog.compose_name_value(method_name_convention_id, structure,
+            return common_catalog.compose_name_from_variable_values(common_name_convention_id, structure,
                                           {'identifier': AIcdSingleNameComponentValue(identifier)}, {'identifier': source_convention})
+
+        def input_values(contract):
+            input_catalog = catalog()
+            values = dict(input_catalog.extract_variable_values_from_name(
+                selected(contract, 0), 'type_name', contract.__name__))
+            root = _contract_path(contract)[0]
+            if root is not contract:
+                root_values = input_catalog.extract_variable_values_from_name(
+                    input_name_convention_id, 'type_name', root.__name__)
+                if 'version' in root_values:
+                    values.setdefault('version', root_values['version'])
+            return values
 
         def names_for(contract):
             input_catalog = catalog()
-            source = AIsAnnotationRegistry.getDeclaredAnnotation(contract, AIcdDataObject)
+            values = input_values(contract)
             source_profile = selected(contract, 0)
-            values = input_catalog.extract_variable_values(source_profile, 'type_name', contract.__name__)
-            return (input_catalog.compose_name_value(selected(contract, 1), 'type_name', values,
-                                          {'identifier': input_catalog.resolve_variable_convention_id(source_profile, 'type_name', "identifier")}),
-                    input_catalog.compose_name_value(selected(contract, 2), 'type_name', values,
-                                          {'identifier': input_catalog.resolve_variable_convention_id(source_profile, 'type_name', "identifier")}))
+            lexical = {'identifier': input_catalog.evaluate_variable_convention_id_in_name_composition(
+                source_profile, 'type_name', 'identifier')}
+            local = tuple(input_catalog.compose_name_from_variable_values(
+                selected(contract, index), 'type_name', values, lexical) for index in (1, 2))
+            owner = _contract_owner(contract)
+            if owner is not None:
+                return tuple(parent + '.' + child for parent, child in zip(names_for(owner), local))
+            return local
 
         def stem_for(type_name, is_mutable, contract=None):
-            target = contract or read_contract
-            profile = selected(target, 1 if is_mutable else 2)
+            profile = root_conventions[1 if is_mutable else 2]
             all_catalog = catalog()
-            values = all_catalog.extract_variable_values(profile, 'type_name', type_name)
-            return all_catalog.compose_name_value(profile, 'file_name_stem', values,
-                                      {'identifier': all_catalog.resolve_variable_convention_id(profile, 'type_name', "identifier")})
+            values = all_catalog.extract_variable_values_from_name(profile, 'type_name', type_name.split('.')[0])
+            return all_catalog.compose_name_from_variable_values(profile, 'file_name_stem', values,
+                                      {'identifier': all_catalog.evaluate_variable_convention_id_in_name_composition(profile, 'type_name', "identifier")})
 
         def extension_for(is_mutable):
-            profile = selected(read_contract, 1 if is_mutable else 2)
-            all_catalog = catalog()
-            return all_catalog.compose_name_value(profile, 'file_name_suffix', {})
+            profile = root_conventions[1 if is_mutable else 2]
+            return catalog().compose_name_from_variable_values(profile, 'file_name_suffix', {})
 
-        mutable_name, concrete_name = names_for(read_contract)
+        mutable_qualified, concrete_qualified = names_for(read_contract)
+        mutable_name, concrete_name = mutable_qualified.rsplit('.', 1)[-1], concrete_qualified.rsplit('.', 1)[-1]
+        read_name = (read_contract.__qualname__ if _contract_owner(read_contract) is not None
+                     else read_contract.__name__)
         input_role = selected(read_contract, 0)
-        mutable_role = selected(read_contract, 1)
-        concrete_role = selected(read_contract, 2)
-        proxy_catalog = catalog()
-        proxy_profile = method_name_convention_id
-        if not proxy_profile or not proxy_catalog.has_structural_role(method_name_convention_id, 'read_only_proxy_class'):
+        concrete_role = root_conventions[2]
+        proxy_catalog = sdo_catalog
+        proxy_profile = sdo_name_convention_id
+        if not proxy_profile or not proxy_catalog.has_structural_role(sdo_name_convention_id, 'read_only_proxy_class'):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00064__MISSING_READ_ONLY_PROXY_CLASS_SDO_NAMING_ROLE, ())
-        proxy_name = proxy_catalog.compose_name_value(proxy_profile, 'read_only_proxy_class',
+        proxy_name = proxy_catalog.compose_name_from_variable_values(proxy_profile, 'read_only_proxy_class',
                                           {'identifier': AIcdSingleNameComponentValue(concrete_name)}, {'identifier': 'upper_camel_case_1'})
         if not proxy_name.isidentifier() or __import__('keyword').iskeyword(proxy_name):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00065__INVALID_READ_ONLY_PROXY_CLASS_IDENTIFIER, (str(repr(proxy_name)),))
@@ -328,9 +476,9 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         concrete_technology = self._custom_sdo_base[1]
         # The selected YAML profiles also own names of generated method parameters.
         parameter_catalog, parameter_profile = accessor_profile(read_contract, 1)
-        parameter_name = parameter_catalog.compose_name_value(parameter_profile, 'method_parameter_name',
+        parameter_name = parameter_catalog.compose_name_from_variable_values(parameter_profile, 'method_parameter_name',
                                                   {'identifier': AIcdSingleNameComponentValue('value')}, {'identifier': 'lower_snake_case_1'})
-        if naming is not None and not (catalog()).is_name_value_matching_convention(
+        if naming is not None and not (catalog()).is_name_matching_convention_for_structural_role(
                 concrete_role, 'method_parameter_name', parameter_name):
             raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00066__SDO_PARAMETER_NAME_DOES_NOT_MATCH_THE_IMPLEMENTATION_NAMING, ())
         package = read_contract.__module__.rsplit('.', 1)[0]
@@ -345,7 +493,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         concrete_package = subpackage(package, concrete_subpackage)
         mutable_prefix = mutable_package.replace('.', '/') + '/'
         concrete_prefix = concrete_package.replace('.', '/') + '/'
-        contract_import = f'from {read_contract.__module__} import {read_contract.__name__}'
+        contract_import = f'from {read_contract.__module__} import {read_name.split(".")[0]}'
         mutable_lines = [f'"""Generated mutable contract for {read_contract.__name__}."""',
             'from __future__ import annotations',
             'from abc import abstractmethod',
@@ -353,20 +501,20 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             'from eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject']
         concrete_lines = [f'"""Generated SmartDataObject implementation for {read_contract.__name__}."""',
             'from __future__ import annotations',
-            f'from {mutable_package}.{stem_for(mutable_name, True)} import {mutable_name}',
+            f'from {mutable_package}.{stem_for(mutable_qualified, True)} import {mutable_qualified.split(".")[0]}',
             f'from {self._custom_sdo_base[0]} import {self._custom_sdo_base[1]}',
             'from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding',
-            f'from {read_contract.__module__} import {read_contract.__name__}']
+            contract_import]
         def generic_parameter_name(field, nested):
             """Resolve the field/item naming role from the selected SDO profile."""
-            naming_catalog = catalog()
-            naming_profile = method_name_convention_id
+            naming_catalog = sdo_catalog
+            naming_profile = sdo_name_convention_id
             role = ('generic_list_item_type_parameter_name' if nested[2]
                     else 'generic_field_type_parameter_name')
-            if not naming_profile or not naming_catalog.has_structural_role(method_name_convention_id, role):
+            if not naming_profile or not naming_catalog.has_structural_role(sdo_name_convention_id, role):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00076__MISSING_SDO_GENERIC_NAMING_ROLE_FOR, (f'{role}', f'{field.name}'))
             try:
-                value = naming_catalog.compose_name_value(naming_profile, role,
+                value = naming_catalog.compose_name_from_variable_values(naming_profile, role,
                                               {'identifier': AIcdSingleNameComponentValue(field.name)}, {'identifier': 'upper_camel_case_1'})
             except (KeyError, ValueError) as exc:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00086__MISSING_SDO_NAMING_COMPOSITION_FOR, (f'{role}', f'{field.name}', f'{exc}')) from exc
@@ -380,7 +528,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             getter = field.getter_name or accessor_name(read_contract, field, 'standard_getter', 0)
             nested = _nested_contract(read_contract, getter, field.name)
             if nested is not None and field.setter_inheritance_policy is AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER:
-                type_variables[field.name] = generic_parameter_name(field, nested)
+                type_variables[field.name] = (generic_parameter_name(field, nested) if _contract_owner(read_contract) is None
+                                              else '_' + mutable_qualified.replace('.', '_') + '_' + generic_parameter_name(field, nested))
                 generic_fields[field.name] = nested
         # Resolve the published signature of each direct parent, not the union
         # of its ancestors. A fixed sibling specializes the generic parameter.
@@ -419,13 +568,24 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         # Concrete SDOs implement their complete contract independently of
         # other generated implementations, just as in the Java generator.
         concrete_base = concrete_technology
-        mutable_bases = ', '.join([read_contract.__name__,
-            *(names_for(ancestor)[0] + parent_mutable_annotations[ancestor]
+        locChoiceRoot = _choice_root_of_variant(read_contract)
+        if locChoiceRoot is not None:
+            locChoiceName = names_for(locChoiceRoot)[1]
+            concrete_base = (locChoiceName.rsplit('.', 1)[-1]
+                             if _contract_owner(locChoiceRoot) is not None
+                             and _contract_owner(locChoiceRoot) is _contract_owner(read_contract)
+                             else locChoiceName)
+            locChoicePackage = locChoiceRoot.__module__.rsplit('.', 1)[0]
+            concrete_lines.append(f'from {subpackage(locChoicePackage, concrete_subpackage)}.{stem_for(locChoiceName, False, locChoiceRoot)} import {locChoiceName.split(".")[0]}')
+            concrete_lines.append('from typing import final')
+        mutable_bases = ', '.join([read_name,
+            *((names_for(ancestor)[0].rsplit('.', 1)[-1] if _contract_owner(ancestor) is not None
+                and _contract_owner(ancestor) is _contract_owner(read_contract) else names_for(ancestor)[0]) + parent_mutable_annotations[ancestor]
               for ancestor in parents), mutable_technology])
         for ancestor in parents:
             parent_mut, _ = names_for(ancestor)
             parent_pkg = ancestor.__module__.rsplit('.', 1)[0]
-            mutable_lines.append(f'from {subpackage(parent_pkg, mutable_subpackage)}.{stem_for(parent_mut, True, ancestor)} import {parent_mut}')
+            mutable_lines.append(f'from {subpackage(parent_pkg, mutable_subpackage)}.{stem_for(parent_mut, True, ancestor)} import {parent_mut.split(".")[0]}')
         if type_variables:
             mutable_bases += ', Generic[' + generic_arguments + ']'
             mutable_lines[2:2] = generic_imports
@@ -438,20 +598,38 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         schema_version = getattr(inherited_format, 'schema_version', -1) if inherited_format else -1
         input_catalog = catalog()
         selected_source_profile = input_role
-        details = input_catalog.extract_variable_values(selected_source_profile, 'type_name',
-                                      read_contract.__name__)
+        details = input_values(read_contract)
         if not schema_id:
             identifier = AIiNameComponentValue.single_value_or_none(details, 'identifier')
             if not identifier:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00078__INPUT_NAMING_CONVENTION_DOES_NOT_IDENTIFY_THE_CONTRACT, (str(selected_source_profile),))
-            lexical = input_catalog.resolve_variable_convention_id(selected_source_profile, 'type_name', "identifier")
-            logical = input_catalog.convert_variable_value_between_conventions(identifier, lexical, 'lower_kebab_case_1')
+            lexical = input_catalog.evaluate_variable_convention_id_in_name_composition(selected_source_profile, 'type_name', "identifier")
+            logical = input_catalog.convert_variable_value_between_variable_conventions(identifier, lexical, 'lower_kebab_case_1')
             schema_id = read_contract.__module__.rsplit('.', 1)[0] + '.' + logical
         if schema_version < 0:
             version = AIiNameComponentValue.single_value_or_none(details, 'version')
             if not version or not str(version).isdigit() or int(version) <= 0:
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00079__SCHEMAVERSION_REQUIRES_EXPLICIT_METADATA_OR_A_VERSIONED_INPUT_NAMING, ())
             schema_version = int(version)
+        if _is_choice_root(read_contract):
+            locMutableModule = mutable_package + '.' + stem_for(mutable_qualified, True)
+            locConcreteModule = concrete_package + '.' + stem_for(concrete_qualified, False)
+            locMutableSource = ('from __future__ import annotations\n'
+                                'from abc import ABC\n'
+                                'from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta\n\n'
+                                f'class {mutable_name}(ABC, metaclass=AIcAbstractInterfaceMeta, abstract=True):\n'
+                                '    """Independent mutable choice root."""\n')
+            locConcreteSource = ('from __future__ import annotations\n'
+                                 f'from {self._custom_sdo_base[0]} import {self._custom_sdo_base[1]}\n\n'
+                                 f'class {concrete_name}({self._custom_sdo_base[1]}, abstract=True):\n'
+                                 '    """Independent implementation choice root."""\n')
+            return AIcdSdoGenerationResult(
+                AIcdGeneratedSdoSource(mutable_name, mutable_prefix + stem_for(mutable_qualified, True) + extension_for(True),
+                    locMutableSource, mutable_package, locMutableModule, locMutableModule + '.' + mutable_qualified,
+                    'MUTABLE_INTERFACE_TYPE', schema_id, schema_version),
+                AIcdGeneratedSdoSource(concrete_name, concrete_prefix + stem_for(concrete_qualified, False) + extension_for(False),
+                    locConcreteSource, concrete_package, locConcreteModule, locConcreteModule + '.' + concrete_qualified,
+                    'SMART_DATA_OBJECT_TYPE', schema_id, schema_version))
         inherited = inherited_definition or AIcdDataObject()
         # Only source-declared schema metadata is copied into the mutable SDO
         # contract. Generated types still retain their independent canonical
@@ -509,8 +687,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             concrete_format_annotations.append(descriptor)
         xml_metadata = AIsAnnotationRegistry.getDeclaredAnnotation(read_contract, AIaDataObjectXmlSchema)
         if xml_metadata is not None:
-            mutable_lines.insert(4, 'from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema')
-            mutable_lines.insert(5, 'from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind')
+            mutable_lines.insert(4, 'from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema')
+            mutable_lines.insert(5, 'from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind')
             xml_descriptor = ('    __xml_schema__ = AIaDataObjectXmlSchema('
                 + f'definition_kind=AInXmlObjectDefinitionKind.{xml_metadata.definition_kind.name}, '
                 + f'namespace={xml_metadata.namespace!r}, '
@@ -518,13 +696,13 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 + f'schema_location={xml_metadata.schema_location!r})')
             mutable_lines.append(xml_descriptor)
             concrete_format_annotations.append(xml_descriptor)
-            concrete_lines.insert(2, 'from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema')
-            concrete_lines.insert(3, 'from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind')
+            concrete_lines.insert(2, 'from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema')
+            concrete_lines.insert(3, 'from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind')
         if labels:
             # A new mapping would shadow the read contract's mapping.  Start with
             # its explicit annotations, then add defaults only for missing fields.
             # Getter decorators and custom resolvers remain on the read contract.
-            mutable_lines.append(f"    __field_labels__ = {{**getattr({read_contract.__name__}, '__field_labels__', {{}}),")
+            mutable_lines.append(f"    __field_labels__ = {{**getattr({read_name}, '__field_labels__', {{}}),")
             for field_name, label in labels.items():
                 mutable_lines.append(f'        {field_name!r}: {encode_label(label)},')
             mutable_lines.append('    }')
@@ -532,17 +710,18 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
         concrete_lines.insert(3, 'from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy')
         concrete_lines.insert(4, f'from {self._custom_rop_base[0]} import {self._custom_rop_base[1]}')
         concrete_lines.extend(['', '',
-                               f'@AIaSmartDataObjectImplementationBinding(readContracts=({read_contract.__name__},))',
-                               f'class {concrete_name}({concrete_base}, {mutable_name}' + ('' if not type_variables else '[' + ', '.join(repr(names_for(generic_fields[key][0])[0]) for key in type_variables) + ']') + '):',
+                               f'@AIaSmartDataObjectImplementationBinding(readContracts=({read_name},))',
+                               *(['@final'] if locChoiceRoot is not None else []),
+                               f'class {concrete_name}({concrete_base}, {mutable_qualified}' + ('' if not type_variables else '[' + ', '.join(repr(names_for(generic_fields[key][0])[0]) for key in type_variables) + ']') + '):',
                                f'    __data_object__ = AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.{(inherited.setter_inheritance_policy if inherited.setter_inheritance_policy is not AInFieldSetterInheritancePolicy.DEFAULT else _default_setter_inheritance_policy()).name}{prefix_metadata})',
                                '    """Generated implementation of all effective contract fields."""'])
         concrete_lines.extend(concrete_format_annotations)
-        method_catalog = catalog()
+        method_catalog = common_catalog
         synthetic_key_method = None
         synthetic_value_method = None
-        if method_catalog is not None and method_name_convention_id:
-            if method_catalog.has_structural_role(method_name_convention_id, 'multi_mapped_list_key_synthetic_getter'):
-                candidate = method_catalog.compose_name_value(method_name_convention_id, 'multi_mapped_list_key_synthetic_getter', {})
+        if method_catalog is not None and common_name_convention_id:
+            if method_catalog.has_structural_role(common_name_convention_id, 'multi_mapped_list_key_synthetic_getter'):
+                candidate = method_catalog.compose_name_from_variable_values(common_name_convention_id, 'multi_mapped_list_key_synthetic_getter', {})
                 if not candidate.isidentifier():
                     raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00088__INVALID_SYNTHETIC_KEY_GETTER_IDENTIFIER, (str(repr(candidate)),))
                 if callable(getattr(read_contract, candidate, None)):
@@ -551,8 +730,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     if candidate in all_fields:
                         raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00093__VIRTUAL_PARENT_PROPERTY_KEY_CANNOT_BE_A_SERIALIZED_FIELD, ())
                     synthetic_key_method = candidate
-            if method_catalog.has_structural_role(method_name_convention_id, 'multi_mapped_list_value_synthetic_getter'):
-                value_getter = method_catalog.compose_name_value(method_name_convention_id, 'multi_mapped_list_value_synthetic_getter', {})
+            if method_catalog.has_structural_role(common_name_convention_id, 'multi_mapped_list_value_synthetic_getter'):
+                value_getter = method_catalog.compose_name_from_variable_values(common_name_convention_id, 'multi_mapped_list_value_synthetic_getter', {})
                 if not value_getter.isidentifier():
                     raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00089__INVALID_SYNTHETIC_VALUE_GETTER_IDENTIFIER, (str(repr(value_getter)),))
                 method = getattr(read_contract, value_getter, None)
@@ -577,9 +756,9 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                     annotation_source(locItem, aImports) for locItem in get_args(aAnnotation)) + ']'
             if aAnnotation is Ellipsis:
                 return '...'
-            locName = aAnnotation.__name__
+            locName = aAnnotation.__qualname__ if '<locals>' not in aAnnotation.__qualname__ else aAnnotation.__name__
             if aAnnotation.__module__ != 'builtins':
-                aImports.append(f'from {aAnnotation.__module__} import {locName}')
+                aImports.append(f'from {aAnnotation.__module__} import {locName.split(".")[0]}')
             return locName
 
         mutable_imports = []
@@ -602,7 +781,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             if synthetic_key_method is not None:
                 key_annotation = _field_annotation(read_contract, synthetic_key_method, '')
                 if key_annotation.__module__ != 'builtins':
-                    concrete_lines.append(f'        from {key_annotation.__module__} import {key_annotation.__name__}')
+                    concrete_lines.append('        ' + _class_import(key_annotation))
                 concrete_lines.extend([
                     f'        if parent_property_key is not None and (not isinstance(parent_property_key, {synthetic_key_type}) or (isinstance(parent_property_key, str) and not parent_property_key)):',
                     "            raise ValueError('Invalid map property key')",
@@ -645,14 +824,14 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             name = descriptor.name
             getter = descriptor.getter_name or accessor_name(read_contract, descriptor, 'standard_getter', 0)
             suffix = name[:1].upper() + name[1:]
-            method_catalog = catalog() if naming is not None else None
-            if method_catalog is not None and method_name_convention_id:
-                method_profile = method_name_convention_id
+            method_catalog = sdo_catalog
+            if method_catalog is not None and sdo_name_convention_id:
+                method_profile = sdo_name_convention_id
                 identifier, source_convention = semantic_identifier(name)
                 def method_name(kind):
-                    if not method_catalog.has_structural_role(method_name_convention_id, kind):
+                    if not method_catalog.has_structural_role(sdo_name_convention_id, kind):
                         return None
-                    return method_catalog.compose_name_value(method_profile, kind,
+                    return method_catalog.compose_name_from_variable_values(method_profile, kind,
                                                  {'identifier': AIcdSingleNameComponentValue(identifier)}, {'identifier': source_convention})
                 raw_getter = method_name('raw_getter')
                 presence_checker = method_name('raw_presence_checker_method')
@@ -673,8 +852,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00081__CONFLICTING_OR_INVALID_SDO_METHOD_NAMES_FOR, (str(name),))
             # A setter is named independently from its read getter and from the raw SDO API.
             setter = accessor_name(read_contract, descriptor, 'standard_setter', 1)
-            if naming is not None and not (catalog()).is_name_value_matching_convention(
-                    method_name_convention_id, 'standard_setter', setter):
+            if naming is not None and not common_catalog.is_name_matching_convention_for_structural_role(
+                    common_name_convention_id, 'standard_setter', setter):
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00082__SDO_SETTER_NAME_DOES_NOT_MATCH_CONCRETE_NAMING_PROFILE, (str(setter),))
             if not getter.isidentifier() or not suffix.isidentifier():
                 raise _catalog_validation(AIsSdoCodegenDiagnosticIds.Error.E00083__INVALID_FIELD_GETTER, (str(getter),))
@@ -709,10 +888,10 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             if auxiliary_details is not None:
                 aux_class, aux_nullable, aux_repeated = auxiliary_details
                 auxiliary_type = (((collection_name + '[')
-                                   + aux_class.__name__ + ']') if aux_repeated else aux_class.__name__)
+                                   + aux_class.__qualname__ + ']') if aux_repeated else aux_class.__qualname__)
                 if aux_nullable:
                     auxiliary_type += ' | None'
-                aux_import = f'from {aux_class.__module__} import {aux_class.__name__}'
+                aux_import = _class_import(aux_class)
                 mutable_imports.append(aux_import)
                 concrete_imports.append(aux_import)
                 if aux_repeated and not set_collection:
@@ -730,13 +909,22 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 item = arguments[0] if len(arguments) == 1 else None
                 if isclass(item):
                     if item.__module__ != 'builtins':
-                        item_import = f'from {item.__module__} import {item.__name__}'
+                        item_import = _class_import(item)
                         mutable_imports.append(item_import)
                         concrete_imports.append(item_import)
-                    fixed_set_type = f'{collection_name}[{item.__name__}]' + (' | None' if nullable else '')
+                    fixed_set_type = f'{collection_name}[{item.__qualname__}]' + (' | None' if nullable else '')
             read_type = annotation_source(_field_annotation(read_contract, getter, name), concrete_imports)
             scalar_type = annotation_source(_field_annotation(read_contract, getter, name), mutable_imports)
             typed_value = nested_type or auxiliary_type or fixed_set_type or scalar_type
+            locChoiceProperty = auxiliary_details is not None and _is_choice_root(auxiliary_details[0]) and not auxiliary_details[2]
+            if locChoiceProperty:
+                locChoice = auxiliary_details[0]
+                locChoiceName = names_for(locChoice)[0]
+                typed_value = locChoiceName + (' | None' if auxiliary_details[1] else '')
+                locChoicePackage = locChoice.__module__.rsplit('.', 1)[0]
+                locImport = f'from {subpackage(locChoicePackage, mutable_subpackage)}.{stem_for(locChoiceName, True, locChoice)} import {locChoiceName.split(".")[0]}'
+                mutable_imports.append(locImport)
+                concrete_imports.append(locImport)
             variable = type_variables.get(name)
             interface_type = ((f'{collection_name}[{variable}]' if nested_details[2] else variable)
                               + (' | None' if nested_details[1] else '')) if variable else typed_value
@@ -751,13 +939,13 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 elif nested_details[2] and not set_collection:
                     mutable_imports.append('from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList')
                     concrete_imports.append('from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList')
-                mutable_imports.append(f'from {subpackage(nested_package, mutable_subpackage)}.{nested_file} import {nested_name}')
-                concrete_imports.append(f'from {subpackage(nested_package, mutable_subpackage)}.{nested_file} import {nested_name}')
+                mutable_imports.append(f'from {subpackage(nested_package, mutable_subpackage)}.{nested_file} import {nested_name.split(".")[0]}')
+                concrete_imports.append(f'from {subpackage(nested_package, mutable_subpackage)}.{nested_file} import {nested_name.split(".")[0]}')
             is_collection = (keyed_collection
                 or nested_details is not None and nested_details[2]
                 or get_origin(_unwrap_optional(_field_annotation(read_contract, getter, name))[0])
                 in (list, tuple, AIiBoundedList, AIiMultiMappedList, AIiBoundedSet, AIiMultiMappedSet))
-            if nested_type is not None or auxiliary_type is not None or fixed_set_type is not None:
+            if not locChoiceProperty and (nested_type is not None or auxiliary_type is not None or fixed_set_type is not None):
                 mutable_lines.extend(['', '    @abstractmethod',
                     f'    def {getter}(self) -> {interface_type}: ...'])
             if not is_collection:
@@ -767,7 +955,7 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
                 getter_body = f'        return self.get_OrCreateCollectionField({name!r}, {keyed_collection})'
             else:
                 getter_body = f'        return self.get_EffectiveField({name!r})'
-            concrete_lines.extend(['', f'    def {getter}(self) -> {typed_value}:', getter_body])
+            concrete_lines.extend(['', f'    def {getter}(self) -> {read_type if locChoiceProperty else typed_value}:', getter_body])
             proxy_reader = ('_getReadOnlyCollectionField' if is_collection
                             else '_getReadOnlyEffectiveField')
             proxy_call = f'self.{proxy_reader}({name!r}' + (f', {keyed_collection}' if is_collection else '') + ')'
@@ -819,11 +1007,11 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             concrete_lines.insert(constructor + 1,
                 f'        self._sdo_read_only_proxy = self.{proxy_name}(self)')
         concrete_lines.extend(['',
-            f'    def getReadOnlyProxy(self) -> "{concrete_name}.{proxy_name}":',
+            f'    def getReadOnlyProxy(self) -> "{concrete_qualified}.{proxy_name}":',
             '        """Return this SDO instance’s unique live read-only proxy."""',
             '        return self._sdo_read_only_proxy',
             '',
-            f'    class {proxy_name}({self._custom_rop_base[1]}, {read_contract.__name__}):',
+            f'    class {proxy_name}({self._custom_rop_base[1]}, {read_name}):',
             '        """Read-only schema interface projection with stable nested SDO identity."""',
             '        def __init__(self, aOwner):',
             '            """Retain the parent SDO; never examine an incomplete object."""',
@@ -854,17 +1042,17 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             *['    ' + item for item in sorted(set(concrete_imports))]] if concrete_imports else []
         source_id = schema_id
         source_version = schema_version
-        mutable_module = mutable_package + '.' + stem_for(mutable_name, True)
-        concrete_module = concrete_package + '.' + stem_for(concrete_name, False)
+        mutable_module = mutable_package + '.' + stem_for(mutable_qualified, True)
+        concrete_module = concrete_package + '.' + stem_for(concrete_qualified, False)
         return AIcdSdoGenerationResult(
             AIcdGeneratedSdoSource(
-                mutable_name, mutable_prefix + stem_for(mutable_name, True) + extension_for(True),
+                mutable_name, mutable_prefix + stem_for(mutable_qualified, True) + extension_for(True),
                 '\n'.join(mutable_lines) + '\n', mutable_package, mutable_module,
-                mutable_module + '.' + mutable_name, 'MUTABLE_INTERFACE_TYPE', source_id, source_version),
+                mutable_module + '.' + mutable_qualified, 'MUTABLE_INTERFACE_TYPE', source_id, source_version),
             AIcdGeneratedSdoSource(
-                concrete_name, concrete_prefix + stem_for(concrete_name, False) + extension_for(False),
+                concrete_name, concrete_prefix + stem_for(concrete_qualified, False) + extension_for(False),
                 '\n'.join(concrete_lines) + '\n', concrete_package, concrete_module,
-                concrete_module + '.' + concrete_name, 'SMART_DATA_OBJECT_TYPE', source_id, source_version))
+                concrete_module + '.' + concrete_qualified, 'SMART_DATA_OBJECT_TYPE', source_id, source_version))
 
 
 def _camel_to_snake(value: str) -> str:
@@ -905,7 +1093,7 @@ def _type_checking_imports(filename: str) -> tuple[tuple[str, str, int, str], ..
     return tuple(bindings)
 
 
-def _get_type_hints_with_type_checking_imports(method):
+def _get_type_hints_with_type_checking_imports(method, contract):
     """Resolve explicit annotations using their source-declared lazy imports."""
     try:
         return get_type_hints(method)
@@ -925,6 +1113,8 @@ def _get_type_hints_with_type_checking_imports(method):
         except SyntaxError:
             return {}
     namespace = dict(module_globals)
+    from eu.algites.lib.data.smartdataobject.impl.common.ais_smart_data_object_choice import declared_type_namespace
+    namespace.update(declared_type_namespace(contract, referenced_names))
     package = module_globals.get('__package__') or module_globals.get('__name__', '').rpartition('.')[0]
     for local_name, from_module, level, symbol in _type_checking_imports(str(filename)):
         if local_name not in referenced_names or local_name in namespace:
@@ -945,7 +1135,7 @@ def _field_annotation(read_contract: type, getter: str, field_name: str):
     method = getattr(read_contract, getter, None)
     if method is not None:
         try:
-            annotation = _get_type_hints_with_type_checking_imports(method).get('return')
+            annotation = _get_type_hints_with_type_checking_imports(method, read_contract).get('return')
             if annotation is not None:
                 return annotation
         except (NameError, TypeError):
@@ -987,7 +1177,7 @@ def _nested_contract(read_contract: type, getter: str, field_name: str = '') -> 
     # Converting an unannotated read-only helper into a writable type would
     # invent a module/class that SDO never generates. Keep choice/union helpers
     # as original read-only types rather than treating them as nested SDOs.
-    if isclass(annotation) and _is_sdo_input(annotation):
+    if isclass(annotation) and _is_sdo_input(annotation) and not _is_choice_root(annotation):
         return annotation, nullable, repeated
     return None
 
@@ -1007,7 +1197,7 @@ def _auxiliary_read_only_contract(read_contract: type, getter: str,
         if arguments:
             repeated = True
             annotation, _ = _unwrap_optional(arguments[0])
-    if not isclass(annotation) or _is_sdo_input(annotation):
+    if not isclass(annotation) or (_is_sdo_input(annotation) and not _is_choice_root(annotation)):
         return None
     is_choice = any('__xml_choice_variant_imports__' in base.__dict__
                     for base in annotation.__mro__)

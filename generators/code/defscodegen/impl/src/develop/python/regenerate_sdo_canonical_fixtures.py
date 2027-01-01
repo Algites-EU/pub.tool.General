@@ -14,14 +14,17 @@ from eu.algites.tool.codegen.sdo.impl.cli.aic_sdo_codegen_cli import main
 
 
 def _read_contracts(source_root: Path) -> list[str]:
-    """Find schema-generated Common and JSON read contracts, excluding choice records."""
+    """Find schema-generated Common and JSON read contracts, including choice roots and interfaces."""
     results: list[str] = []
     for source in sorted(source_root.glob('eu/algites/tool/codegen/defs/model/*.py')):
         module = '.'.join(source.relative_to(source_root).with_suffix('').parts)
         for declaration in ast.parse(source.read_text(encoding='utf-8')).body:
             if (isinstance(declaration, ast.ClassDef)
                     and any(isinstance(parent, ast.Name) and parent.id in {'AIiDataObject', 'AIiJsonDataObject'}
-                            for parent in declaration.bases)):
+                            for parent in declaration.bases)
+                    or isinstance(declaration, ast.ClassDef) and any(isinstance(dec, ast.Call)
+                         and isinstance(dec.func, ast.Name) and dec.func.id == 'AIcdDataObject'
+                         for dec in declaration.decorator_list)):
                 results.append(f'{module}:{declaration.name}')
     if not results:
         raise ValueError('No generated DataObject contracts found; regenerate Defs schema contracts first')
@@ -39,10 +42,10 @@ def regenerate(check: bool = False, *, production: bool = False) -> int:
                             'eu/algites/tool/codegen/sdo/algites-sdocodegen-python.settings')
     arguments = [
         f'--repository-root={repository}',
-        f'--sdo-input-paths:python={read_root}',
-        f'--technology-sdointf-output-dir:python={fixture_root}',
-        f'--technology-sdoimpl-output-dir:python={fixture_root}',
-        '--dointf-input-classes:python=' + ';'.join(_read_contracts(repository / read_root)),
+        f'--sdo-input-paths={read_root}',
+        f'--technology-sdointf-output-dir={fixture_root}',
+        f'--technology-sdoimpl-output-dir={fixture_root}',
+        '--dointf-input-classes=' + ';'.join(_read_contracts(repository / read_root)),
         '--sdointf-subpackage=impl.intf',
         '--sdoclass-subpackage=impl',
     ]

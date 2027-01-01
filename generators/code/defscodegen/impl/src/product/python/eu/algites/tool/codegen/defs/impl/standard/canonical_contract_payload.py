@@ -12,7 +12,6 @@ from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids 
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import is_dataclass
 from decimal import Decimal
 from enum import Enum
 from typing import Any
@@ -85,7 +84,7 @@ def _generated_data_tree(value: Any, a_keys: Mapping | None = None, a_external_a
     canonical model or a replacement for the independent SDO serializer. The
     field names come from runtime metadata and choice branch declarations.
 
-    :param value: Generated SDO object, sealed-choice record, sequence or scalar.
+    :param value: Generated SDO object, sequence or scalar.
     :return: Plain mapping, sequence, or schema-coded scalar.
     :raises TypeError: If a non-generated value cannot be represented safely.
     """
@@ -133,14 +132,6 @@ def _generated_data_tree(value: Any, a_keys: Mapping | None = None, a_external_a
             if value.schema_id is not None:
                 encoded['schema_id'] = value.schema_id
         return encoded
-    if is_dataclass(value) and hasattr(value, '__xml_choice_component_names__'):
-        result = {}
-        for name in value.__xml_choice_component_names__:
-            getter = getattr(value, 'get' + (''.join(part.title() for part in name.split('_')) if '_' in name else name[0].upper() + name[1:]), None)
-            if not callable(getter):
-                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00012__GENERATED_CHOICE_HAS_NO_GETTER_FOR, (str(repr(name)),))
-            result[name] = _generated_data_tree(getter(), a_keys, a_external_aliases)
-        return result
     if isinstance(value, Mapping):
         if not all(isinstance(key, str) for key in value):
             raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00009__CANONICAL_DATA_OBJECT_KEYS_MUST_BE_STRINGS, ())

@@ -3,7 +3,7 @@ package eu.algites.tool.codegen.sdo.impl.standard;
 import eu.algites.lib.data.dataobject.AIaDataObject;
 import eu.algites.lib.data.dataobject.AIiDataObject;
 import eu.algites.lib.data.dataobject.AIiVariantValue;
-import eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema;
+import eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema;
 import eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject;
 import eu.algites.lib.data.smartdataobject.impl.common.AIcVariantSmartDataObject;
 import eu.algites.tool.codegen.common.AIxCodegenValidationException;
@@ -27,7 +27,7 @@ public final class AItcSdoSyntheticMapEntryLifecycleTest {
 
     @AIaDataObject
     public interface AIigMapHolder_1 extends AIiDataObject {
-        @eu.algites.lib.data.dataobject.AIaDataObjectField(dataFieldName="Entries")
+        @eu.algites.lib.data.dataobject.AIaDataObjectField()
         @eu.algites.lib.data.dataobject.AIaDataObjectListKeyDefinition(name="ByKey", fields={"Key"})
         eu.algites.lib.common.list.AIiMultiMappedList<? extends AIigMapEntry_1> getEntriesList();
     }
@@ -38,11 +38,11 @@ public final class AItcSdoSyntheticMapEntryLifecycleTest {
 
     @Test
     public void generatedEntryRetainsSpecialState() throws Exception {
-        var locResult = new AIcSdoCodegenService("common", "common", "common", "smoke").generate(AIigMapEntry_1.class, "gd",
+        var locResult = new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete")).generate(AIigMapEntry_1.class, "gd",
                 new AItcSdoXmlFieldProjectionTest.Names("input"),
                 new AItcSdoXmlFieldProjectionTest.Names("mutable"),
                 new AItcSdoXmlFieldProjectionTest.Names("concrete"), "intf", "impl");
-        var locHolderResult = new AIcSdoCodegenService("common", "common", "common", "smoke").generate(AIigMapHolder_1.class, "gd",
+        var locHolderResult = new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete")).generate(AIigMapHolder_1.class, "gd",
                 new AItcSdoXmlFieldProjectionTest.Names("input"),
                 new AItcSdoXmlFieldProjectionTest.Names("mutable"),
                 new AItcSdoXmlFieldProjectionTest.Names("concrete"), "intf", "impl");
@@ -116,7 +116,7 @@ public final class AItcSdoSyntheticMapEntryLifecycleTest {
     @Test
     public void xmlMapEntryRestrictionIsExplicit() {
         var locError = Assert.expectThrows(AIxCodegenValidationException.class,
-                () -> new AIcSdoCodegenService("common", "common", "common", "smoke").generate(AIigXmlMapEntry_1.class, "gd",
+                () -> new AIcSdoCodegenService("common", "common", "common", "smoke", new AItcSdoXmlFieldProjectionTest.Names("input"), "smoke", new AItcSdoXmlFieldProjectionTest.Names("concrete")).generate(AIigXmlMapEntry_1.class, "gd",
                         new AItcSdoXmlFieldProjectionTest.Names("input"),
                         new AItcSdoXmlFieldProjectionTest.Names("mutable"),
                         new AItcSdoXmlFieldProjectionTest.Names("concrete"), "intf", "impl"));

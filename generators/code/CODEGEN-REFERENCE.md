@@ -68,8 +68,10 @@ validation and the supported recursive forms; see
 [SDO Codegen reference](sdocodegen/SDO-CODEGEN-REFERENCE.md) for writable
 contracts derived only from eligible annotated read-only DataObjects.
 
-The shared field annotation uses `dataFieldName`, `presence` (REQUIRED,
-ALLOWED, FORBIDDEN), and `allowsNull`. XML QName metadata belongs to
+The shared field annotation uses `presence` (REQUIRED,
+ALLOWED, FORBIDDEN), and `allowsNull`. JSON and YAML property names belong to
+`AIaDataObjectFieldJsonSchema.dataFieldName` and
+`AIaDataObjectFieldYamlSchema.dataFieldName`. XML QName metadata belongs to
 `AIaDataObjectXmlSchema` and `AIaDataObjectFieldXmlSchema`, not the shared field annotation.
 Java SDO contracts provide the direct inherited getter contract for reflection. For `allOf`,
 compatible field presence/nullability restrictions on derived contracts are
@@ -109,19 +111,22 @@ Both accept the same kebab-case option names. See
 invocation and the role/configuration contract.
 
 The key distinction is **one repeatable list of naming catalog files**, such
-as `--naming-conventions-file:java=classpath:algites-java-name-conventions.yml`,
+as `--naming-conventions-file:sourcecode=classpath:algites-java-name-conventions.yml`,
 and **independent mappings of semantic roles to exact convention IDs**:
 
 | Parameter | Meaning |
 |---|---|
-| `--schema-input-dir:KIND=PATH` | Discover XMLDEFS, YAMLDEFS or JSONDEFS schemas. |
+| `--defs-input-paths:KIND=LIST` | Explicit schema roots or archives for XMLDEFS, YAMLDEFS or JSONDEFS. |
+| `--defs-input-artifacts:KIND=LIST` | Packaged schema resources for the selected format. |
+| `--defs-dependency-paths=LIST` | Native technology dependency paths, for resolution only. |
+| `--defs-dependency-artifacts=LIST` | Native technology dependency artifact coordinates, for resolution only. |
 | `--input-schema-naming-convention:KIND=ID` | Convention to parse input schema filenames. |
-| `--technology-dointf-output-dir:TECH=PATH` | Generated getter-interface root. |
-| `--output-interface-technology-naming-convention:TECH:ROLE:defsintf=ID` | Convention for a specific generated read-interface role. |
-| `--output-enum-technology-naming-convention:TECH=ID` | Independent naming for generated enums. |
+| `--dointf-output-dir=PATH` | Generated getter-interface root. |
+| `--dointf-naming-convention=ID` | Convention for a specific generated read-interface role. |
+| `--output-enum-technology-naming-convention=ID` | Independent naming for generated enums. |
 | `--naming-conventions-file:ENTRY_ID=PATH` | Add a YAML catalog; repeatable, including `classpath:NAME`. |
-| `--common-codegen-naming-convention:TECH=ID` | Common getters/setters, CONST and schema metadata naming shared with SDO. |
-| `--defs-codegen-naming-convention:TECH=ID` | Defs-only synthetic type/enum naming; linked to the Common profile. |
+| `--common-codegen-naming-convention=ID` | Common getters/setters, CONST and schema metadata naming shared with SDO. |
+| `--defs-codegen-naming-convention=ID` | Defs-only synthetic type/enum naming; linked to the Common profile. |
 | `--settings-file=PATH` | Overlay an invocation settings file on bundled and classpath defaults; explicit CLI arguments override matching keys. |
 | `--check`, `--clean-only` | Read-only verification or explicitly removing previously indexed generator-owned outputs. |
 | `--cleanup-output-folder-before-generation=true|false` | Default `false`: replace only files generated now; `true`: additionally remove obsolete indexed outputs owned by this generator. |
@@ -200,17 +205,17 @@ See [SDO Codegen naming CLI](sdocodegen/SDO-CODEGEN-REFERENCE.md).
 
 | Parameter | Meaning |
 |---|---|
-| `--sdo-input-paths:TECH=LIST` | Source directories, individual files or compiled input archives selected for generation. |
-| `--sdo-input-artifacts:TECH=LIST` | Maven/Python input distributions selected for generation. |
-| `--sdo-dependency-paths:TECH=LIST` | Supporting source/classpath dependencies, never automatic generation inputs. |
-| `--sdo-dependency-artifacts:TECH=LIST` | Packaged dependencies used only for resolution. |
-| `--dointf-input-classes:TECH=LIST` | Optional filter of explicitly selected contracts. |
-| `--technology-sdointf-output-dir:TECH=PATH` | Mutable-interface output directory. |
-| `--technology-sdoimpl-output-dir:TECH=PATH` | Concrete-implementation output directory. |
-| `--dointf-naming-convention:TECH=ID`, `--sdointf-naming-convention:TECH=ID`, `--sdoimpl-naming-convention:TECH=ID` | Independent, schema-neutral input and output naming roles. |
+| `--sdo-input-paths=LIST` | Source directories, individual files or compiled input archives selected for generation. |
+| `--sdo-input-artifacts=LIST` | Maven/Python input distributions selected for generation. |
+| `--sdo-dependency-paths=LIST` | Supporting source/classpath dependencies, never automatic generation inputs. |
+| `--sdo-dependency-artifacts=LIST` | Packaged dependencies used only for resolution. |
+| `--dointf-input-classes=LIST` | Optional filter of explicitly selected contracts. |
+| `--technology-sdointf-output-dir=PATH` | Mutable-interface output directory. |
+| `--technology-sdoimpl-output-dir=PATH` | Concrete-implementation output directory. |
+| `--dointf-naming-convention=ID`, `--sdointf-naming-convention=ID`, `--sdoimpl-naming-convention=ID` | Independent, schema-neutral input and output naming roles. |
 | `--naming-conventions-file:ENTRY_ID=PATH` | Shared and generator-specific catalog or `classpath:NAME`. |
-| `--common-codegen-naming-convention:TECH=ID` | Common naming profile. |
-| `--sdo-codegen-naming-convention:TECH=ID` | SDO-specific naming profile, linked to Common. |
+| `--common-codegen-naming-convention=ID` | Common naming profile. |
+| `--sdo-codegen-naming-convention=ID` | SDO-specific naming profile, linked to Common. |
 | `--sdointf-subpackage=SUFFIX`, `--sdoclass-subpackage=SUFFIX` | Optional package suffixes. |
 | `--settings-file=PATH`, `--check`, `--clean-only` | Layered settings, verification, owned-output cleanup. |
 | `--cleanup-output-folder-before-generation=true|false` | Optional removal of obsolete files owned by this Codegen (default `false`). |
@@ -273,7 +278,7 @@ Native Defs and SDO Codegen now resolve one unified `.settings` hierarchy:
 4. Explicit CLI options for the concrete invocation.
 
 The complete key before `=` determines override identity, including colon-
-separated qualifiers such as `--schema-input-dir:yamldefs` or
+separated qualifiers such as `--defs-input-paths:yamldefs` or
 `--naming-conventions-file:standard`. An empty value deletes the inherited
 entry. Repeatable options carry a stable entry ID. `classpath:NAME` locates a
 packaged naming catalog; a bare value denotes a filesystem path. The previous
@@ -398,8 +403,10 @@ DataObject naming profiles, not in the source-structure profile.
 Standard regexes define the lexical value without an outer named capture.
 The engine creates the capture from the explicit variable `Name`. Nested Java-style
 named capture groups such as `major`/`minor` are still supported. A variable uses
-`NameConvention` to refer to a reusable convention or `NameRegexp` for an inline regex. A catalog provides the operations `matches`, `parse`,
-`format`, `convert`, `recognizeFilename`/`recognize_filename`, and `clean`.
+`NameConvention` to refer to a reusable convention or `NameRegexp` for an inline regex. A catalog provides `isNameMatchingConventionForStructuralRole`,
+`extractVariableValuesFromName`, `composeNameFromVariableValues`,
+`convertVariableValueBetweenVariableConventions`, `parseNameByConvention` and
+`parseNameByMatchingConventions` (with corresponding snake_case Python names).
 
 The naming catalog exchanges typed `AIiNameComponentValue` captures in both
 Java and Python. Defs and SDO Codegen explicitly extract scalar identifiers

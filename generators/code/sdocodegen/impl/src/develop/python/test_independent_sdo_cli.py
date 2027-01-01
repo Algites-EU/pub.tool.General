@@ -32,7 +32,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 @AIcdDataObject()
 class AIigInvoice_1(AIiDataObject, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='invoice_code')
+    @AIaDataObjectField()
     def getCode(self) -> str:
         raise NotImplementedError
 ''', encoding='utf-8')
@@ -44,7 +44,7 @@ from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectFi
 @AIcdDataObject()
 class AIigOther_1(AIiDataObject, abstract=True):
     pass
-    @AIaDataObjectField(dataFieldName='other_value')
+    @AIaDataObjectField()
     def getValue(self) -> str:
         raise NotImplementedError
 ''', encoding='utf-8')
@@ -54,17 +54,17 @@ class AIigOther_1(AIiDataObject, abstract=True):
                       'eu/algites/lib/naming/convention/sourcecode')
     args = [
         f'--repository-root={root}',
-        '--sdo-input-paths:python=intf/src/product/python',
-        '--technology-sdointf-output-dir:python=intf/src/product/python.gen',
-        '--technology-sdoimpl-output-dir:python=intf/src/product/python.gen',
-        '--dointf-naming-convention:python=algites-python-gen-intf-versioned-file-name_1',
-        '--sdointf-naming-convention:python=algites-python-gen-data-intf-versioned-file-name_1',
-        '--sdoimpl-naming-convention:python=algites-python-gen-data-class-versioned-file-name_1',
-        f'--naming-conventions-file:python={naming / "algites-python-name-conventions.yml"}',
+        '--sdo-input-paths=intf/src/product/python',
+        '--technology-sdointf-output-dir=intf/src/product/python.gen',
+        '--technology-sdoimpl-output-dir=intf/src/product/python.gen',
+        '--dointf-naming-convention=algites-python-gen-intf-versioned-file-name_1',
+        '--sdointf-naming-convention=algites-python-gen-data-intf-versioned-file-name_1',
+        '--sdoimpl-naming-convention=algites-python-gen-data-class-versioned-file-name_1',
+        f'--naming-conventions-file:sourcecode={naming / "algites-python-name-conventions.yml"}',
         f'--naming-conventions-file:codegen_common={codegen / "algites-python-common-codegen-conventions.yml"}',
         f'--naming-conventions-file:codegen_sdo={codegen / "algites-python-sdo-codegen-conventions.yml"}',
-        '--common-codegen-naming-convention:python=algites-python-codegen-common_1',
-        '--sdo-codegen-naming-convention:python=algites-python-sdocodegen-standard_1',
+        '--common-codegen-naming-convention=algites-python-codegen-common_1',
+        '--sdo-codegen-naming-convention=algites-python-sdocodegen-standard_1',
     ]
     if not shared_package:
         args += ['--sdointf-subpackage=impl.intf', '--sdoclass-subpackage=impl']
@@ -100,7 +100,7 @@ def test_explicit_handwritten_class_selector(tmp_path):
     """Explicit class selection filters independent handwritten DO inputs."""
     settings = _fixture(tmp_path)
     assert main([f'--settings-file={settings}',
-                 '--dointf-input-classes:python=exampleinvoice.invoice_models:AIigInvoice_1']) == 0
+                 '--dointf-input-classes=exampleinvoice.invoice_models:AIigInvoice_1']) == 0
     assert len(_generated(tmp_path)) == 2
 
 
@@ -109,14 +109,14 @@ def test_unresolved_handwritten_class_is_not_silently_ignored(tmp_path):
     settings = _fixture(tmp_path)
     with pytest.raises((ValueError, AIxCodegenValidationException, ImportError)):
         main([f'--settings-file={settings}',
-              '--dointf-input-classes:python=exampleinvoice.invoice_models:AIigMissing_1'])
+              '--dointf-input-classes=exampleinvoice.invoice_models:AIigMissing_1'])
 
 
 @pytest.mark.parametrize('argument', [
     '--schema-input=x.xsd',
-    '--defs-input-artifacts:python=some-package==1.1.dev',
+    '--defs-input-artifacts:yamldefs=some-package==1.1.dev',
     '--canonical-schema=x.json',
-    '--schema-input-dir:python=./schemas',
+    '--defs-input-paths:jsondefs=./schemas',
     '--mutable-sdo-python=manifest.json',
 ])
 def test_sdo_cli_does_not_accept_defs_schema_or_canonical_options(argument):

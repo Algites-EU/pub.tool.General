@@ -238,20 +238,15 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         var key = new AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
                 new SchemaKey("public", List.of("domain", "sub"), "Schema", "2"),
                 List.of("Outer"), "Read");
-        var java = new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                "demo.Read", null, null, "", "", key);
-        var python = new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                null, "Read", "demo.read", "", "", key);
-        var merged = AIcDefsCodegenCanonicalCompiler.mergeSelectedContract("source-alias", java, python);
+        var java = new AIcDefsCodegenCanonicalSourceEmitter.Names("demo.Read", "", "", key);
+        var locDuplicate = new AIcDefsCodegenCanonicalSourceEmitter.Names("demo.Read", "", "", key);
+        var merged = AIcDefsCodegenCanonicalCompiler.mergeSelectedContract("source-alias", java, locDuplicate);
         Assert.assertEquals(merged.javaType(), "demo.Read");
-        Assert.assertEquals(merged.pythonType(), "Read");
-        Assert.assertEquals(merged.pythonModule(), "demo.read");
         Assert.assertSame(merged.identity(), key);
         var differentKey = new AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
                 new SchemaKey("private", List.of("domain", "sub"), "Schema", "2"),
                 List.of("Outer"), "Read");
-        var conflicting = new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                null, "Read", "demo.read", "", "", differentKey);
+        var conflicting = new AIcDefsCodegenCanonicalSourceEmitter.Names("demo.Read", "", "", differentKey);
         Assert.expectThrows(IllegalArgumentException.class, () ->
                 AIcDefsCodegenCanonicalCompiler.mergeSelectedContract("source-alias", java, conflicting));
     }
@@ -261,10 +256,8 @@ public final class AItcDefsCodegenSchemaIdentityTest {
                 new SchemaKey("public", List.of("domain"), "parent", "2"), List.of(), "Parent");
         var other = new AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
                 new SchemaKey("private", List.of("domain"), "parent", "2"), List.of(), "Parent");
-        var producer = new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                "producer.Read", "Read", "producer.read", "", "", key);
-        var wrong = new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                "other.Read", "Read", "other.read", "", "", other);
+        var producer = new AIcDefsCodegenCanonicalSourceEmitter.Names("producer.Read", "", "", key);
+        var wrong = new AIcDefsCodegenCanonicalSourceEmitter.Names("other.Read", "", "", other);
         var contracts = Map.of("urn:producer", producer, "urn:consumer", wrong);
         Assert.expectThrows(IllegalArgumentException.class, () ->
                 AIcDefsCodegenCanonicalSourceEmitter.resolveExternalContract(contracts, "urn:consumer", key));

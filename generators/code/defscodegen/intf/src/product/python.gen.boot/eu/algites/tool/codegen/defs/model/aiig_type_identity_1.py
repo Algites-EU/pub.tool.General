@@ -1,0 +1,76 @@
+from __future__ import annotations
+from typing import Any
+
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
+from eu.algites.lib.common.techbase.aic_abstract_interface_meta import AIcAbstractInterfaceMeta
+from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
+from eu.algites.lib.data.dataobject.aia_data_object_field import AIaDataObjectField
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_field_json_schema import AIaDataObjectFieldJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_field_yaml_schema import AIaDataObjectFieldYamlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.ain_field_presence_kind import AInFieldPresenceKind
+from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema import AIaDataObjectFieldXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_named_value_kind import AInXmlNamedValueKind
+
+if TYPE_CHECKING:
+    from .aiig_schema_identity_1 import AIigSchemaIdentity_1
+
+
+from eu.algites.lib.data.dataobject.aia_data_object_field_object_constraints import AIaDataObjectFieldObjectConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_list_constraints import AIaDataObjectFieldListConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_numeric_constraints import AIaDataObjectFieldNumericConstraints
+from eu.algites.lib.data.dataobject.aia_data_object_field_string_constraints import AIaDataObjectFieldStringConstraints
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+@AIcdDataObject(description='Format-independent type identity.', schema_path_prefix='defs.dev.algites.eu')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/TypeIdentity', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json#/$defs/TypeIdentity')
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/TypeIdentity', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.yamldef.schema.json#/$defs/TypeIdentity')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='TypeIdentity', schema_location='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd')
+class AIigTypeIdentity_1(AIiDataObject, metaclass=AIcAbstractInterfaceMeta, abstract=True):
+    """Format-independent type identity."""
+
+
+    __data_object_type_imports__ = {'AIigSchemaIdentity_1': 'eu.algites.tool.codegen.defs.model.aiig_schema_identity_1:AIigSchemaIdentity_1'}
+
+
+    __xml_repeated_fields__ = ('TypePathComponentsList',)
+
+    class CONST:
+        """Stable key IDs and field names for this DataObject."""
+        SEMANTIC_FIELD_NAME___SCHEMA_IDENTITY = 'SchemaIdentity'
+        SEMANTIC_FIELD_NAME___TYPE_PATH_COMPONENTS_LIST = 'TypePathComponentsList'
+        SEMANTIC_FIELD_NAME___TYPE_NAME = 'TypeName'
+
+    @AIaDataObjectFieldJsonSchema(data_field_name='schema_identity')
+    @AIaDataObjectFieldYamlSchema(data_field_name='schema_identity')
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='schema_identity', value_kind=AInXmlNamedValueKind.ELEMENT)
+    @AIaDataObjectField(presence=AInFieldPresenceKind.REQUIRED, allows_null=False, order=0, min_item_count=1, max_item_count=1, is_empty_allowed=False)
+    @abstractmethod
+    def getSchemaIdentity(self) -> AIigSchemaIdentity_1:
+        """Return Canonical field schema_identity. (required, cardinality 1..1)."""
+        raise NotImplementedError
+
+    @AIaDataObjectFieldJsonSchema(data_field_name='type_path_components')
+    @AIaDataObjectFieldYamlSchema(data_field_name='type_path_components')
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='type_path_components', value_kind=AInXmlNamedValueKind.ELEMENT)
+    @AIaDataObjectField(presence=AInFieldPresenceKind.ALLOWED, allows_null=False, expected_type=AIiBoundedList, order=1, min_item_count=0, max_item_count=-1, is_empty_allowed=False)
+    @abstractmethod
+    def getTypePathComponentsList(self) -> AIiBoundedList[str]:
+        """Return Canonical field type_path_components. (optional, cardinality 0..1)."""
+        raise NotImplementedError
+
+    @AIaDataObjectFieldJsonSchema(data_field_name='type_name')
+    @AIaDataObjectFieldYamlSchema(data_field_name='type_name')
+    @AIaDataObjectFieldStringConstraints(min_length=1)
+    @AIaDataObjectFieldXmlSchema(namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='type_name', value_kind=AInXmlNamedValueKind.ELEMENT)
+    @AIaDataObjectField(presence=AInFieldPresenceKind.REQUIRED, allows_null=False, expected_type=str, order=2, min_item_count=1, max_item_count=1, is_empty_allowed=True)
+    @abstractmethod
+    def getTypeName(self) -> str:
+        """Return Canonical field type_name. (required, cardinality 1..1)."""
+        raise NotImplementedError
+

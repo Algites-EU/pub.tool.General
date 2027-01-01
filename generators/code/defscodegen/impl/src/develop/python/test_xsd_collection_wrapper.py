@@ -39,17 +39,12 @@ def test_projection_and_emission(aChoice, aForm):
     locNamespace = 'urn:sample' if aForm == 'qualified' else ''
     assert locList.xml_wire.namespace_uri == locNamespace
     locResult = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.XMLDEFS, 'wrapper.xsd', locXsd),))
-    locNames = {n.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}')
+    locNames = {n.identity: Name(f'AIigT{i}', f'aiig_t{i}')
                 for i, n in enumerate(Emitter.declarations(locResult.types))}
     locOutputs = _emitter(locResult.types, locNames).render(locResult.types)
-    locJava = '\n'.join(o.content for o in locOutputs if o.language == 'java')
     locPython = '\n'.join(o.content for o in locOutputs if o.language == 'python')
-    assert 'AIiBoundedList<? extends String> getIdsList()' in locJava
-    assert 'collectionItemElementName = "Item"' in locJava
-    assert f'collectionItemElementNamespace = "{locNamespace}"' in locJava
     assert "collection_item_element_name='Item'" in locPython
     assert f"collection_item_element_namespace={locNamespace!r}" in locPython
-    assert 'minItemCount = 0, maxItemCount = 3' in locJava
     for locOutput in locOutputs:
         if locOutput.language == 'python':
             compile(locOutput.content, locOutput.relative_path, 'exec')
@@ -101,9 +96,8 @@ def test_transparent_wrapper_scalar_unique(annotated, qualified):
     assert collection.xml_wire.local_name == 'Item'
     assert collection.xml_wire.namespace_uri == ('urn:sample' if qualified else '')
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.XMLDEFS, 'unique-wrapper.xsd', xsd),))
-    names = {n.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}') for i, n in enumerate(Emitter.declarations(result.types))}
+    names = {n.identity: Name(f'AIigT{i}', f'aiig_t{i}') for i, n in enumerate(Emitter.declarations(result.types))}
     outputs = _emitter(result.types, names).render(result.types)
-    assert any('AIiBoundedSet<? extends String> getIdsSet()' in o.content for o in outputs if o.language == 'java')
     assert any('AIiBoundedSet[str]' in o.content for o in outputs if o.language == 'python')
     with pytest.raises(NotImplementedError):
         frontend().load_xsd(xsd.replace(f'xpath="{selector}"', 'xpath="Wrong"'), 'wrong.xsd')
@@ -121,10 +115,12 @@ def test_common_configuration_cross_format_projection():
         content = path.read_text()
         documents.append(AIcdDefsCodegenSourceDocument(kind, str(path), content if kind == Source.XMLDEFS else json.loads(content)))
     result = _pipeline().process(documents)
-    names = {n.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}') for i, n in enumerate(Emitter.declarations(result.types))}
-    for output in _emitter(result.types, names).render(result.types):
-        if output.language == 'python':
-            compile(output.content, output.relative_path, 'exec')
+    names = {n.identity: Name(f'AIigT{i}', f'aiig_t{i}') for i, n in enumerate(Emitter.declarations(result.types))}
+    outputs = _emitter(result.types, names).render(result.types)
+    assert outputs
+    for output in outputs:
+        assert output.language == 'python'
+        compile(output.content, output.relative_path, 'exec')
 
 
 @pytest.mark.parametrize('field', ['t:Id', 't:Missing'])

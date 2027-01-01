@@ -9,81 +9,31 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 
-/** Structural source-root selection, shared by local and staged Defs inputs. */
+/** Explicit schema-root selection, shared by local and staged Defs inputs. */
 final class AIsDefsSourcePaths {
     private static final Map<String, String> KINDS = Map.of(
             "xmldefs", ".xsd", "jsondefs", ".jsondef.schema.json",
             "yamldefs", ".yamldef.schema.json");
-    private static final Set<String> BRANCHES = Set.of("product", "develop");
 
     private AIsDefsSourcePaths() { }
 
-    /** Null kind denotes an explicitly selected published archive's resource root. */
-    record Selection(Path root, Path path, String kind) { }
+    /** The caller supplies the schema kind independently of the resource layout. */
+    record Selection(Path root, Path path, String kind, boolean archived) { }
     record Schema(String kind, Path path, String packageName) { }
 
     private static String name(Path aPath) {
         return aPath == null || aPath.getFileName() == null ? "" : aPath.getFileName().toString();
     }
 
-    /** Locate the outer structural source boundary, not a package segment. */
-    static Path sourceRoot(Path aPath) {
-        Path locRoot = null;
-        for (Path locCandidate = aPath; locCandidate != null; locCandidate = locCandidate.getParent()) {
-            Path locBranch = locCandidate.getParent();
-            if (KINDS.containsKey(name(locCandidate)) && BRANCHES.contains(name(locBranch))
-                    && name(locBranch.getParent()).equals("src")) locRoot = locCandidate;
-        }
-        return locRoot;
-    }
-
-    /** Enumerate only direct roots of an explicit artifact/source selection. */
-    static List<Selection> localSelections(Path aPath) {
-        Path locOwner = null;
-        for (Path locCursor = aPath; locCursor != null; locCursor = locCursor.getParent()) {
-            if (Files.isRegularFile(locCursor.resolve("modustro-artifact.yml"))) {
-                locOwner = locCursor;
-                break;
-            }
-        }
-        Path locRoot = null;
-        if (locOwner == null) {
-            locRoot = sourceRoot(aPath);
-        } else {
-            // The declared artifact, not an arbitrary matching ancestor, owns the source roots.
-            for (String locBranch : BRANCHES) for (String locKind : KINDS.keySet()) {
-                Path locCandidate = locOwner.resolve("src").resolve(locBranch).resolve(locKind);
-                if (aPath.startsWith(locCandidate)) locRoot = locCandidate;
-            }
-        }
-        if (locRoot != null) return List.of(new Selection(locRoot, aPath, name(locRoot)));
-        if (!Files.isDirectory(aPath))
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00018__EXPECTED_A_SCHEMA_BELOW_SRC_PRODUCT_OR_SRC_DEVELOP, String.valueOf(aPath)));
-        Path locArtifact;
-        List<Path> locBranches;
-        if (BRANCHES.contains(name(aPath)) && name(aPath.getParent()).equals("src")) {
-            locArtifact = aPath.getParent().getParent();
-            locBranches = List.of(aPath);
-        } else if (name(aPath).equals("src")) {
-            locArtifact = aPath.getParent();
-            locBranches = List.of(aPath.resolve("product"), aPath.resolve("develop"));
-        } else {
-            locArtifact = aPath;
-            locBranches = List.of(aPath.resolve("src/product"), aPath.resolve("src/develop"));
-        }
-        if (locOwner != null && !locArtifact.equals(locOwner))
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00019__NOT_A_DIRECT_ARTIFACT_SOURCE_SELECTION, String.valueOf(aPath)));
-        List<Selection> locSelections = new ArrayList<>();
-        for (Path locBranch : locBranches) for (String locKind : KINDS.keySet().stream().sorted().toList()) {
-            Path locCandidate = locBranch.resolve(locKind);
-            if (Files.isDirectory(locCandidate))
-                locSelections.add(new Selection(locCandidate, locCandidate, locKind));
-        }
-        if (locSelections.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00020__NO_DIRECT_SRC_PRODUCT_OR_SRC_DEVELOP_DEFS_SOURCE, String.valueOf(aPath)));
-        return locSelections;
+    /** Select the explicitly provided directory as the schema package root. */
+    static Selection localSelection(Path aRoot, String aKind) {
+        if (!KINDS.containsKey(aKind) || !Files.isDirectory(aRoot))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                    AIsDefsCodegenDiagnosticIds.Error.E00491__INVALID_DEFS_SETTING,
+                    "--defs-input-paths:" + aKind + "=" + aRoot));
+        return new Selection(aRoot, aRoot, aKind, false);
     }
 
     static void rejectSymlinkAncestors(Path aPath) throws IOException {
@@ -116,9 +66,8 @@ final class AIsDefsSourcePaths {
                 if (Files.isSymbolicLink(locFile)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00501__SYMLINKED_DEFS_ENTRY, String.valueOf(locFile)));
                 if (!Files.isRegularFile(locFile)) continue;
                 for (var locKind : KINDS.entrySet()) {
-                    if (!name(locFile).endsWith(locKind.getValue()) || (aSelection.kind() != null
-                            && !aSelection.kind().equals(locKind.getKey()))) continue;
-                    if (aSelection.kind() == null) {
+                    if (!name(locFile).endsWith(locKind.getValue()) || !aSelection.kind().equals(locKind.getKey())) continue;
+                    if (aSelection.archived()) {
                         boolean locMetadata = false;
                         for (Path locPart : aSelection.root().relativize(locFile)) {
                             String locName = locPart.toString();

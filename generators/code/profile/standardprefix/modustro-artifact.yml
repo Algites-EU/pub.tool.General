@@ -20,6 +20,21 @@ Dependencies:
   - GroupId: eu.algites.lib.common
     ArtifactId: pub.lib.General_factory.cpdiscovery.impl
     Usages: [develop_implementation]
+  - GroupId: eu.algites.tool.codegen
+    ArtifactId: pub.tool.General_generators.code.common
+    Usages: [product_implementation]
+  - GroupId: eu.algites.tool.codegen
+    ArtifactId: pub.tool.General_generators.code.defscodegen.intf
+    Usages: [product_implementation]
+  - GroupId: eu.algites.tool.codegen
+    ArtifactId: pub.tool.General_generators.code.sdocodegen.intf
+    Usages: [product_implementation]
+  - GroupId: eu.algites.lib.naming
+    ArtifactId: pub.lib.General_naming.convention.impl
+    Usages: [product_implementation]
+  - GroupId: eu.algites.lib.data
+    ArtifactId: pub.lib.General_data.smartdataobject.impl.common
+    Usages: [product_implementation]
 - DependencyKind: java
   Items:
   - GroupId: org.testng

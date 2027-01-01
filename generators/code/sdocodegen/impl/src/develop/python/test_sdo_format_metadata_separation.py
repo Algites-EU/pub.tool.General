@@ -1,9 +1,9 @@
 """Regression tests for independent JSONDEFS/YAMLDEFS metadata."""
 from eu.algites.lib.common.techbase.annotation.ais_annotation_registry import AIsAnnotationRegistry
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 import importlib
 from explicit_sdo_fixture import configured_service
 
@@ -14,9 +14,9 @@ def test_json_and_yaml_metadata_are_independent(tmp_path, monkeypatch):
     (locPackage / '__init__.py').touch()
     (locPackage / 'aiig_independent_format_metadata_1.py').write_text("""from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
 @AIcdDataObject(schema_path_prefix='example', schema_name='independent-format', schema_identity_version='1', type_name='IndependentFormatMetadata')
 @AIaDataObjectXmlSchema(namespace='urn:example', namespace_local_name='IndependentFormatMetadata', schema_location='schemas/example.xsd')
 @AIaDataObjectJsonSchema(schema_id='json-identity', schema_version=2, schema_url='https://example.org/json-schema')

@@ -51,24 +51,22 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
         this.xsdDocuments = new LinkedHashMap<>(aExternalXsdDocuments);
         this.scalarSchemas = Map.copyOf(aScalarSchemas);
         var primaryResources = new HashSet<String>();
-        var seenXml = new HashSet<String>();
         var primaryJsonIds = new HashSet<String>();
         var seenJson = new LinkedHashMap<List<String>, AIcdDefsCodegenSourceDocument>();
         for (var doc : aPrimary) {
             var locKey = doc.effectiveSchemaIdentity();
             if (locKey != null) AIcDefsCodegenCanonicalIdentityIndex.registerSchema(schemaKeys, locKey);
             primaryResources.add(doc.resource());
-            if (doc.kind() == AIngSourceInputKind_1.XMLDEFS) seenXml.add((String)doc.content());
-            else if (schema(doc).get("$id") instanceof String id) primaryJsonIds.add(id);
+            if (doc.kind() != AIngSourceInputKind_1.XMLDEFS && schema(doc).get("$id") instanceof String id) primaryJsonIds.add(id);
         }
-        for (var doc : aDependencies) register(doc, primaryResources, seenXml, primaryJsonIds, seenJson);
+        for (var doc : aDependencies) register(doc, primaryResources, primaryJsonIds, seenJson);
         aExternalXsdDocuments.forEach((resource, content) -> register(
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS, resource, content),
-                primaryResources, seenXml, primaryJsonIds, seenJson));
+                primaryResources, primaryJsonIds, seenJson));
         aScalarSchemas.forEach((resource, content) -> {
             if (!resource.contains("#") && !documents.containsKey(resource))
                 register(new AIcdDefsCodegenSourceDocument(jsonKind(resource), resource, content),
-                        primaryResources, seenXml, primaryJsonIds, seenJson);
+                        primaryResources, primaryJsonIds, seenJson);
         });
     }
 
@@ -79,14 +77,16 @@ public final class AIcDefsCodegenCanonicalDependencyRegistry {
                 : AIngSourceInputKind_1.JSONDEFS;
     }
 
-    private void register(AIcdDefsCodegenSourceDocument doc, Set<String> primary, Set<String> seenXml,
+    private void register(AIcdDefsCodegenSourceDocument doc, Set<String> primary,
             Set<String> primaryJsonIds, Map<List<String>,AIcdDefsCodegenSourceDocument> seenJson) {
         var locKey = doc.effectiveSchemaIdentity();
         if (locKey != null) AIcDefsCodegenCanonicalIdentityIndex.registerSchema(schemaKeys, locKey);
         if (primary.contains(doc.resource())) return;
         if (doc.kind() == AIngSourceInputKind_1.XMLDEFS) {
-            xsdDocuments.putIfAbsent(doc.resource(), (String)doc.content());
-            if (!seenXml.add((String)doc.content())) return;
+            var locPrevious = xsdDocuments.putIfAbsent(doc.resource(), (String)doc.content());
+            if (locPrevious != null && !locPrevious.equals(doc.content()))
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                        AIsDefsCodegenDiagnosticIds.Error.E00745__CONFLICTING_DEPENDENCY_SOURCE, doc.resource()));
         } else if (schema(doc).get("$id") instanceof String uri) {
             if (primaryJsonIds.contains(uri)) return;
             var key = List.of(doc.kind().name(), uri);

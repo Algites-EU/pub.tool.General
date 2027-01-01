@@ -1,9 +1,6 @@
 """One read-only contract can expose independent XML, JSON and YAML identities."""
-import shutil
-import subprocess
 import pytest
 from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _existing_contracts
-from eu.algites.tool.codegen.defs.impl.cli._class_contracts import read_class_contracts
 from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
 
 JSON = 'https://example.org/jsondefs/sample_2.jsondef.schema.json'
@@ -21,7 +18,7 @@ JAVA_META = f'''@AIaDataObjectJsonSchema(schemaId="domain.sample#/$defs/Sample",
 
 def test_source_contract_unifies_all_three_identities(tmp_path, native_contract_resolver):
     java = tmp_path / 'src/product/java.gen/demo'
-    python = tmp_path / 'src/product/python.gen/demo'
+    python = tmp_path / 'opaque/native-input/demo'
     java.mkdir(parents=True)
     python.mkdir(parents=True)
     (java / 'Sample.java').write_text('package demo;\n' + JAVA_IDENTITY + JAVA_META + 'public interface Sample {}\n')
@@ -30,50 +27,19 @@ def test_source_contract_unifies_all_three_identities(tmp_path, native_contract_
                                        '")\n@AIaDataObjectYamlSchema(schema_id="domain.sample#/$defs/Sample", schema_version=18, schema_url="' +
                                        f'{YAML}' +
                                        '")\n@AIaDataObjectXmlSchema(definition_kind=Kind.TYPE, namespace="urn:xml:other", namespace_local_name="Sample")\nclass Sample:\n    pass\n'))
-    resolved = _existing_contracts((tmp_path,), IDENTITIES, native_resolver=native_contract_resolver)
+    resolved = _existing_contracts((tmp_path / "opaque/native-input",), IDENTITIES, native_resolver=native_contract_resolver)
     assert set(resolved) == IDENTITIES
     for binding in resolved.values():
-        assert binding['java'] == 'demo.Sample'
         assert binding['python_type'] == 'Sample'
         assert binding['python_module'] == 'demo.sample'
 
 
-def test_unrelated_live_contracts_remain_ambiguous(tmp_path, native_contract_resolver):
-    for name in ('First', 'Second'):
-        java = tmp_path / name / 'src/product/java.gen/demo'
-        java.mkdir(parents=True)
-        (java / (name + '.java')).write_text('package demo;\n' + JAVA_IDENTITY + JAVA_META + f'public interface {name} {{}}\n')
-    with pytest.raises(ValueError, match='Ambiguous existing generated contract'):
-        _existing_contracts((tmp_path,), IDENTITIES, native_resolver=native_contract_resolver)
-
-
-def test_compiled_contract_exposes_all_three_identities(tmp_path, native_contract_resolver):
-    # The JDK is used only to create a binary input fixture for the Python reader.
-    javac = shutil.which('javac')
-    if not javac:
-        pytest.skip('JDK required to produce a binary contract fixture')
-    source = tmp_path / 'Sample.java'
-    source.write_text('''package demo;
-import java.lang.annotation.*;
-@Retention(RetentionPolicy.RUNTIME)
-@interface AIaDataObject { String schemaPathPrefix(); }
-@Retention(RetentionPolicy.RUNTIME)
-@interface AIaDataObjectJsonSchema { String schemaId(); int schemaVersion(); String schemaUrl(); }
-@Retention(RetentionPolicy.RUNTIME)
-@interface AIaDataObjectYamlSchema { String schemaId(); int schemaVersion(); String schemaUrl(); }
-enum Kind { TYPE, ELEMENT }
-@Retention(RetentionPolicy.RUNTIME)
-@interface AIaDataObjectXmlSchema { Kind definitionKind(); String namespace(); String namespaceLocalName(); }
-@AIaDataObject(schemaPathPrefix="public")
-''' + JAVA_META + 'public interface Sample {}\n')
-    subprocess.run([javac, '-d', str(tmp_path), str(source)], check=True, capture_output=True, text=True)
-    from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
-    contracts = read_class_contracts(tmp_path / 'demo/Sample.class', native_resolver=native_contract_resolver)
-    assert {contract.source_alias for contract in contracts} == IDENTITIES
-    assert {contract.identity for contract in contracts} == {
-        KEY, TypeIdentityKey(SchemaIdentityKey('public', ('domain',), 'sample', '18'), (), 'Sample'),
-        TypeIdentityKey(SchemaIdentityKey(None, ('xml',), 'other'), (), 'Sample')}
-    assert set(_existing_contracts((tmp_path,), IDENTITIES, native_resolver=native_contract_resolver)) == IDENTITIES
+def test_java_sources_and_binaries_are_not_python_contracts(tmp_path, native_contract_resolver):
+    java = tmp_path / 'src/product/java.gen/demo'
+    java.mkdir(parents=True)
+    (java / 'Read.java').write_text('package demo;\n' + JAVA_IDENTITY + JAVA_META + 'public interface Read {}\n')
+    (java / 'Read.class').write_bytes(b'invalid class file')
+    assert _existing_contracts((tmp_path,), IDENTITIES, native_contract_resolver) == {}
 
 
 def test_element_and_type_contract_index_are_distinct(tmp_path, native_contract_resolver):
@@ -94,9 +60,7 @@ def test_element_and_type_contract_index_are_distinct(tmp_path, native_contract_
              f'{name}' +
              ':\n    pass\n'))
     element = 'xml:element:' + XML
-    resolved = _existing_contracts((tmp_path,), frozenset((XML, element)), native_resolver=native_contract_resolver)
-    assert resolved[XML]['java'] == 'demo.SampleType'
-    assert resolved[element]['java'] == 'demo.SampleElement'
+    resolved = _existing_contracts((tmp_path / "src/product/python.gen",), frozenset((XML, element)), native_resolver=native_contract_resolver)
     assert resolved[element]['python_type'] == 'SampleElement'
 
 
@@ -110,9 +74,9 @@ def test_external_nominal_enum_source_index(tmp_path, native_contract_resolver):
     python.write_text('from enum import Enum as Choice\nclass Constants:\n    pass\n'
         'class AIngStrategy_1(str, Choice, metaclass=CustomMeta):\n'
         '    APPEND = "append"\n')
-    found = _existing_contracts((tmp_path,), frozenset(identities), native_resolver=native_contract_resolver)
+    found = _existing_contracts((tmp_path / "python.gen.boot",), frozenset(identities), native_resolver=native_contract_resolver)
     assert set(found) == identities
-    assert all(symbol == {'java': 'custom.vendor.AIngStrategy_1', 'python_type': 'AIngStrategy_1',
+    assert all(symbol == {'python_type': 'AIngStrategy_1',
                           'python_module': 'custom.vendor.aing_strategy_1', 'identity': key}
                for key, symbol in found.items())
 
@@ -133,52 +97,13 @@ def test_external_custom_wheel_and_framework_role(tmp_path, native_contract_reso
         'from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding as Binding\n'
         '@Binding(readContracts=(Whatever,))\n' + metadata
         + 'class Implementation(NotAReadContract):\n    pass\n')
-    found = _existing_contracts((tmp_path,), frozenset({JSON}), native_resolver=native_contract_resolver)
+    found = _existing_contracts((tmp_path / "site-packages",), frozenset({JSON}), native_resolver=native_contract_resolver)
     assert found[JSON] == {'python_type': 'Whatever',
                           'python_module': 'vendor.smartdataobject.unusual_module', 'identity': KEY}
 
 
-def test_java_generic_mutable_contract_excluded_without_method_name_heuristic(tmp_path, native_contract_resolver):
-    java = tmp_path / 'java.gen' / 'demo'
-    java.mkdir(parents=True)
-    (java / 'Read.java').write_text('package demo;\n' + JAVA_IDENTITY + JAVA_META
-        + 'public interface Read<T extends Object> { void setBusinessOperation(); }')
-    (java / 'Writer.java').write_text('package demo;\n' + JAVA_IDENTITY + JAVA_META
-        + 'public interface Writer<T extends Object> extends Read<T>, '
-        + 'eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {}')
-    found = _existing_contracts((tmp_path,), IDENTITIES, native_resolver=native_contract_resolver)
-    assert all(value['java'] == 'demo.Read' for value in found.values())
 
 
-def test_compiled_framework_role_not_setter_name(tmp_path, native_contract_resolver):
-    javac = shutil.which('javac')
-    if not javac:
-        pytest.skip('JDK required to produce a binary contract fixture')
-    sources = {
-        'eu/algites/lib/data/smartdataobject/AIiTypedSmartDataObject.java':
-            'package eu.algites.lib.data.smartdataobject; public interface AIiTypedSmartDataObject {}',
-        'demo/Read.java': 'package demo; import java.lang.annotation.*;\n'
-            '@Retention(RetentionPolicy.RUNTIME) @interface AIaDataObjectJsonSchema '
-            '{ String schemaId(); String schemaUrl(); int schemaVersion() default -1; }\n'
-            '@Retention(RetentionPolicy.RUNTIME) @interface AIaDataObject { String schemaPathPrefix(); }\n'
-            + JAVA_IDENTITY + f'@AIaDataObjectJsonSchema(schemaId="domain.sample#/$defs/Sample", schemaVersion=2, schemaUrl="{JSON}")\n'
-            'public interface Read { void setBusinessOperation(); }',
-        'demo/Writer.java': 'package demo;\n' + JAVA_IDENTITY +
-            f'@AIaDataObjectJsonSchema(schemaId="domain.sample#/$defs/Sample", schemaVersion=2, schemaUrl="{JSON}")\n'
-            'public interface Writer extends Read, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {}',
-    }
-    paths = []
-    for name, content in sources.items():
-        path = tmp_path / 'sources' / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
-        paths.append(str(path))
-    binary = tmp_path / 'binary'
-    binary.mkdir()
-    subprocess.run([javac, '-d', str(binary), *paths], check=True, capture_output=True, text=True)
-    assert read_class_contracts(binary / 'demo' / 'Read.class', native_resolver=native_contract_resolver) == ((JSON, KEY, 'demo.Read', frozenset()),)
-    assert read_class_contracts(binary / 'demo' / 'Writer.class', native_resolver=native_contract_resolver) == ()
-    assert _existing_contracts((binary,), frozenset({JSON}), native_resolver=native_contract_resolver) == {JSON: {'java': 'demo.Read', 'identity': KEY}}
 
 
 def test_structured_contract_pairs_distinct_source_aliases(tmp_path, native_contract_resolver):
@@ -194,24 +119,25 @@ def test_structured_contract_pairs_distinct_source_aliases(tmp_path, native_cont
         'public interface Read {}\n')
     (python / 'read.py').write_text('class Read:\n'
         '    __data_object__ = AIcdDataObject(schema_path_prefix="public")\n'
+        f'    __json_schema__ = AIaDataObjectJsonSchema(schema_id="domain.sub.Schema#/$defs/Read", schema_version=2, schema_url="{JSON}")\n'
         f'    __yaml_schema__ = AIaDataObjectYamlSchema(schema_id="domain.sub.Schema#/$defs/Read", schema_version=2, schema_url="{YAML}")\n')
     key = TypeIdentityKey(SchemaIdentityKey('public', ('domain', 'sub'), 'Schema', '2'), (), 'Read')
-    result = _existing_contracts((tmp_path,), frozenset({JSON, YAML, key}), native_resolver=native_contract_resolver)
-    assert all(value == {'identity': key, 'java': 'demo.Read', 'python_module': 'demo.read',
+    result = _existing_contracts((tmp_path / "python.gen",), frozenset({JSON, YAML, key}), native_resolver=native_contract_resolver)
+    assert all(value == {'identity': key, 'python_module': 'demo.read',
                          'python_type': 'Read'} for value in result.values())
     assert set(result) == {JSON, YAML, key}
     # Different canonical identity must not be hidden by the same source alias.
     (python / 'other.py').write_text((python / 'read.py').read_text()
         .replace('schema_version=2', 'schema_version=3'))
     with pytest.raises(ValueError):
-        _existing_contracts((tmp_path,), frozenset({YAML}), native_resolver=native_contract_resolver)
-    assert _existing_contracts((tmp_path,), frozenset({key}), native_resolver=native_contract_resolver)[key]['java'] == 'demo.Read'
+        _existing_contracts((tmp_path / "python.gen",), frozenset({YAML}), native_resolver=native_contract_resolver)
+    assert _existing_contracts((tmp_path / "python.gen",), frozenset({key}), native_resolver=native_contract_resolver)[key]['python_type'] == 'Read'
 
     # Different nonempty prefixes for one logical schema are a conflict.
     (python / 'private.py').write_text((python / 'read.py').read_text()
         .replace('schema_path_prefix="public"', 'schema_path_prefix="private"'))
     with pytest.raises(ValueError, match="ALG-CDG-DEFS-ERR-00604"):
-        _existing_contracts((tmp_path,), frozenset({key}), native_resolver=native_contract_resolver)
+        _existing_contracts((tmp_path / "python.gen",), frozenset({key}), native_resolver=native_contract_resolver)
 
 
 def test_selected_contract_finalization_preserves_complete_identity():
@@ -268,24 +194,10 @@ def test_enum_index_uses_structured_metadata_not_documentation(tmp_path, native_
         '    """Canonical identity: misleading; version: 9."""\n'
         '    FIRST = "first"\n')
     key = TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'choice', '2'), (), 'Choice')
-    assert _existing_contracts((tmp_path,), frozenset({key, 'misleading'}), native_resolver=native_contract_resolver) == {
-        key: {'identity': key, 'java': 'demo.AIngChoice_2', 'python_module': 'demo.aing_choice_2', 'python_type': 'AIngChoice_2'}}
+    assert _existing_contracts((tmp_path / "python.gen",), frozenset({key, 'misleading'}), native_resolver=native_contract_resolver) == {
+        key: {'identity': key, 'python_module': 'demo.aing_choice_2', 'python_type': 'AIngChoice_2'}}
 
 
-def test_compiled_enum_resolves_native_identity(tmp_path, native_contract_resolver):
-    javac = shutil.which('javac')
-    if not javac:
-        pytest.skip('JDK required to produce a binary enum fixture')
-    source = tmp_path / 'AIngStatus_2.java'
-    source.write_text('''package demo;
-public enum AIngStatus_2 { READY }
-''')
-    subprocess.run([javac, '-d', str(tmp_path), str(source)], check=True, capture_output=True, text=True)
-    expected = {TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'status', '2'), (), 'Status')}
-    contracts = read_class_contracts(tmp_path / 'demo/AIngStatus_2.class', native_resolver=native_contract_resolver)
-    assert {contract.identity for contract in contracts} == expected
-    assert {contract.symbol for contract in contracts} == {'demo.AIngStatus_2'}
-    assert set(_existing_contracts((tmp_path,), frozenset(expected), native_resolver=native_contract_resolver)) == expected
 
 
 def test_configured_native_contract_identity(tmp_path, monkeypatch):
@@ -319,10 +231,9 @@ def test_configured_native_contract_identity(tmp_path, monkeypatch):
         f'@AIaDataObjectJsonSchema(schema_id="demo.customer", schema_version=2, schema_url="{url}")\n'
         'class AIigCustomer_2:\n    pass\n')
     native_key = TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'customer', '2'), (), 'Customer')
-    found = cli._existing_contracts((tmp_path,), frozenset({url}), resolve)
+    found = cli._existing_contracts((tmp_path / "src/product/python.gen",), frozenset({url}), resolve)
     assert found[url]['identity'] == native_key
     assert found[url]['identity'].schema_identity.schema_path_prefix == 'public'
-    assert found[url]['java'] == 'demo.AIigCustomer_2'
     assert found[url]['python_type'] == 'AIigCustomer_2'
     manual_java = tmp_path / 'src/product/java/demo/AIiOrder.java'
     manual_python = tmp_path / 'src/product/python/demo/aii_order.py'
@@ -333,33 +244,13 @@ def test_configured_native_contract_identity(tmp_path, monkeypatch):
     manual_python.write_text('from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject\n'
                              'class AIiOrder(AIiDataObject, abstract=True):\n    pass\n')
     manual_key = TypeIdentityKey(SchemaIdentityKey(None, ('demo',), 'order'), (), 'Order')
-    found = cli._existing_contracts((tmp_path,), frozenset({manual_key}), resolve)
-    assert found[manual_key]['java'] == 'demo.AIiOrder'
+    found = cli._existing_contracts((tmp_path / "src/product/python",), frozenset({manual_key}), resolve)
     assert found[manual_key]['python_module'] == 'demo.aii_order'
     # No configured format means no annotated contract is inferred as a native one.
     manifest['input_naming'] = {}
     disabled = cli._native_contract_resolver(manifest, tmp_path / 'manifest.json')
-    assert cli._existing_contracts((tmp_path,), frozenset({url}), disabled) == {}
+    assert cli._existing_contracts((tmp_path / "src/product/python.gen",), frozenset({url}), disabled) == {}
 
-    # The compiled reader uses the same actual format fields, not fabricated metadata.
-    javac = shutil.which('javac')
-    if javac:
-        compiled_source = tmp_path / 'compiled-src'
-        compiled_source.mkdir()
-        (compiled_source / 'AIigCustomer_2.java').write_text(
-            'package demo; import java.lang.annotation.*; '
-            '@Retention(RetentionPolicy.RUNTIME) @interface AIaDataObject { String schemaPathPrefix(); } '
-            '@Retention(RetentionPolicy.RUNTIME) @interface AIaDataObjectJsonSchema { '
-            'String schemaId(); int schemaVersion(); String schemaUrl(); } '
-            '@AIaDataObject(schemaPathPrefix="public") '
-            f'@AIaDataObjectJsonSchema(schemaId="demo.customer",schemaVersion=2,schemaUrl="{url}") '
-            'public interface AIigCustomer_2 {}')
-        subprocess.run([javac, '-d', str(tmp_path / 'classes'), str(compiled_source / 'AIigCustomer_2.java')],
-                       check=True, capture_output=True)
-        contracts = read_class_contracts(tmp_path / 'classes/demo/AIigCustomer_2.class', native_resolver=resolve)
-        assert len(contracts) == 1
-        assert contracts[0].identity == native_key
-        assert contracts[0].identity.schema_identity.schema_path_prefix == 'public'
 
 
 @pytest.mark.parametrize('kind', ['jsondefs', 'yamldefs', 'xmldefs'])
@@ -381,12 +272,14 @@ def test_python_only_external_contract(tmp_path, native_contract_resolver, monke
         child = {'type': 'object', 'allOf': [{'$ref': uri}], 'x-algites-defscodegen-extends': [uri]}
         annotation = 'Json' if kind == 'jsondefs' else 'Yaml'
         metadata = f'@AIaDataObject{annotation}Schema(schema_id="demo.base", schema_version=2, schema_url="{uri}")'
-    (tmp_path / uri.rsplit('/', 1)[-1]).write_text(schema)
+    resources = tmp_path / 'resources'
+    resources.mkdir()
+    (resources / uri.rsplit('/', 1)[-1]).write_text(schema)
     source = tmp_path / 'src/product/python.gen/demo'
     source.mkdir(parents=True)
     (source / 'aiig_base_2.py').write_text(PY_IDENTITY + metadata + '\nclass AIigBase_2:\n    pass\n')
     monkeypatch.setattr(cli, '_native_contract_resolver', lambda *args: native_contract_resolver)
-    manifest = {'repository_root': str(tmp_path), 'reference_roots': [str(tmp_path)],
+    manifest = {'repository_root': str(tmp_path), 'reference_roots': [str(resources), str(source.parent)],
                 'profiles': {'python': {}}, 'schema_cache': str(tmp_path / 'cache'),
                 'input_naming': {kind: {'identity_from_identifier_profile': 'standard-schema-identity_1'}}}
     from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
@@ -397,3 +290,90 @@ def test_python_only_external_contract(tmp_path, native_contract_resolver, monke
     assert parents.contracts[alias]['python_module'] == 'demo.aiig_base_2'
     assert 'java' not in parents.contracts[alias]
     assert parents.contracts[alias]['identity'] is not None
+
+def test_nested_python_source_contracts(tmp_path, native_contract_resolver):
+    source = tmp_path / 'src/product/python.gen/demo/aiig_company_2.py'
+    source.parent.mkdir(parents=True)
+    source.write_text("""
+from enum import Enum
+from eu.algites.lib.data.dataobject.aii_data_object import AIiDataObject
+from eu.algites.lib.data.smartdataobject.aii_typed_smart_data_object import AIiTypedSmartDataObject
+from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding as Binding
+
+@AIcdDataObject()
+@AIaDataObjectJsonSchema(schema_id="demo.company", schema_version=2, schema_url="https://example.org/company")
+class AIigCompany_2(AIiDataObject):
+    @AIcdDataObject()
+    class AIigAddress(AIiDataObject):
+        @AIcdDataObject()
+        @AIaDataObjectJsonSchema(schema_id="demo.company#/properties/address/properties/location",
+                                 schema_version=2, schema_url="https://example.org/company")
+        class AIigLocation(AIiDataObject):
+            pass
+
+        class AIngMode(Enum):
+            ONE = 1
+
+        class AIigChoice:
+            __data_object_choice_variant_imports__ = ()
+
+        class AIigText(AIigChoice):
+            value: str
+
+        class AIigNumber(AIigChoice):
+            value: int
+
+        @AIcdDataObject()
+        class AIigWritable(AIigLocation, AIiTypedSmartDataObject):
+            pass
+
+        @Binding()
+        @AIcdDataObject()
+        class AIcgImplementation(AIigLocation):
+            pass
+
+        def helper(self):
+            @AIcdDataObject()
+            class AIigLocal(AIiDataObject):
+                pass
+
+    @AIcdDataObject()
+    class AIigOffice(AIiDataObject):
+        @AIcdDataObject()
+        class AIigLocation(AIiDataObject):
+            pass
+""", encoding='utf-8')
+    schema = SchemaIdentityKey(None, ('demo',), 'company', '2')
+    expected = {
+        ((), 'Company'): 'AIigCompany_2',
+        (('Company',), 'Address'): 'AIigCompany_2.AIigAddress',
+        (('Company', 'Address'), 'Location'): 'AIigCompany_2.AIigAddress.AIigLocation',
+        (('Company', 'Office'), 'Location'): 'AIigCompany_2.AIigOffice.AIigLocation',
+        (('Company', 'Address'), 'Mode'): 'AIigCompany_2.AIigAddress.AIngMode',
+        (('Company', 'Address'), 'Choice'): 'AIigCompany_2.AIigAddress.AIigChoice',
+        (('Company', 'Address'), 'Text'): 'AIigCompany_2.AIigAddress.AIigText',
+        (('Company', 'Address'), 'Number'): 'AIigCompany_2.AIigAddress.AIigNumber',
+        (('Company',), 'Office'): 'AIigCompany_2.AIigOffice',
+    }
+    keys = {TypeIdentityKey(schema, owners, name): symbol
+            for (owners, name), symbol in expected.items()}
+    result = _existing_contracts((tmp_path / "src/product/python.gen",), None, native_contract_resolver)
+    assert {key for key in result if isinstance(key, TypeIdentityKey)} == set(keys)
+    for key, symbol in keys.items():
+        assert result[key] == {'python_module': 'demo.aiig_company_2',
+                               'python_type': symbol, 'identity': key}
+    alias = 'https://example.org/company#/properties/address/properties/location'
+    assert result[alias]['python_type'] == 'AIigCompany_2.AIigAddress.AIigLocation'
+
+
+def test_root_choice_contracts_across_modules(tmp_path, native_contract_resolver):
+    package = tmp_path / 'demo'
+    package.mkdir()
+    (package / 'z_choice.py').write_text(
+        'class AIigChoice_2:\n    __data_object_choice_variant_imports__ = ()\n')
+    (package / 'a_variant.py').write_text(
+        'from .z_choice import AIigChoice_2\nclass AIigText_2(AIigChoice_2):\n    pass\n')
+    result = _existing_contracts((tmp_path,), None, native_contract_resolver)
+    for name in ('Choice', 'Text'):
+        key = TypeIdentityKey(SchemaIdentityKey(None, ('demo',), name.lower(), '2'), (), name)
+        assert result[key]['python_type'] == f'AIig{name}_2'

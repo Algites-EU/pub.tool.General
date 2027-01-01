@@ -12,7 +12,7 @@ from eu.algites.lib.naming.convention.aicd_single_name_component_value import AI
 
 from eu.algites.tool.codegen.defs.impl.standard.ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds
 from eu.algites.lib.diagnostic.ain_diagnostic_severity import AInDiagnosticSeverity
-from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation
+from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text as _catalog_text, catalog_validation as _catalog_validation, catalog_trace
 
 from collections.abc import Mapping
 from .canonical_identity_index import SchemaIdentityKey
@@ -182,6 +182,10 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                     self._external_xsd_simple_types[identity] = (declaration, root, scopes, namespace, uri)
                 if declaration.tag == XS + "complexType" and declaration.get("name"):
                     identity = "{" + namespace + "}" + declaration.get("name") if namespace else declaration.get("name")
+                    if identity in self._external_xsd_complex_types:
+                        previous_uri = self._external_xsd_complex_types[identity][3]
+                        raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00515__DUPLICATE_IMPORTED_COMPLEXTYPE,
+                            f'{identity} [{previous_uri}, {uri}]'))
                     self._external_xsd_complex_types[identity] = (declaration, scopes, namespace, uri)
                     self._external_xsd_roots[identity] = root
                     if is_xml_collection_wrapper(declaration, uri + '#' + identity):
@@ -327,13 +331,16 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
 
     def _synthetic(self, owner, name, pointer, role, structure, kind, resource, index=None, explicit_name=None):
         """Synthesize a TYPE, preferring its explicit source-format name."""
+        resolved_name = self.naming.synthetic_type_name(role, owner, name, index) if explicit_name is None else explicit_name
         node = TypeNode(resource + pointer + '#synthetic:' + role,
-            self.naming.synthetic_type_name(role, owner, name, index) if explicit_name is None else explicit_name,
+            resolved_name,
             Origin.SYNTHETIC,
             (owner, role, name if explicit_name is None else explicit_name) + (() if index is None else (str(index),)),
             (), structure, Resolution.RESOLVED, self._binding(kind, resource, pointer, role),
             schema_version=self._schema_version(resource))
         node._explicit_synthetic_name = explicit_name is not None
+        catalog_trace(AIsDefsCodegenDiagnosticIds.Trace.T00005__SYNTHETIC_TYPE_NAMING,
+                      resource, node.identity, role, owner, name, index, explicit_name, resolved_name)
         return node
 
     @staticmethod
@@ -376,8 +383,9 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
         visit(schema)
 
     def _document_metadata_allof_projection(self, source):
-        """Project a metadata-only object conjunct without modifying the schema.
+        """Normalize a metadata-only object conjunct without copying content.
 
+        Retain the local object reference as a genuine inheritance edge.
         Only a document wrapper around one local object definition is supported.
         Other intersections must continue through the normal fail-closed path.
         The original allOf and unevaluatedProperties remain in the wire schema.
@@ -461,32 +469,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
              and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in x] +
             list(source.get('x-algites-defscodegen-extends', ()))))
         projection = self._document_metadata_allof_projection(source)
-        if projection is source:
-            node = self._json_node(source, name, '#', kind, resource)
-        else:
-            # A document metadata wrapper is not business inheritance.
-            # Reuse the actual local content's fields and nested type identities,
-            # retaining genuine inheritance specified by the content itself.
-            content_ref = projection['allOf'][0]['$ref']
-            content_name = content_ref[len('#/$defs/'):].replace('~1', '/').replace('~0', '~')
-            content = source['$defs'][content_name]
-            owner = (content_name if content_name not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
-                     or content.get('$id')
-                     else self.naming.synthetic_type_name('synthetic_property_type', name, content_name))
-            # Inspect the document wrapper too, so validation-only keywords
-            # continue to produce their diagnostics.
-            self._json_node(projection, name, '#', kind, resource)
-            node = self._json_node(content, owner, content_ref, kind, resource)
-            inherited = tuple(dict.fromkeys(
-                [part['$ref'] for part in content.get('allOf', ())
-                 if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
-                     and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in part] +
-                list(content.get('x-algites-defscodegen-extends', ()))))
+        node = self._json_node(projection, name, '#', kind, resource)
         return TypeNode(identity, name, Origin.NATIVE_DECLARATION, (name,),
             inherited, node, Resolution.RESOLVED, self._binding(kind, resource, '#', 'root', self._json_reference_identities(resource, '#', source)),
             schema_version=self._schema_version(resource),
             description=str(source.get('description') or ''),
-            inherit_nongenerated_business_parent_interface=_json_business_parent(source) or (projection is not source and _json_business_parent(content)))
+            inherit_nongenerated_business_parent_interface=_json_business_parent(source))
 
     def load_json_or_yaml_types(self, source: Mapping[str, Any], resource: str,
                                 kind: SourceKind, *, root_name: str = "",
@@ -548,7 +536,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                             set(definition) <= {'$anchor', '$comment', 'title', 'description',
                                                 'allOf', 'unevaluatedProperties'}
                             and definition.get('allOf') == [{'$ref': locContentRef}]))):
-                    locName = self.naming.synthetic_type_name('synthetic_property_type', roots[0].name, locName)
+                    locName = self.naming.synthetic_type_name('synthetic_property_type', roots[0].name, locName, root_level_helper=True)
                 structure = self._json_node(definition, locName, pointer, kind, resource)
                 logical_source_id = str(source.get('$id') or resource)
                 definition_id = (str(definition.get('$id'))
@@ -560,26 +548,6 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                      if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
                      and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in part] +
                     list(definition.get('x-algites-defscodegen-extends', ()))))
-                # An explicitly named closed embedded view shares the actual
-                # business fields, with only wire-level closure separated.
-                # Generic legacy helpers retain their inherited contracts.
-                if (locContentRef and container == '$defs'
-                        and str(name) not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
-                        and definition.get('unevaluatedProperties') is False
-                        and definition.get('$anchor') == 'EmbeddedContent'
-                        and set(definition) <= {'$anchor', '$comment', 'title', 'description', 'allOf', 'unevaluatedProperties'}
-                        and definition.get('allOf') == [{'$ref': locContentRef}]):
-                    content_name = locContentRef[len('#/$defs/'):].replace('~1', '/').replace('~0', '~')
-                    content = source['$defs'][content_name]
-                    content_owner = (content_name if content_name not in ('Content', 'DocumentContent', 'Embedded', 'EmbeddedContent')
-                                     or content.get('$id')
-                                     else self.naming.synthetic_type_name('synthetic_property_type', roots[0].name, content_name))
-                    structure = self._json_node(content, content_owner, locContentRef, kind, resource)
-                    inherited = tuple(dict.fromkeys(
-                        [part['$ref'] for part in content.get('allOf', ())
-                         if isinstance(part, Mapping) and isinstance(part.get('$ref'), str)
-                         and 'x-algites-defscodegen-embedded-with-semantic-field-name' not in part] +
-                        list(content.get('x-algites-defscodegen-extends', ()))))
                 locAliases = self._json_reference_identities(resource, pointer, definition)
                 if direct_local_alias and pointer == root_ref:
                     locAliases = tuple(dict.fromkeys(locAliases + self._json_reference_identities(resource, '#', source)))
@@ -1231,7 +1199,12 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                 if name in reserved:
                     continue
                 pointer = path + '/properties/' + _pointer(str(name))
-                node = self._json_node(child, owner, pointer, kind, resource)
+                child_owner = owner
+                if isinstance(child, Mapping) and child.get('x-algites-defscodegen-choice') is True and obj.get('x-algites-defscodegen-choice') is not True:
+                    child_owner = _json_synthetic_name(child, _SYNTHETIC_TYPE_NAME, None, pointer)
+                    if child_owner is None:
+                        child_owner = self.naming.synthetic_type_name('synthetic_property_type', owner, str(name))
+                node = self._json_node(child, child_owner, pointer, kind, resource)
                 if isinstance(node, CollectionNode) and node.key_definitions:
                     # An explicitly keyed JSON object is a logical COLLECTION member
                     # with its own synthetic key/value item; no Map<String,V>
@@ -1321,7 +1294,7 @@ class AIcDefsCodegenCanonicalSchemaFrontend:
                         or obj.get('additionalProperties') is not False):
                     raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00314__INVALID_X_ALGITES_DEFSCODEGEN_CHOICE_AT_REQUIRES_AN_OBJECT, str(path)))
                 # The explicit marker is the *only* JSON/YAML source of CHOICE.
-                # Wrap named variant types in generated records so every branch
+                # Wrap named variant types in generated variant interfaces so every branch
                 # has its own stable declaration and can carry a typed value.
                 selected = []
                 for i, item in enumerate(members):

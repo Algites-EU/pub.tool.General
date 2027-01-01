@@ -64,9 +64,9 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
             if (!rejected) Assert.fail("Unsupported XSD input cannot be widened to ANY");
         }
     }
-    /** Document metadata conjuncts are projected without modifying the wire schema. */
+    /** Document metadata conjuncts retain content inheritance without modifying the wire schema. */
     @Test
-    public void AIcDocumentMetadataAllOfProjection() {
+    public void AIcDocumentMetadataAllOfInheritance() {
         var locProfile = new AIcCodegenNamingProfileResolver.Profile("test",
                 Map.of("standard_getter", "unused", "standard_setter", "unused"),
                 Map.of("synthetic_property_type", "test-content"), Map.of(), Map.of("data_source_schema_url", "$schema"), 1,
@@ -84,8 +84,8 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
                         "allOf", locParts, "unevaluatedProperties", false);
                 var locTypes = locFrontend.loadJsonOrYamlTypes(locSource, "document.json", locKind);
                 Assert.assertTrue(locTypes.get(0).structure() instanceof AIcDefsCanonicalElementList);
-                Assert.assertEquals(((AIcDefsCanonicalElementList) locTypes.get(0).structure()).children().size(), 1);
-                Assert.assertTrue(locTypes.get(0).inheritedFromTypes().isEmpty());
+                Assert.assertTrue(((AIcDefsCanonicalElementList) locTypes.get(0).structure()).children().isEmpty());
+                Assert.assertEquals(locTypes.get(0).inheritedFromTypes(), List.of("#/$defs/Content"));
                 Assert.assertEquals(((AIcDefsCanonicalElementList) locTypes.get(1).structure()).children().size(), 1);
                 Assert.assertEquals(locTypes.get(1).name(), "DocumentContent");
                 Assert.assertEquals(locSource.get("allOf"), locParts);
@@ -98,8 +98,8 @@ public final class AItcDefsCodegenCanonicalLosslessTest {
                 var locNamedTypes = locFrontend.loadJsonOrYamlTypes(locNamed, "document.json", locKind);
                 var locEmbedded = locNamedTypes.stream()
                         .filter(aType -> aType.name().equals("DocumentValueType")).findFirst().orElseThrow();
-                Assert.assertTrue(locEmbedded.inheritedFromTypes().isEmpty());
-                Assert.assertEquals(((AIcDefsCanonicalElementList) locEmbedded.structure()).children().size(), 1);
+                Assert.assertEquals(locEmbedded.inheritedFromTypes(), List.of("#/$defs/Content"));
+                Assert.assertTrue(((AIcDefsCanonicalElementList) locEmbedded.structure()).children().isEmpty());
             }
             for (Map<String, Object> locBad : List.<Map<String, Object>>of(
                     Map.of("type", "object", "properties", Map.of("business", Map.of("type", "string"))),

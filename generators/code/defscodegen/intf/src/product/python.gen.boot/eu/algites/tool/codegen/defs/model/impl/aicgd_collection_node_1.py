@@ -1,19 +1,22 @@
 """Generated SmartDataObject implementation for AIigCollectionNode_1."""
 from __future__ import annotations
-from eu.algites.tool.codegen.defs.model.aiig_key_definition_1 import AIigKeyDefinition_1
-from eu.algites.tool.codegen.defs.model.aiig_xml_wire_name_1 import AIigXmlWireName_1
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from eu.algites.lib.common.list.aii_bounded_list import AIiBoundedList
+    from eu.algites.tool.codegen.defs.model.aiig_key_definition_1 import AIigKeyDefinition_1
     from eu.algites.tool.codegen.defs.model.aiig_structure_1 import AIigStructure_1
+    from eu.algites.tool.codegen.defs.model.aiig_xml_wire_name_1 import AIigXmlWireName_1
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_key_definition_1 import AIigdKeyDefinition_1
+    from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_structure_1 import AIigdStructure_1
     from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_xml_wire_name_1 import AIigdXmlWireName_1
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy
 from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_proxy import AIcSmartDataObjectProxy
-from eu.algites.lib.data.dataobject.yamldefs.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
-from eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema import AIaDataObjectJsonSchema
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+from eu.algites.lib.data.dataobject.binding.yaml.aia_data_object_yaml_schema import AIaDataObjectYamlSchema
+from eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema import AIaDataObjectJsonSchema
 from eu.algites.tool.codegen.defs.model.impl.intf.aiigd_collection_node_1 import AIigdCollectionNode_1
 from eu.algites.lib.data.smartdataobject.impl.common.aic_typed_smart_data_object import AIcTypedSmartDataObject
 from eu.algites.lib.data.smartdataobject.impl.common.aia_smart_data_object_implementation_binding import AIaSmartDataObjectImplementationBinding
@@ -24,16 +27,17 @@ from eu.algites.tool.codegen.defs.model.aiig_collection_node_1 import AIigCollec
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
 @AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/CollectionNode', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
 @AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model#/$defs/CollectionNode', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd', namespace_local_name='CollectionNode', schema_location='')
 class AIcgdCollectionNode_1(AIcTypedSmartDataObject, AIigdCollectionNode_1['AIigdXmlWireName_1', 'AIigdKeyDefinition_1']):
-    """Generated implementation; inherited fields use parent behavior."""
+    """Generated implementation of all effective contract fields."""
 
     def getName(self) -> str:
         return self.get_EffectiveField('Name')
 
-    def setName(self, a_value: object) -> None:
+    def setName(self, a_value: str) -> None:
         self.set_RawField('Name', a_value)
 
-    def _getRaw_Name(self) -> object:
+    def _getRaw_Name(self) -> str:
         return self.get_RawField('Name')
 
     def _isPresent_Name(self) -> bool:
@@ -51,10 +55,10 @@ class AIcgdCollectionNode_1(AIcTypedSmartDataObject, AIigdCollectionNode_1['AIig
     def getItem(self) -> AIigStructure_1:
         return self.get_EffectiveField('Item')
 
-    def setItem(self, a_value: AIigStructure_1) -> None:
+    def setItem(self, a_value: AIigdStructure_1) -> None:
         self.set_RawField('Item', a_value)
 
-    def _getRaw_Item(self) -> AIigStructure_1:
+    def _getRaw_Item(self) -> AIigdStructure_1:
         return self.get_RawField('Item')
 
     def _isPresent_Item(self) -> bool:
@@ -66,10 +70,10 @@ class AIcgdCollectionNode_1(AIcTypedSmartDataObject, AIigdCollectionNode_1['AIig
     def getMinItemCount(self) -> int:
         return self.get_EffectiveField('MinItemCount')
 
-    def setMinItemCount(self, a_value: object) -> None:
+    def setMinItemCount(self, a_value: int) -> None:
         self.set_RawField('MinItemCount', a_value)
 
-    def _getRaw_MinItemCount(self) -> object:
+    def _getRaw_MinItemCount(self) -> int:
         return self.get_RawField('MinItemCount')
 
     def _isPresent_MinItemCount(self) -> bool:
@@ -81,10 +85,10 @@ class AIcgdCollectionNode_1(AIcTypedSmartDataObject, AIigdCollectionNode_1['AIig
     def getMaxItemCount(self) -> int:
         return self.get_EffectiveField('MaxItemCount')
 
-    def setMaxItemCount(self, a_value: object) -> None:
+    def setMaxItemCount(self, a_value: int) -> None:
         self.set_RawField('MaxItemCount', a_value)
 
-    def _getRaw_MaxItemCount(self) -> object:
+    def _getRaw_MaxItemCount(self) -> int:
         return self.get_RawField('MaxItemCount')
 
     def _isPresent_MaxItemCount(self) -> bool:
@@ -123,10 +127,10 @@ class AIcgdCollectionNode_1(AIcTypedSmartDataObject, AIigdCollectionNode_1['AIig
     def getUniqueItems(self) -> bool:
         return self.get_EffectiveField('UniqueItems')
 
-    def setUniqueItems(self, a_value: object) -> None:
+    def setUniqueItems(self, a_value: bool) -> None:
         self.set_RawField('UniqueItems', a_value)
 
-    def _getRaw_UniqueItems(self) -> object:
+    def _getRaw_UniqueItems(self) -> bool:
         return self.get_RawField('UniqueItems')
 
     def _isPresent_UniqueItems(self) -> bool:

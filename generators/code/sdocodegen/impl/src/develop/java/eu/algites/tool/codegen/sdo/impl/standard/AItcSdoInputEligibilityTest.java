@@ -2,8 +2,8 @@ package eu.algites.tool.codegen.sdo.impl.standard;
 
 import eu.algites.lib.data.dataobject.AIaDataObject;
 import eu.algites.lib.data.dataobject.AIiDataObject;
-import eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema;
-import eu.algites.lib.data.dataobject.xmldefs.AIiXmlDataObjectNamespace;
+import eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema;
+import eu.algites.lib.data.dataobject.binding.xml.AIiXmlDataObjectNamespace;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -19,10 +19,10 @@ public class AItcSdoInputEligibilityTest {
     @AIaDataObjectJsonSchema(schemaId = "test", schemaVersion = 1)
     public interface Projection extends NeutralContract { }
 
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(namespaceLocalName = "Projection")
+    @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(namespaceLocalName = "Projection")
     public interface XmlProjection extends NeutralContract { }
     @AIaDataObject
-    @eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(namespaceLocalName = "Independent")
+    @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(namespaceLocalName = "Independent")
     public interface IndependentXmlContract extends NeutralContract { }
 
     @Test

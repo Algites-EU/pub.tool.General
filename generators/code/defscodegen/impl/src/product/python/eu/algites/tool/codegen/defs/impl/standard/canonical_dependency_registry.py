@@ -43,10 +43,6 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
         primary_json_ids = {doc.content.get("$id") for doc in primary_documents
                             if isinstance(doc.content, Mapping) and doc.content.get("$id")}
         seen_json = {}
-        primary_xml = {self._xml_bytes(doc.content) for doc in primary_documents
-                       if doc.kind is SourceKind.XMLDEFS}
-        seen_xml = set(primary_xml)
-
         def register(doc):
             key = doc.effective_schema_identity()
             if key is not None:
@@ -54,11 +50,9 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
             if doc.resource in primary:
                 return
             if doc.kind is SourceKind.XMLDEFS:
-                content = self._xml_bytes(doc.content)
-                self._xsd_documents.setdefault(doc.resource, doc.content)
-                if content in seen_xml:
-                    return
-                seen_xml.add(content)
+                previous = self._xsd_documents.setdefault(doc.resource, doc.content)
+                if self._xml_bytes(previous) != self._xml_bytes(doc.content):
+                    raise ValueError(catalog_text(Diagnostics.Error.E00745__CONFLICTING_DEPENDENCY_SOURCE, doc.resource))
             else:
                 uri = doc.content.get('$id')
                 if uri in primary_json_ids:
@@ -72,7 +66,7 @@ class AIcDefsCodegenCanonicalDependencyRegistry:
             if previous != doc:
                 # The same representation selected from sources may also be
                 # present as a verified resolver result with no filename metadata.
-                if previous.kind != doc.kind or previous.content != doc.content:
+                if previous.kind != doc.kind or (self._xml_bytes(previous.content) != self._xml_bytes(doc.content) if doc.kind is SourceKind.XMLDEFS else previous.content != doc.content):
                     raise ValueError(catalog_text(Diagnostics.Error.E00745__CONFLICTING_DEPENDENCY_SOURCE, doc.resource))
 
         for doc in documents:

@@ -856,3 +856,5 @@ class AIsDefsCodegenDiagnosticIds:
         T00002__IDENTITY_ALLOCATION_GROUP = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.code + "-00002"
         T00003__TECHNOLOGY_NAME_ALLOCATION = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.code + "-00003"
         T00004__COMMON_FIELD_MERGE = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.code + "-00004"
+        T00005__SYNTHETIC_TYPE_NAMING = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.code + "-00005"
+        T00006__SYNTHETIC_TYPE_IDENTITY = "ALG-CDG-DEFS-" + AInDiagnosticSeverity.TRACE.code + "-00006"

@@ -107,14 +107,14 @@ public final class AIcDefsCodegenSchemaIdentity {
 
     public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey extract(
             AIngSourceInputKind_1 aKind, Object aContent, String aResource,
-            AIiNameConventionCatalog aCatalog, String aProfile) {
+            AIiNameConventionCatalog<?> aCatalog, String aProfile) {
         return extract(aKind, aContent, aResource, aCatalog, aProfile, null, null);
     }
 
     /** Resolve the declared identifier first, or the configured source location. */
     public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey extract(
             AIngSourceInputKind_1 aKind, Object aContent, String aResource,
-            AIiNameConventionCatalog aCatalog, String aProfile,
+            AIiNameConventionCatalog<?> aCatalog, String aProfile,
             String aSourceLocation, String aLocationProfile) {
         String locRaw = aProfile != null
                 ? declaredSchemaId(aKind, aContent) : null;
@@ -133,11 +133,11 @@ public final class AIcDefsCodegenSchemaIdentity {
 
     /** Resolve an already extracted document-level identifier or source location. */
     public static AIcDefsCodegenCanonicalIdentityIndex.SchemaKey extractDeclared(
-            String aRaw, String aResource, AIiNameConventionCatalog aCatalog, String aProfile) {
+            String aRaw, String aResource, AIiNameConventionCatalog<?> aCatalog, String aProfile) {
         String locRaw = aRaw, locProfile = aProfile;
         if (locRaw == null || locProfile == null) return null;
         try {
-            var locValues = (aCatalog == null || STANDARD_PROFILE.equals(locProfile) ? standardCatalog() : aCatalog).extractVariableValues(locProfile, "schema_identity", locRaw);
+            var locValues = (aCatalog == null || STANDARD_PROFILE.equals(locProfile) ? standardCatalog() : aCatalog).extractVariableValuesFromName(locProfile, "schema_identity", locRaw);
             var locPath = locValues.get("schemaPath");
             if (locPath != null && !(locPath instanceof AIcdMultipleNameComponentValue))
                 throw new IllegalArgumentException("schemaPath must be a multiple name component value");

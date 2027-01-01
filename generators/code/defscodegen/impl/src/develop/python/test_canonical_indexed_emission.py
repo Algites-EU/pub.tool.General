@@ -61,7 +61,7 @@ def _emit(xml: str):
     roots = Frontend(profile).load_xsd(xml, 'staff.xsd')
     linked = _pipeline().process((Document(Kind.XMLDEFS, 'staff.xsd', xml),))
     declarations = Emitter.declarations(linked.types)
-    names = {node.identity: Names(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}')
+    names = {node.identity: Names(f'AIigT{i}', f'aiig_t{i}')
              for i, node in enumerate(declarations)}
     return linked.types, Emitter(profile, names, 'test.output').render(linked.types), names
 
@@ -70,26 +70,14 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
     """A/B XPath field paths become typed list signatures and runtime metadata."""
     types, emitted, names = _emit(XSD)
     assert len(types) == 2
-    assert len(emitted) == 8
-    java_sources = []
+    assert len(emitted) == 4
     for file in emitted:
         location = tmp_path / file.language / file.relative_path
         location.parent.mkdir(parents=True, exist_ok=True)
         location.write_text(file.content)
-        if file.language == 'java':
-            java_sources.append(str(location))
-        else:
-            compile(file.content, str(location), 'exec')
-    java_code = '\n'.join(file.content for file in emitted if file.language == 'java')
+        compile(file.content, str(location), 'exec')
     python_code = '\n'.join(file.content for file in emitted if file.language == 'python')
-    assert 'AIiMultiMappedList<? extends AIigT' in java_code
-    assert 'selector = "employee", fields = {CONST.DATA_FIELD_NAME___DEPARTMENT, CONST.DATA_FIELD_NAME___IDENTITY_CODE}, required = true' in java_code
-    assert 'selector = "employee", fields = {CONST.DATA_FIELD_NAME___DEPARTMENT}, required = false' in java_code
     assert "__scoped_key_definitions__ = {" in python_code
-    assert 'KEY_ID___BY_DEPARTMENT_AND_CODE = "ByDepartmentAndCode"' in java_code
-    assert 'KEY_ID___UNIQUE_DEPARTMENT = "UniqueDepartment"' in java_code
-    assert 'name = CONST.KEY_ID___BY_DEPARTMENT_AND_CODE' in java_code
-    assert 'name = CONST.KEY_ID___UNIQUE_DEPARTMENT' in java_code
     assert "KEY_ID___BY_DEPARTMENT_AND_CODE = 'ByDepartmentAndCode'" in python_code
     assert 'ByDepartmentAndCode' in python_code
     # Check the generated metadata resolves back to the exact original XSD strings.
@@ -102,21 +90,6 @@ def test_composite_keys_from_real_xsd_compile_and_retain_sdo_metadata(tmp_path):
         ('employee', 'ByDepartmentAndCode', ('department', 'identity.code'), True),
         ('employee', 'UniqueDepartment', ('department',), False))
     assert not hasattr(contract, '__key_definitions__')
-    # Compile the source against the real Java annotation and key-list contracts.
-    lib_root = LIB / 'collection/intf/src/product/java'
-    meta_root = LIB / 'data/dataobject/intf/src/product/java'
-    dependencies = [
-        lib_root / 'eu/algites/lib/common/list/AIiMultiMappedList.java',
-        lib_root / 'eu/algites/lib/common/list/AIiKeyDefinition.java',
-        meta_root / 'eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinition.java',
-        meta_root / 'eu/algites/lib/data/dataobject/AIaDataObjectListKeyDefinitions.java',
-        meta_root / 'eu/algites/lib/data/dataobject/xmldefs/AIaDataObjectFieldXmlSchema.java',
-        meta_root / 'eu/algites/lib/data/dataobject/xmldefs/AInXmlNamedValueKind.java',
-    ]
-    compiled = subprocess.run(['javac', '-sourcepath', ':'.join(map(str, (LIB / 'data/dataobject/intf/src/product/java', LIB / 'common/util/src/product/java', LIB / 'common/base/src/product/java', LIB / 'collection/intf/src/product/java'))), '-d', str(tmp_path / 'classes'),
-                               *java_sources, *map(str, dependencies)],
-                              text=True, capture_output=True)
-    assert compiled.returncode == 0, compiled.stderr
 
 
 def test_unsupported_key_expressions_are_rejected_instead_of_miscompiled():
@@ -152,7 +125,7 @@ def test_indexed_list_requires_structured_named_items():
                   structure=Group(Composition.SEQUENCE, (CollectionNode('employee', ResolutionTerminalTypeNode(ResolutionTerminalTypeNodeKind.STRING),
                       key_definitions=(Key('K', 'employee', '/schema/key', ('code',), True),)),)))
     with pytest.raises(NotImplementedError, match='named TYPE'):
-        Emitter(_profile(), {'urn:x': Names('X', 'X', 'x')}, 'test.output').render((scalar,))
+        Emitter(_profile(), {'urn:x': Names('X', 'x')}, 'test.output').render((scalar,))
 
 
 def test_rejected_missing_or_non_scalar_key_path():
@@ -180,9 +153,7 @@ def test_xml_attribute_key_normalizes_to_typed_semantic_field(tmp_path):
                             '<xs:field xpath="@staffName"/>\n      </xs:unique>')
     assert 'xpath="@staffName"' in source and 'name="staffName"' in source
     _, emitted, _ = _emit(source)
-    java = '\n'.join(x.content for x in emitted if x.language == 'java')
     python = '\n'.join(x.content for x in emitted if x.language == 'python')
-    assert 'DATA_FIELD_NAME___STAFF_NAME' in java
     indexed = next(item for item in emitted if item.language == 'python'
                    and 'KEY_ID___UNIQUE_DEPARTMENT' in item.content)
     namespace = {'__name__': 'test.output.generated'}
@@ -214,7 +185,7 @@ def test_qualified_global_key_and_set_getter():
     assert collection.unique_items
     assert collection.key_definitions[0].fields == ('Reason',)
     assert 'Entries' in collection.item.name
-    for language in ('java', 'python'):
+    for language in ('python',):
         code = '\n'.join(item.content for item in emitted if item.language == language)
         assert 'AIiMultiMappedSet' in code
         assert 'getEntriesSet(' in code

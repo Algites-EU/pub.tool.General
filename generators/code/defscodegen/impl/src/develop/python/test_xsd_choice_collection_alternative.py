@@ -42,12 +42,10 @@ def test_repeated_alternative_preserves_bounds_and_emits_typed_collection(maximu
     assert member.xml_wire.local_name == 'TechnologyKindId'
     assert other.name == 'Other'
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(Source.XMLDEFS, 'selection.xsd', xsd),))
-    names = {node.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}')
+    names = {node.identity: Name(f'AIigT{i}', f'aiig_t{i}')
              for i, node in enumerate(Emitter.declarations(result.types))}
     outputs = _emitter(result.types, names).render(result.types)
-    java = '\n'.join(item.content for item in outputs if item.language == 'java')
     python = '\n'.join(item.content for item in outputs if item.language == 'python')
-    assert 'AIiBoundedList<? extends String> getTechnologyKindIdList()' in java
     assert 'getTechnologyKindIdList' in python
     for item in outputs:
         if item.language == 'python':
@@ -75,10 +73,8 @@ def test_equivalent_explicit_choice_emits_same_collection_getter(kind):
                                  'items': {'type': 'string'}},
             'Other': {'type': 'string'}}}}}
     result = _pipeline().process((AIcdDefsCodegenSourceDocument(kind, 'selection.schema.json', document),))
-    names = {node.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}')
+    names = {node.identity: Name(f'AIigT{i}', f'aiig_t{i}')
              for i, node in enumerate(Emitter.declarations(result.types))}
     outputs = _emitter(result.types, names).render(result.types)
-    java = '\n'.join(item.content for item in outputs if item.language == 'java')
     python = '\n'.join(item.content for item in outputs if item.language == 'python')
-    assert 'AIiBoundedList<? extends String> getTechnologyKindIdList()' in java
     assert 'getTechnologyKindIdList' in python

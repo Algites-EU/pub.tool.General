@@ -53,12 +53,10 @@ public final class AIcDefsCodegenStandardCli {
     public static int run(List<String> aArguments) throws Exception {
         Map<String, String> options = options(aArguments);
         Path repository = Path.of(options.getOrDefault("repository-root", ".")).toRealPath();
-        Map<String, String> outputs = new LinkedHashMap<>();
-        for (String language : List.of("java", "python")) {
-            String root = options.get("technology-dointf-output-dir:" + language);
-            if (root != null) outputs.put(language, root);
-        }
-        if (outputs.isEmpty()) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00485__MISSING_DEFS_OUTPUT_TECHNOLOGY));
+        String locOutput = options.get("dointf-output-dir");
+        if (locOutput == null || locOutput.isBlank()) throw new IllegalArgumentException(
+                AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00485__MISSING_DEFS_OUTPUT_TECHNOLOGY));
+        Map<String, String> outputs = Map.of("java", locOutput);
         Set<Path> artifacts = new LinkedHashSet<>();
         for (String root : outputs.values()) artifacts.add(AIcCodegenWorkspace.artifactRoot(
                 repository, repository.resolve(root)));
@@ -99,17 +97,17 @@ public final class AIcDefsCodegenStandardCli {
                 Map<String, Map<String, Object>> profiles = new LinkedHashMap<>();
                 Map<String, Map<String, String>> compositions = new LinkedHashMap<>();
                 for (String language : outputs.keySet()) {
-                    String common = require(options, "common-codegen-naming-convention:" + language);
-                    String defs = require(options, "defs-codegen-naming-convention:" + language);
-                    String commonInterface = require(options, "dointf-naming-convention:" + language);
-                    String enumProfile = require(options, "output-enum-technology-naming-convention:" + language);
+                    String common = require(options, "common-codegen-naming-convention");
+                    String defs = require(options, "defs-codegen-naming-convention");
+                    String commonInterface = require(options, "dointf-naming-convention");
+                    String enumProfile = require(options, "output-enum-technology-naming-convention");
                     Map<String, Object> locProfile = new LinkedHashMap<>();
                     locProfile.put("common_id", common);
                     locProfile.put("defs_id", defs);
-                    if (locCatalogSources.containsKey(language))
-                        locProfile.put("sourcecode_catalog", locCatalogSources.get(language));
-                    String locCommon = locCatalogSources.getOrDefault("codegen_common_" + language, locCatalogSources.get("codegen_common"));
-                    String locDefs = locCatalogSources.getOrDefault("codegen_defs_" + language, locCatalogSources.get("codegen_defs"));
+                    if (locCatalogSources.containsKey("sourcecode"))
+                        locProfile.put("sourcecode_catalog", locCatalogSources.get("sourcecode"));
+                    String locCommon = locCatalogSources.get("codegen_common");
+                    String locDefs = locCatalogSources.get("codegen_defs");
                     if (locCommon != null) locProfile.put("common_file", locCommon);
                     if (locDefs != null) locProfile.put("defs_file", locDefs);
                     profiles.put(language, locProfile);
@@ -118,7 +116,12 @@ public final class AIcDefsCodegenStandardCli {
                             "common_interface_file", commonInterface,
                             "enum", enumProfile,
                             "enum_file", enumProfile));
-                    String locParent = options.get("nongenerated-business-parent-intf-naming-convention:" + language);
+                    for (var locSelection : Map.of("nested-dointf-naming-convention", "nested_interface",
+                            "nested-output-enum-technology-naming-convention", "nested_enum").entrySet()) {
+                        String locConvention = options.get(locSelection.getKey());
+                        if (locConvention != null) locComposition.put(locSelection.getValue(), locConvention);
+                    }
+                    String locParent = options.get("nongenerated-business-parent-intf-naming-convention");
                     if (locParent != null) {
                         locComposition.put("business_parent", locParent);
                         locComposition.put("business_parent_file", locParent);
@@ -128,51 +131,57 @@ public final class AIcDefsCodegenStandardCli {
                 List<Source> sources = new ArrayList<>();
                 Set<Path> selected = new LinkedHashSet<>();
                 List<Path> dependencies = new ArrayList<>();
-                for (String purpose : List.of("input", "dependency")) {
-                    for (String language : List.of("java", "python")) {
-                        List<Path> paths = new ArrayList<>();
-                        for (String raw : split(options.get("defs-" + purpose + "-paths:" + language)))
-                            paths.add(repository.resolve(raw).toAbsolutePath().normalize());
-                        String coordinates = options.get("defs-" + purpose + "-artifacts:" + language);
-                        if (coordinates != null) {
-                            if (language.equals("java"))
-                                paths.addAll(AIcCodegenArtifactResolver.resolveJava(coordinates));
-                            else
-                                paths.addAll(pythonWheels(coordinates));
+                for (String locKind : List.of("jsondefs", "yamldefs", "xmldefs")) {
+                    List<Path> locPaths = new ArrayList<>();
+                    for (String locRaw : split(options.get("defs-input-paths:" + locKind)))
+                        locPaths.add(repository.resolve(locRaw).toAbsolutePath().normalize());
+                    String locCoordinates = options.get("defs-input-artifacts:" + locKind);
+                    if (locCoordinates != null)
+                        locPaths.addAll(AIcCodegenArtifactResolver.resolveJava(locCoordinates));
+                    int locIndex = 0;
+                    for (Path locPath : locPaths) {
+                        if (!Files.exists(locPath)) throw new IOException(AIsCatalogDiagnostics.text(
+                                AIsDefsCodegenDiagnosticIds.Error.E00487__SELECTED_DEFS_MISSING, "input", String.valueOf(locPath)));
+                        AIsDefsSourcePaths.rejectSymlinkAncestors(locPath);
+                        boolean locArchived = Files.isRegularFile(locPath) && (locPath.toString().endsWith(".jar")
+                                || locPath.toString().endsWith(".zip"));
+                        AIsDefsSourcePaths.Selection locSelection;
+                        if (locArchived) {
+                            Path locArchiveRoot = batch.resolve("input").resolve(locKind).resolve(Integer.toString(locIndex++));
+                            unpack(locPath, locArchiveRoot);
+                            locSelection = new AIsDefsSourcePaths.Selection(locArchiveRoot, locArchiveRoot, locKind, true);
+                        } else {
+                            locSelection = AIsDefsSourcePaths.localSelection(locPath, locKind);
+                            if (!locPath.startsWith(repository))
+                                locSelection = stageExternalInput(locSelection, batch, locKind, locIndex++);
                         }
-                        int index = 0;
-                        for (Path path : paths) {
-                            if (!Files.exists(path)) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00487__SELECTED_DEFS_MISSING, String.valueOf(purpose), String.valueOf(path)));
-                            boolean locArchived = Files.isRegularFile(path) && (path.toString().endsWith(".jar")
-                                    || path.toString().endsWith(".whl") || path.toString().endsWith(".zip"));
-                            if (locArchived) {
-                                Path archiveRoot = batch.resolve(purpose).resolve(language)
-                                        .resolve(Integer.toString(index++));
-                                unpack(path, archiveRoot);
-                                path = archiveRoot;
-                            }
-                            if (purpose.equals("dependency")) {
-                                if (!dependencies.contains(path)) dependencies.add(path);
-                            } else {
-                                List<AIsDefsSourcePaths.Selection> locSelections = locArchived
-                                        ? List.of(new AIsDefsSourcePaths.Selection(path, path, null))
-                                        : AIsDefsSourcePaths.localSelections(path);
-                                for (var locSelection : locSelections) {
-                                    AIsDefsSourcePaths.rejectSymlinkAncestors(locSelection.path());
-                                    if (!locArchived && !locSelection.root().startsWith(repository))
-                                        locSelection = stageExternalInput(locSelection, batch, language, index++);
-                                    for (var locSource : AIsDefsSourcePaths.schemas(locSelection)) {
-                                        if (selected.add(locSource.path())) sources.add(new Source(
-                                                locSource.kind(), locSource.path(), locSource.packageName()));
-                                    }
-                                }
-                            }
+                        for (var locSource : AIsDefsSourcePaths.schemas(locSelection)) {
+                            if (selected.add(locSource.path())) sources.add(new Source(
+                                    locSource.kind(), locSource.path(), locSource.packageName()));
                         }
                     }
                 }
+                List<Path> locDependencyPaths = new ArrayList<>();
+                for (String locRaw : split(options.get("defs-dependency-paths")))
+                    locDependencyPaths.add(repository.resolve(locRaw).toAbsolutePath().normalize());
+                String locDependencyCoordinates = options.get("defs-dependency-artifacts");
+                if (locDependencyCoordinates != null)
+                    locDependencyPaths.addAll(AIcCodegenArtifactResolver.resolveJava(locDependencyCoordinates));
+                int locDependencyIndex = 0;
+                for (Path locPath : locDependencyPaths) {
+                    if (!Files.exists(locPath)) throw new IOException(AIsCatalogDiagnostics.text(
+                            AIsDefsCodegenDiagnosticIds.Error.E00487__SELECTED_DEFS_MISSING, "dependency", String.valueOf(locPath)));
+                    if (Files.isRegularFile(locPath) && (locPath.toString().endsWith(".jar") || locPath.toString().endsWith(".zip"))) {
+                        Path locArchiveRoot = batch.resolve("dependency").resolve("java")
+                                .resolve(Integer.toString(locDependencyIndex++));
+                        unpack(locPath, locArchiveRoot);
+                        locPath = locArchiveRoot;
+                    }
+                    if (!dependencies.contains(locPath)) dependencies.add(locPath);
+                }
                 if (sources.isEmpty()) throw new IllegalArgumentException(
                         AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00488__NO_DEFS_SCHEMAS_IN_EXPLICIT_DEFS_INPUT_SELECTIONS));
-                Path schema = canonicalSchema(repository);
+                Path schema = canonicalSchema(batch);
                 var grouped = new LinkedHashMap<String, List<Source>>();
                 for (Source source : sources)
                     grouped.computeIfAbsent(source.kind() + "/" + source.packageName(),
@@ -210,7 +219,7 @@ public final class AIcDefsCodegenStandardCli {
                     configs.put("profiles", profiles);
                     Map<String, Map<String, String>> roleCompositions = new LinkedHashMap<>();
                     for (String language : outputs.keySet()) {
-                        String name = require(options, "dointf-naming-convention:" + language);
+                        String name = require(options, "dointf-naming-convention");
                         var settings = new LinkedHashMap<>(compositions.get(language));
                         settings.put("interface", name);
                         settings.put("interface_file", name);
@@ -288,11 +297,21 @@ public final class AIcDefsCodegenStandardCli {
         String[] parts = token.substring(2).split("=", 2);
         String key = parts[0];
         String name = key.split(":", 2)[0];
-        if (name.equals("nongenerated-business-parent-intf-naming-convention") && !key.matches("nongenerated-business-parent-intf-naming-convention:(java|python)"))
-            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00492__MISSING_TECHNOLOGY_ON, String.valueOf(token)));
+        if (Set.of("common-codegen-naming-convention", "defs-codegen-naming-convention", "dointf-naming-convention", "nested-dointf-naming-convention", "nested-output-enum-technology-naming-convention", "nongenerated-business-parent-intf-naming-convention", "output-enum-technology-naming-convention").contains(name) && !key.equals(name))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00491__INVALID_DEFS_SETTING, token));
+        if (name.equals("technology-dointf-output-dir") || name.equals("schema-input-dir")
+                || (name.equals("dointf-output-dir") && !key.equals(name)))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                    AIsDefsCodegenDiagnosticIds.Error.E00491__INVALID_DEFS_SETTING, token));
+        if (name.equals("naming-conventions-file") && key.matches("naming-conventions-file:(java|python|codegen_(common|defs)_(java|python))"))
+            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00491__INVALID_DEFS_SETTING, token));
         if (LISTS.contains(name)) {
-            if (!key.matches("defs-(input|dependency)-(paths|artifacts):(java|python)"))
-                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00492__MISSING_TECHNOLOGY_ON, String.valueOf(token)));
+            boolean locValid = name.startsWith("defs-input-")
+                    ? key.matches("defs-input-(paths|artifacts):(xmldefs|yamldefs|jsondefs)")
+                    : key.equals(name);
+            if (!locValid)
+                throw new IllegalArgumentException(AIsCatalogDiagnostics.text(
+                        AIsDefsCodegenDiagnosticIds.Error.E00491__INVALID_DEFS_SETTING, token));
             values.merge(key, parts[1], (previous, next) -> previous + ";" + next);
         } else values.put(key, parts[1]);
     }
@@ -434,11 +453,10 @@ public final class AIcDefsCodegenStandardCli {
     /** Stage the known source root without changing its package or selected subtree. */
     private static AIsDefsSourcePaths.Selection stageExternalInput(
             AIsDefsSourcePaths.Selection aSelection, Path aBatch,
-            String aLanguage, int aIndex) throws IOException {
+            String aKind, int aIndex) throws IOException {
         Path locRoot = aSelection.root();
-        Path locDestination = aBatch.resolve("external-input").resolve(aLanguage)
-                .resolve(Integer.toString(aIndex)).resolve("src")
-                .resolve(locRoot.getParent().getFileName()).resolve(locRoot.getFileName());
+        Path locDestination = aBatch.resolve("external-input").resolve(aKind)
+                .resolve(Integer.toString(aIndex));
         try (var locWalk = Files.walk(locRoot)) {
             for (Path locCurrent : locWalk.sorted().toList()) {
                 if (Files.isSymbolicLink(locCurrent))
@@ -452,54 +470,25 @@ public final class AIcDefsCodegenStandardCli {
             }
         }
         return new AIsDefsSourcePaths.Selection(locDestination,
-                locDestination.resolve(locRoot.relativize(aSelection.path())), aSelection.kind());
+                locDestination.resolve(locRoot.relativize(aSelection.path())), aSelection.kind(), false);
     }
 
     /**
-     * Locate the published canonical model schema relative to a source checkout.
-     * @param repository selected repository
-     * @return existing schema file
-     * @throws IOException if the codegen model resource is missing
+     * Materialize the published canonical model schema from the generator classpath.
+     * @param aBatch invocation-private batch directory
+     * @return schema file for the internal compiler
+     * @throws IOException if the codegen model resource cannot be read
      */
-    private static Path canonicalSchema(Path repository) throws IOException {
-        Path suffix = Path.of("generators/code/defscodegen/intf/src/product/jsondefs/eu/algites/tool/"
-                + "codegen/defs/model/canonical-model_1.jsondef.schema.json");
-        for (Path parent : List.of(repository, repository.getParent())) {
-            if (parent == null) continue;
-            Path file = parent.resolve(suffix);
-            if (Files.isRegularFile(file)) return file;
-            try (var siblings = Files.list(parent)) {
-                for (Path sibling : siblings.toList()) {
-                    file = sibling.resolve(suffix);
-                    if (Files.isRegularFile(file)) return file;
-                }
-            }
+    static Path canonicalSchema(Path aBatch) throws IOException {
+        String locResource = "eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json";
+        try (InputStream locStream = AIcDefsCodegenStandardCli.class.getClassLoader()
+                .getResourceAsStream(locResource)) {
+            if (locStream == null)
+                throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00047__MISSING_INSTALLED_CANONICAL_MODEL_JSONDEF_SCHEMA_JSON, new String[]{});
+            Path locSchema = aBatch.resolve("canonical-model_1.jsondef.schema.json");
+            Files.copy(locStream, locSchema, StandardCopyOption.REPLACE_EXISTING);
+            return locSchema;
         }
-        throw AIsCatalogDiagnostics.fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00047__MISSING_INSTALLED_CANONICAL_MODEL_JSONDEF_SCHEMA_JSON, new String[]{});
-    }
-
-    /**
-     * Find locally published Python dependency wheels by their exact distribution.
-     * @param coordinates semicolon-delimited Python requirements
-     * @return validated wheel paths
-     * @throws IOException when local wheels cannot be selected unambiguously
-     */
-    private static List<Path> pythonWheels(String coordinates) throws IOException {
-        Path store = Path.of(System.getProperty("user.home"), ".modustro/artifact-repos/python");
-        List<Path> result = new ArrayList<>();
-        for (String spec : split(coordinates)) {
-            String name = spec.split("[<>=!~@]", 2)[0].replace('-', '_').toLowerCase();
-            List<Path> matches;
-            if (!Files.isDirectory(store)) matches = List.of();
-            else try (var walk = Files.walk(store)) {
-                matches = walk.filter(path -> Files.isRegularFile(path) &&
-                        path.toString().endsWith(".whl") && path.getFileName().toString()
-                        .toLowerCase().startsWith(name + "-")).toList();
-            }
-            if (matches.size() != 1) throw new IOException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00499__EXPECTED_EXACTLY_ONE_PYTHON_WHEEL_FOR_FOUND, String.valueOf(spec), String.valueOf(matches)));
-            result.add(matches.get(0));
-        }
-        return result;
     }
 
     /**

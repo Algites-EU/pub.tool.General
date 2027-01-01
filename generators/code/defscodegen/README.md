@@ -303,3 +303,70 @@ identifier not matching its selected convention fails with
 `ALG-CDG-DEFS-ERR-00746`; it does not silently select a different convention.
 Existing source-processing and representation-merging compatibility mechanisms
 remain until the subsequent structured merger and emitter migration.
+
+## Choice generation (target specification)
+
+The shared choice contract is defined in [Common](../common/README.md#choice-contract-target-specification).
+Defs Codegen MUST generate only read-only interfaces and enums, including
+choice roots and variants. It MUST NOT generate concrete choice records,
+dataclasses, or implementation classes, or select class/nested-class naming
+conventions. The applicable roles are interface, nested interface, enum and
+nested enum. A Java choice root is a sealed interface permitting its read-only
+variant interfaces; each variant is non-sealed and extends that root. The
+read-only owner declares a getter returning the read-only choice root. No
+SDO type may appear in the read-only contract or its permits list.
+
+Choice metadata MUST preserve variant identity, wire fields, order, presence,
+constraints and transparent versus named branch semantics for SDO consumption.
+Unsupported model inheritance of choices MUST fail with a diagnostic rather
+than silently changing the alternative set. Python generates equivalent
+read-only contracts, not concrete choice implementations.
+
+### Choice type hierarchy
+
+The arrows point from a subtype to its supertype. The three choice roots
+are independent; only corresponding variants connect the layers.
+The example uses nested type names without their enclosing type qualifiers.
+
+```mermaid
+flowchart BT
+    subgraph DO["Read-only / Defs Codegen"]
+        direction BT
+        DORoot["AIigContent<br/>sealed interface"]
+        DOSegments1["AIigContentVariantSegments1<br/>non-sealed interface"]
+        DOSegments1 -->|extends| DORoot
+        DOChoice2["AIigContentVariantChoice2<br/>non-sealed interface"]
+        DOChoice2 -->|extends| DORoot
+    end
+    subgraph SDO["Mutable / SDO Codegen"]
+        direction BT
+        SDORoot["AIigdContent<br/>sealed interface"]
+        SDOSegments1["AIigdContentVariantSegments1<br/>non-sealed interface"]
+        SDOSegments1 -->|extends| SDORoot
+        SDOChoice2["AIigdContentVariantChoice2<br/>non-sealed interface"]
+        SDOChoice2 -->|extends| SDORoot
+    end
+    subgraph Impl["Implementation / SDO Codegen"]
+        direction BT
+        ImplRoot["AIcgdContent<br/>abstract sealed class"]
+        ImplSegments1["AIcgdContentVariantSegments1<br/>final class"]
+        ImplSegments1 -->|extends| ImplRoot
+        ImplChoice2["AIcgdContentVariantChoice2<br/>final class"]
+        ImplChoice2 -->|extends| ImplRoot
+    end
+    SDOSegments1 -->|extends| DOSegments1
+    ImplSegments1 -->|implements| SDOSegments1
+    SDOChoice2 -->|extends| DOChoice2
+    ImplChoice2 -->|implements| SDOChoice2
+    classDef defs fill:#166534,stroke:#166534,color:#ffffff
+    classDef sdo fill:#6B7280,stroke:#6B7280,color:#ffffff
+    class DORoot,DOSegments1,DOChoice2 defs
+    class SDORoot,SDOSegments1,SDOChoice2,ImplRoot,ImplSegments1,ImplChoice2 sdo
+    linkStyle default stroke:#000000,stroke-width:1.5px
+```
+
+The sealing and finality labels describe Java. Python preserves the same
+type relationships without native sealed-type enforcement.
+
+Python read-only choice interface roots MUST use Techbase
+`AIcAbstractInterfaceMeta` with `abstract=True`, as specified in Common.

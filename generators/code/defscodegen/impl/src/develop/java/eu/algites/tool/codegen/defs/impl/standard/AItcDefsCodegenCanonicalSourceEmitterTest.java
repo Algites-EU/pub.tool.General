@@ -105,7 +105,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             var locType = aOutput.declaration();
             if (locType.structure() instanceof AIcDefsCanonicalEnum) return aOutput;
             var locContext = new AIcDefsCodegenCanonicalSourceEmitter.CommonProjection(
-                    locType, locRegistry, locRenderer, aOutput.language(), aOutput);
+                    locType, locRegistry, locRenderer, aOutput);
             return new AIcDefsCodegenCanonicalSourceEmitter.Output(aOutput.language(), aOutput.relativePath(),
                     AIcDefsCodegenCanonicalSourceEmitter.mergeCommon(aOutput.relativePath(), List.of(locContext)),
                     aOutput.typeIdentity(), aOutput.declaration());
@@ -198,13 +198,11 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var types = types();
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> names = new LinkedHashMap<>();
         for (var type : types) {
-            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIig" + type.name() + "_1", "AIig" + type.name() + "_1",
-                    "aiig_" + type.name().toLowerCase(java.util.Locale.ROOT) + "_1"));
+            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIig" + type.name() + "_1"));
         }
         var output = new AIcDefsCodegenCanonicalSourceEmitter(profile(), names, "test.output")
                 .render(types);
-        Assert.assertEquals(output.size(), 4);
+        Assert.assertEquals(output.size(), 2);
         var root = Files.createTempDirectory("canonical-java-output-");
         try {
             var javaFiles = new ArrayList<String>();
@@ -261,30 +259,20 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         int index = 0;
         for (var type : AIcDefsCodegenCanonicalSourceEmitter.declarations(types)) {
             int ordinal = index++;
-            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIigChoice" + ordinal, "AIigChoice" + ordinal,
-                    "aiig_choice" + ordinal));
+            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigChoice" + ordinal));
         }
         var output = new AIcDefsCodegenCanonicalSourceEmitter(profile(), names, "choice.facets")
                 .render(types);
         String javaText = output.stream().filter(item -> item.language().equals("java"))
                 .map(AIcDefsCodegenCanonicalSourceEmitter.Output::sourceText)
                 .collect(java.util.stream.Collectors.joining("\n"));
-        String pythonText = output.stream().filter(item -> item.language().equals("python"))
-                .map(AIcDefsCodegenCanonicalSourceEmitter.Output::sourceText)
-                .collect(java.util.stream.Collectors.joining("\n"));
+
         Assert.assertTrue(javaText.contains("AIaDataObjectFieldListConstraints(minItems = 2, maxItems = 5)"));
         Assert.assertTrue(javaText.contains("AIaDataObjectFieldStringConstraints(minLength = 3)"));
         Assert.assertTrue(javaText.contains("AIaDataObjectFieldStringConstraints(minLength = 2, maxLength = 10)"));
-        Assert.assertTrue(pythonText.contains("AIaDataObjectFieldListConstraints(min_items = 2, max_items = 5)"));
-        Assert.assertTrue(pythonText.contains("AIaDataObjectFieldStringConstraints(min_length = 3)"));
-        Assert.assertTrue(pythonText.contains("AIaDataObjectFieldStringConstraints(min_length = 2, max_length = 10)"));
-        var locScalarVariant = output.stream()
-                .filter(aItem -> aItem.language().equals("python"))
-                .filter(aItem -> aItem.sourceText().contains("return self.value"))
-                .findFirst().orElseThrow();
-        Assert.assertTrue(locScalarVariant.sourceText().stripTrailing().endsWith("return self.value"),
-                "Scalar CHOICE variant must not contain the enum constant attachment");
+
+
+
     }
 
     /**
@@ -310,19 +298,17 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var declarations = AIcDefsCodegenCanonicalSourceEmitter.declarations(types);
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> names = new LinkedHashMap<>();
         for (var type : declarations) {
-            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIig" + type.name(), "AIig" + type.name(),
-                    "aiig_" + type.name().toLowerCase(java.util.Locale.ROOT)));
+            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIig" + type.name()));
         }
         var output = unified(profile(), names, "test.output", types, Map.of("sample.json", url));
         withCompiled(output, aLoader -> {
             var locRoot = aLoader.loadClass("test.output.AIigSample")
-                    .getAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
+                    .getAnnotation(eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema.class);
             Assert.assertNotNull(locRoot);
             Assert.assertEquals(locRoot.schemaId(), "example.sample");
             Assert.assertEquals(locRoot.schemaUrl(), url);
             var locNested = aLoader.loadClass("test.output.AIigExtra")
-                    .getAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
+                    .getAnnotation(eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema.class);
             Assert.assertNotNull(locNested);
             Assert.assertEquals(locNested.schemaUrl(), "");
         });
@@ -348,8 +334,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     List.of(new AIcdDefsCodegenSourceDocument(locKind, locResource, locContent,
                             "Sample", "", locKey)));
             var locType = locResult.types().get(0);
-            var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIigSample", "AIigSample", "aiig_sample"));
+            var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigSample"));
             for (var locUrls : List.of(Map.of(locResource, locUrl), Map.<String, String>of())) {
                 var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "test.output",
                         Map.of(), locUrls).withResolver(locResult.resolver()).render(locResult.types());
@@ -358,16 +343,16 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     var locCommon = locClass.getAnnotation(eu.algites.lib.data.dataobject.AIaDataObject.class);
                     Assert.assertEquals(locCommon.schemaPathPrefix(), "private");
                     if (locXml) {
-                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema.class);
+                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema.class);
                         Assert.assertEquals(locSchema.namespace(), "https://example.org/logical/sample");
                         Assert.assertEquals(locSchema.schemaLocation(), locUrls.getOrDefault(locResource, ""));
                     } else if (locKind == AIngSourceInputKind_1.JSONDEFS) {
-                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class);
+                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema.class);
                         Assert.assertEquals(locSchema.schemaId(), "eu.example.sample");
                         Assert.assertEquals(locSchema.schemaVersion(), 2);
                         Assert.assertEquals(locSchema.schemaUrl(), locUrls.getOrDefault(locResource, ""));
                     } else {
-                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class);
+                        var locSchema = locClass.getAnnotation(eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema.class);
                         Assert.assertEquals(locSchema.schemaId(), "eu.example.sample");
                         Assert.assertEquals(locSchema.schemaVersion(), 2);
                         Assert.assertEquals(locSchema.schemaUrl(), locUrls.getOrDefault(locResource, ""));
@@ -388,20 +373,15 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> alternate = new LinkedHashMap<>();
         for (var type : types()) {
             var simple = type.name();
-            unified.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIig" + simple + "_1", "AIig" + simple + "_1",
-                    "aiig_" + simple.toLowerCase(java.util.Locale.ROOT) + "_1"));
-            alternate.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIigAlternative" + simple + "_1", "AIigAlternative" + simple + "_1",
-                    "aiig_alternative_" + simple.toLowerCase(java.util.Locale.ROOT) + "_1"));
+            unified.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIig" + simple + "_1"));
+            alternate.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigAlternative" + simple + "_1"));
         }
         var common = AIcDefsCodegenCanonicalSourceEmitter.commonOnly(
                 profile(), unified, "test.output", Map.of(), Map.of());
         var sources = common.render(types());
         Assert.assertTrue(sources.stream().anyMatch(entry ->
                 entry.language().equals("java") && entry.relativePath().endsWith("AIigNode_1.java")));
-        Assert.assertTrue(sources.stream().anyMatch(entry ->
-                entry.language().equals("python") && entry.relativePath().endsWith("aiig_node_1.py")));
+
         Assert.assertThrows(IllegalArgumentException.class, () ->
                 new AIcDefsCodegenCanonicalSourceEmitter(profile(), alternate,
                         "test.output", Map.of(), Map.of(), unified));
@@ -419,9 +399,36 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Assert.assertTrue(rejected);
     }
 
+    /** Rejects schema inheritance from a choice root or one of its variants. */
+    @Test
+    public void rejectsModelInheritanceFromChoiceRootAndVariant() {
+        var locVariant = new AIcDefsCanonicalType("urn:test#/Variant", "Variant",
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Variant"), List.of(),
+                new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""),
+                AIngResolutionState_1.RESOLVED, Map.of());
+        var locChoice = new AIcDefsCanonicalType("urn:test#/Choice", "Choice",
+                AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Choice"), List.of(),
+                new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE,
+                        List.of(new AIcDefsCanonicalElement("Variant", locVariant, List.of(), Map.of()))),
+                AIngResolutionState_1.RESOLVED, Map.of());
+        var locNames = Map.of(
+                locVariant.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigVariant"),
+                locChoice.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigChoice"),
+                "urn:test#/Child", new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigChild"));
+        for (String locParent : List.of(locChoice.identity(), locVariant.identity())) {
+            var locChild = new AIcDefsCanonicalType("urn:test#/Child", "Child",
+                    AIngDefinitionOrigin_1.NATIVE_DECLARATION, List.of("Child"), List.of(locParent),
+                    new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of()),
+                    AIngResolutionState_1.RESOLVED, Map.of());
+            Assert.expectThrows(UnsupportedOperationException.class, () ->
+                    new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "test.output")
+                            .render(List.of(locChoice, locChild)));
+        }
+    }
+
     /**
      * Ensures the native Java compiler emits a sealed interface with directly
-     * permitted, final record variants in the same package and Java module.
+     * permitted, non-sealed interface variants in the same package and Java module.
      *
      * @throws Exception if staging or compilation of the generated sources fails
      */
@@ -438,7 +445,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                         "choice.json", source))).types();
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> symbols = new LinkedHashMap<>();
         symbols.put(types.get(0).identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigChoice", "AIigChoice", "aiig_choice"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigChoice"));
         var group = (eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElementList) types.get(0).structure();
         int index = 0;
         for (var child : group.children()) {
@@ -446,10 +453,10 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     ((eu.algites.tool.codegen.defs.impl.standard.model.AIcDefsCanonicalElement) child).structure();
             String symbol = "AIigVariant" + ++index;
             symbols.put(variant.identity(),
-                    new AIcDefsCodegenCanonicalSourceEmitter.Names(symbol, symbol, "aiig_variant" + index));
+                    new AIcDefsCodegenCanonicalSourceEmitter.Names(symbol));
         }
         var outputs = new AIcDefsCodegenCanonicalSourceEmitter(profile(), symbols, "test.output").render(types);
-        Assert.assertEquals(outputs.size(), 6);
+        Assert.assertEquals(outputs.size(), 3);
         var javaFiles = new ArrayList<String>();
         var folder = Files.createTempDirectory("canonical-choice-");
         try {
@@ -471,7 +478,8 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 var locVariants = locChoice.getPermittedSubclasses();
                 Assert.assertEquals(locVariants.length, 2);
                 for (var locVariant : locVariants) {
-                    Assert.assertTrue(locVariant.isRecord());
+                    Assert.assertTrue(locVariant.isInterface());
+                    Assert.assertFalse(locVariant.isSealed());
                     Assert.assertTrue(locChoice.isAssignableFrom(locVariant));
                 }
             }
@@ -486,7 +494,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
     }
 
     /**
-     * Verifies a structured explicit CHOICE branch becomes a nominal record with
+     * Verifies a structured explicit CHOICE branch becomes a nominal interface with
      * ordered, typed fields, while its Python counterpart retains the getters.
      *
      * @throws Exception if source creation or compilation fails
@@ -511,12 +519,11 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         int index = 0;
         for (var type : declarations) {
             String symbol = "AIigT" + index;
-            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    symbol, symbol, "aiig_t" + index));
+            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(symbol));
             index++;
         }
         var entries = new AIcDefsCodegenCanonicalSourceEmitter(profile(), names, "test.output").render(types);
-        Assert.assertEquals(entries.size(), 6);
+        Assert.assertEquals(entries.size(), 3);
         var root = Files.createTempDirectory("canonical-structured-choice-");
         try {
             var javaFiles = new ArrayList<String>();
@@ -526,22 +533,19 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     Files.createDirectories(file.getParent());
                     Files.writeString(file, entry.sourceText());
                     javaFiles.add(file.toString());
-                    if (entry.relativePath().endsWith("AIigT1.java")) {
-                        Assert.assertTrue(entry.sourceText().contains(
-                                "record AIigT1(String field1, Long field2) implements AIigT0"));
-                        Assert.assertTrue(entry.sourceText().contains("String getName() { return field1; }"));
-                        Assert.assertTrue(entry.sourceText().contains("Long getAge() { return field2; }"));
-                        Assert.assertTrue(entry.sourceText().contains("requireNonNull(field1"));
-                    }
-                } else if (entry.relativePath().endsWith("aiig_t1.py")) {
-                    Assert.assertTrue(entry.sourceText().contains("def getName(self) -> str"));
-                    Assert.assertTrue(entry.sourceText().contains("def getAge(self) -> int | None"));
                 }
             }
             javaFiles.add(0, "-d");
             javaFiles.add(1, root.resolve("classes").toString());
             Assert.assertEquals(ToolProvider.getSystemJavaCompiler().run(null, null, null,
                     javaFiles.toArray(String[]::new)), 0);
+            try (var locLoader = new java.net.URLClassLoader(
+                    new java.net.URL[]{root.resolve("classes").toUri().toURL()}, getClass().getClassLoader())) {
+                var locVariant = locLoader.loadClass("test.output.AIigT1");
+                Assert.assertTrue(locVariant.isInterface());
+                Assert.assertEquals(locVariant.getMethod("getName").getReturnType(), String.class);
+                Assert.assertEquals(locVariant.getMethod("getAge").getReturnType(), Long.class);
+            }
         } finally {
             try (var walk = Files.walk(root)) {
                 walk.sorted(java.util.Comparator.reverseOrder()).forEach(file -> {
@@ -570,8 +574,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         int index = 0;
         for (var type : AIcDefsCodegenCanonicalSourceEmitter.declarations(types)) {
             String symbol = "AIigT" + index;
-            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    symbol, symbol, "aiig_t" + index));
+            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(symbol));
             index++;
         }
         boolean rejected = false;
@@ -603,27 +606,24 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                         .process(List.of(new AIcdDefsCodegenSourceDocument(
                                 AIngSourceInputKind_1.JSONDEFS, "enum" + i + ".json", sources.get(i)))).types();
                 var names = Map.of(declarations.get(0).identity(),
-                        new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                                "AIigCodes" + i, "AIigCodes" + i, "aiig_codes" + i));
+                        new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigCodes" + i));
                 var emitted = new AIcDefsCodegenCanonicalSourceEmitter(profile(), names,
                         "test.output").render(declarations);
                 var java = emitted.stream().filter(e -> e.language().equals("java")).findFirst().orElseThrow();
-                var python = emitted.stream().filter(e -> e.language().equals("python")).findFirst().orElseThrow();
+
                 if (i == 0) {
                     Assert.assertTrue(java.sourceText().contains("java.math.BigInteger code()"));
                     Assert.assertTrue(java.sourceText().contains("123456789012345678901234567890"));
-                    Assert.assertTrue(python.sourceText().contains("123456789012345678901234567890"));
+
                 } else {
                     Assert.assertTrue(java.sourceText().contains("Boolean code()"));
-                    Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE___VALUE_TRUE = \"true\""));
-                    Assert.assertTrue(python.sourceText().contains("def code(self) -> bool"));
+
+
                 }
                 Assert.assertTrue(java.sourceText().contains("ENUM_ITEM_CODE___"));
-                Assert.assertTrue(python.sourceText().contains("ENUM_ITEM_CODE___"));
+
                 String locContainer = profile().render("const_container_interface", declarations.get(0).name(), Map.of());
-                Assert.assertTrue(python.sourceText().stripTrailing().endsWith(
-                        "AIigCodes" + i + "." + locContainer + " = " + locContainer),
-                        "Enum must expose the constants on the enum type itself");
+
                 var file = root.resolve(java.relativePath());
                 Files.createDirectories(file.getParent());
                 Files.writeString(file, java.sourceText());
@@ -648,7 +648,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
      * targets, and returns complete Java and Python source units.
      */
     @Test
-    public void AIcNativeCompilerUsesNamingAndValidatesBothTargets() throws Exception {
+    public void AIcNativeCompilerUsesJavaNamingAndValidatesOnce() throws Exception {
         var original = profile();
         var naming = new LinkedHashMap<String, Map<String, Object>>(original.nameCompositions());
         var className = Map.<String, Object>of("Segments", List.of(
@@ -669,27 +669,23 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var compositions = Map.of("interface", "test-class", "interface_file", "test-class",
                 "common_interface", "test-class", "common_interface_file", "test-class",
                 "enum", "test-class", "enum_file", "test-class");
-        var pythonCompositions = Map.of("interface", "test-class", "interface_file", "test-module",
-                "common_interface", "test-class", "common_interface_file", "test-module",
-                "enum", "test-class", "enum_file", "test-module");
         var validationCalls = new java.util.concurrent.atomic.AtomicInteger();
-        var compiler = new AIcDefsCodegenCanonicalCompiler(resolved, resolved,
+        var compiler = new AIcDefsCodegenCanonicalCompiler(resolved,
                 payload -> {
                     Assert.assertTrue(payload.containsKey("types"));
                     validationCalls.incrementAndGet();
-                }, compositions, pythonCompositions, "test.compiler");
+                }, compositions, "test.compiler");
         var schema = Map.<String, Object>of("$id", "urn:compiler_7", "$defs", Map.of(
                 "Person", Map.of("type", "object", "properties", Map.of(
                         "full-name", Map.of("type", "string"))),
                 "Status", Map.of("type", "string", "enum", List.of("ready", "closed"))));
         var outputs = compiler.compile(List.of(new AIcdDefsCodegenSourceDocument(
                 AIngSourceInputKind_1.JSONDEFS, "compiler.json", schema)));
-        Assert.assertEquals(validationCalls.get(), 2);
-        Assert.assertEquals(outputs.size(), 4);
+        Assert.assertEquals(validationCalls.get(), 1);
+        Assert.assertEquals(outputs.size(), 2);
         Assert.assertTrue(outputs.stream().anyMatch(value -> value.language().equals("java")
                 && value.relativePath().endsWith("AIigPerson_7.java")));
-        Assert.assertTrue(outputs.stream().anyMatch(value -> value.language().equals("python")
-                && value.relativePath().endsWith("aiig_person_7.py")));
+
         withCompiled(outputs, aLoader -> {
             var locPerson = aLoader.loadClass("test.compiler.AIigPerson_7");
             Assert.assertTrue(locPerson.isInterface());
@@ -747,10 +743,10 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                         "order.xsd", xsd))).types();
         Assert.assertEquals(types.size(), 1);
         var symbols = Map.of(types.get(0).identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigOrder", "AIigOrder", "aiig_order"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigOrder"));
         var outputs = new AIcDefsCodegenCanonicalSourceEmitter(profile(), symbols, "test.output").render(types);
         var javaOutput = outputs.stream().filter(item -> item.language().equals("java")).findFirst().orElseThrow();
-        var python = outputs.stream().filter(item -> item.language().equals("python")).findFirst().orElseThrow();
+
         var folder = Files.createTempDirectory("canonical-repeated-list-");
         try {
             var file = folder.resolve(javaOutput.relativePath());
@@ -789,7 +785,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.XMLDEFS,
                         "order.xsd", xsd))).types();
         var symbols = Map.of(types.get(0).identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigOrder", "AIigOrder", "aiig_order"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigOrder"));
         var output = unified(profile(), symbols, "test.output", types);
         withCompiled(output, aLoader -> {
             var locOrder = aLoader.loadClass("test.output.AIigOrder");
@@ -811,7 +807,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,
                         "bounds.json", schema))).types();
         var symbols = Map.of(types.get(0).identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigBounded", "AIigBounded", "aiig_bounded"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigBounded"));
         var output = unified(profile(), symbols, "test.output", types);
         withCompiled(output, aLoader -> {
             var locType = aLoader.loadClass("test.output.AIigBounded");
@@ -837,7 +833,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,
                         "quoted.json", source))).types();
         var symbols = Map.of(types.get(0).identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigQuoted", "AIigQuoted", "aiig_quoted"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigQuoted"));
         var output = new AIcDefsCodegenCanonicalSourceEmitter(profile(), symbols, "test.output").render(types);
         var javaOutput = output.stream().filter(item -> item.language().equals("java")).findFirst().orElseThrow();
         Assert.assertTrue(javaOutput.sourceText().contains("[U+0001]"));
@@ -923,28 +919,25 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         int index = 0;
         for (var type : AIcDefsCodegenCanonicalSourceEmitter.declarations(types)) {
             String name = "AIigIndex" + index;
-            symbols.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    name, name, "aiig_index" + index));
+            symbols.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(name));
             index++;
         }
         var sources = new AIcDefsCodegenCanonicalSourceEmitter(profile(), symbols, "test.output").render(types);
         String allJava = sources.stream().filter(file -> file.language().equals("java"))
                 .map(AIcDefsCodegenCanonicalSourceEmitter.Output::sourceText)
                 .reduce("", String::concat);
-        String allPython = sources.stream().filter(file -> file.language().equals("python"))
-                .map(AIcDefsCodegenCanonicalSourceEmitter.Output::sourceText)
-                .reduce("", String::concat);
+
         Assert.assertTrue(allJava.contains("AIiMultiMappedList<? extends AIigIndex"));
         Assert.assertTrue(allJava.contains("String KEY_ID___BY_DEPARTMENT_AND_CODE = \"ByDepartmentAndCode\";"));
         Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID___BY_DEPARTMENT_AND_CODE"));
         Assert.assertTrue(allJava.contains("name = CONSTOrganization.KEY_ID___UNIQUE_DEPARTMENT"));
         Assert.assertTrue(allJava.contains("selector = \"employee\""));
-        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.DATA_FIELD_NAME___DEPARTMENT, CONSTOrganization.DATA_FIELD_NAME___IDENTITY_CODE}, required = true"));
-        Assert.assertTrue(allJava.contains("fields = {CONSTOrganization.DATA_FIELD_NAME___DEPARTMENT}, required = false"));
-        Assert.assertTrue(allPython.contains("__scoped_key_definitions__"));
-        Assert.assertTrue(allPython.contains("KEY_ID___BY_DEPARTMENT_AND_CODE = \"ByDepartmentAndCode\""));
-        Assert.assertTrue(allPython.contains("(\"employee\", \"ByDepartmentAndCode\", (\"department\", \"identity.code\""));
-        Assert.assertTrue(allPython.contains("(\"employee\", \"UniqueDepartment\", (\"department\""));
+        Assert.assertTrue(allJava.contains("fields = {\"department\", \"identity.code\"}, required = true"));
+        Assert.assertTrue(allJava.contains("fields = {\"department\"}, required = false"));
+
+
+
+
         String colliding = xsd.replace("name=\"UniqueDepartment\"",
                 "name=\"By_DepartmentAndCode\"");
         var collisionTypes = new AIcDefsCodegenCanonicalPipeline(profile(), ignored -> { }).process(List.of(
@@ -954,8 +947,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         int collisionIndex = 0;
         for (var type : AIcDefsCodegenCanonicalSourceEmitter.declarations(collisionTypes)) {
             String symbol = "AIigIndex" + collisionIndex;
-            collidingSymbols.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    symbol, symbol, "aiig_index" + collisionIndex));
+            collidingSymbols.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(symbol));
             collisionIndex++;
         }
         boolean keyCollisionRejected = false;
@@ -1009,8 +1001,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> names = new LinkedHashMap<>();
         for (int n = 0; n < declarations.size(); n++) {
             var type = declarations.get(n);
-            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIigIndex" + n, "AIigIndex" + n, "aiig_index" + n));
+            names.put(type.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigIndex" + n));
         }
         var output = new AIcDefsCodegenCanonicalSourceEmitter(profile(), names, "test.output")
                 .render(types);
@@ -1020,13 +1011,11 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
         var java = output.stream().filter(item -> item.language().equals("java")
                 && item.declaration().identity().equals(types.get(0).identity()))
                 .findFirst().orElseThrow().sourceText();
-        var python = output.stream().filter(item -> item.language().equals("python")
-                && item.declaration().identity().equals(types.get(0).identity()))
-                .findFirst().orElseThrow().sourceText();
+
         Assert.assertTrue(java.contains("AIiMultiMappedList<? extends AIigIndex"));
         Assert.assertTrue(java.contains("getEntries()"));
-        Assert.assertTrue(python.contains("AIiMultiMappedList[AIigIndex"));
-        Assert.assertTrue(python.contains("def getEntries("));
+
+
     }
     /**
      * Verify that XML, JSON and YAML schema imports automatically put the
@@ -1061,8 +1050,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                             kind.name().toLowerCase(java.util.Locale.ROOT) + ".schema", source))).types();
             Assert.assertEquals(types.size(), 1, kind.name());
             var names = Map.of(types.get(0).identity(),
-                    new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                            "AIigDeclarationOrder", "AIigDeclarationOrder", "aiig_declaration_order"));
+                    new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigDeclarationOrder"));
             var output = unified(profile(), names, "test.output", types);
             withCompiled(output, aLoader -> {
                 var locType = aLoader.loadClass("test.output.AIigDeclarationOrder");
@@ -1085,16 +1073,14 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "holder.json", locSchema)),
                 java.util.Set.of(locExternal));
         var locNames = Map.of(locResult.types().get(0).identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigHolder_1", "AIigHolder_1", "aiig_holder_1"));
-        var locExternalNames = Map.of(locExternal, new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                "example.security.AIigCredential_1", "AIigCredential_1", "example.security.aiig_credential_1"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigHolder_1"));
+        var locExternalNames = Map.of(locExternal, new AIcDefsCodegenCanonicalSourceEmitter.Names("example.security.AIigCredential_1"));
         var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "example.holder", locExternalNames)
                 .render(locResult.types());
-        Assert.assertEquals(locOutput.size(), 2);
+        Assert.assertEquals(locOutput.size(), 1);
         Assert.assertTrue(locOutput.stream().anyMatch(o -> o.language().equals("java")
                 && o.sourceText().contains("example.security.AIigCredential_1 getCredential()")));
-        Assert.assertTrue(locOutput.stream().anyMatch(o -> o.language().equals("python")
-                && o.sourceText().contains("from example.security.aiig_credential_1 import AIigCredential_1")));
+
     }
     /** A collection alias participates in type resolution but owns no output file. */
     @Test
@@ -1106,13 +1092,12 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "items.json", locSchema)));
         var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
         for (var locType : locResult.types()) locNames.put(locType.identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigItems_1", "AIigItems_1", "aiig_items_1"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigItems_1"));
         var locOutputs = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "example.items").render(locResult.types());
-        Assert.assertEquals(locOutputs.size(), 2);
+        Assert.assertEquals(locOutputs.size(), 1);
         Assert.assertTrue(locOutputs.stream().anyMatch(o -> o.language().equals("java")
                 && o.sourceText().contains("AIiBoundedList<? extends String>")));
-        Assert.assertTrue(locOutputs.stream().anyMatch(o -> o.language().equals("python")
-                && o.sourceText().contains("AIiBoundedList[str]")));
+
     }
     /** Plain scalar schemas share restrictions without creating nominal DataObject contracts. */
     @Test
@@ -1132,9 +1117,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 var locTypes = locPipeline.process(locDocs).types();
                 var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
                 for (var locType : AIcDefsCodegenCanonicalSourceEmitter.declarations(locTypes)) {
-                    locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                            "AIig" + locType.name(), "AIig" + locType.name(),
-                            "aiig_" + locType.name().toLowerCase(java.util.Locale.ROOT)));
+                    locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIig" + locType.name()));
                 }
                 var locOutputs = unified(profile(), locNames, "alias.test", locTypes);
                 var locName = locOutputs.stream().filter(aOutput -> aOutput.language().equals("java"))
@@ -1168,9 +1151,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.YAMLDEFS, "test.yaml", locSchema))).types();
         Map<String, AIcDefsCodegenCanonicalSourceEmitter.Names> locNames = new LinkedHashMap<>();
         for (var locType : locTypes) {
-            locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                    "AIig" + locType.name() + "_1", "AIig" + locType.name() + "_1",
-                    "aiig_" + locType.name().toLowerCase(java.util.Locale.ROOT) + "_1"));
+            locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIig" + locType.name() + "_1"));
         }
         var locOutput = unified(profile(), locNames, "test.output", locTypes);
         withCompiled(locOutput, aLoader -> {
@@ -1179,8 +1160,8 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             Assert.assertEquals(locNode.getMethod("getNext").getReturnType(), locNode);
             assertCollectionGetter(locNode, "getChildren", locNode);
             for (var locGetter : List.of("getValue", "getNext", "getChildren")) field(locNode, locGetter);
-            Assert.assertNotNull(locNode.getAnnotation(eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema.class));
-            Assert.assertNotNull(locNode.getAnnotation(eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema.class));
+            Assert.assertNotNull(locNode.getAnnotation(eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema.class));
+            Assert.assertNotNull(locNode.getAnnotation(eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema.class));
         });
     }
 
@@ -1198,8 +1179,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     new AIcdDefsCodegenSourceDocument(locKind, "collection-default.json", locSchema))).types();
             var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
             for (var locType : locTypes) locNames.put(locType.identity(),
-                    new AIcDefsCodegenCanonicalSourceEmitter.Names(locType.name(), locType.name(),
-                            locType.name().toLowerCase(java.util.Locale.ROOT)));
+                    new AIcDefsCodegenCanonicalSourceEmitter.Names(locType.name()));
             var locOutputs = unified(profile(), locNames, "test.output", locTypes);
             withCompiled(locOutputs, aLoader -> {
                 var locHolder = aLoader.loadClass("test.output.Holder");
@@ -1228,8 +1208,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS, "default-imports.json", locSchema))).types();
         var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
         for (var locType : locTypes) locNames.put(locType.identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names(locType.name(), locType.name(),
-                        locType.name().toLowerCase(java.util.Locale.ROOT)));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names(locType.name()));
         var locOutputs = unified(profile(), locNames, "test.output", locTypes);
         withCompiled(locOutputs, aLoader -> {
             var locAnnotation = eu.algites.lib.data.dataobject.AIaDataObjectFieldDefault.class;
@@ -1310,8 +1289,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     new AIcdDefsCodegenSourceDocument(locKind, "container.json", locSchema))).types();
             var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
             for (var locType : AIcDefsCodegenCanonicalSourceEmitter.declarations(locTypes)) {
-                locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                        "AIigContainer", "AIigContainer", "aiig_container"));
+                locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigContainer"));
             }
             var locOutput = unified(locProfile, locNames, "test.output", locTypes);
             withCompiled(locOutput, aLoader -> {
@@ -1320,7 +1298,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 var locConstants = java.util.Arrays.stream(locType.getDeclaredClasses())
                         .filter(aClass -> aClass.getSimpleName().startsWith("CONST"))
                         .findFirst().orElseThrow();
-                Assert.assertEquals(locConstants.getField("DATA_FIELD_NAME___ITEMS").get(null), "Items");
+                Assert.expectThrows(NoSuchFieldException.class, () -> locConstants.getField("DATA_FIELD_NAME___ITEMS"));
                 Assert.assertEquals(locConstants.getField("SEMANTIC_FIELD_NAME___ITEMS_LIST").get(null), "ItemsList");
                 Assert.assertEquals(field(locType, "getItemsList").minItemCount(), 2);
                 Assert.assertEquals(field(locType, "getItemsList").maxItemCount(), 4);
@@ -1335,7 +1313,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 new AIcdDefsCodegenSourceDocument(AIngSourceInputKind_1.JSONDEFS,
                         "qualified.json", locSource))).types();
         var locSymbols = Map.of(locTypes.get(0).identity(),
-                new AIcDefsCodegenCanonicalSourceEmitter.Names("Capability", "Capability", "capability"));
+                new AIcDefsCodegenCanonicalSourceEmitter.Names("Capability"));
         var locOutput = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locSymbols, "test.output").render(locTypes);
         for (var locItem : locOutput) {
             Assert.assertTrue(locItem.sourceText().contains("ENUM_ITEM_CODE___JAVA__KOTLIN_COMPILATION"));
@@ -1358,19 +1336,17 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                         .process(List.of(new AIcdDefsCodegenSourceDocument(locKind, "business", locSchema))).types();
                 var locType = locTypes.get(0);
                 Assert.assertEquals(locType.inheritNongeneratedBusinessParentInterface(), locFlagValue);
-                var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                        "AIigBusiness_1", "AIigBusiness_1", "aiig_business_1"));
+                var locNames = Map.of(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigBusiness_1"));
                 var locEmitter = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "demo");
                 if (locFlagValue) {
                     Assert.expectThrows(IllegalArgumentException.class, () -> locEmitter.render(locTypes));
                     locEmitter.withBusinessParents(Map.of(locType.identity(),
-                            new AIcDefsCodegenCanonicalSourceEmitter.Names("AIiBusiness", "AIiBusiness", "aii_business")), "");
+                            new AIcDefsCodegenCanonicalSourceEmitter.Names("AIiBusiness")));
                 }
                 var locOutputs = locEmitter.render(locTypes);
                 Assert.assertEquals(locOutputs.stream().filter(aOutput -> aOutput.language().equals("java"))
                         .findFirst().orElseThrow().sourceText().contains("AIiBusiness"), locFlagValue);
-                Assert.assertEquals(locOutputs.stream().filter(aOutput -> aOutput.language().equals("python"))
-                        .findFirst().orElseThrow().sourceText().contains("from .aii_business import AIiBusiness"), locFlagValue);
+
             }
         }
     }
@@ -1396,12 +1372,11 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                         AIngSourceInputKind_1.XMLDEFS, "business.xsd", locSchema))).types();
         var locType = locTypes.get(0);
         Assert.assertTrue(locType.inheritNongeneratedBusinessParentInterface());
-        var locSymbol = new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                "AIigBusiness_1", "AIigBusiness_1", "aiig_business_1");
+        var locSymbol = new AIcDefsCodegenCanonicalSourceEmitter.Names("AIigBusiness_1");
         var locNames = Map.of(locType.identity(), locSymbol);
         var locEmitter = new AIcDefsCodegenCanonicalSourceEmitter(profile(), locNames, "demo");
         Assert.expectThrows(IllegalArgumentException.class, () -> locEmitter.render(locTypes));
-        locEmitter.withBusinessParents(locNames, "java");
+        locEmitter.withBusinessParents(locNames);
         Assert.expectThrows(IllegalArgumentException.class, () -> locEmitter.render(locTypes));
     }
 
@@ -1422,9 +1397,7 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                 """))).types();
         var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
         for (var locType : AIcDefsCodegenCanonicalSourceEmitter.declarations(locTypes)) {
-            locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names(
-                "AIig" + locType.name() + "_1", "AIig" + locType.name() + "_1",
-                "aiig_" + locType.name().toLowerCase(java.util.Locale.ROOT) + "_1"));
+            locNames.put(locType.identity(), new AIcDefsCodegenCanonicalSourceEmitter.Names("AIig" + locType.name() + "_1"));
         }
         withCompiled(unified(profile(), locNames, "test.namedelement", locTypes), aLoader -> {
             var locType = aLoader.loadClass("test.namedelement.AIigDocumentType_1");
@@ -1433,4 +1406,78 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
             Assert.assertEquals(locElement.getMethod("getTitle").getDeclaringClass(), locType);
         });
     }
+    /** All three source dialects contribute the metadata of each nested nominal declaration. */
+    @Test
+    public void AIcRecursiveCommonProjectionPreservesStructuredOwners() throws Exception {
+        var locSchema = new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, List.of("test"), "company", "1");
+        var locContexts = new ArrayList<AIcDefsCodegenCanonicalSourceEmitter.CommonProjection>();
+        for (var locKind : List.of(AIngSourceInputKind_1.XMLDEFS, AIngSourceInputKind_1.JSONDEFS, AIngSourceInputKind_1.YAMLDEFS)) {
+            String locResource = "https://example.org/" + locKind.name().toLowerCase(java.util.Locale.ROOT) + "/company";
+            var locNodes = new LinkedHashMap<String, AIcDefsCanonicalType>();
+            var locKeys = new LinkedHashMap<String, AIcDefsCodegenCanonicalIdentityIndex.TypeKey>();
+            var locNames = new LinkedHashMap<String, AIcDefsCodegenCanonicalSourceEmitter.Names>();
+            java.util.function.BiFunction<List<String>, AIiDefsCanonicalStructure, AIcDefsCanonicalType> locDeclaration =
+                    (aPath, aStructure) -> {
+                String locName = aPath.get(aPath.size() - 1);
+                String locPointer = "#/" + String.join("/", aPath);
+                String locIdentity = locResource + locPointer;
+                var locBinding = new AIcDefsCanonicalSourceBinding(locResource, locPointer,
+                        locKind == AIngSourceInputKind_1.XMLDEFS ? "xs:complexType" : "object", List.of(), locResource);
+                var locNode = new AIcDefsCanonicalType(locIdentity, locName, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
+                        aPath, List.of(), aStructure, AIngResolutionState_1.RESOLVED,
+                        Map.of(locKind, List.of(locBinding)), "", "1", "");
+                locNodes.put(locIdentity, locNode);
+                locKeys.put(locIdentity, new AIcDefsCodegenCanonicalIdentityIndex.TypeKey(locSchema,
+                        aPath.subList(0, aPath.size() - 1), locName));
+                String locQualified = String.join(".", aPath);
+                locNames.put(locIdentity, new AIcDefsCodegenCanonicalSourceEmitter.Names(locQualified));
+                return locNode;
+            };
+            locDeclaration.apply(List.of("Company"), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of()));
+            for (String locOwner : List.of("Address", "Office")) {
+                locDeclaration.apply(List.of("Company", locOwner), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of()));
+                locDeclaration.apply(List.of("Company", locOwner, "Location"), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of()));
+                locDeclaration.apply(List.of("Company", locOwner, "Location", "Status"),
+                        new AIcDefsCanonicalEnum(AIngResolutionTerminalTypeNodeKind_1.STRING,
+                                List.of(new AIcDefsCanonicalEnumValue("Ready", ""), new AIcDefsCanonicalEnumValue("Pending", ""))));
+            }
+            var locShared = locDeclaration.apply(List.of("Company", "Shared"),
+                    new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""));
+            var locSpecific = locDeclaration.apply(List.of("Company", locKind.name()),
+                    new AIcDefsCanonicalResolutionTerminalTypeNode(AIngResolutionTerminalTypeNodeKind_1.STRING, ""));
+            locDeclaration.apply(List.of("Company", "Choice"), new AIcDefsCanonicalElementList(AIngComposition_1.CHOICE,
+                    List.of(new AIcDefsCanonicalElement("Shared", locShared, List.of(), Map.of()),
+                            new AIcDefsCanonicalElement(locKind.name(), locSpecific, List.of(), Map.of()))));
+            var locRenderer = AIcDefsCodegenCanonicalSourceEmitter.commonOnly(profile(), locNames, "test.output",
+                    Map.of(), Map.of(locResource, locResource)).withResolver(
+                    new AIcDefsCodegenCanonicalModelResolver(List.copyOf(locNodes.values()), null, locKeys));
+            var locRoot = locNodes.values().iterator().next();
+            var locOriginal = new AIcDefsCodegenCanonicalSourceEmitter.Output("java", "test/output/Company.java",
+                    locKind.name(), locKeys.get(locRoot.identity()), locRoot);
+            locContexts.add(new AIcDefsCodegenCanonicalSourceEmitter.CommonProjection(locRoot, locNodes,
+                    locRenderer, locOriginal));
+        }
+        var locOriginal = locContexts.get(0).original();
+        String locSource = AIcDefsCodegenCanonicalSourceEmitter.mergeCommon(locOriginal.relativePath(), locContexts);
+        java.util.Collections.reverse(locContexts);
+        Assert.assertEquals(AIcDefsCodegenCanonicalSourceEmitter.mergeCommon(locOriginal.relativePath(), locContexts), locSource);
+        withCompiled(List.of(new AIcDefsCodegenCanonicalSourceEmitter.Output("java", locOriginal.relativePath(),
+                locSource, locOriginal.typeIdentity(), locOriginal.declaration())), aLoader -> {
+            for (String locOwner : List.of("Address", "Office")) {
+                var locLocation = aLoader.loadClass("test.output.Company$" + locOwner + "$Location");
+                Assert.assertNotNull(locLocation.getAnnotation(eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema.class));
+                Assert.assertNotNull(locLocation.getAnnotation(eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema.class));
+                Assert.assertNotNull(locLocation.getAnnotation(eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema.class));
+            }
+            var locChoice = aLoader.loadClass("test.output.Company$Choice");
+            Assert.assertEquals(locChoice.getPermittedSubclasses().length, 4);
+            for (String locVariant : List.of("Shared", "XMLDEFS", "JSONDEFS", "YAMLDEFS"))
+                Assert.assertTrue(locChoice.isAssignableFrom(aLoader.loadClass("test.output.Company$" + locVariant)));
+            var locAddressStatus = aLoader.loadClass("test.output.Company$Address$Location$Status");
+            var locOfficeStatus = aLoader.loadClass("test.output.Company$Office$Location$Status");
+            Assert.assertTrue(locAddressStatus.isEnum() && locOfficeStatus.isEnum());
+            Assert.assertNotEquals(locAddressStatus, locOfficeStatus);
+        });
+    }
+
 }

@@ -2,7 +2,8 @@ package eu.algites.tool.codegen.common;
 
 import eu.algites.lib.naming.convention.AIiNameComponentValue;
 import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
-import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
+import eu.algites.lib.naming.convention.AInNamingCatalogContentResolutionKind;
+import eu.algites.tool.codegen.common.naming.AIigCodegenCommonNamingConventions_1;
 import eu.algites.lib.naming.convention.AIcdSingleNameComponentValue;
 
 import eu.algites.tool.codegen.common.AIsCommonCodegenDiagnosticIds;
@@ -25,29 +26,40 @@ import java.util.regex.Pattern;
  * identically to the Python implementation.
  */
 public final class AIcCodegenNamingProfileResolver {
-    /** Select a validated codegen profile from the effective naming catalog. */
-    public static Profile resolveCatalog(AIiNameConventionCatalog aCatalog, String aCommonId, String aDefsId) {
-        AIcNameConventionCatalog locCatalog = (AIcNameConventionCatalog) aCatalog;
-        locCatalog.withCodegenNamingProfiles(aCommonId, aDefsId, "defs");
+    /** Select codegen naming conventions from three independently resolved catalogs. */
+    public static Profile resolveCatalog(AIiNameConventionCatalog<?> aSourceCatalog,
+            AIiNameConventionCatalog<?> aCommonCatalog, AIiNameConventionCatalog<?> aDefsCatalog,
+            String aCommonId, String aDefsId) {
+        var locContent = (AIigCodegenCommonNamingConventions_1) aCommonCatalog.getContent(
+                AInNamingCatalogContentResolutionKind.RESOLVED_CATALOG);
+        var locMatches = locContent.getCommonCodegenNameConventions().getNameConventions()
+                .getNameConventionList().getOneKeyMap().get(aCommonId);
+        if (locMatches == null || locMatches.isEmpty())
+            throw new IllegalArgumentException("Unknown common naming convention: " + aCommonId);
+        var locConvention = locMatches.get(0);
         Map<String, String> locCommon = new LinkedHashMap<>();
         Map<String, String> locDefs = new LinkedHashMap<>();
         Map<String, String> locMetadata = new LinkedHashMap<>();
         for (String locRole : COMMON_ROLES)
-            if (aCatalog.hasStructuralRole(aCommonId, locRole))
-                locCommon.put(locRole, locCatalog.compositionReference(aCommonId, locRole));
+            if (aCommonCatalog.hasStructuralRole(aCommonId, locRole))
+                locCommon.put(locRole, aCommonCatalog.findNameCompositionIdForStructuralRole(aCommonId, locRole));
         for (String locRole : DEFS_ROLES)
-            if (aCatalog.hasStructuralRole(aDefsId, locRole))
-                locDefs.put(locRole, locCatalog.compositionReference(aDefsId, locRole));
-        for (String locRole : METADATA_ROLES) {
-            String locValue = locCatalog.profileValue(aCommonId, "SchemaMetadataNaming", locRole);
-            if (!locValue.isBlank()) locMetadata.put(locRole, locValue);
-        }
+            if (aDefsCatalog.hasStructuralRole(aDefsId, locRole))
+                locDefs.put(locRole, aDefsCatalog.findNameCompositionIdForStructuralRole(aDefsId, locRole));
+        if (locConvention.getSchemaMetadataNaming() != null)
+            for (var locRule : locConvention.getSchemaMetadataNaming().getRuleList())
+                if (locRule.getValue() != null && !locRule.getValue().isBlank())
+                    locMetadata.put(locRule.getStructuralRoleId().code(), locRule.getValue());
+        for (String locSuffix : List.of("url", "identifier", "version"))
+            if (!locMetadata.getOrDefault("data_source_schema_" + locSuffix, "").isBlank()
+                    && locMetadata.getOrDefault("schema_source_schema_" + locSuffix, "").isBlank())
+                throw new IllegalArgumentException("Data-source schema metadata requires source schema metadata: " + locSuffix);
         if (!locCommon.keySet().containsAll(Set.of("standard_getter", "standard_setter", "list_getter")))
             throw new IllegalArgumentException("Required common codegen naming roles are missing");
-        String locIndex = locCatalog.profileValue(aCommonId, "", "IndexesStartingFrom");
-        int locStartingFrom = locIndex.isBlank() ? 1 : Integer.parseInt(locIndex);
+        Long locIndex = locConvention.getIndexesStartingFrom();
+        int locStartingFrom = locIndex == null ? 1 : Math.toIntExact(locIndex);
         return new Profile(aCommonId, locCommon, locDefs, Map.of(), locMetadata,
-                locStartingFrom, Map.of(), aCatalog, aDefsId);
+                locStartingFrom, Map.of(), aSourceCatalog, aDefsId, aCommonCatalog, aDefsCatalog);
     }
 
     /** All shared method naming roles, with no SDO-only or Defs-only entries. */
@@ -86,13 +98,14 @@ public final class AIcCodegenNamingProfileResolver {
             Map<String, String> commonRoles, Map<String, String> defsRoles, Map<String, String> sdoRoles,
             Map<String, String> schemaMetadata, int indexesStartingFrom,
             Map<String, Map<String, Object>> nameCompositions,
-            AIiNameConventionCatalog catalog, String defsProfileId) {
+            AIiNameConventionCatalog<?> catalog, String defsProfileId,
+            AIiNameConventionCatalog<?> commonCatalog, AIiNameConventionCatalog<?> defsCatalog) {
         public Profile(String aCommonProfileId, Map<String, String> aCommonRoles,
                 Map<String, String> aDefsRoles, Map<String, String> aSdoRoles,
                 Map<String, String> aSchemaMetadata, int aIndexesStartingFrom,
                 Map<String, Map<String, Object>> aNameCompositions) {
             this(aCommonProfileId, aCommonRoles, aDefsRoles, aSdoRoles, aSchemaMetadata,
-                    aIndexesStartingFrom, aNameCompositions, null, null);
+                    aIndexesStartingFrom, aNameCompositions, null, null, null, null);
         }
 
         /** Copies all maps so parsed mutable YAML documents can no longer change a resolved profile. */
@@ -134,7 +147,8 @@ public final class AIcCodegenNamingProfileResolver {
             Objects.requireNonNull(identifier, "identifier");
             Objects.requireNonNull(variables, "variables");
             if (catalog != null)
-                return composeCatalogRole(COMMON_ROLES.contains(role) ? commonProfileId : defsProfileId,
+                return composeCatalogRole(COMMON_ROLES.contains(role) ? commonCatalog : defsCatalog,
+                        COMMON_ROLES.contains(role) ? commonProfileId : defsProfileId,
                         role, identifier, variables);
             String name = COMMON_ROLES.contains(role) ? commonRoles.get(role)
                     : DEFS_ROLES.contains(role) ? defsRoles.get(role)
@@ -165,20 +179,27 @@ public final class AIcCodegenNamingProfileResolver {
          * Renders a generated synthetic type name based on semantic path components.
          * The optional position is translated using IndexesStartingFrom.
          *
-         * @param role one of the synthetic Defs type roles
-         * @param ownerType name of the owning canonical type before lexical formatting
-         * @param identifier original field or alternative identifier
-         * @param zeroBasedIndex optional source ordinal, or null if non-positional
+         * @param aRole one of the synthetic Defs type roles
+         * @param aOwnerType name of the owning canonical type before lexical formatting
+         * @param aIdentifier original field or alternative identifier
+         * @param aZeroBasedIndex optional source ordinal, or null if non-positional
          * @return formatted type name
          */
-        public String syntheticTypeName(String role, String ownerType, String identifier, Integer zeroBasedIndex) {
-            if (!DEFS_ROLES.contains(role) || !role.startsWith("synthetic_")) {
+        public String syntheticTypeName(String aRole, String aOwnerType, String aIdentifier, Integer aZeroBasedIndex) {
+            return syntheticTypeName(aRole, aOwnerType, aIdentifier, aZeroBasedIndex, false);
+        }
+
+        /** Root-level document content helpers retain their owner as a naming variable. */
+        public String syntheticTypeName(String aRole, String aOwnerType, String aIdentifier, Integer aZeroBasedIndex,
+                boolean aRootLevelHelper) {
+            if (!DEFS_ROLES.contains(aRole) || !aRole.startsWith("synthetic_")) {
                 throw AIsCatalogDiagnostics.fatal(AIsCommonCodegenDiagnosticIds.Fatal.F00008__EXPECTED_A_SYNTHETIC_DEFS_TYPE_ROLE, new String[]{});
             }
-            Map<String, AIiNameComponentValue> variables = new HashMap<>();
-            variables.put("ownerType", new AIcdSingleNameComponentValue(Objects.requireNonNull(ownerType, "ownerType")));
-            if (zeroBasedIndex != null) variables.put("position", new AIcdSingleNameComponentValue(Integer.toString(positionalNumber(zeroBasedIndex))));
-            return render(role, identifier, variables);
+            Map<String, AIiNameComponentValue> locVariables = new HashMap<>();
+            locVariables.put("ownerType", new AIcdSingleNameComponentValue(Objects.requireNonNull(aOwnerType, "ownerType")));
+            locVariables.put("rootOwnerType", new AIcdSingleNameComponentValue(aRootLevelHelper ? aOwnerType : ""));
+            if (aZeroBasedIndex != null) locVariables.put("position", new AIcdSingleNameComponentValue(Integer.toString(positionalNumber(aZeroBasedIndex))));
+            return render(aRole, aIdentifier, locVariables);
         }
 
         /**
@@ -188,15 +209,15 @@ public final class AIcCodegenNamingProfileResolver {
         public String outputName(String aNameConventionId, String aStructuralRoleId,
                 String aCompositionId, String aIdentifier, Map<String, AIiNameComponentValue> aVariables) {
             return catalog == null ? composedName(aCompositionId, aIdentifier, aVariables)
-                    : composeCatalogRole(aNameConventionId, aStructuralRoleId, aIdentifier, aVariables);
+                    : composeCatalogRole(catalog, aNameConventionId, aStructuralRoleId, aIdentifier, aVariables);
         }
 
-        private String composeCatalogRole(String aNameConventionId, String aStructuralRoleId,
+        private String composeCatalogRole(AIiNameConventionCatalog<?> aCatalog, String aNameConventionId, String aStructuralRoleId,
                 String aIdentifier, Map<String, AIiNameComponentValue> aVariables) {
             Map<String, AIiNameComponentValue> locValues = new LinkedHashMap<>(aVariables);
             String locIdentifier = locValues.containsKey("identifier")
                     ? AIiNameComponentValue.requireSingleValue(locValues, "identifier") : aIdentifier;
-            String locTarget = catalog.resolveVariableConventionId(aNameConventionId, aStructuralRoleId, "identifier");
+            String locTarget = aCatalog.evaluateVariableConventionIdInNameComposition(aNameConventionId, aStructuralRoleId, "identifier");
             Map<String, String> locOrigins = new LinkedHashMap<>();
             if (locTarget != null) {
                 String locSource;
@@ -211,7 +232,7 @@ public final class AIcCodegenNamingProfileResolver {
                 locOrigins.put("identifier", locSource);
             }
             locValues.put("identifier", new AIcdSingleNameComponentValue(locIdentifier));
-            return catalog.composeNameValue(aNameConventionId, aStructuralRoleId, locValues, locOrigins);
+            return aCatalog.composeNameFromVariableValues(aNameConventionId, aStructuralRoleId, locValues, locOrigins);
         }
 
         @SuppressWarnings("unchecked")

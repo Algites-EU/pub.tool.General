@@ -56,7 +56,7 @@ class SchemaReferenceResolver:
         """Configure source lookup and bounded HTTPS transport.
 
         Args:
-            source_roots: Declared checkout roots for offline schema lookup.
+            source_roots: Explicit resource roots for offline schema lookup.
             cache_dir: Cache directory; defaults to a dedicated Modustro path.
             max_bytes: Maximum schema size, inclusive, in bytes.
             timeout: Timeout of each network attempt, in seconds.
@@ -202,17 +202,7 @@ class SchemaReferenceResolver:
         result: dict[str, Path] = {}
         for root in self.source_roots:
             for source in sorted(root.rglob('*')):
-                if (not source.is_file() or source.is_symlink() or
-                        any(p in {'build', '.git', 'node_modules', '__pycache__', '.venv'}
-                            for p in source.relative_to(root).parts)):
-                    continue
-                # A dependency may be a source checkout with src/product,
-                # or the unpacked content of a JAR/wheel with schema resources
-                # at its package root. In both cases only verified published
-                # schema IDs are indexed; develop fixtures are excluded.
-                relative_parts = source.relative_to(root).parts
-                if any(relative_parts[i:i + 2] == ('src', 'develop')
-                       for i in range(len(relative_parts) - 1)):
+                if not source.is_file() or source.is_symlink():
                     continue
                 if not any(source.name.endswith(s) for s in _SUFFIXES):
                     continue

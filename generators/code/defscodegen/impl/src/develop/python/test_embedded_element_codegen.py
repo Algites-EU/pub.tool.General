@@ -30,27 +30,13 @@ def test_nested_choice_has_embedded_member_and_emits_without_wire_name(tmp_path)
     assert len(embedded) == 1
     assert embedded[0].structure.origin.name == 'DECLARED'
     all_types = Emitter.declarations(result.types)
-    names = {t.identity: Name(f'AIigT{i}', f'AIigT{i}', f'aiig_t{i}')
+    names = {t.identity: Name(f'AIigT{i}', f'aiig_t{i}')
              for i, t in enumerate(all_types)}
     output = _emitter(result.types, names).render(result.types)
-    java = {o.relative_path: o.content for o in output if o.language == 'java'}
     py = {o.relative_path: o.content for o in output if o.language == 'python'}
-    main = java['test/output/' + names[employee.identity].java_type + '.java']
-    assert 'AIaDataObjectFieldXmlSchema(embedded = true)' in main
-    assert 'AIaDataObjectFieldJsonSchema(embedded' not in main
-    assert 'AIaDataObjectFieldYamlSchema(embedded' not in main
-    assert 'fieldName = "Choice' not in main
     main_python = py['test/output/' + names[employee.identity].python_module + '.py']
     assert 'AIaDataObjectFieldXmlSchema(embedded=True)' in main_python
-    for output_file, content in java.items():
-        path = tmp_path / 'java' / output_file
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
     import subprocess
     from test_canonical_source_emitter import JAVA_SOURCEPATH
-    compiled = subprocess.run(['javac', '-sourcepath', JAVA_SOURCEPATH,
-        '-d', str(tmp_path / 'classes'), *map(str, (tmp_path / 'java').rglob('*.java'))],
-        capture_output=True, text=True)
-    assert compiled.returncode == 0, compiled.stderr
     for name, content in py.items():
         compile(content, name, 'exec')

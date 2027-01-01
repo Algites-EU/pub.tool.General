@@ -32,10 +32,13 @@ class GeneratedSymbol(NamedTuple):
 
     def load(self):
         """Import the exact symbol written by the selected naming convention."""
-        return getattr(import_module(self.module), self.typename)
+        locSymbol = import_module(self.module)
+        for locComponent in self.typename.split('.'):
+            locSymbol = getattr(locSymbol, locComponent)
+        return locSymbol
 
 
-_ENUM_ID = re.compile(r'(?:Generated from canonical definition\s+(\S+?)/\d+\.|Canonical identity:\s+(\S+?);\s+version:)')
+_ENUM_ID = re.compile(r'(?:Generated from canonical definition\s+(\S+?)/\d+\.|(?:Canonical|Equivalent schema) identity:\s+(\S+?);\s+version:)')
 
 
 def _literal_schema_id(declaration: ast.ClassDef) -> str | None:
@@ -54,13 +57,21 @@ def _literal_schema_id(declaration: ast.ClassDef) -> str | None:
     return None
 
 
+def _class_declarations(aStatements, aOwner=()):
+    """Walk actual lexical class owners, including generated nested contracts."""
+    for locDeclaration in aStatements:
+        if isinstance(locDeclaration, ast.ClassDef):
+            locPath = (*aOwner, locDeclaration.name)
+            yield '.'.join(locPath), locDeclaration
+            yield from _class_declarations(locDeclaration.body, locPath)
+
+
 @lru_cache(maxsize=4)
 def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
                                   dict[str, GeneratedSymbol]]:
     """Index generated source in a Python package, excluding handwritten code.
 
-    The second mapping resolves dataclass choice records by the type of their
-    annotated ``value`` member.  Neither mapping uses any naming prefix.
+    The second mapping resolves SDO implementations by their explicit read contract binding.  Neither mapping uses any naming prefix.
     """
     spec = util.find_spec(package)
     if spec is None or not spec.submodule_search_locations:
@@ -81,12 +92,10 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
             # Their generated module header links them to the read-only contract.
             module_owner = re.search(r'Generated SmartDataObject implementation for (\w+)\.',
                                      module_description)
-            for declaration in tree.body:
-                if not isinstance(declaration, ast.ClassDef):
-                    continue
-                symbol = GeneratedSymbol(module, declaration.name)
+            for locQualifiedName, declaration in _class_declarations(tree.body):
+                symbol = GeneratedSymbol(module, locQualifiedName)
                 if (module_owner is not None and 'impl' in source.relative_to(root).parts
-                        and declaration.name.startswith('AIcgd')):
+                        and '.' not in locQualifiedName and declaration.name.startswith('AIcgd')):
                     bootstrap_implementations.append((symbol, module_owner.group(1)))
                 schema_id = _literal_schema_id(declaration)
                 if schema_id:
@@ -100,28 +109,28 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
                         raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00035__AMBIGUOUS_GENERATED_CANONICAL_AND, (f'{key}', f'{previous}', f'{symbol}'))
                     symbols[key] = symbol
                 description = ast.get_docstring(declaration) or ''
-                match = _ENUM_ID.search(description)
-                if match and any(isinstance(base, ast.Name) and base.id == 'Enum'
-                                 for base in declaration.bases):
-                    key = ('enum', match.group(1) or match.group(2))
-                    previous = symbols.get(key)
-                    if previous is not None and previous != symbol:
-                        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00036__AMBIGUOUS_GENERATED_ENUM_AND, (f'{key}', f'{previous}', f'{symbol}'))
-                    symbols[key] = symbol
-                # Source-generated sealed-choice selections are frozen dataclasses
-                # with an explicit `value: <variant-interface>` contract.
-                if any(isinstance(dec, ast.Call) and isinstance(dec.func, ast.Name)
-                       and dec.func.id == 'dataclass' for dec in declaration.decorator_list):
-                    for member in declaration.body:
-                        if (isinstance(member, ast.AnnAssign)
-                                and isinstance(member.target, ast.Name)
-                                and member.target.id == 'value'
-                                and isinstance(member.annotation, ast.Name)):
-                            annotation = member.annotation.id
-                            previous = selected.get(annotation)
+                if any(isinstance(base, ast.Name) and base.id == 'Enum'
+                       for base in declaration.bases):
+                    for match in _ENUM_ID.finditer(description):
+                        key = ('enum', match.group(1) or match.group(2))
+                        previous = symbols.get(key)
+                        if previous is not None and previous != symbol:
+                            raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00036__AMBIGUOUS_GENERATED_ENUM_AND, (f'{key}', f'{previous}', f'{symbol}'))
+                        symbols[key] = symbol
+                for decorator in declaration.decorator_list:
+                    if not (isinstance(decorator, ast.Call)
+                            and isinstance(decorator.func, ast.Name)
+                            and decorator.func.id == 'AIaSmartDataObjectImplementationBinding'):
+                        continue
+                    for keyword in decorator.keywords:
+                        if keyword.arg != 'readContracts' or not isinstance(keyword.value, ast.Tuple):
+                            continue
+                        for contract in keyword.value.elts:
+                            name = ast.unparse(contract)
+                            previous = selected.get(name)
                             if previous is not None and previous != symbol:
-                                raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00037__AMBIGUOUS_SELECTED_VARIANT_AND, (f'{annotation}', f'{previous}', f'{symbol}'))
-                            selected[annotation] = symbol
+                                raise ValueError(f'Ambiguous generated implementation for {name}')
+                            selected[name] = symbol
     # The first-stage ABI seed is generated before the general-purpose SDO
     # metadata annotations are available. Link its implementations to their
     # annotated, unified read-only contracts by the generator's own provenance.
@@ -139,48 +148,6 @@ def _index(package: str) -> tuple[dict[tuple[str, str], GeneratedSymbol],
     return symbols, selected
 
 
-@lru_cache(maxsize=128)
-def choice_variant_identity(package: str, *, schema_prefix: str,
-                            field_name: str, allow_missing: bool = False) -> str | None:
-    """Resolve a closed-choice branch by its schema field, not a stored ordinal.
-
-    The parser's source schema determines both the branch's canonical identity
-    and its DataObject field. Both are preserved in generated model contracts.
-    """
-    spec = util.find_spec(package)
-    if spec is None or not spec.submodule_search_locations:
-        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00030__GENERATED_MODEL_CONTRACTS_MISSING, (str(package),))
-    found = []
-    for root_string in spec.submodule_search_locations:
-        root = Path(root_string)
-        for file in sorted(root.glob('*.py')):
-            if file.name == '__init__.py':
-                continue
-            tree = ast.parse(file.read_text(encoding='utf-8'), filename=str(file))
-            for declaration in tree.body:
-                if not isinstance(declaration, ast.ClassDef):
-                    continue
-                schema_id = _literal_schema_id(declaration)
-                if not schema_id or not schema_id.startswith(schema_prefix):
-                    continue
-                fields = []
-                for statement in declaration.body:
-                    if not isinstance(statement, ast.AnnAssign):
-                        continue
-                    if (isinstance(statement.target, ast.Name)
-                            and statement.target.id.startswith('SCHEMA_FIELD_NAME___')
-                            and isinstance(statement.value, ast.Constant)
-                            and isinstance(statement.value.value, str)):
-                        fields.append(statement.value.value)
-                if field_name in fields:
-                    found.append(schema_id)
-    if not found and allow_missing:
-        return None
-    if len(set(found)) != 1:
-        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00031__EXPECTED_EXACTLY_ONE_GENERATED_VARIANT_WITH_FIELD_UNDER_GOT, (f'{field_name!r}', f'{schema_prefix!r}', f'{found}'))
-    return found[0]
-
-
 def generated_type(package: str, *, role: str, schema_id: str, allow_missing: bool = False):
     """Return a generated enum, read-only contract, or SDO implementation."""
     symbols, _ = _index(package)
@@ -192,13 +159,13 @@ def generated_type(package: str, *, role: str, schema_id: str, allow_missing: bo
     return symbol.load()
 
 
-def generated_selected_type(package: str, *, variant_schema_id: str):
-    """Find a selected sealed-choice record through its actual variant contract."""
-    symbols, choices = _index(package)
-    variant = symbols.get(('contract', variant_schema_id))
-    if variant is None:
-        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00033__MISSING_GENERATED_CHOICE_VARIANT, (f'{variant_schema_id!r}',))
-    record = choices.get(variant.typename)
-    if record is None:
-        raise _catalog_fatal(AIsDefsCodegenDiagnosticIds.Fatal.F00034__MISSING_GENERATED_SELECTED_CHOICE_RECORD_FOR, (f'{variant_schema_id!r}',))
-    return record.load()
+def generated_selected_type(package: str, *, variant_contract: type):
+    """Find the choice SDO through its declared implementation binding."""
+    _, choices = _index(package)
+    symbol = choices.get(variant_contract.__qualname__)
+    if symbol is None:
+        raise LookupError(f'Missing generated choice SDO for {variant_contract.__qualname__}')
+    implementation = symbol.load()
+    if not issubclass(implementation, variant_contract):
+        raise TypeError(f'Incorrect generated choice binding for {variant_contract.__qualname__}')
+    return implementation

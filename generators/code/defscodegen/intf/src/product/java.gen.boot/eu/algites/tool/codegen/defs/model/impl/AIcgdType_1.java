@@ -2,11 +2,11 @@ package eu.algites.tool.codegen.defs.model.impl;
 
 /** Generated mutable implementation of AIigType_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "Declared or synthetic named type", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Type")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Type", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Type")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.defs.model.AIigType_1.class})
-public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdType_1, AIcgdType_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<java.lang.String, java.lang.String, eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?>> {
+public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdType_1, AIcgdType_1.ROP> implements eu.algites.tool.codegen.defs.model.impl.intf.AIigdType_1<eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeIdentity_1<?, ?>, eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?>> {
     /** One stable read-only proxy belonging to this mutable SDO. */
     private final ROP readOnlyProxy = new ROP(this);
     /** Return this instance's live read-only projection, preserving identity across cycles.
@@ -18,8 +18,8 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdType_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
     @Override public eu.algites.tool.codegen.defs.model.AIigTypeContent_1 getContent() { return (eu.algites.tool.codegen.defs.model.AIigTypeContent_1) get_EffectiveField("Content"); }
-    @Override public void setContent(eu.algites.tool.codegen.defs.model.AIigTypeContent_1 aContent) { set_RawField("Content", aContent); }
-    @Override public eu.algites.tool.codegen.defs.model.AIigTypeContent_1 _getRaw_Content() { return (eu.algites.tool.codegen.defs.model.AIigTypeContent_1) get_RawField("Content"); }
+    @Override public void setContent(eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeContent_1 aContent) { set_RawField("Content", aContent); }
+    @Override public eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeContent_1 _getRaw_Content() { return (eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeContent_1) get_RawField("Content"); }
     @Override public boolean _isPresent_Content() { return isPresent_Field("Content"); }
     @Override public void _unset_Content() { unset_Field("Content"); }
     @Override public java.lang.String getDescription() { return (java.lang.String) get_EffectiveField("Description"); }
@@ -29,50 +29,30 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
     @Override public void _unset_Description() { unset_Field("Description"); }
     @Override public void _setEmpty_Description() { set_EmptyField("Description"); }
     @Override public boolean _isEmpty_Description() { return isEmpty_Field("Description"); }
-    @Override public java.lang.String getIdentity() { return (java.lang.String) get_EffectiveField("Identity"); }
-    @Override public void setIdentity(java.lang.String aIdentity) { set_RawField("Identity", aIdentity); }
-    @Override public java.lang.String _getRaw_Identity() { return (java.lang.String) get_RawField("Identity"); }
+    @Override public eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeIdentity_1<?, ?> getIdentity() { return (eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeIdentity_1<?, ?>) get_EffectiveField("Identity"); }
+    @Override public void setIdentity(eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeIdentity_1<?, ?> aIdentity) { set_RawField("Identity", aIdentity); }
+    @Override public eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeIdentity_1<?, ?> _getRaw_Identity() { return (eu.algites.tool.codegen.defs.model.impl.intf.AIigdTypeIdentity_1<?, ?>) get_RawField("Identity"); }
     @Override public boolean _isPresent_Identity() { return isPresent_Field("Identity"); }
     @Override public void _unset_Identity() { unset_Field("Identity"); }
-    @Override public void _setEmpty_Identity() { set_EmptyField("Identity"); }
-    @Override public boolean _isEmpty_Identity() { return isEmpty_Field("Identity"); }
     @Override public java.lang.Boolean getInheritNongeneratedBusinessParentInterface() { return (java.lang.Boolean) get_EffectiveField("InheritNongeneratedBusinessParentInterface"); }
     @Override public void setInheritNongeneratedBusinessParentInterface(java.lang.Boolean aInheritNongeneratedBusinessParentInterface) { set_RawField("InheritNongeneratedBusinessParentInterface", aInheritNongeneratedBusinessParentInterface); }
     @Override public java.lang.Boolean _getRaw_InheritNongeneratedBusinessParentInterface() { return (java.lang.Boolean) get_RawField("InheritNongeneratedBusinessParentInterface"); }
     @Override public boolean _isPresent_InheritNongeneratedBusinessParentInterface() { return isPresent_Field("InheritNongeneratedBusinessParentInterface"); }
     @Override public void _unset_InheritNongeneratedBusinessParentInterface() { unset_Field("InheritNongeneratedBusinessParentInterface"); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> getInheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_OrCreateCollectionField("InheritedFromTypesList", false); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> _getRaw_InheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_RawField("InheritedFromTypesList"); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.AIigTypeReference_1> getInheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.AIigTypeReference_1>) get_OrCreateCollectionField("InheritedFromTypesList", false); }
+    @Override public eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.AIigTypeReference_1> _getRaw_InheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<eu.algites.tool.codegen.defs.model.AIigTypeReference_1>) get_RawField("InheritedFromTypesList"); }
     @Override public boolean _isPresent_InheritedFromTypesList() { return isPresent_Field("InheritedFromTypesList"); }
     @Override public void _unset_InheritedFromTypesList() { unset_Field("InheritedFromTypesList"); }
-    @Override public java.lang.String getName() { return (java.lang.String) get_EffectiveField("Name"); }
-    @Override public void setName(java.lang.String aName) { set_RawField("Name", aName); }
-    @Override public java.lang.String _getRaw_Name() { return (java.lang.String) get_RawField("Name"); }
-    @Override public boolean _isPresent_Name() { return isPresent_Field("Name"); }
-    @Override public void _unset_Name() { unset_Field("Name"); }
-    @Override public void _setEmpty_Name() { set_EmptyField("Name"); }
-    @Override public boolean _isEmpty_Name() { return isEmpty_Field("Name"); }
     @Override public eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 getOrigin() { return (eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1) get_EffectiveField("Origin"); }
     @Override public void setOrigin(eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 aOrigin) { set_RawField("Origin", aOrigin); }
     @Override public eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 _getRaw_Origin() { return (eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1) get_RawField("Origin"); }
     @Override public boolean _isPresent_Origin() { return isPresent_Field("Origin"); }
     @Override public void _unset_Origin() { unset_Field("Origin"); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> getPathSegmentsList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_OrCreateCollectionField("PathSegmentsList", false); }
-    @Override public eu.algites.lib.common.list.AIiBoundedList<java.lang.String> _getRaw_PathSegmentsList() { return (eu.algites.lib.common.list.AIiBoundedList<java.lang.String>) get_RawField("PathSegmentsList"); }
-    @Override public boolean _isPresent_PathSegmentsList() { return isPresent_Field("PathSegmentsList"); }
-    @Override public void _unset_PathSegmentsList() { unset_Field("PathSegmentsList"); }
     @Override public eu.algites.tool.codegen.defs.model.AIngResolutionState_1 getResolutionState() { return (eu.algites.tool.codegen.defs.model.AIngResolutionState_1) get_EffectiveField("ResolutionState"); }
     @Override public void setResolutionState(eu.algites.tool.codegen.defs.model.AIngResolutionState_1 aResolutionState) { set_RawField("ResolutionState", aResolutionState); }
     @Override public eu.algites.tool.codegen.defs.model.AIngResolutionState_1 _getRaw_ResolutionState() { return (eu.algites.tool.codegen.defs.model.AIngResolutionState_1) get_RawField("ResolutionState"); }
     @Override public boolean _isPresent_ResolutionState() { return isPresent_Field("ResolutionState"); }
     @Override public void _unset_ResolutionState() { unset_Field("ResolutionState"); }
-    @Override public java.lang.String getSchemaVersion() { return (java.lang.String) get_EffectiveField("SchemaVersion"); }
-    @Override public void setSchemaVersion(java.lang.String aSchemaVersion) { set_RawField("SchemaVersion", aSchemaVersion); }
-    @Override public java.lang.String _getRaw_SchemaVersion() { return (java.lang.String) get_RawField("SchemaVersion"); }
-    @Override public boolean _isPresent_SchemaVersion() { return isPresent_Field("SchemaVersion"); }
-    @Override public void _unset_SchemaVersion() { unset_Field("SchemaVersion"); }
-    @Override public void _setEmpty_SchemaVersion() { set_EmptyField("SchemaVersion"); }
-    @Override public boolean _isEmpty_SchemaVersion() { return isEmpty_Field("SchemaVersion"); }
     @Override public eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?> getSourceBindings() { return (eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?>) get_EffectiveField("SourceBindings"); }
     @Override public void setSourceBindings(eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?> aSourceBindings) { set_RawField("SourceBindings", aSourceBindings); }
     @Override public eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?> _getRaw_SourceBindings() { return (eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?>) get_RawField("SourceBindings"); }
@@ -95,7 +75,7 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
         /** Read Identity without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public java.lang.String getIdentity() { return (java.lang.String) getReadOnlyEffectiveField("Identity"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIigTypeIdentity_1 getIdentity() { return (eu.algites.tool.codegen.defs.model.AIigTypeIdentity_1) getReadOnlyEffectiveField("Identity"); }
         /** Read InheritNongeneratedBusinessParentInterface without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
@@ -103,27 +83,15 @@ public class AIcgdType_1 extends eu.algites.lib.data.smartdataobject.impl.common
         /** Read InheritedFromTypesList without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String> getInheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String>) getReadOnlyCollectionField("InheritedFromTypesList", false); }
-        /** Read Name without exposing mutable SDOs or materializing unset fields.
-         * @return read-only view of the schema field
-         */
-        @Override @SuppressWarnings("unchecked") public java.lang.String getName() { return (java.lang.String) getReadOnlyEffectiveField("Name"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.AIigTypeReference_1> getInheritedFromTypesList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends eu.algites.tool.codegen.defs.model.AIigTypeReference_1>) getReadOnlyCollectionField("InheritedFromTypesList", false); }
         /** Read Origin without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
         @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1 getOrigin() { return (eu.algites.tool.codegen.defs.model.AIngDefinitionOrigin_1) getReadOnlyEffectiveField("Origin"); }
-        /** Read PathSegmentsList without exposing mutable SDOs or materializing unset fields.
-         * @return read-only view of the schema field
-         */
-        @Override @SuppressWarnings("unchecked") public eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String> getPathSegmentsList() { return (eu.algites.lib.common.list.AIiBoundedList<? extends java.lang.String>) getReadOnlyCollectionField("PathSegmentsList", false); }
         /** Read ResolutionState without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
         @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.defs.model.AIngResolutionState_1 getResolutionState() { return (eu.algites.tool.codegen.defs.model.AIngResolutionState_1) getReadOnlyEffectiveField("ResolutionState"); }
-        /** Read SchemaVersion without exposing mutable SDOs or materializing unset fields.
-         * @return read-only view of the schema field
-         */
-        @Override @SuppressWarnings("unchecked") public java.lang.String getSchemaVersion() { return (java.lang.String) getReadOnlyEffectiveField("SchemaVersion"); }
         /** Read SourceBindings without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

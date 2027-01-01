@@ -91,6 +91,31 @@ public final class AItcDefsCodegenSemanticIdentityTest {
         }
     }
 
+    @Test
+    public void sameLocalNameUnderDifferentOwnersDoesNotConflict() {
+        var locKind = AIngSourceInputKind_1.JSONDEFS;
+        var locResource = "model.json";
+        var locSchema = new AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(null, List.of("example"), "model", "1");
+        var locBindings = Map.of(locKind, List.of(new AIcDefsCanonicalSourceBinding(locResource, "#", "root")));
+        var locRoots = new ArrayList<AIcDefsCanonicalType>();
+        for (String locOwner : List.of("First", "Second")) {
+            var locNested = new AIcDefsCanonicalType(locOwner + "/member", "PropertyAddress",
+                    AIngDefinitionOrigin_1.SYNTHETIC, List.of(locOwner, "Address"), List.of(),
+                    new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE, List.of()),
+                    AIngResolutionState_1.RESOLVED, locBindings);
+            locRoots.add(new AIcDefsCanonicalType(locOwner, locOwner, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
+                    List.of(), List.of(), new AIcDefsCanonicalElementList(AIngComposition_1.SEQUENCE,
+                            List.of(new AIcDefsCanonicalElement("Address", locNested, List.of(), locBindings))),
+                    AIngResolutionState_1.RESOLVED, locBindings));
+        }
+        var locKeys = AIcDefsCodegenCanonicalIdentityIndex.declarationKeys(locRoots, Map.of(locResource, locSchema));
+        var locPlan = planCanonicalNames(locRoots,
+                List.of(new AIcdDefsCodegenSourceDocument(locKind, locResource, Map.of("type", "object"))),
+                IdentityKind.SCHEMA_NAMESPACE_ID_OR_FOLDER_PATH, ConflictKind.FAIL, DisambiguationKind.ON_CONFLICT, locKeys);
+        Assert.assertEquals(locPlan.assignments().get("First/member"), Assignment.UNCHANGED);
+        Assert.assertEquals(locPlan.assignments().get("Second/member"), Assignment.UNCHANGED);
+    }
+
     private static List<List<String>> repeatedSyntheticPaths(String aResource, AIngSourceInputKind_1 aKind) {
         var locBindings = Map.of(aKind, List.of(new AIcDefsCanonicalSourceBinding(aResource, "#", "root")));
         var locChildren = new ArrayList<AIiDefsCanonicalStructure>();

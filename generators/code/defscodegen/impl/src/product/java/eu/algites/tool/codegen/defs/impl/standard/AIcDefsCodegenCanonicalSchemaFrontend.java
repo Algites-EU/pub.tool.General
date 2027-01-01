@@ -151,6 +151,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         this.naming = Objects.requireNonNull(aNaming, "naming");
         var locImportedTypes = new java.util.LinkedHashSet<>(Objects.requireNonNull(aImportedTypes, "importedTypes"));
         var indexed = new java.util.LinkedHashMap<String, Element>();
+        var locOrigins = new java.util.LinkedHashMap<String, String>();
         var locIndexedSimple = new java.util.LinkedHashMap<String, Element>();
         for (var entry : Objects.requireNonNull(aImportedDocuments, "importedDocuments").entrySet()) {
             try {
@@ -181,8 +182,9 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                             : "{" + ns + "}" + child.getAttribute("name");
                     isXmlCollectionWrapper(child, entry.getKey() + "#" + id);
                     if (indexed.putIfAbsent(id, child) != null) {
-                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00515__DUPLICATE_IMPORTED_COMPLEXTYPE, String.valueOf(id)));
+                        throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00515__DUPLICATE_IMPORTED_COMPLEXTYPE, id + " [" + locOrigins.get(id) + ", " + entry.getKey() + "]"));
                     }
+                    locOrigins.put(id, entry.getKey());
                 }
             } catch (javax.xml.parsers.ParserConfigurationException | org.xml.sax.SAXException
                     | java.io.IOException e) {
@@ -461,28 +463,6 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         var locProjection = documentMetadataAllOfProjection(source);
         boolean locBusinessParent = jsonBusinessParent(source);
         AIiDefsCanonicalStructure locStructure = jsonNode(locProjection, name, "#", kind, resource);
-        if (locProjection != source) {
-            // The transport metadata wrapper is not business inheritance.
-            String locRef = String.valueOf(map(list(locProjection.get("allOf")).get(0), "allOf").get("$ref"));
-            String locName = locRef.substring("#/$defs/".length()).replace("~1", "/").replace("~0", "~");
-            var locContent = map(map(source.get("$defs"), "$defs").get(locName), locRef);
-            String locOwner = !java.util.Set.of("Content", "DocumentContent", "Embedded", "EmbeddedContent").contains(locName)
-                    || locContent.containsKey("$id")
-                    ? locName : naming.syntheticTypeName("synthetic_property_type", name, locName, null);
-            locStructure = jsonNode(locContent, locOwner, locRef, kind, resource);
-            locBusinessParent |= jsonBusinessParent(locContent);
-            inherited.clear();
-            for (Object locPart : list(locContent.get("allOf"))) {
-                if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
-                        && !locMap.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")
-                        && !inherited.contains(locParent)) inherited.add(locParent);
-            }
-            for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
-                if (!(locParent instanceof String locId))
-                    throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00518__INVALID_X_ALGITES_DEFSCODEGEN_EXTENDS));
-                if (!inherited.contains(locId)) inherited.add(locId);
-            }
-        }
         var root = new AIcDefsCanonicalType(identity, name, AIngDefinitionOrigin_1.NATIVE_DECLARATION,
                 List.of(name), inherited, locStructure,
                 AIngResolutionState_1.RESOLVED, binding(kind, resource, "#", "root", jsonReferenceIdentities(resource, "#", source)),
@@ -561,7 +541,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                             java.util.Set.of("$anchor", "$comment", "title", "description", "allOf", "unevaluatedProperties")
                                 .containsAll(definition.keySet())
                             && List.of(Map.of("$ref", locContentRef)).equals(definition.get("allOf"))))) {
-                    name = naming.syntheticTypeName("synthetic_property_type", result.get(0).name(), name, null);
+                    name = naming.syntheticTypeName("synthetic_property_type", result.get(0).name(), name, null, true);
                 }
                 var node = jsonNode(definition, name, pointer, kind, resource);
                 String baseIdentity = string(source.get("$id"), resource);
@@ -577,31 +557,6 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 for (Object reference : list(definition.get("x-algites-defscodegen-extends"))) {
                     if (!(reference instanceof String)) throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00518__INVALID_X_ALGITES_DEFSCODEGEN_EXTENDS));
                     if (!inherited.contains(reference)) inherited.add((String) reference);
-                }
-                if (locContentRef != null && "$defs".equals(section)
-                        && !java.util.Set.of("Content", "DocumentContent", "Embedded", "EmbeddedContent").contains(entry.getKey())
-                        && Boolean.FALSE.equals(definition.get("unevaluatedProperties"))
-                        && "EmbeddedContent".equals(definition.get("$anchor"))
-                        && java.util.Set.of("$anchor", "$comment", "title", "description", "allOf", "unevaluatedProperties")
-                            .containsAll(definition.keySet())
-                        && List.of(Map.of("$ref", locContentRef)).equals(definition.get("allOf"))) {
-                    String locName = locContentRef.substring("#/$defs/".length()).replace("~1", "/").replace("~0", "~");
-                    var locContent = map(map(source.get("$defs"), "$defs").get(locName), locContentRef);
-                    String locOwner = !java.util.Set.of("Content", "DocumentContent", "Embedded", "EmbeddedContent").contains(locName)
-                            || locContent.containsKey("$id")
-                            ? locName : naming.syntheticTypeName("synthetic_property_type", result.get(0).name(), locName, null);
-                    node = jsonNode(locContent, locOwner, locContentRef, kind, resource);
-                    inherited.clear();
-                    for (Object locPart : list(locContent.get("allOf"))) {
-                        if (locPart instanceof Map<?, ?> locMap && locMap.get("$ref") instanceof String locParent
-                                && !locMap.containsKey("x-algites-defscodegen-embedded-with-semantic-field-name")
-                                && !inherited.contains(locParent)) inherited.add(locParent);
-                    }
-                    for (Object locParent : list(locContent.get("x-algites-defscodegen-extends"))) {
-                        if (!(locParent instanceof String locId))
-                            throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00518__INVALID_X_ALGITES_DEFSCODEGEN_EXTENDS));
-                        if (!inherited.contains(locId)) inherited.add(locId);
-                    }
                 }
                 var locAliases = new java.util.LinkedHashSet<>(jsonReferenceIdentities(resource, pointer, definition));
                 if (directLocalAlias && pointer.equals(source.get("$ref"))) {
@@ -1432,6 +1387,7 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
      * @param aSource original document schema
      * @return schema view used only for the canonical object projection
      */
+    /** Normalize reserved metadata while retaining the local content inheritance edge. */
     private Map<String, Object> documentMetadataAllOfProjection(Map<String, Object> aSource) {
         var locAllowed = java.util.Set.of("$schema", "$id", "$defs", "$comment", "$anchor",
                 "title", "description", "x-algites-schema-id", "x-algites-schema-version", "x-algites-schema-source-location",
@@ -1987,7 +1943,15 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
                 String name = entry.getKey();
                 if (reserved.contains(name)) continue;
                 String pointer = path + "/properties/" + name.replace("~", "~0").replace("/", "~1");
-                var node = jsonNode(map(entry.getValue(), pointer), owner, pointer, kind, resource);
+                var locProperty = map(entry.getValue(), pointer);
+                String locChildOwner = owner;
+                if (Boolean.TRUE.equals(locProperty.get("x-algites-defscodegen-choice"))
+                        && !Boolean.TRUE.equals(schema.get("x-algites-defscodegen-choice"))) {
+                    locChildOwner = jsonSyntheticName(locProperty, SYNTHETIC_TYPE_NAME, null, pointer);
+                    if (locChildOwner == null)
+                        locChildOwner = naming.syntheticTypeName("synthetic_property_type", owner, name, null);
+                }
+                var node = jsonNode(locProperty, locChildOwner, pointer, kind, resource);
                 if (node instanceof AIcDefsCanonicalCollectionNode indexed && !indexed.keyDefinitions().isEmpty()) {
                     List<AIcDefsCanonicalKeyDefinition> keys = new ArrayList<>();
                     for (var key : indexed.keyDefinitions()) {
@@ -2317,11 +2281,16 @@ public final class AIcDefsCodegenCanonicalSchemaFrontend {
         List<String> locSegments = new ArrayList<>(List.of(aOwner, aRole,
                 aExplicitName == null ? aName : aExplicitName));
         if (aIndex != null) locSegments.add(aIndex.toString());
+        String locResolvedName = aExplicitName == null ? naming.syntheticTypeName(aRole, aOwner, aName, aIndex) : aExplicitName;
         var locType = new AIcDefsCanonicalType(aResource + aPointer + "#synthetic:" + aRole,
-                aExplicitName == null ? naming.syntheticTypeName(aRole, aOwner, aName, aIndex) : aExplicitName,
+                locResolvedName,
                 AIngDefinitionOrigin_1.SYNTHETIC, locSegments, List.of(), aNode, AIngResolutionState_1.RESOLVED,
                 binding(aKind, aResource, aPointer, aRole), "", schemaVersion(aResource), "");
         locType.setExplicitSyntheticName(aExplicitName != null);
+        if (eu.algites.lib.diagnostic.AInDiagnosticSeverity.TRACE.isLogEnabled())
+            AIsCatalogDiagnostics.trace(AIsDefsCodegenDiagnosticIds.Trace.T00005__SYNTHETIC_TYPE_NAMING,
+                    aResource, locType.identity(), aRole, aOwner, aName, String.valueOf(aIndex),
+                    String.valueOf(aExplicitName), locResolvedName);
         return locType;
     }
 

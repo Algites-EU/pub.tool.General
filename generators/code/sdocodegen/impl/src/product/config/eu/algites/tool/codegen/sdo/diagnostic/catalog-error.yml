@@ -148,12 +148,12 @@ Definitions:
 - Id: ALG-CDG-SDO-ERR-00020
   SymbolicName: SELECT_DOINTF_NAMING_CONVENTION_PYTHON_SDOINTF_NAMING_CONVENTION_PYTHON
   LifecycleStatus: ACTIVE
-  Message: Select --dointf-naming-convention:python, --sdointf-naming-convention:python and --sdoimpl-naming-convention:python
+  Message: Select --dointf-naming-convention, --sdointf-naming-convention and --sdoimpl-naming-convention
   Hint: Supply one schema-neutral naming profile for each SDO input/output role.
 - Id: ALG-CDG-SDO-ERR-00021
   SymbolicName: NO_PYTHON_SDO_INPUTS_SELECTED_USE_SDO_INPUT_PATHS
   LifecycleStatus: ACTIVE
-  Message: 'No Python SDO inputs selected: use --sdo-input-paths:python or --sdo-input-artifacts:python'
+  Message: 'No Python SDO inputs selected: use --sdo-input-paths or --sdo-input-artifacts'
   Hint: Declare the read-only DataObject sources separately from their dependencies.
 - Id: ALG-CDG-SDO-ERR-00022
   SymbolicName: SDO_OUTPUT_ROOTS_MUST_BELONG_TO_THE_SAME_ARTIFACT
@@ -916,7 +916,7 @@ Definitions:
 - Id: ALG-CDG-SDO-ERR-00117
   SymbolicName: SELECT_DOINTF_NAMING_CONVENTION_JAVA_SDOINTF_NAMING_CONVENTION_JAVA
   LifecycleStatus: ACTIVE
-  Message: Select --dointf-naming-convention:java, --sdointf-naming-convention:java and --sdoimpl-naming-convention:java
+  Message: Select --dointf-naming-convention, --sdointf-naming-convention and --sdoimpl-naming-convention
   Hint: Supply one schema-neutral naming profile for each SDO input/output role.
 - Id: ALG-CDG-SDO-ERR-00118
   SymbolicName: SDO_OUTPUT_ROOTS_MUST_BELONG_TO_ONE_ARTIFACT
@@ -1416,7 +1416,7 @@ Definitions:
   SymbolicName: MISSING_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY
   LifecycleStatus: ACTIVE
   Message: 'Missing Java SDO dependency classpath entry: {p1}'
-  Hint: Supply an existing JAR or compiled class/resource directory using --sdo-dependency-paths:java. Unmaterialized optional
+  Hint: Supply an existing JAR or compiled class/resource directory using --sdo-dependency-paths. Unmaterialized optional
     Gradle output directories must not be passed to SDO Codegen.
   Parameters:
   - Id: p1
@@ -1463,7 +1463,7 @@ Definitions:
   SymbolicName: MISSING_JAVA_SDO_DEPENDENCY_CLASSPATH_ENTRY
   LifecycleStatus: ACTIVE
   Message: 'Missing Java SDO dependency classpath entry: {p1}'
-  Hint: Supply an existing JAR or compiled class/resource directory with --sdo-dependency-paths:java; remove optional build
+  Hint: Supply an existing JAR or compiled class/resource directory with --sdo-dependency-paths; remove optional build
     output directories that have not been created.
   Parameters:
   - Id: p1

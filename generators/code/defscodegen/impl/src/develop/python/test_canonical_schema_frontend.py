@@ -27,6 +27,34 @@ def frontend():
     return AIcDefsCodegenCanonicalSchemaFrontend(resolve_codegen_naming_profiles(c,
         'algites-java-codegen-common_1', d, 'algites-java-defscodegen-standard_1'))
 
+@pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS, SourceKind.XMLDEFS))
+def test_nested_canonical_identity_uses_configured_local_names(kind):
+    from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import (
+        TypeIdentityKey, declaration_keys, CanonicalIdentityIndex)
+
+    schema = SchemaIdentityKey(None, ("example",), "company", "1")
+    resource = "company.schema"
+    if kind is SourceKind.XMLDEFS:
+        roots = frontend().load_xsd(
+            """<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                <xs:complexType name="Company"><xs:sequence>
+                  <xs:element name="Address"><xs:complexType><xs:sequence>
+                    <xs:element name="StreetLocation"><xs:complexType><xs:sequence>
+                      <xs:element name="street" type="xs:string"/>
+                    </xs:sequence></xs:complexType></xs:element>
+                  </xs:sequence></xs:complexType></xs:element>
+                </xs:sequence></xs:complexType></xs:schema>""",
+            resource, schema_identity=schema)
+    else:
+        roots = (frontend().load_json_or_yaml(
+            {'type': 'object', 'properties': {'Address': {'type': 'object', 'properties': {
+                'StreetLocation': {'type': 'object', 'properties': {'street': {'type': 'string'}}}}}}},
+            resource, kind, root_name='Company', schema_identity=schema),)
+    keys = declaration_keys(roots, {resource: schema})
+    expected = TypeIdentityKey(schema, ("Company", "PropertyAddress"), "PropertyStreetLocation")
+    index = CanonicalIdentityIndex(roots, keys)
+    assert index.resolve_type(expected) is roots[0].structure.children[0].structure.structure.children[0].structure
+
 
 class TestSchemaFrontendSemantics:
     """Functional tests grouped by the business contract, not a snapshot number."""
@@ -44,7 +72,7 @@ class TestSchemaFrontendSemantics:
         assert name.name == 'first/name'
         assert name.source_bindings[kind][0].source_pointer == '#/properties/first~1name'
         assert contact.structure.origin == Origin.SYNTHETIC
-        assert contact.structure.name == 'PersonPropertyContact'
+        assert contact.structure.name == 'PropertyContact'
         assert additional.kind == Kind.MAP
         assert additional.map_kind == MapKind.INTEGRATED_PROPERTY_MAP
         assert additional.value_type.kind == Kind.SCALAR
@@ -65,7 +93,7 @@ class TestSchemaFrontendSemantics:
              'items':{'type':'integer'}}, 'tuple.json', SourceKind.JSONDEFS, root_name='tuple')
         first, second, rest = root.structure.children
         assert [first.name, second.name] == [f'getItem{start}', f'getItem{start+1}']
-        assert first.structure.name == f'tuplePositionItem{start}'
+        assert first.structure.name == f'PositionItem{start}'
         assert first.structure.origin == Origin.SYNTHETIC
         assert rest.structure.kind == Kind.COLLECTION and rest.structure.item.kind == Kind.SCALAR
 
@@ -314,7 +342,7 @@ def test_actual_naming_choice_variants_have_direct_payloads(kind, extension):
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
 def test_inline_property_enum_uses_dialect_neutral_naming_role(kind):
-    """An inline JSON/YAML enum follows the same owner+member name as XSD."""
+    """An inline JSON/YAML enum follows the same local member name as XSD."""
     source = {'title': 'Person', 'type': 'object', 'properties': {
         'Status': {'type': 'string', 'enum': ['active', 'inactive']},
         'Level': {'type': 'integer', 'enum': [1, 2]},
@@ -324,13 +352,13 @@ def test_inline_property_enum_uses_dialect_neutral_naming_role(kind):
     root = frontend().load_json_or_yaml(source, 'inline-enum.schema.json', kind, root_name='Person')
     status, level, fixed, details = root.structure.children
     assert [x.structure.name for x in (status, level, fixed)] == [
-        'PersonStatus', 'PersonLevel', 'PersonFixed']
+        'Status', 'Level', 'Fixed']
     for field in (status, level, fixed):
         assert field.structure.origin == Origin.SYNTHETIC
         assert field.structure.structure.kind == Kind.ENUM
         assert field.structure.path_segments[1] == 'synthetic_inline_enum_type'
         assert field.structure.source_bindings[kind][0].source_pointer.startswith('#/properties/')
-    assert details.structure.name == 'PersonPropertyDetails'
+    assert details.structure.name == 'PropertyDetails'
     assert details.structure.path_segments[1] == 'synthetic_property_type'
 
 
@@ -345,7 +373,7 @@ def test_inline_property_enum_name_matches_xml_enum():
     </xs:schema>'''
     (person,) = frontend().load_xsd(xsd, 'person.xsd')
     xml_enum = person.structure.children[0].structure
-    assert xml_enum.name == 'PersonStatus'
+    assert xml_enum.name == 'Status'
     assert xml_enum.path_segments[1] == 'synthetic_inline_enum_type'
     for kind in (SourceKind.JSONDEFS, SourceKind.YAMLDEFS):
         root = frontend().load_json_or_yaml({
@@ -384,7 +412,7 @@ def test_inline_object_key_enum_uses_inline_enum_role(kind):
     indexed = root.structure.children[0].structure
     assert indexed.kind == Kind.COLLECTION
     key = indexed.item.structure.children[0].structure
-    assert key.name == 'PersonCode'
+    assert key.name == 'Code'
     assert key.path_segments[1] == 'synthetic_inline_enum_type'
     assert key.structure.kind == Kind.ENUM
 
@@ -464,7 +492,7 @@ def test_direct_named_root_alias_emits_exactly_one_contract_for_both_formats():
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
 @pytest.mark.parametrize('reverse', (False, True))
-def test_document_metadata_allof_projection(kind, reverse):
+def test_document_metadata_allof_preserves_inheritance(kind, reverse):
     from copy import deepcopy
     source = {'$defs': {'Content': {'type': 'object', 'properties': {'value': {'type': 'string'}}}},
               'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}}},
@@ -475,9 +503,8 @@ def test_document_metadata_allof_projection(kind, reverse):
     with pytest.warns(UserWarning, match='unevaluatedProperties'):
         root, content = frontend().load_json_or_yaml_types(source, 'document.json', kind)
     assert root.structure.kind == Kind.ELEMENTLIST
-    assert [field.name for field in root.structure.children] == ['value']
-    assert not root.inherited_from_types
-    assert root.structure.children[0].source_bindings == content.structure.children[0].source_bindings
+    assert not root.structure.children
+    assert root.inherited_from_types == ('#/$defs/Content',)
     assert [field.name for field in content.structure.children] == ['value']
     assert content.name == 'DocumentPropertyContent'
     assert source == original
@@ -533,7 +560,7 @@ def test_enum_item_documentation_across_dialects():
 
 
 @pytest.mark.parametrize('kind', (SourceKind.JSONDEFS, SourceKind.YAMLDEFS))
-def test_explicitly_named_closed_embedded_view_uses_content_fields(kind):
+def test_explicitly_named_closed_embedded_view_inherits_content(kind):
     locSource = {'x-algites-schema-id': 'example.document',
                  'allOf': [{'type': 'object', 'properties': {'$schema': {'type': 'string'}}},
                            {'$ref': '#/$defs/DocumentContent'}],
@@ -542,8 +569,10 @@ def test_explicitly_named_closed_embedded_view_uses_content_fields(kind):
                                'allOf': [{'$ref': '#/$defs/DocumentContent'}], 'unevaluatedProperties': False}}}
     locRoot, locContent, locEmbedded = frontend().load_json_or_yaml_types(locSource, 'example-document.json', kind)
     assert locEmbedded.name == 'ExampleDocumentType'
-    assert not locEmbedded.inherited_from_types
-    assert locRoot.structure.children == locEmbedded.structure.children == locContent.structure.children
+    assert locRoot.inherited_from_types == locEmbedded.inherited_from_types == ('#/$defs/DocumentContent',)
+    assert not locRoot.structure.children
+    assert not locEmbedded.structure.children
+    assert [field.name for field in locContent.structure.children] == ['Value']
     assert any(alias.endswith('#EmbeddedContent') for alias in
                locEmbedded.source_bindings[kind][0].reference_identities)
 

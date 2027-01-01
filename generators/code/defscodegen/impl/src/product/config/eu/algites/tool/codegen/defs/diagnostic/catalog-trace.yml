@@ -50,3 +50,39 @@ Definitions:
     Type: STRING
   - Id: p5
     Type: STRING
+
+- Id: ALG-CDG-DEFS-TRC-00005
+  SymbolicName: SYNTHETIC_TYPE_NAMING
+  LifecycleStatus: ACTIVE
+  Message: 'Synthetic type naming: schemaLocation={p1}; source={p2}; role={p3}; owner={p4}; name={p5}; index={p6}; explicitName={p7}; resolvedName={p8}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING
+  - Id: p5
+    Type: STRING
+  - Id: p6
+    Type: STRING
+  - Id: p7
+    Type: STRING
+  - Id: p8
+    Type: STRING
+
+- Id: ALG-CDG-DEFS-TRC-00006
+  SymbolicName: SYNTHETIC_TYPE_IDENTITY
+  LifecycleStatus: ACTIVE
+  Message: 'Synthetic type identity: source={p1}; resolvedName={p2}; explicitName={p3}; typeIdentity={p4}'
+  Parameters:
+  - Id: p1
+    Type: STRING
+  - Id: p2
+    Type: STRING
+  - Id: p3
+    Type: STRING
+  - Id: p4
+    Type: STRING

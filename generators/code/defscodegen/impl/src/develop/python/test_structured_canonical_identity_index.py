@@ -43,11 +43,25 @@ def test_exact_and_prefix_independent_resolution_including_nested_types():
     assert resolver.resolve_type(TypeIdentityKey(unqualified, (), "Root")) is roots[0]
     with pytest.raises(ValueError, match="ALG-CDG-DEFS-ERR-00604"):
         resolver.resolve_type(TypeIdentityKey(private, (), "Root"))
-    first = resolver.resolve_type(TypeIdentityKey(public, ("Root",), "ChoiceVariant1"))
-    second = resolver.resolve_type(TypeIdentityKey(public, ("Root",), "ChoiceVariant2"))
+    first = resolver.resolve_type(TypeIdentityKey(public, ("Root",), "GeneratedChoice1"))
+    second = resolver.resolve_type(TypeIdentityKey(public, ("Root",), "GeneratedChoice2"))
     assert first is roots[0].structure.children[0].structure
     assert second is roots[0].structure.children[1].structure
     assert resolver.resolve_type(TypeIdentityKey(old, (), "Root")) is roots[1]
+
+
+def test_nested_paths_preserve_local_names_at_every_level():
+    schema = SchemaIdentityKey(None, ("example",), "model", "1")
+    bindings = freeze_bindings({Kind.JSONDEFS: [Binding("model.json", "#", "root")]})
+    node = Type("leaf", "PropertyStreetLocation", Origin.SYNTHETIC, ("StreetLocation",),
+                structure=Terminal(Scalar.STRING), source_bindings=bindings)
+    for name in ("PropertyAddress", "PropertyAddress", "Company"):
+        node = Type(name + "/" + node.identity, name, Origin.SYNTHETIC, (name,),
+                    structure=Group(Composition.SEQUENCE, (Element("member", node),)),
+                    source_bindings=bindings)
+    keys = declaration_keys((node,), {"model.json": schema})
+    assert keys["leaf"] == TypeIdentityKey(
+        schema, ("Company", "PropertyAddress", "PropertyAddress"), "PropertyStreetLocation")
 
 
 def test_naming_decisions_do_not_change_precomputed_identity_keys():

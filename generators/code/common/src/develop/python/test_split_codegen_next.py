@@ -131,8 +131,9 @@ def test_naming_functions(profile, language):
     with pytest.raises(ValueError, match='position'):
         resolved.method_name('positional_item_synthetic_getter',
                              position=AIcdMultipleNameComponentValue(('2',)))
-    assert resolved.synthetic_type_name('synthetic_property_type', 'AIiCustomer', 'first_name') == 'AIiCustomerPropertyFirstName'
-    assert resolved.synthetic_type_name('synthetic_positional_item_type', 'AIiCustomer', 'address', 0) == 'AIiCustomerPositionAddress1'
+    assert resolved.synthetic_type_name('synthetic_property_type', 'AIiCustomer', 'first_name') == 'PropertyFirstName'
+    assert resolved.synthetic_type_name('synthetic_property_type', 'AIiCustomer', 'first_name', root_level_helper=True) == 'AIiCustomerPropertyFirstName'
+    assert resolved.synthetic_type_name('synthetic_positional_item_type', 'AIiCustomer', 'address', 0) == 'PositionAddress1'
     assert resolved.method_name('list_getter', 'rule') == 'getRuleList'
     assert resolved.method_name('multi_mapped_list_key_synthetic_getter') == '_getKey'
     assert resolved.method_name('multi_mapped_list_value_synthetic_getter') == '_getValue'

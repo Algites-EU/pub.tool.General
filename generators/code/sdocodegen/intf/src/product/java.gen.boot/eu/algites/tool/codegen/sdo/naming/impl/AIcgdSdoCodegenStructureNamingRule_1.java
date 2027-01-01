@@ -2,9 +2,9 @@ package eu.algites.tool.codegen.sdo.naming.impl;
 
 /** Generated mutable implementation of AIigSdoCodegenStructureNamingRule_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "SdoCodegenStructureNamingRule", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions#/$defs/SdoCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.yamldefs.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions#/$defs/SdoCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.xmldefs.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.xsd", namespaceLocalName = "SdoCodegenStructureNamingRule")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions#/$defs/SdoCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions#/$defs/SdoCodegenStructureNamingRule", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.xsd", namespaceLocalName = "SdoCodegenStructureNamingRule")
 @eu.algites.lib.data.smartdataobject.impl.common.AIaSmartDataObjectImplementationBinding(readContracts = {eu.algites.tool.codegen.sdo.naming.AIigSdoCodegenStructureNamingRule_1.class})
 public class AIcgdSdoCodegenStructureNamingRule_1 extends eu.algites.lib.data.smartdataobject.impl.common.AIcTypedSmartDataObject<AIcgdSdoCodegenStructureNamingRule_1, AIcgdSdoCodegenStructureNamingRule_1.ROP> implements eu.algites.tool.codegen.sdo.naming.impl.intf.AIigdSdoCodegenStructureNamingRule_1 {
     /** One stable read-only proxy belonging to this mutable SDO. */
@@ -17,11 +17,11 @@ public class AIcgdSdoCodegenStructureNamingRule_1 extends eu.algites.lib.data.sm
     public AIcgdSdoCodegenStructureNamingRule_1() { super(); }
     /** Reconstruct an identity-preserving typed SmartDataObject graph. */
     public AIcgdSdoCodegenStructureNamingRule_1(java.util.Map<String, eu.algites.lib.data.smartdataobject.AIidVirtualFieldValue> aMapping) { super(aMapping); }
-    @Override public eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 getKind() { return (eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1) get_EffectiveField("Kind"); }
-    @Override public void setKind(eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 aKind) { set_RawField("Kind", aKind); }
-    @Override public eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 _getRaw_Kind() { return (eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1) get_RawField("Kind"); }
-    @Override public boolean _isPresent_Kind() { return isPresent_Field("Kind"); }
-    @Override public void _unset_Kind() { unset_Field("Kind"); }
+    @Override public eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 getStructuralRoleId() { return (eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1) get_EffectiveField("StructuralRoleId"); }
+    @Override public void setStructuralRoleId(eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 aStructuralRoleId) { set_RawField("StructuralRoleId", aStructuralRoleId); }
+    @Override public eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 _getRaw_StructuralRoleId() { return (eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1) get_RawField("StructuralRoleId"); }
+    @Override public boolean _isPresent_StructuralRoleId() { return isPresent_Field("StructuralRoleId"); }
+    @Override public void _unset_StructuralRoleId() { unset_Field("StructuralRoleId"); }
     @Override public java.lang.String getValue() { return (java.lang.String) get_EffectiveField("Value"); }
     @Override public void setValue(java.lang.String aValue) { set_RawField("Value", aValue); }
     @Override public java.lang.String _getRaw_Value() { return (java.lang.String) get_RawField("Value"); }
@@ -35,10 +35,10 @@ public class AIcgdSdoCodegenStructureNamingRule_1 extends eu.algites.lib.data.sm
          * @param aOwner non-null mutable SDO owning this proxy
          */
         private ROP(AIcgdSdoCodegenStructureNamingRule_1 aOwner) { super(aOwner); }
-        /** Read Kind without exposing mutable SDOs or materializing unset fields.
+        /** Read StructuralRoleId without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */
-        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 getKind() { return (eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1) getReadOnlyEffectiveField("Kind"); }
+        @Override @SuppressWarnings("unchecked") public eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1 getStructuralRoleId() { return (eu.algites.tool.codegen.sdo.naming.AIngSdocodegenStructureKind_1) getReadOnlyEffectiveField("StructuralRoleId"); }
         /** Read Value without exposing mutable SDOs or materializing unset fields.
          * @return read-only view of the schema field
          */

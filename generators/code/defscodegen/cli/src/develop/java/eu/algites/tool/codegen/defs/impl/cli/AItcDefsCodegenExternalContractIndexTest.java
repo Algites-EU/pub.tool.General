@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.Map;
 import javax.tools.ToolProvider;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey;
+import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -26,12 +28,143 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         return new AIcDefsCodegenExternalContractIndex.NativeNaming(
                 Map.of("java", locJava, "python", locPython),
                 Map.of("java", Map.of("common_interface", "algites-java-gen-intf-versioned-type-name_1",
-                        "business_parent", "algites-java-intf-type-name_1", "enum", "algites-java-gen-enum-versioned-type-name_1"),
+                        "business_parent", "algites-java-intf-type-name_1", "enum", "algites-java-gen-enum-versioned-type-name_1",
+                        "nested_interface", "algites-java-gen-intf-nested-type-name_1",
+                        "nested_enum", "algites-java-gen-enum-nested-type-name_1"),
                         "python", Map.of("common_interface", "algites-python-gen-intf-versioned-type-name_1",
                                 "business_parent", "algites-python-intf-type-name_1", "enum", "algites-python-gen-enum-versioned-type-name_1")),
                 Set.of("jsondefs", "yamldefs", "xmldefs"),
                 (aNamespace, aLocation) -> eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSchemaIdentity.extractDeclared(
                         aNamespace.isEmpty() ? aLocation : aNamespace, aLocation, locSchema, "standard-schema-identity_1"));
+    }
+
+    @Test
+    public void testMalformedSourceDiagnosticNamesActualFile() throws Exception {
+        Path locRoot = Files.createTempDirectory("defs-invalid-contract-");
+        Path locValid = locRoot.resolve("AValid.java");
+        Path locBroken = locRoot.resolve("ZBroken.java");
+        Files.writeString(locValid, "package demo; interface AValid {}");
+        Files.writeString(locBroken, "package demo;\n\ninterface ZBroken<T {}");
+        IOException locException = Assert.expectThrows(IOException.class,
+                () -> AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot), null, naming()));
+        Assert.assertTrue(locException.getMessage().contains(locBroken + ":3:"),
+                locException.getMessage());
+        Assert.assertFalse(locException.getMessage().contains(locValid.toString()),
+                locException.getMessage());
+    }
+
+    @Test
+    public void testNestedJavaSourceContracts() throws Exception {
+        Path locRoot = Files.createTempDirectory("defs-nested-java-contracts-");
+        Path locSource = locRoot.resolve("src/product/java.gen/demo/AIigCompany_2.java");
+        Files.createDirectories(locSource.getParent());
+        Files.writeString(locSource, """
+                package demo;
+                import eu.algites.lib.data.dataobject.AIiDataObject;
+                import eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject;
+                @AIaDataObject()
+                @AIaDataObjectJsonSchema(schemaId="demo.company", schemaVersion=2, schemaUrl="https://example.org/company")
+                public interface AIigCompany_2 extends AIiDataObject {
+                    @AIaDataObject()
+                    interface AIigAddress extends AIiDataObject {
+                        @AIaDataObject()
+                        @AIaDataObjectJsonSchema(schemaId="demo.company#/properties/address/properties/location",
+                            schemaVersion=2, schemaUrl="https://example.org/company")
+                        interface AIigLocation extends AIiDataObject {}
+                        enum AIngMode { ONE }
+                        sealed interface AIigChoice permits AIigText, AIigNumber {}
+                        @AIaDataObject() non-sealed interface AIigText extends AIigChoice {}
+                        @AIaDataObject() non-sealed interface AIigNumber extends AIigChoice {}
+                        sealed interface AIigCommonChoice permits AIigCommonText {}
+                        @AIaDataObject() non-sealed interface AIigCommonText extends AIigCommonChoice {}
+                        interface AIigHelper {}
+                        @AIaDataObject()
+                        interface AIigWritable extends AIigLocation, AIiTypedSmartDataObject {}
+                    }
+                    @AIaDataObject()
+                    interface AIigOffice extends AIiDataObject {
+                        @AIaDataObject()
+                        interface AIigLocation extends AIiDataObject {}
+                    }
+                }
+                """);
+        var locSchema = new SchemaKey(null, List.of("demo"), "company", "2");
+        Map<TypeKey, String> locExpected = new java.util.LinkedHashMap<>(Map.of(
+                new TypeKey(locSchema, List.of(), "Company"), "AIigCompany_2",
+                new TypeKey(locSchema, List.of("Company"), "Address"), "AIigCompany_2.AIigAddress",
+                new TypeKey(locSchema, List.of("Company", "Address"), "Location"), "AIigCompany_2.AIigAddress.AIigLocation",
+                new TypeKey(locSchema, List.of("Company", "Office"), "Location"), "AIigCompany_2.AIigOffice.AIigLocation",
+                new TypeKey(locSchema, List.of("Company", "Address"), "Mode"), "AIigCompany_2.AIigAddress.AIngMode",
+                new TypeKey(locSchema, List.of("Company", "Address"), "Choice"), "AIigCompany_2.AIigAddress.AIigChoice",
+                new TypeKey(locSchema, List.of("Company", "Address"), "Text"), "AIigCompany_2.AIigAddress.AIigText",
+                new TypeKey(locSchema, List.of("Company", "Address"), "Number"), "AIigCompany_2.AIigAddress.AIigNumber",
+                new TypeKey(locSchema, List.of("Company"), "Office"), "AIigCompany_2.AIigOffice"));
+        locExpected.put(new TypeKey(locSchema, List.of("Company", "Address"), "CommonChoice"), "AIigCompany_2.AIigAddress.AIigCommonChoice");
+        locExpected.put(new TypeKey(locSchema, List.of("Company", "Address"), "CommonText"), "AIigCompany_2.AIigAddress.AIigCommonText");
+        var locResult = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locRoot), null, naming());
+        Assert.assertEquals(locResult.keySet(), locExpected.keySet());
+        for (var locEntry : locExpected.entrySet()) {
+            var locContract = locResult.get(locEntry.getKey());
+            Assert.assertEquals(locContract.identity(), locEntry.getKey());
+            Assert.assertEquals(locContract.javaType(), "demo." + locEntry.getValue());
+        }
+        var locAliases = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot),
+                Set.of("https://example.org/company#/properties/address/properties/location"), naming());
+        Assert.assertEquals(locAliases.get("https://example.org/company#/properties/address/properties/location").javaType(),
+                "demo.AIigCompany_2.AIigAddress.AIigLocation");
+        Path locClasses = locRoot.resolve("classes");
+        Files.createDirectories(locClasses);
+        Path locAnnotations = locSource.resolveSibling("FixtureAnnotations.java");
+        Files.writeString(locAnnotations, """
+                package demo;
+                import java.lang.annotation.*;
+                @Retention(RetentionPolicy.RUNTIME) @interface AIaDataObject {}
+                @Retention(RetentionPolicy.RUNTIME) @interface AIaDataObjectJsonSchema {
+                    String schemaId(); int schemaVersion(); String schemaUrl();
+                }
+                """);
+        Path locDataObject = locRoot.resolve("fixtures/eu/algites/lib/data/dataobject/AIiDataObject.java");
+        Path locSmartObject = locRoot.resolve("fixtures/eu/algites/lib/data/smartdataobject/AIiTypedSmartDataObject.java");
+        Files.createDirectories(locDataObject.getParent());
+        Files.createDirectories(locSmartObject.getParent());
+        Files.writeString(locDataObject, "package eu.algites.lib.data.dataobject; public interface AIiDataObject {}");
+        Files.writeString(locSmartObject, "package eu.algites.lib.data.smartdataobject; public interface AIiTypedSmartDataObject {}");
+        var locCompiler = ToolProvider.getSystemJavaCompiler();
+        Assert.assertNotNull(locCompiler);
+        Assert.assertEquals(locCompiler.run(null, null, null, "-d", locClasses.toString(),
+                locSource.toString(), locAnnotations.toString(), locDataObject.toString(), locSmartObject.toString()), 0);
+        var locCompiled = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locClasses), null, naming());
+        Assert.assertEquals(locCompiled, locResult);
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolve(List.of(locClasses),
+                locAliases.keySet(), naming()), locAliases);
+        var locVariant = AIcDefsCodegenCompiledContractReader.readAll(
+                locClasses.resolve("demo/AIigCompany_2$AIigAddress$AIigText.class"), naming());
+        Assert.assertTrue(locVariant.stream().anyMatch(aContract ->
+                aContract.symbol().equals("demo.AIigCompany_2.AIigAddress.AIigText")
+                && aContract.parents().equals(Set.of("demo.AIigCompany_2.AIigAddress.AIigChoice"))));
+
+    }
+
+    @Test
+    public void testRootChoiceContractsAcrossFiles() throws Exception {
+        Path locRoot = Files.createTempDirectory("defs-root-choice-");
+        Path locPackage = locRoot.resolve("src/product/java.gen/demo");
+        Files.createDirectories(locPackage);
+        Path locChoice = locPackage.resolve("AIigChoice_2.java");
+        Path locVariant = locPackage.resolve("AIigText_2.java");
+        Files.writeString(locChoice, "package demo; @interface AIaDataObject {} public sealed interface AIigChoice_2 permits AIigText_2 {}");
+        Files.writeString(locVariant, "package demo; @AIaDataObject public non-sealed interface AIigText_2 extends AIigChoice_2 {}");
+        var locSource = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locRoot), null, naming());
+        for (String locName : List.of("Choice", "Text")) {
+            var locKey = new TypeKey(new SchemaKey(null, List.of("demo"),
+                    locName.toLowerCase(java.util.Locale.ROOT), "2"), List.of(), locName);
+            Assert.assertEquals(locSource.get(locKey).javaType(), "demo.AIig" + locName + "_2");
+        }
+        Path locClasses = locRoot.resolve("classes");
+        Files.createDirectories(locClasses);
+        Assert.assertEquals(ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                "-d", locClasses.toString(), locChoice.toString(), locVariant.toString()), 0);
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locClasses), null, naming()), locSource);
     }
 
     @Test
@@ -47,14 +180,11 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 public interface AIigCustomer_2 {}
                 """.formatted(locUri));
         var locContracts = AIcDefsCodegenCanonicalCli.existingContracts(
-                List.of(locRoot), Set.of(locUri), naming(), Set.of("java"));
+                List.of(locRoot), Set.of(locUri), naming());
         var locContract = locContracts.get(locUri);
         Assert.assertNotNull(locContract);
         Assert.assertEquals(locContract.javaType(), "demo.AIigCustomer_2");
-        Assert.assertNull(locContract.pythonType());
         Assert.assertNotNull(locContract.identity());
-        Assert.assertTrue(AIcDefsCodegenCanonicalCli.existingContracts(
-                List.of(locRoot), Set.of(locUri), naming(), Set.of("java", "python")).isEmpty());
     }
 
     @Test
@@ -89,7 +219,6 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         var locFound = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot), Set.of(locUri), locNaming).get(locUri);
         Assert.assertNotNull(locFound);
         Assert.assertEquals(locFound.javaType(), "demo.AIigCustomer_2");
-        Assert.assertEquals(locFound.pythonType(), "AIigCustomer_2");
         Assert.assertEquals(locFound.identity().schemaIdentity().schemaPathComponents(), List.of("demo"));
         Assert.assertEquals(locFound.identity().schemaIdentity().schemaName(), "customer");
         Assert.assertEquals(locFound.identity().schemaIdentity().schemaVersion(), "2");
@@ -115,13 +244,12 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         var locManual = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(locRoot), Set.of(locManualKey), locNaming).get(locManualKey);
         Assert.assertNotNull(locManual);
         Assert.assertEquals(locManual.javaType(), "demo.AIiOrder");
-        Assert.assertEquals(locManual.pythonModule(), "demo.aii_order");
     }
 
     @Test
     public void testStructuredContractPairsDistinctSourceAliases() throws Exception {
         Path root = Files.createTempDirectory("defs-structured-contract-");
-        Path java = root.resolve("java.gen/demo");
+        Path java = root.resolve("contracts/arbitrary/demo");
         Path python = root.resolve("python.gen/demo");
         Files.createDirectories(java);
         Files.createDirectories(python);
@@ -131,8 +259,9 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 package demo;
                 @AIaDataObject(description="Contract (read-only)", schemaPathPrefix="public")
                 @AIaDataObjectJsonSchema(schemaId="domain.sub.Schema#/$defs/Read", schemaVersion=2, schemaUrl="%s")
+                @AIaDataObjectYamlSchema(schemaId="domain.sub.Schema#/$defs/Read", schemaVersion=2, schemaUrl="%s")
                 public interface Read {}
-                """.formatted(json));
+                """.formatted(json, yaml));
         String source = """
                 class Read:
                     __data_object__ = AIcdDataObject(schema_path_prefix="public")
@@ -142,17 +271,15 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         var key = new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey(
                 new eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.SchemaKey(
                         "public", List.of("domain", "sub"), "Schema", "2"), List.of(), "Read");
-        var expected = new AIcDefsCodegenExternalContractIndex.ContractSymbols("demo.Read", "demo.read", "Read", key);
-        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolve(List.of(root), Set.of(json, yaml), naming()),
+        var expected = new AIcDefsCodegenExternalContractIndex.ContractSymbols("demo.Read", key);
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolve(List.of(java.getParent()), Set.of(json, yaml), naming()),
                 Map.of(json, expected, yaml, expected));
-        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(root), Set.of(key), naming()),
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(java.getParent()), Set.of(key), naming()),
                 Map.of(key, expected));
         Files.writeString(python.resolve("other.py"), source.replace("schema_version=2", "schema_version=3"));
-        Assert.expectThrows(IllegalArgumentException.class,
-                () -> AIcDefsCodegenExternalContractIndex.resolve(List.of(root), Set.of(yaml), naming()));
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolve(List.of(java.getParent()), Set.of(yaml), naming()), Map.of(yaml, expected));
         Files.writeString(python.resolve("private.py"), source.replace("schema_path_prefix=\"public\"", "schema_path_prefix=\"private\""));
-        Assert.expectThrows(IllegalArgumentException.class,
-                () -> AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(root), Set.of(key), naming()));
+        Assert.assertEquals(AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(java.getParent()), Set.of(key), naming()), Map.of(key, expected));
     }
 
     /**
@@ -162,7 +289,7 @@ public final class AItcDefsCodegenExternalContractIndexTest {
      * @throws Exception if test data cannot be created or source indexing fails
      */
     @Test
-    public void testDerivedReadOnlySelectedInBothTechnologies() throws Exception {
+    public void testDerivedJavaReadOnlySelectedIndependently() throws Exception {
         Path root = Files.createTempDirectory("defs-typed-parent-");
         String uri = "https://example.org/contracts/shared_1.xsd";
         String id = "{" + uri + "}SharedType";
@@ -190,8 +317,6 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + pythonDefinition("TypedMutableInterface", uri, "XmlInterface, Writable", false));
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root), null, naming());
         Assert.assertEquals(result.get(id).javaType(), "demo.XmlInterface");
-        Assert.assertEquals(result.get(id).pythonModule(), "demo.xml_interface");
-        Assert.assertEquals(result.get(id).pythonType(), "XmlInterface");
     }
 
     /**
@@ -200,7 +325,7 @@ public final class AItcDefsCodegenExternalContractIndexTest {
      * @throws Exception if test data cannot be created or source indexing fails
      */
     @Test
-    public void testUnrelatedContractsRemainAmbiguousForEachTechnology() throws Exception {
+    public void testUnrelatedJavaContractsRemainAmbiguousAndPythonIgnored() throws Exception {
         Path root = Files.createTempDirectory("defs-unrelated-contracts-");
         String uri = "https://example.org/contracts/shared_1.xsd";
         Path java = root.resolve("sample/src/product/java.gen/demo");
@@ -220,13 +345,8 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Files.delete(java.resolve("SecondContract.java"));
         pythonSource(python, "first_contract", "FirstContract", uri, "object", false);
         pythonSource(python, "second_contract", "SecondContract", uri, "object", false);
-        try {
-            AIcDefsCodegenExternalContractIndex.resolve(List.of(root), null, naming());
-            Assert.fail("Unrelated Python contracts were silently merged");
-        } catch (IllegalArgumentException expected) {
-            Assert.assertTrue(expected.getMessage().contains("unrelated candidates"));
-            Assert.assertTrue(expected.getMessage().contains("python"));
-        }
+        Files.writeString(python.resolve("invalid.py"), "not Python source !");
+        Assert.assertTrue(AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(root), null, naming()).isEmpty());
     }
 
     /**
@@ -300,7 +420,7 @@ public final class AItcDefsCodegenExternalContractIndexTest {
      * @throws Exception if test data cannot be created or source indexing fails
      */
     @Test
-    public void testCustomNamingAndPythonNoBaseParentheses() throws Exception {
+    public void testCustomJavaNaming() throws Exception {
         Path root = Files.createTempDirectory("defs-custom-naming-");
         Path java = root.resolve("src/product/java.gen/demo");
         Path python = root.resolve("src/product/python.gen/demo");
@@ -316,8 +436,6 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + "class CompletelyDifferentName:\n    pass\n");
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root), null, naming());
         Assert.assertEquals(result.get(url).javaType(), "demo.CustomInterface");
-        Assert.assertEquals(result.get(url).pythonModule(), "demo.custom_module");
-        Assert.assertEquals(result.get(url).pythonType(), "CompletelyDifferentName");
     }
 
     /**
@@ -378,7 +496,6 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Assert.assertEquals(index.size(), 1);
         Assert.assertEquals(index.get("{urn:published}SharedType").javaType(),
                 "example.contracts.XmlReadOnly");
-        Assert.assertNull(index.get("{urn:published}SharedType").pythonType());
         var identity = index.get("{urn:published}SharedType").identity();
         Assert.assertNull(identity.schemaIdentity().schemaPathPrefix());
         Assert.assertEquals(identity.schemaIdentity().schemaPathComponents(), List.of());
@@ -404,12 +521,12 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         String url = "https://example.org/jsondefs/common_1.jsondef.schema.json";
         Files.writeString(java.resolve("JsonSpecific.java"),
                 "package demo;\n"
-                + "@eu.algites.lib.data.dataobject.jsondefs.AIaDataObjectJsonSchema("
+                + "@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema("
                 + "schemaId=\"common#/$defs/Common\",schemaUrl=\"" + url + "\")\n"
                 + "public interface JsonSpecific {}\n");
         Files.writeString(java.resolve("XmlSpecific.java"),
                 "package demo;\n"
-                + "@eu.algites.lib.data.dataobject.xmldefs.AIaDataObjectXmlSchema("
+                + "@eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema("
                 + "definitionKind=K.TYPE, namespace=\"urn:modern\", "
                 + "namespaceLocalName=\"Common\")\n"
                 + "public interface XmlSpecific {}\n");
@@ -421,9 +538,7 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + "definition_kind=K.TYPE, namespace='urn:modern', namespace_local_name='Common')\nclass XmlSpecific:\n    pass\n");
         var result = AIcDefsCodegenExternalContractIndex.resolve(List.of(root), null, naming());
         Assert.assertEquals(result.get(url).javaType(), "demo.JsonSpecific");
-        Assert.assertEquals(result.get(url).pythonType(), "JsonSpecific");
         Assert.assertEquals(result.get("{urn:modern}Common").javaType(), "demo.XmlSpecific");
-        Assert.assertEquals(result.get("{urn:modern}Common").pythonType(), "XmlSpecific");
     }
 
     /**
@@ -490,8 +605,6 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         Assert.assertEquals(locSourceIndex.keySet(), locIdentities);
         for (var locSymbol : locSourceIndex.values()) {
             Assert.assertEquals(locSymbol.javaType(), "demo.Sample");
-            Assert.assertEquals(locSymbol.pythonModule(), "demo.sample");
-            Assert.assertEquals(locSymbol.pythonType(), "Sample");
         }
         // Compile fixture declarations, not a standalone Java test program.
         Files.writeString(locSource, "package demo; import java.lang.annotation.*;\n"
@@ -512,9 +625,9 @@ public final class AItcDefsCodegenExternalContractIndexTest {
     }
 
     @Test
-    public void testEnumWithConstantsAndMetaclassInCustomPackage() throws Exception {
+    public void testEnumInCustomPackage() throws Exception {
         Path root = Files.createTempDirectory("defs-custom-enum-");
-        Path java = root.resolve("java.gen/custom/vendor/AIngChoice_1.java");
+        Path java = root.resolve("arbitrary/contracts/custom/vendor/AIngChoice_1.java");
         Path python = root.resolve("site-packages/custom/vendor/choice_module.py");
         Files.createDirectories(java.getParent());
         Files.createDirectories(python.getParent());
@@ -529,12 +642,10 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + "    ONE = 'one'\n");
         var selected = AIcDefsCodegenExternalContractIndex.resolveStructured(List.of(root), Set.of(identity), naming());
         Assert.assertEquals(selected.get(identity).javaType(), "custom.vendor.AIngChoice_1");
-        Assert.assertEquals(selected.get(identity).pythonModule(), "custom.vendor.choice_module");
-        Assert.assertEquals(selected.get(identity).pythonType(), "AIngChoice_1");
     }
 
     @Test
-    public void testActualFrameworkRoleAndModernPythonDecorators() throws Exception {
+    public void testActualJavaFrameworkRole() throws Exception {
         Path root = Files.createTempDirectory("defs-custom-role-");
         Path java = root.resolve("java.gen/demo");
         Path python = root.resolve("python.gen/vendor/smartdataobject");
@@ -561,8 +672,6 @@ public final class AItcDefsCodegenExternalContractIndexTest {
                 + "class Implementation(Writer):\n    pass\n");
         var selected = AIcDefsCodegenExternalContractIndex.resolve(List.of(root), Set.of(identity), naming()).get(identity);
         Assert.assertEquals(selected.javaType(), "demo.Read");
-        Assert.assertEquals(selected.pythonModule(), "vendor.smartdataobject.read");
-        Assert.assertEquals(selected.pythonType(), "CustomName");
     }
 
     /**
@@ -637,6 +746,5 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         var locResult = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot), null, naming());
         Assert.assertEquals(locResult.get("{urn:example}Sample").javaType(), "demo.SampleTYPE");
         Assert.assertEquals(locResult.get("xml:element:{urn:example}Sample").javaType(), "demo.SampleELEMENT");
-        Assert.assertEquals(locResult.get("xml:element:{urn:example}Sample").pythonType(), "SampleELEMENT");
     }
 }

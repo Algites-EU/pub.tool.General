@@ -37,7 +37,7 @@ def _xml(xpath='tns:Person'):
 
 def _render(xml):
     linked = _pipeline().process((Document(Kind.XMLDEFS, 'people.xsd', xml),))
-    names = {node.identity: Names('AIig' + node.name, 'AIig' + node.name,
+    names = {node.identity: Names('AIig' + node.name,
                                    'aiig_' + node.name.lower())
              for node in linked.types}
     return linked, Emitter(_profile(), names, 'test.output').render(linked.types)
@@ -51,19 +51,12 @@ def test_root_element_is_typed_indexed_object_in_both_languages():
     assert isinstance(indexed, CollectionNode)
     assert indexed.key_definitions[0].identifier == 'UniquePersonId'
     assert indexed.key_definitions[0].selector == 'Person'
-    java = next(out.content for out in outputs if out.language == 'java' and 'Persons' in out.relative_path)
     python = next(out.content for out in outputs if out.language == 'python' and 'persons' in out.relative_path)
-    assert 'AInXmlObjectDefinitionKind.ELEMENT' in java
-    assert 'namespaceLocalName = "Persons"' in java
-    assert 'getPersonList()' in java
-    assert 'AIiMultiMappedList' in java
     assert 'AInXmlObjectDefinitionKind.ELEMENT' in python
     assert "namespace_local_name='Persons'" in python
     assert 'getPersonList' in python
     assert 'AIiMultiMappedList' in python
-    assert 'wildcardNamespace' not in java
     assert 'wildcard_namespace' not in python
-    assert 'AInXmlObjectDefinitionKind.TYPE' in next(o.content for o in outputs if o.language == 'java' and 'PersonType' in o.relative_path)
 
 
 def test_key_selector_wrong_namespace_is_not_silently_accepted():
@@ -81,9 +74,6 @@ def test_element_and_named_type_same_name_have_distinct_symbols():
     </xs:schema>'''
     linked, outputs = _render(xsd)
     assert {node.name for node in linked.types} == {'Record', 'RecordElement'}
-    element_java = next(o.content for o in outputs if o.language == 'java' and 'RecordElement' in o.relative_path)
-    assert 'AInXmlObjectDefinitionKind.ELEMENT' in element_java
-    assert 'namespaceLocalName = "Record"' in element_java
 
 
 def test_simple_root_is_not_falsely_emitted_as_dataobject():

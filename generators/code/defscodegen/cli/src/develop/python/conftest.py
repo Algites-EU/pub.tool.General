@@ -19,6 +19,8 @@ def native_contract_resolver(tmp_path):
             'common_interface': f'algites-{language}-gen-intf-versioned-type-name_1',
             'business_parent': f'algites-{language}-intf-type-name_1',
             'enum': f'algites-{language}-gen-enum-versioned-type-name_1',
+            'nested_interface': f'algites-{language}-gen-intf-nested-type-name_1',
+            'nested_enum': f'algites-{language}-gen-enum-nested-type-name_1',
         } for language in catalogs},
         'input_naming': {kind: {'identity_from_identifier_profile': 'standard-schema-identity_1',
                                 'identity_from_source_location_profile': 'standard-schema-identity_1'}

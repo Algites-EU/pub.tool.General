@@ -1,8 +1,33 @@
 # yaml-language-server: $schema=https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json
 # New shared/specialized codegen naming profile. Legacy .old profiles are unchanged.
 $schema: https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.yamldef.schema.json
+StandardConventionsFile: standard-conventions.yml
 NameCompositions:
   NameComposition:
+    - NameCompositionId: python-getter-method-name_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: get
+        - NameFragmentsSegmentValue:
+            Kind: variable
+            Content:
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
+    - NameCompositionId: python-setter-method-name_1
+      Segments:
+        - NameFragmentsSegmentValue:
+            Kind: constant_string
+            Content:
+              Value: set
+        - NameFragmentsSegmentValue:
+            Kind: variable
+            Content:
+              NameConvention:
+                Name: identifier
+                Convention: upper_camel_case_1
     - NameCompositionId: standardprefix-python-synthetic-map-value-getter_1
       Segments:
         - NameFragmentsSegmentValue:

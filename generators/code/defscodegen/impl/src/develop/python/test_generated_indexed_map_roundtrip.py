@@ -22,7 +22,8 @@ def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, 
     locManifest, locRoot = _manifest(tmp_path)
     locData = json.loads(locManifest.read_text())
     locData['package_name'] = 'example.indexedmapphase10'
-    locData['reference_roots'] = [str(LIB)]
+    locData['reference_roots'] = [str(root) for root in LIB.glob('**/src/product/*defs')
+                                  if root.is_dir()]
     locArgs = []
     for locKind, locSuffix in [(aKind, 'xsd' if aKind == 'xmldefs' else aKind[:-1] + '.schema.json')]:
         locName = 'indexed-map_1.' + locSuffix
@@ -39,14 +40,12 @@ def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, 
     monkeypatch.syspath_prepend(str(locOutput))
     locLibrary = LIB / 'naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
     locTool = TOOL / 'generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-    locCatalog = AIcNameConventionCatalog.load_many([
-        locLibrary / 'algites-python-name-conventions.yml',
-        locTool / 'algites-python-common-codegen-conventions.yml',
-        locTool / 'algites-python-sdo-codegen-conventions.yml',
-    ]).with_codegen_naming_profiles('algites-python-codegen-common_1', 'algites-python-sdocodegen-standard_1', 'sdo')
+    locCatalog = AIcNameConventionCatalog.load(locLibrary / 'algites-python-name-conventions.yml')
+    locCommon = AIcNameConventionCatalog.load(locTool / 'algites-python-common-codegen-conventions.yml')
+    locSdo = AIcNameConventionCatalog.load(locTool / 'algites-python-sdo-codegen-conventions.yml')
     locNaming = ('algites-python-gen-intf-versioned-file-name_1',
                  'algites-python-gen-data-intf-versioned-file-name_1',
-                 'algites-python-gen-data-class-versioned-file-name_1', locCatalog, 'algites-python-sdocodegen-standard_1')
+                 'algites-python-gen-data-class-versioned-file-name_1', locCatalog, locCommon, 'algites-python-codegen-common_1', locSdo, 'algites-python-sdocodegen-standard_1')
     def load_type(aFile, aPrefix):
         locModule = importlib.import_module('.'.join(aFile.relative_to(locOutput).with_suffix('').parts))
         return next(v for k, v in vars(locModule).items() if k.startswith(aPrefix)

@@ -55,19 +55,14 @@ public final class AIcLayeredCodegenSettings {
         String locResourceRoot = "eu/algites/tool/codegen/" + aPackage.replace(".", "/") + "/";
         String locDefaultName = aGenerator + "-" + aTechnology + "-default.settings";
         String locOverrideName = aGenerator + "-" + aTechnology + ".settings";
-        String locBase = "generators/code/" + aGenerator
-                + "/intf/src/product/config/" + locResourceRoot;
         LinkedHashMap<String, String> locSettings = new LinkedHashMap<>();
-        String locBuiltIn = readBuiltIn(locResourceRoot + locDefaultName,
-                Path.of(locBase, locDefaultName));
+        String locBuiltIn = readBuiltIn(locResourceRoot + locDefaultName);
         addLines(locSettings, locBuiltIn, locDefaultName);
         // Defaults follow the implementation namespace; public profile artifacts
         // keep their stable resource identity across internal namespace migrations.
         String locProfilePackage = aPackage.endsWith(".old")
                 ? aPackage.substring(0, aPackage.length() - ".old".length()) : aPackage;
         String locProfileRoot = "eu/algites/tool/codegen/" + locProfilePackage.replace(".", "/") + "/";
-        String locProfileBase = "generators/code/" + aGenerator
-                + "/intf/src/product/config/" + locProfileRoot;
         String locUserFile = locSpecifiedFile == null ? ""
                 : Files.readString(Path.of(locSpecifiedFile));
         Map<String, String> locRequested = profileSelections(locUserFile);
@@ -75,12 +70,11 @@ public final class AIcLayeredCodegenSettings {
         // Installed Algites, Standard Prefix and Standard Postfix settings are
         // alternatives. Never merge unrelated profiles merely because several
         // wheels/JARs happen to be on the classpath.
-        var locOverlays = readOverlays(locProfileRoot + locOverrideName,
-                Path.of(locProfileBase, locOverrideName));
+        var locOverlays = readOverlays(locProfileRoot + locOverrideName);
         // Stale profile artifacts can carry qualified options removed from the
         // native SDO CLI. Such overlays cannot be merged, even if they do not
         // declare any current profile-family selector. Prefer a compatible
-        // checkout/current JAR; never ignore an outdated profile if it is the
+        // resource on the configured classpath; never ignore an outdated profile if it is the
         // only available configuration.
         List<Map.Entry<String, String>> locCompatible = new ArrayList<>();
         List<String> locOutdated = new ArrayList<>();
@@ -93,12 +87,14 @@ public final class AIcLayeredCodegenSettings {
         if (locCompatible.isEmpty() && !locOutdated.isEmpty())
             throw AIsCatalogDiagnostics.validation(AIsSdoCodegenDiagnosticIds.Error.E00006__ONLY_OUTDATED_SDO_NAMING_PROFILE_OVERLAYS_WERE_FOUND, new String[]{String.valueOf(String.join(", ", locOutdated))});
         locOverlays = locCompatible;
-        // A source checkout and a published JAR can contain different revisions
-        // of the *same* named profile. Output/input naming selectors can evolve
-        // without changing that profile's Common/SDO family identity. Treat
-        // such copies as alternatives and use the highest-priority resource
-        // (last in readOverlays order), rather than reporting two families.
-        // Different family identities must still be diagnosed as ambiguous.
+        /*
+         * A resource directory and a published JAR can contain different revisions
+         * of the same named profile. Output/input naming selectors can evolve
+         * without changing that profile's Common/SDO family identity. Treat
+         * such copies as alternatives and use the highest-priority resource
+         * (last in readOverlays order), rather than reporting two families.
+         * Different family identities must still be diagnosed as ambiguous.
+         */
         Map<Map<String, String>, Map.Entry<String, String>> locPreferred =
                 new LinkedHashMap<>();
         for (var locOverlay : locOverlays) {
@@ -126,7 +122,7 @@ public final class AIcLayeredCodegenSettings {
             boolean locConflicts = locSignature.entrySet().stream().anyMatch(item ->
                     locRequested.containsKey(item.getKey())
                     && !item.getValue().equals(locRequested.get(item.getKey()))
-                    && !item.getKey().startsWith("--dointf-naming-convention:"));
+                    && !item.getKey().startsWith("--dointf-naming-convention"));
             if (locAgrees && !locConflicts) locMatching.add(locSignature);
         }
         if (locMatching.size() > 1) {
@@ -192,7 +188,7 @@ public final class AIcLayeredCodegenSettings {
             if (locToken.startsWith("#")) continue;
             if (locToken.startsWith("--input-technology-naming-convention:")
                     || locToken.startsWith("--output-technology-naming-convention:")
-                    || locToken.startsWith("--output-enum-technology-naming-convention:"))
+                    || locToken.startsWith("--output-enum-technology-naming-convention"))
                 return true;
         }
         return false;
@@ -208,13 +204,13 @@ public final class AIcLayeredCodegenSettings {
     private static Map<String, String> profileSelections(String aContent) {
         Set<String> locPrefixes = Set.of(
                 "--input-schema-naming-convention:",
-                "--common-codegen-naming-convention:",
-                "--defs-codegen-naming-convention:",
-                "--sdo-codegen-naming-convention:",
-                "--dointf-naming-convention:",
-                "--sdointf-naming-convention:",
-                "--sdoimpl-naming-convention:",
-                "--output-enum-technology-naming-convention:");
+                "--common-codegen-naming-convention",
+                "--defs-codegen-naming-convention",
+                "--sdo-codegen-naming-convention",
+                "--dointf-naming-convention",
+                "--sdointf-naming-convention",
+                "--sdoimpl-naming-convention",
+                "--output-enum-technology-naming-convention");
         Map<String, String> locResult = new LinkedHashMap<>();
         for (String locLine : aContent.lines().toList()) {
             String locToken = locLine.strip();
@@ -222,7 +218,7 @@ public final class AIcLayeredCodegenSettings {
             if (locEquals <= 0 || locToken.startsWith("#")) continue;
             String locKey = locToken.substring(0, locEquals);
             String locValue = locToken.substring(locEquals + 1);
-            if (!locValue.isEmpty() && locPrefixes.stream().anyMatch(locKey::startsWith))
+            if (!locValue.isEmpty() && locPrefixes.stream().anyMatch(locPrefix -> locPrefix.endsWith(":") ? locKey.startsWith(locPrefix) : locKey.equals(locPrefix)))
                 locResult.put(locKey, locValue);
         }
         return locResult;
@@ -244,21 +240,20 @@ public final class AIcLayeredCodegenSettings {
         Map<String, String> locFamily = new LinkedHashMap<>();
         for (var locEntry : aSignature.entrySet()) {
             String locKey = locEntry.getKey();
-            if (locKey.startsWith("--common-codegen-naming-convention:")
-                    || locKey.startsWith("--defs-codegen-naming-convention:")
-                    || locKey.startsWith("--sdo-codegen-naming-convention:"))
+            if (locKey.startsWith("--common-codegen-naming-convention")
+                    || locKey.startsWith("--defs-codegen-naming-convention")
+                    || locKey.startsWith("--sdo-codegen-naming-convention"))
                 locFamily.put(locKey, locEntry.getValue());
         }
         return locFamily.isEmpty() ? aSignature : locFamily;
     }
 
-    private static String readBuiltIn(String aResource, Path aCheckout) throws IOException {
+    private static String readBuiltIn(String aResource) throws IOException {
         try (InputStream locStream = AIcLayeredCodegenSettings.class.getClassLoader()
                 .getResourceAsStream(aResource)) {
             if (locStream != null)
                 return new String(locStream.readAllBytes(), StandardCharsets.UTF_8);
         }
-        if (Files.isRegularFile(aCheckout)) return Files.readString(aCheckout);
         throw AIsCatalogDiagnostics.fatal(AIsSdoCodegenDiagnosticIds.Fatal.F00003__MISSING_PACKAGED_CODEGEN_SETTINGS, new String[]{String.valueOf(aResource)});
     }
 
@@ -268,18 +263,14 @@ public final class AIcLayeredCodegenSettings {
      * <p>ClassLoader lookup order places the first resource at highest priority.
      * Overlay files are therefore applied in reverse enumeration order, so the
      * first classpath occurrence wins when the same key appears more than once.
-     * An optional checkout overlay participates as a lower-priority fallback.
      *
      * @param aResource package-relative resource name of the overlay
-     * @param aCheckout checkout-relative fallback file
      * @return ordered source/content pairs, from lowest to highest priority
      * @throws IOException if resource enumeration or reading fails
      */
     private static List<Map.Entry<String, String>> readOverlays(
-            String aResource, Path aCheckout) throws IOException {
+            String aResource) throws IOException {
         List<Map.Entry<String, String>> locResult = new ArrayList<>();
-        if (Files.isRegularFile(aCheckout))
-            locResult.add(Map.entry(aCheckout.toString(), Files.readString(aCheckout)));
         ClassLoader locLoader = Thread.currentThread().getContextClassLoader();
         if (locLoader == null) locLoader = AIcLayeredCodegenSettings.class.getClassLoader();
         Enumeration<java.net.URL> locCandidates = locLoader.getResources(aResource);

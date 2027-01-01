@@ -61,20 +61,20 @@ public class AItcCodegenNamingProfileTest {
         for (JsonNode locItem : catalog(locFilename, "SourceStructureNameConventions")) {
             locNames.add(locItem.path("name").asText());
         }
-        String locRead = "dointf-naming-convention:" + aLanguage;
+        String locRead = "dointf-naming-convention";
         Assert.assertEquals(locDefs.get(locRead), locSdo.get(locRead));
         Set<String> locSelected = new HashSet<>();
         for (String locRole : new String[] {"dointf", "sdointf", "sdoimpl"}) {
-            String locName = locSdo.get(locRole + "-naming-convention:" + aLanguage);
+            String locName = locSdo.get(locRole + "-naming-convention");
             Assert.assertNotNull(locName, locRole);
             Assert.assertTrue(locNames.contains(locName), locName);
             Assert.assertFalse(locName.contains("-xml-") || locName.contains("-json-") || locName.contains("-yaml-"));
             locSelected.add(locName);
         }
         Assert.assertEquals(locSelected.size(), 3);
-        Assert.assertTrue(locNames.contains(locDefs.get("output-enum-technology-naming-convention:" + aLanguage)));
+        Assert.assertTrue(locNames.contains(locDefs.get("output-enum-technology-naming-convention")));
         for (Map<String, String> locSettings : java.util.List.of(locDefs, locSdo)) {
-            Assert.assertEquals(locSettings.get("naming-conventions-file:" + aLanguage), "classpath:" + locFilename);
+            Assert.assertEquals(locSettings.get("naming-conventions-file:sourcecode"), "classpath:" + locFilename);
         }
     }
 
@@ -91,8 +91,8 @@ public class AItcCodegenNamingProfileTest {
             Assert.assertEquals(locSettings.get("naming-conventions-file:codegen_" + locGenerator), "classpath:" + locSpecialized);
             JsonNode locSpecific = catalog(locSpecialized, locGenerator.equals("defs") ? "DefsCodegenNameConventions" : "SdoCodegenNameConventions");
             Assert.assertEquals(locSpecific.size(), 1);
-            Assert.assertEquals(locSettings.get("common-codegen-naming-convention:" + aLanguage), locCommonName);
-            Assert.assertEquals(locSpecific.get(0).path("name").asText(), locSettings.get(locGenerator + "-codegen-naming-convention:" + aLanguage));
+            Assert.assertEquals(locSettings.get("common-codegen-naming-convention"), locCommonName);
+            Assert.assertEquals(locSpecific.get(0).path("name").asText(), locSettings.get(locGenerator + "-codegen-naming-convention"));
             Assert.assertEquals(locSpecific.get(0).path("CommonNamingConvention").asText(), locCommonName);
             Assert.assertFalse(locSettings.keySet().stream().anyMatch(aKey -> aKey.startsWith("generated-dataobject-method-naming-convention:")));
         }

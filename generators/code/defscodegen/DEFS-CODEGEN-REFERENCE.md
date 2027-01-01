@@ -205,8 +205,8 @@ alias for existing callers. For an Algites Java configuration:
 ```text
 --naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml
 --naming-conventions-file:codegen_defs=classpath:algites-java-defs-codegen-conventions.yml
---common-codegen-naming-convention:java=algites-java-codegen-common_1
---defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1
+--common-codegen-naming-convention=algites-java-codegen-common_1
+--defs-codegen-naming-convention=algites-java-defscodegen-standard_1
 ```
 
 Python uses the analogous `:python` selectors and `algites-python-*`
@@ -327,23 +327,16 @@ Example:
 
 #### Input and output mapping
 
-The current Defs CLI uses `--defs-input-artifacts:TECH`,
-`--defs-input-paths:TECH`, `--defs-dependency-artifacts:TECH` and
-`--defs-dependency-paths:TECH`, where `TECH` is `java` or `python`.
-The input selectors determine generated contracts; dependency selectors
-only resolve references. Repeated selectors merge semicolon-separated
-entries. Local generation inputs are confined to the selected artifact's
-`src/product/{xmldefs,jsondefs,yamldefs}` and
-`src/develop/{xmldefs,jsondefs,yamldefs}` roots. An explicit artifact or
-source-branch selector enumerates only these direct roots; a narrower selector
-may select a package directory or a single schema within one root. The package
-is the path relative to that root, including any repeated names such as
-`eu.algites.tool.build.yamldefs`. A schema filename suffix must match the root's
-kind. Other repository trees (including build output and documentation) are not
-searched for generation inputs. An explicitly selected published JAR or wheel
-is different: its resource roots have already been flattened by packaging, so
-schema packages are relative to the extracted archive root. Dependency
-selectors remain reference-only and do not add generation inputs.
+The current native Defs CLI uses `--defs-input-paths:KIND` and
+`--defs-input-artifacts:KIND`, where `KIND` is `xmldefs`, `yamldefs` or
+`jsondefs`. Each local directory is the explicit schema package root;
+only schema files of the requested kind below it are selected. Each
+selected archive is treated as a packaged resource root and filtered by the
+same requested kind. No repository or artifact layout is inferred.
+`--defs-dependency-paths` and `--defs-dependency-artifacts` are native
+technology resolution-only selectors. The native CLI writes to
+`--dointf-output-dir`. Repeated input and dependency selectors merge
+semicolon-separated entries.
 
 For an executable example, see
 [Canonical compiler and public CLI](#canonical-compiler-and-public-cli).
@@ -351,7 +344,7 @@ For an executable example, see
 `--input-schema-naming-convention:KIND=ID` selects the explicitly supplied
 schema naming profile. The output-interface and enum naming profiles are
 selected separately for each target technology and semantic role; the
-unqualified legacy `--schema-input-dir` input parameter is not supported.
+input format and native output technology are independent.
 
 `--naming-conventions-file:ENTRY_ID=LOCATION` adds one identifiable entry to the
 combined catalog. `ENTRY_ID` is a stable configuration-entry key; settings
@@ -373,8 +366,8 @@ Java codegen profile uses:
 ```text
 --naming-conventions-file:codegen_common=classpath:algites-java-common-codegen-conventions.yml
 --naming-conventions-file:codegen_defs=classpath:algites-java-defs-codegen-conventions.yml
---common-codegen-naming-convention:java=algites-java-codegen-common_1
---defs-codegen-naming-convention:java=algites-java-defscodegen-standard_1
+--common-codegen-naming-convention=algites-java-codegen-common_1
+--defs-codegen-naming-convention=algites-java-defscodegen-standard_1
 ```
 
 Use `:python` and the corresponding `algites-python-*` resources and IDs for
@@ -386,7 +379,7 @@ must refer to the selected Common profile. The generator rejects a missing
 partner, an incorrect profile family, or a missing `codegen_common` or
 `codegen_defs` catalog entry. The Defs generator never loads SDO-specific roles.
 
-For older callers, `--generated-dataobject-method-naming-convention:TECH=ID`
+For older callers, `--generated-dataobject-method-naming-convention=ID`
 remains an explicit transitional alternative, but **must not** be combined with
 the new profile pair. All stock `*.settings` profiles use the new pair.
 
@@ -454,7 +447,7 @@ using the **entire key before `=`**, including qualifiers separated by `:`.
 The higher layer wins; `--key=` removes an inherited entry. Repeatable options
 such as `--naming-conventions-file:standard=...` have individually named keys.
 Boolean options accept `--check=true` / `--check=false` (bare `--check` is
-accepted as `true`). The old `--schema-input-dir=KIND:PATH` translation is removed. All
+accepted as `true`). All
 technology and role qualifiers remain part of the option name until consumed
 by the native CLI parser.
 
@@ -491,10 +484,10 @@ The previous `resource:NAME.yml` spelling remains a compatibility alias.
 
 #### External schema resources
 
-Use `--defs-input-artifacts:java=group:artifact:version;...` or
-`--defs-input-artifacts:python=distribution>=version;...` to select packaged
-XMLDEFS, YAMLDEFS, and JSONDEFS **generation inputs**. Use their
-`--defs-dependency-artifacts:TECH` counterparts for resolution-only artifacts. See
+Use `--defs-input-artifacts:xmldefs=group:artifact:version;...` with the Java CLI or
+`--defs-input-artifacts:xmldefs=distribution>=version;...` with the Python CLI
+to select packaged XMLDEFS generation inputs. Use `jsondefs` or `yamldefs`
+for the corresponding formats. Use `--defs-dependency-artifacts` for resolution-only artifacts. See
 [CODEGEN-ARTIFACT-INPUTS.md](../CODEGEN-ARTIFACT-INPUTS.md) for Modustro
 selectors, PEP 508 constraints and source bootstrap requirements.
 
@@ -526,22 +519,23 @@ Defs canonical model. The canonical Defs CLI uses public qualified parameters; `
 
 #### Inputs, dependencies and execution
 
-All four source selectors are **qualified by target technology**. No CLI caller,
+Input selectors are qualified by schema format. Dependency selectors and the output directory are unqualified. No CLI caller,
 including bootstrap, creates or supplies an external manifest. Artifact
 selectors are interpreted by the Modustro artifact resolver; explicit paths
-can denote source directories, schema files and supported packaged archives.
+can denote schema directory roots and supported packaged archives.
 List entries are separated by semicolons (`;`); repeating a list selector adds
 entries rather than replacing the earlier list. Java and Python have the same
 source-selection semantics, independently of the native implementation language.
 
 | Option | Scope | Meaning |
 |---|---|---|
-| `--defs-input-artifacts:TECH=LIST` | Java/Python | Packaged schema sources to generate |
-| `--defs-input-paths:TECH=LIST` | Java/Python | Local schema sources to generate |
-| `--defs-dependency-artifacts:TECH=LIST` | Java/Python | Packaged schemas and previously generated contract definitions to **resolve only** |
-| `--defs-dependency-paths:TECH=LIST` | Java/Python | Local schema/contract directories and archives to **resolve only** |
+| `--defs-input-artifacts:KIND=LIST` | Schema format | Packaged schema sources to generate |
+| `--defs-input-paths:KIND=LIST` | Schema format | Local schema sources to generate |
+| `--defs-dependency-artifacts=LIST` | Native technology | Packaged schemas and previously generated contract definitions to **resolve only** |
+| `--defs-dependency-paths=LIST` | Native technology | Local schema/contract directories and archives to **resolve only** |
+| `--dointf-output-dir=PATH` | Native technology | Generated read-only contract output directory |
 
-`TECH` is `java` or `python`. An input selection determines what gets
+`KIND` is `xmldefs`, `yamldefs` or `jsondefs`. The Java and Python native CLIs select their own technology. An input selection determines what gets
 emitted; the dependency collection never expands the set of generated schema
 contracts. For each logical TYPE the new generator emits a single common
 read-only interface, with independent XMLDEFS/JSONDEFS/YAMLDEFS metadata on
@@ -552,13 +546,10 @@ and as per-generator `.settings` defaults.
 
 Local input paths may be outside the checkout: before compiling, the CLI copies
 such sources into its **own invocation UUID worktree**, preserving the
-`xmldefs/`, `jsondefs/`, or `yamldefs/` technology directory and the
-package-relative source structure. A directly selected schema file still
-selects only that file for generation; neighboring files are materialized
-only to preserve relative schema imports. Paths selected as dependencies are
-used exclusively for resolution and are never promoted to generation inputs.
-Source files must retain a technology/package path so naming and package
-identity come from the public naming conventions rather than a guessed title.
+package-relative source structure and sibling schema imports. Paths selected
+as dependencies are used exclusively for resolution and are never promoted to
+generation inputs. The input format and directory root are supplied explicitly;
+individual schema files are not directory roots.
 
 Example (the selected Algites profile can supply the naming flags from the
 ordinary `defscodegen-python.settings` resource):
@@ -566,11 +557,11 @@ ordinary `defscodegen-python.settings` resource):
 ```sh
 python -m eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli \
   --repository-root=. \
-  --defs-input-paths:python=naming/convention/model/src/product/jsondefs \
-  --defs-dependency-paths:python=other/module/intf/src/product/python.gen \
-  --technology-dointf-output-dir:python=naming/convention/model/src/product/python.gen \
-  --common-codegen-naming-convention:python=algites-python-codegen-common_1 \
-  --defs-codegen-naming-convention:python=algites-python-defscodegen-standard_1
+  --defs-input-paths:jsondefs=naming/convention/model/src/product/jsondefs \
+  --defs-dependency-paths=other/module/intf/src/product/python.gen \
+  --dointf-output-dir=naming/convention/model/src/product/python.gen \
+  --common-codegen-naming-convention=algites-python-codegen-common_1 \
+  --defs-codegen-naming-convention=algites-python-defscodegen-standard_1
 ```
 
 Java uses `AIcDefsCodegenCanonicalCli` with exactly the same qualified
@@ -773,8 +764,9 @@ schema identity.
 The primary pipeline computes type keys before output collision handling.
 The dependency registry computes them on materialization. A root type has
 an empty relative type path. An inner synthetic type uses the containing
-type names as its path and a role-derived name numbered in child traversal
-order, for example `Root/ChoiceVariant1` and `Root/ChoiceVariant2`.
+types' canonical names as its path and retains the name assigned by the
+frontend's configured naming composition or explicit source name. The index
+does not derive a name from source-alias syntax or traversal order.
 References are not registered as new declarations. The index rejects
 duplicate structured keys assigned to distinct declarations, rather than
 overwriting a declaration or choosing an arbitrary match. This does not yet
@@ -847,8 +839,8 @@ parent-name comparison. The paired index regressions in
 
 #### Published JAR and wheel dependencies (offline)
 
-Each `--defs-dependency-paths:java` entry may identify a compiled JAR, a
-`.class` tree or a checkout; `--defs-dependency-paths:python` may identify a
+With the Java CLI, each `--defs-dependency-paths` entry may identify a compiled JAR, a
+`.class` tree or a source tree; with the Python CLI the same option may identify a
 wheel, a Python module tree or a checkout. An archive is expanded **only** into
 the current invocation's UUID `tmp/` directory, never into a shared source
 root. The dependency index looks for published XSDs and JSON/YAML schemas by
@@ -860,14 +852,19 @@ modules (without importing or executing them). An external schema reference
 becomes an inherited type **only** if its corresponding read-only interface
 is resolved unambiguously. Writable SDO contracts must be excluded.
 
-For example, the selected input may be one `child_1.xsd` while the
+For example, the selected XMLDEFS input root may contain `child_1.xsd` while the
 corresponding parent XSD and Java `.class` live in `dependency.jar` and its
 Python read-only interface lives in `dependency.whl`:
 
 ```text
---defs-input-paths:python=sample/intf/src/product/xmldefs/example/contracts/child_1.xsd
---defs-dependency-paths:java=/libraries/dependency.jar
---defs-dependency-paths:python=/libraries/dependency.whl
+# Java CLI
+--defs-input-paths:xmldefs=sample/intf/src/product/xmldefs
+--defs-dependency-paths=/libraries/dependency.jar
+--dointf-output-dir=sample/intf/src/product/java.gen
+# Python CLI
+--defs-input-paths:xmldefs=sample/intf/src/product/xmldefs
+--defs-dependency-paths=/libraries/dependency.whl
+--dointf-output-dir=sample/intf/src/product/python.gen
 ```
 
 The Java-specific identity key is `{targetNamespace}localTypeName` for XSD
@@ -975,17 +972,18 @@ are declared on the child. Inherited fields are validated against their parent;
 contradictory metadata or an unresolved parent fails generation. Parent references
 may be file-relative or local JSON Pointers. Equivalent JSON/YAML representations
 may merge while preserving the same parent relationship. A document wrapper
-consisting solely of a reserved
-schema-metadata conjunct and a reference to a local object definition is the
-exception: it projects the actual object's fields and preserves that object's
-genuine parents and nested type identities. The wrapper does not introduce an
-artificial inheritance edge. The named local content and any embedded anchors
-remain independently referenceable. An explicitly named closed embedded content view (the
-`EmbeddedContent` anchor, `allOf` reference to the same content, and
-`unevaluatedProperties: false`) likewise projects the content members. An
-explicit business name such as `CapabilityDefinitionType` remains unchanged;
-generic local helper names are scoped by their document owner and retain
-their inheritance relationship. The original
+consisting solely of a reserved schema-metadata conjunct and a reference to a
+local object definition retains the ordinary inheritance edge to the content.
+Reserved metadata does not become a DataObject field. The wrapper and named
+closed embedded views (including an `EmbeddedContent` anchor with
+`unevaluatedProperties: false`) inherit the content's fields rather than
+redeclaring them. Nested synthetic types belong only to the original content
+declaration. An `allOf` reference becomes a wire-transparent composed member
+only when explicitly marked with
+`x-algites-defscodegen-embedded-with-semantic-field-name`.
+The named local content and embedded anchors remain independently referenceable.
+An explicit business name such as `CapabilityDefinitionType` remains unchanged;
+generic local helper names are scoped by their document owner. The original
 wire schema is unchanged.
 Arbitrary multiple-base
 `allOf` is not supported. XSD direct attributes are projected into canonical
@@ -1117,7 +1115,7 @@ XMLDefs properties preserve `AIcdXmlFieldRepresentation` through the canonical
 property model. Generated Java member getters carry `@AIaDataObjectFieldXmlSchema`
 and generated Python read interfaces carry `__xml_schema_fields__`, preserving
 the XML namespace, local name and `ELEMENT`/`ATTRIBUTE` distinction independently
-of `AIaDataObjectField.fieldName` and the generated language identifier. XSD
+of the semantic field name and the generated language identifier. XSD
 qualification uses the local declaration's `form` or the schema's corresponding
 form default, never a blanket `targetNamespace` assumption.
 
@@ -1428,7 +1426,7 @@ format's identity into a different format's annotation.
 @AIaDataObjectXmlSchema(definitionKind = AInXmlObjectDefinitionKind.TYPE,
     namespace = "urn:example", namespaceLocalName = "Example")
 interface AIigExample_1 extends AIiDataObject {
-    @AIaDataObjectField(dataFieldName = "Code")
+    @AIaDataObjectField
     @AIaDataObjectFieldXmlSchema(namespaceLocalName = "code",
         valueKind = AInXmlNamedValueKind.ATTRIBUTE)
     String getCode();
@@ -1463,9 +1461,9 @@ current test tree.
 
 | Anotace | Java package | Python modul |
 |---|---|---|
-| `AIaDataObjectJsonSchema` | `eu.algites.lib.data.dataobject.jsonschema` | `eu.algites.lib.data.dataobject.jsondefs.aia_data_object_json_schema` |
-| `AIaDataObjectXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema` |
-| `AIaDataObjectFieldXmlSchema` | `eu.algites.lib.data.dataobject.xmlschema` | `eu.algites.lib.data.dataobject.xmldefs.aia_data_object_field_xml_schema` |
+| `AIaDataObjectJsonSchema` | `eu.algites.lib.data.dataobject.binding.json` | `eu.algites.lib.data.dataobject.binding.json.aia_data_object_json_schema` |
+| `AIaDataObjectXmlSchema` | `eu.algites.lib.data.dataobject.binding.xml` | `eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema` |
+| `AIaDataObjectFieldXmlSchema` | `eu.algites.lib.data.dataobject.binding.xml` | `eu.algites.lib.data.dataobject.binding.xml.aia_data_object_field_xml_schema` |
 
 Current schema annotations live in the dedicated Java `dataobject`
 format packages and corresponding Python `jsondefs`, `yamldefs`, and
@@ -3018,7 +3016,7 @@ source errors must be corrected in the generators and never patched in
 `*.gen.boot` after generation.
 
 The naming convention for generated enums is read from the existing
-`--output-enum-technology-naming-convention:java|python=…` lines in the selected
+`--output-enum-technology-naming-convention|python=…` lines in the selected
 Defs `.settings` files. The corresponding file-stem composition is resolved
 from the selected source-code naming catalog (no hardcoded `AIng`/`AIig` prefix).
 
@@ -3039,8 +3037,7 @@ when `xs:element` or `xs:attribute` has an inline restricted `xs:simpleType`
 containing `xs:enumeration`, or when a JSONDEFS/YAMLDEFS object `properties`
 member declares an inline `enum` or scalar `const`. The
 `synthetic_inline_enum_type` role names these nominal enums uniformly from the
-containing type and member name (e.g. `NameFragmentsSegmentValueKind` or
-`PersonStatus`). It is configurable in every Defs naming profile; the getter
+local member name (e.g. `Kind` or `Status` in the default profiles). It is configurable in every Defs naming profile; the getter
 uses the nominal enum instead of the underlying scalar. The same role is used
 for an inline JSON/YAML `propertyNames` enum on an indexed object-keyed list.
 Anonymous object properties still use `synthetic_property_type`. Explicit
@@ -3218,8 +3215,12 @@ flowchart TD
 
 For JSON/YAML the member comes from the decoded JSON Pointer segment of the
 collection (or the owner for a root array); for XML it comes from the repeated
-element name. The selected profile determines the final composition. No
-suffix deduplication is performed. Custom naming profiles must migrate the
+element name. The selected profile determines the final composition. By default,
+synthetic names are local to the containing type; the owner is represented by
+the canonical type path. Document content helpers declared as root-level
+types retain their owner via the `rootOwnerType` naming variable. Custom
+compositions can still use the `ownerType` variable. No suffix deduplication
+is performed. Custom naming profiles must migrate the
 former `synthetic_list_item_type` role and any associated composition IDs to
 `synthetic_collection_item_type`.
 
@@ -3298,8 +3299,8 @@ Supply the source-structure naming convention for each requested technology,
 analogously to the generated `dointf-naming-convention`:
 
 ```properties
---nongenerated-business-parent-intf-naming-convention:java=algites-java-intf-file-name_1
---nongenerated-business-parent-intf-naming-convention:python=algites-python-intf-file-name_1
+--nongenerated-business-parent-intf-naming-convention=algites-java-intf-file-name_1
+--nongenerated-business-parent-intf-naming-convention=algites-python-intf-file-name_1
 ```
 
 The standard Algites, standard-prefix and standard-postfix Defs settings select
@@ -3461,9 +3462,8 @@ contracts alone do not describe scalar alias internals.
 
 Wrapper placement is emitted through `AIaDataObjectFieldXmlSchema`,
 `AIaDataObjectFieldJsonSchema` and `AIaDataObjectFieldYamlSchema`, never
-through the common `AIaDataObjectField` annotation. The latter continues to
-carry the canonical `dataFieldName`, even when a source dialect has no wire
-wrapper. The Java and Python emitters derive placement from the corresponding
+through the common `AIaDataObjectField` annotation. External names belong to
+the respective format-specific field annotations. The Java and Python emitters derive placement from the corresponding
 source binding group (`embedded_group`). In the canonical model, the existing
 technology-to-source binding groups hold the format-specific placement without
 requiring a new schema version. `ElementKind.EMBEDDED` remains a structural

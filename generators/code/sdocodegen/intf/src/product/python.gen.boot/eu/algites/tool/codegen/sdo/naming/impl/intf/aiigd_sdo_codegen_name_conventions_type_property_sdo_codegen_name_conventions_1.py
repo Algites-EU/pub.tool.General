@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from eu.algites.tool.codegen.sdo.naming.aiig_sdo_codegen_name_conventions_type_property_name_conventions_1 import AIigSdoCodegenNameConventionsTypePropertyNameConventions_1
     from eu.algites.tool.codegen.sdo.naming.impl.intf.aiigd_sdo_codegen_name_conventions_type_property_name_conventions_1 import AIigdSdoCodegenNameConventionsTypePropertyNameConventions_1
-from eu.algites.lib.data.dataobject.xmldefs.aia_data_object_xml_schema import AIaDataObjectXmlSchema
-from eu.algites.lib.data.dataobject.xmldefs.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
+from eu.algites.lib.data.dataobject.binding.xml.aia_data_object_xml_schema import AIaDataObjectXmlSchema
+from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
 from eu.algites.lib.data.dataobject.aicd_data_object import AIcdDataObject
 from eu.algites.lib.common.object.props.labels.aia_field_label import AIaFieldLabel
 from eu.algites.lib.data.dataobject.ain_field_setter_inheritance_policy import AInFieldSetterInheritancePolicy

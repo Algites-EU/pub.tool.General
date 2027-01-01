@@ -94,7 +94,7 @@ def test_keyed_list_equivalent_merge_and_conflicts():
 def test_emitter_rejects_index_on_scalar_elements_before_returning_sources():
     """Index extraction requires a named structured element, never a scalar."""
     original, = roots()
-    names = {original.identity: Names('AIigOrganization', 'AIigOrganization', 'aiig_organization')}
+    names = {original.identity: Names('AIigOrganization', 'aiig_organization')}
     with pytest.raises(NotImplementedError, match='named TYPE'):
         Emitter(_profile(), names, 'test.output').render((original,))
 
