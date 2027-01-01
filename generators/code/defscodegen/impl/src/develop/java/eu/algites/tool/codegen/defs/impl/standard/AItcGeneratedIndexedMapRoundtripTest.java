@@ -1,5 +1,10 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
+import eu.algites.lib.naming.convention.AIcdNameConventionProviderResolutionContext;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalogProviderFactory;
+import eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.algites.lib.data.dataobject.AIiDataObject;
 import eu.algites.lib.data.smartdataobject.impl.common.AIcSmartDataObject;
@@ -9,7 +14,6 @@ import eu.algites.lib.data.smartdataobject.impl.common.AIsSmartDataObjectDataTre
 import eu.algites.lib.data.smartdataobject.impl.format.json.AIcJsonFormatBindingProvider;
 import eu.algites.lib.data.smartdataobject.impl.format.yaml.AIcYamlFormatBindingProvider;
 import eu.algites.lib.data.smartdataobject.impl.format.xml.AIcXmlFormatBindingProvider;
-import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.defs.impl.cli.AIcDefsCodegenCanonicalCli;
 import eu.algites.tool.codegen.sdo.impl.standard.AIcSdoCodegenService;
 import java.io.StringReader;
@@ -89,9 +93,9 @@ public final class AItcGeneratedIndexedMapRoundtripTest {
             Path locSdo = Files.createDirectories(locRoot.resolve("sdo"));
             Path locClasses = Files.createDirectories(locRoot.resolve("classes"));
             compile(locRead, locClasses);
-            var locNames = AIcNameConventionCatalog.loadResource("algites-java-name-conventions.yml");
-            var locCommon = AIcNameConventionCatalog.loadResource("algites-java-common-codegen-conventions.yml");
-            var locSdo = AIcNameConventionCatalog.loadResource("algites-java-sdo-codegen-conventions.yml");
+            var locNames = namingCatalog("java", "algites", null);
+            var locCommon = namingCatalog("java:commoncodegen", "algites", null);
+            var locSdo = namingCatalog("java:sdocodegen", "algites", null);
             var locService = new AIcSdoCodegenService("algites-java-gen-intf-versioned-file-name_1", "algites-java-gen-data-intf-versioned-file-name_1", "algites-java-gen-data-class-versioned-file-name_1", "algites-java-codegen-common_1", locCommon, "algites-java-sdocodegen-standard_1", locSdo);
             var locImplementations = new ArrayList<String>();
             try (var locLoader = new URLClassLoader(new URL[]{locClasses.toUri().toURL()}, getClass().getClassLoader())) {
@@ -225,5 +229,13 @@ public final class AItcGeneratedIndexedMapRoundtripTest {
         Assert.assertFalse(locSources.isEmpty(), "No Java sources in " + aSource);
         locArguments.addAll(locSources.stream().map(Path::toString).toList());
         Assert.assertEquals(locCompiler.run(null, null, null, locArguments.toArray(String[]::new)), 0, "Generated Java compilation failed");
+    }
+
+    /** Resolves the explicitly selected test provider, including a custom source if supplied. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static AIiNameConventionCatalog<?> namingCatalog(String aCategory, String aProvider,
+            AIcdNameConventionProviderResolutionContext aContext) {
+        return (AIiNameConventionCatalog<?>) AIsCategoryProviderDiscovery.getRegistry().getInstance(
+                (Class) AIiNameConventionCatalogProviderFactory.class, aCategory, aProvider, aContext);
     }
 }

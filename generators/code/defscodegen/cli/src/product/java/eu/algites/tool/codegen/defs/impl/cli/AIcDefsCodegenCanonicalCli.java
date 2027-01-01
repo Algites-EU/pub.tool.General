@@ -11,7 +11,6 @@ import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.common.AIcCodegenNamingCatalogResolver;
 import eu.algites.tool.codegen.common.AIcCodegenWorkspace;
 import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
-import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalCompiler;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalSchemaFrontend;
@@ -739,7 +738,7 @@ public final class AIcDefsCodegenCanonicalCli {
                 locXml.get("catalog") instanceof String locPath ? List.of(locPath) : List.of(), aManifest.toAbsolutePath().getParent()) : null;
         var locStandard = AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE.equals(locIdentifier)
                 || AIcDefsCodegenSchemaIdentity.STANDARD_PROFILE.equals(locLocation)
-                ? AIcNameConventionCatalog.loadResource("standard-schema-identity-conventions.yml") : null;
+                ? AIcDefsCodegenSchemaIdentity.standardCatalog() : null;
         return new AIcDefsCodegenExternalContractIndex.NativeNaming(locCatalogs, locConventions, locFormats,
                 (aNamespace, aLocation) -> {
                     String locRaw = locIdentifier != null && !aNamespace.isBlank() ? aNamespace : aLocation;

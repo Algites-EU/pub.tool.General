@@ -2,8 +2,8 @@ package eu.algites.tool.codegen.defs.impl.intf;
 
 /** Generated mutable contract derived from AIigInputProfileType_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "Defines how defs-codegen interprets one supported source-definition family.", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.input-profile#/$defs/InputProfileType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.input-profile#/$defs/InputProfileType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.input-profile#/$defs/InputProfileType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.input-profile#/$defs/InputProfileType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
 @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/input-profile_1.xsd", namespaceLocalName = "InputProfileType")
 public interface AIigdInputProfileType_1 extends eu.algites.tool.codegen.defs.AIigInputProfileType_1, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {
     /** Typed writable access to field NamingProfile under the published setter policy. */

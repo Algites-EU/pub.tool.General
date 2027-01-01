@@ -24,6 +24,9 @@ from .aiig_type_content_1 import AIigTypeContent_1
 @AIcdDataObject()
 class AIigTypeContentVariantReference2_1(AIigTypeContent_1, abstract=True):
     """Exclusive canonical object variant"""
+    class CONST:
+        SEMANTIC_FIELD_NAME___REFERENCE = 'Reference'
+
     __xml_choice_component_names__ = ('reference',)
     __data_object_type_imports__ = {'AIigTypeReference_1': 'eu.algites.tool.codegen.defs.model.aiig_type_reference_1:AIigTypeReference_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}reference',)

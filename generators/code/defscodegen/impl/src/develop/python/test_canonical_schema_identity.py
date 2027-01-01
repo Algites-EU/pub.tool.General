@@ -4,7 +4,6 @@ from pathlib import Path
 import json
 import yaml
 
-from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
 from eu.algites.tool.codegen.common.naming_profiles import resolve_codegen_naming_profiles
 from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import (
     extract_schema_identity, Kind, SchemaIdentityKey, declared_schema_id)
@@ -13,6 +12,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import 
 from eu.algites.tool.codegen.defs.impl.standard.canonical_contract_payload import AIcDefsCodegenCanonicalContractPayload
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import (
     AIcdDefsCodegenSourceDocument, AIcDefsCodegenCanonicalPipeline)
+from naming_catalog_fixture import naming_catalog
 
 TOOL = next(p for p in Path(__file__).resolve().parents if p.name == 'pub.tool.General')
 
@@ -53,7 +53,7 @@ def test_algites_identity_and_source_binding_for_three_formats():
             raw = f'https://{domain}/api/{family}s/eu/algites/example_2{suffix}'
             source = _xsd(raw) if kind is Kind.XMLDEFS else {
                 '$id': raw, 'type': 'object', 'properties': {'Value': {'type': 'string'}}}
-            catalog = AIcNameConventionCatalog.load_resource(f'algites-{family}-name-conventions.yml')
+            catalog = naming_catalog(family + 's')
             key = extract_schema_identity(kind, source, 'example', catalog, f'algites-{family}-schema-versioned-identity_1')
             keys.append(key)
             frontend = AIcDefsCodegenCanonicalSchemaFrontend(_naming())
@@ -290,7 +290,7 @@ def test_identifier_priority_and_location_fallback():
     (Kind.XMLDEFS, "xmldef", ".xsd"),
 ])
 def test_algites_location_convention_rejects_local_and_accepts_published_sources(kind, family, suffix):
-    catalog = AIcNameConventionCatalog.load_resource(f"algites-{family}-name-conventions.yml")
+    catalog = naming_catalog(family + 's')
     profile = f"algites-{family}-schema-versioned-source-location-identity_1"
     content = _xsd("") if kind is Kind.XMLDEFS else {}
     local = f"artifact/src/product/{family}s/eu/example/model_2{suffix}"

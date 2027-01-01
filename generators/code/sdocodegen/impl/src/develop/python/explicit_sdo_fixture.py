@@ -5,6 +5,7 @@ from pathlib import Path
 
 from eu.algites.tool.codegen.sdo.aicd_sdo_codegen_naming import AIcdSdoCodegenNaming
 from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
+from naming_catalog_fixture import naming_catalog
 
 
 class AItcConfiguredSdoGenerator:
@@ -18,16 +19,11 @@ class AItcConfiguredSdoGenerator:
 
     @staticmethod
     def _naming(read_contract, configured=None):
-        from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import (
-            AIcNameConventionCatalog)
         from eu.algites.lib.data.dataobject.binding.xml.ain_xml_object_definition_kind import AInXmlObjectDefinitionKind
         if configured is None:
-            common = Path(__file__).resolve().parents[8]
-            library = common/'pub.lib.General/naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-            tool = common/'pub.tool.General/generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-            catalog = AIcNameConventionCatalog.load(library/'algites-python-name-conventions.yml')
-            common_catalog = AIcNameConventionCatalog.load(tool/'algites-python-common-codegen-conventions.yml')
-            sdo_catalog = AIcNameConventionCatalog.load(tool/'algites-python-sdo-codegen-conventions.yml')
+            catalog = naming_catalog('python')
+            common_catalog = naming_catalog('python:commoncodegen')
+            sdo_catalog = naming_catalog('python:sdocodegen')
         else:
             catalog = configured.name_catalog
             common_catalog = configured.common_catalog

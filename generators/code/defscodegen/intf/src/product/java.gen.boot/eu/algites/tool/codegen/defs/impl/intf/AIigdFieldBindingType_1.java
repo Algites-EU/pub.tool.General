@@ -2,8 +2,8 @@ package eu.algites.tool.codegen.defs.impl.intf;
 
 /** Generated mutable contract derived from AIigFieldBindingType_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "Maps a schema resource and JSON pointer to an optional generated field binding.", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/FieldBindingType", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
 @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/schema-field-bindings_1.xsd", namespaceLocalName = "FieldBindingType")
 public interface AIigdFieldBindingType_1 extends eu.algites.tool.codegen.defs.AIigFieldBindingType_1, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {
     /** Typed writable access to field CommonOneOfFields under the published setter policy. */

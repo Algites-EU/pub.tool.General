@@ -177,6 +177,8 @@ def test_structured_choice_interfaces_compile_and_preserve_fields(tmp_path, monk
     import inspect
     assert issubclass(cls, base)
     assert inspect.isabstract(cls)
+    assert cls.CONST.SEMANTIC_FIELD_NAME___NAME == cls.getName.__name__[3:]
+    assert cls.CONST.SEMANTIC_FIELD_NAME___AGE == cls.getAge.__name__[3:]
     assert cls.getName.__annotations__['return'] == 'str'
     assert cls.getAge.__annotations__['return'] == 'int | None'
     with pytest.raises(TypeError):

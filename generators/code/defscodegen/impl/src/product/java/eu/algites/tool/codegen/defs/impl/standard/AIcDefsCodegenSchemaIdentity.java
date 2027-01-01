@@ -3,7 +3,10 @@ package eu.algites.tool.codegen.defs.impl.standard;
 import eu.algites.lib.naming.convention.AIiNameComponentValue;
 import eu.algites.lib.naming.convention.AIcdMultipleNameComponentValue;
 import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
-import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
+import eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalogProviderFactory;
+import eu.algites.lib.naming.convention.AIcdNameConventionProviderResolutionContext;
+
 import eu.algites.tool.codegen.common.AIsCatalogDiagnostics;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import java.io.IOException;
@@ -99,9 +102,18 @@ public final class AIcDefsCodegenSchemaIdentity {
         return locText;
     }
 
-    private static volatile AIcNameConventionCatalog standard;
-    private static synchronized AIcNameConventionCatalog standardCatalog() throws IOException {
-        if (standard == null) standard = AIcNameConventionCatalog.loadResource("standard-schema-identity-conventions.yml");
+    private static volatile AIiNameConventionCatalog<?> standard;
+    /** Resolve the standalone standard schema identity catalog without merging a language profile. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static synchronized AIiNameConventionCatalog<?> standardCatalog() throws IOException {
+        if (standard == null) {
+            var locSource = AIcDefsCodegenSchemaIdentity.class.getClassLoader().getResource(
+                    "eu/algites/lib/naming/convention/sourcecode/standard-schema-identity-conventions.yml");
+            if (locSource == null) throw new IOException("Missing standard schema identity catalog");
+            standard = (AIiNameConventionCatalog<?>) AIsCategoryProviderDiscovery.getRegistry().getInstance(
+                    (Class) AIiNameConventionCatalogProviderFactory.class, "source-structure", "standard",
+                    new AIcdNameConventionProviderResolutionContext(locSource, null, null));
+        }
         return standard;
     }
 

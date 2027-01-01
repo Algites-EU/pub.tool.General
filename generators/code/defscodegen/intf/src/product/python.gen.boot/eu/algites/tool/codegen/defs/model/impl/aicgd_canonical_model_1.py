@@ -19,8 +19,8 @@ from eu.algites.tool.codegen.defs.model.aiig_canonical_model_1 import AIigCanoni
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigCanonicalModel_1,))
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.yamldef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/defs/model/canonical-model_1.jsondef.schema.json', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.model.canonical-model', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.yamldef.schema.json', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
 class AIcgdCanonicalModel_1(AIcTypedSmartDataObject, AIigdCanonicalModel_1['AIigdType_1']):
     """Generated implementation; inherited fields use parent behavior."""
 

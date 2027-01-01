@@ -7,6 +7,10 @@ package eu.algites.tool.codegen.defs.model;
  */
 @eu.algites.lib.data.dataobject.AIaDataObject()
 public non-sealed interface AIigTypeReferenceVariantSourceReference1_1 extends AIigTypeReference_1 {
+    interface CONST {
+        String SEMANTIC_FIELD_NAME___SOURCE_REFERENCE = "SourceReference";
+    }
+
     /**
      * Return the possible first XML QNames of this variant.
      * @return immutable set of expanded names without synthetic wrappers

@@ -30,8 +30,8 @@ TSdoCodegenNameConventions = TypeVar('TSdoCodegenNameConventions', bound='AIigdS
 
 
 @AIcdDataObject(title='', description='New sdo naming profiles; other-domain roles forbidden.', setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.jsondef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.yamldef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.jsondef.schema.json', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.yamldef.schema.json', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
 class AIigdSdocodegenNamingConventions_1(AIigSdocodegenNamingConventions_1, AIigdCommonNamingConventions_1[TVariableConventions, TNameCompositions, TNameFragments], AIiTypedSmartDataObject, Generic[TVariableConventions, TNameCompositions, TNameFragments, TSdoCodegenNameConventions], abstract=True):
     """Presence-aware setters, raw getters and unsetters."""
     __field_labels__ = {**getattr(AIigSdocodegenNamingConventions_1, '__field_labels__', {}),

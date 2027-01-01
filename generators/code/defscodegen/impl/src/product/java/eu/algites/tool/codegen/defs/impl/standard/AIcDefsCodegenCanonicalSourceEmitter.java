@@ -1208,6 +1208,29 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
         return result;
     }
 
+    private void appendFieldConstants(StringBuilder aResult, String aContainer, Map<String, String> aValues) {
+        aResult.append("    /** Canonical key IDs and logical field names for this DataObject. */\n")
+                .append("    interface ").append(aContainer).append(" {\n");
+        for (var locEntry : aValues.entrySet()) {
+            aResult.append("        /** Canonical source identifier ")
+                    .append(javaDoc(locEntry.getValue())).append(". */\n")
+                    .append("        String ").append(locEntry.getKey()).append(" = ")
+                    .append(javaString(locEntry.getValue())).append(";\n");
+        }
+        aResult.append("    }\n\n");
+    }
+
+    private void appendVariantFieldConstants(StringBuilder aResult, AIcDefsCanonicalType aType,
+            List<String> aGetters) {
+        Map<String, String> locValues = new LinkedHashMap<>();
+        for (String locGetter : aGetters) {
+            String locSemantic = locGetter.startsWith("_get") ? locGetter.substring(4) : locGetter.substring(3);
+            registerFieldConstant(locValues, aType, "semantic_field_name_constant", locSemantic);
+        }
+        if (!locValues.isEmpty())
+            appendFieldConstants(aResult, identifier(naming.render("const_container_interface", aType.name(), Map.of())), locValues);
+    }
+
     private void registerFieldConstant(Map<String, String> result, AIcDefsCanonicalType type,
             String role, String value) {
         String symbol = identifier(naming.render(role, value, Map.of()));
@@ -1658,6 +1681,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
             if (type.structure() instanceof AIcDefsCanonicalResolutionTerminalTypeNode) {
                 String locScalarType = typed(type.structure(), types, type.identity() + "/value");
                 String locGetter = identifier(naming.render("standard_getter", "value", Map.of()));
+                appendVariantFieldConstants(result, type, List.of(locGetter));
                 var locOwner = (AIcDefsCanonicalElementList) types.get(choiceParents.get(type.identity())).structure();
                 var locBranch = locOwner.children().stream().filter(aChild -> aChild instanceof AIcDefsCanonicalElement aElement
                         && aElement.structure() instanceof AIcDefsCanonicalType aVariant
@@ -1676,6 +1700,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                 return result.toString();
             }
             var fields = members(type, types);
+            appendVariantFieldConstants(result, type, fields.stream().map(aField -> aField.getter()).toList());
             int index = 0;
             for (var field : fields) {
                 String doc = javaDoc(field.description().isBlank()
@@ -1844,15 +1869,7 @@ public final class AIcDefsCodegenCanonicalSourceEmitter {
                     || member.setter().equals(constContainer))) {
                 throw new IllegalArgumentException(AIsCatalogDiagnostics.text(AIsDefsCodegenDiagnosticIds.Error.E00652__CONST_CONTAINER_COLLIDES_WITH_A_METHOD_IN, String.valueOf(type.identity())));
             }
-            result.append("    /** Canonical key IDs and logical field names for this DataObject. */\n")
-                    .append("    interface ").append(constContainer).append(" {\n");
-            for (var entry : constValues.entrySet()) {
-                result.append("        /** Canonical source identifier ")
-                        .append(javaDoc(entry.getValue())).append(". */\n")
-                        .append("        String ").append(entry.getKey()).append(" = ")
-                        .append(javaString(entry.getValue())).append(";\n");
-            }
-            result.append("    }\n\n");
+            appendFieldConstants(result, constContainer, constValues);
         }
         for (int position = 0; position < members.size(); position++) {
             var field = members.get(position);

@@ -2,8 +2,8 @@ package eu.algites.tool.codegen.defs.model.impl.intf;
 
 /** Generated mutable contract derived from AIigMap_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "Ordinary or integrated property map", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Map", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Map", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Map", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/Map", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
 @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "Map")
 public interface AIigdMap_1<TSourceBindings extends eu.algites.tool.codegen.defs.model.impl.intf.AIigdSourceBindings_1<?>> extends eu.algites.tool.codegen.defs.model.AIigMap_1, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {
     void setKeyType(eu.algites.tool.codegen.defs.model.impl.intf.AIigdStructure_1 aKeyType);

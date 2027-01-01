@@ -7,6 +7,10 @@ package eu.algites.tool.codegen.defs.model;
  */
 @eu.algites.lib.data.dataobject.AIaDataObject()
 public non-sealed interface AIigStructureVariantResolutionTerminalTypeNode6_1 extends AIigStructure_1 {
+    interface CONST {
+        String SEMANTIC_FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE = "ResolutionTerminalTypeNode";
+    }
+
     /**
      * Return the possible first XML QNames of this variant.
      * @return immutable set of expanded names without synthetic wrappers

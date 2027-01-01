@@ -910,6 +910,20 @@ class AIcDefsCodegenCanonicalSourceEmitter:
             results.append((name, getter, setter, value_type, minimum, maximum, description))
         return results
 
+    def _variant_field_constants(self, node, getters):
+        values = {}
+        for getter in getters:
+            semantic = getter[4:] if getter.startswith('_get') else getter[3:]
+            symbol = _identifier(self.naming.method_name('semantic_field_name_constant', semantic))
+            previous = values.setdefault(symbol, semantic)
+            if previous != semantic:
+                raise ValueError(_catalog_text(AIsDefsCodegenDiagnosticIds.Error.E00400__CONFLICTING_KEY_OR_FIELD_CONSTANT_IN_MAPS_TO_BOTH, str(node.identity), symbol, repr(previous), repr(semantic)))
+        if not values:
+            return ''
+        container = _identifier(self.naming.method_name('const_container_interface', node.name))
+        return f'    class {container}:\n' + ''.join(
+            f'        {symbol} = {value!r}\n' for symbol, value in values.items()) + '\n'
+
     def _key_constants(self, node: TypeNode, types: Mapping[str, TypeNode]) -> tuple[str, dict[tuple[str, str], str]]:
         """Assign CONST identifiers for every object member and collection index.
 
@@ -1253,6 +1267,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                         + f'@AIcdDataObject(description={node.description!r}' + self._identity_metadata(node) + ')\n'
                         + f'class {name}({self._python_base_ref(node, base)}, abstract=True):\n'
                         + f'    __xml_choice_component_names__ = {(branch.name,)!r}\n'
+                        + self._variant_field_constants(node, (getter,))
                         + xml_annotation
                         + f'    @AIaDataObjectField(order=0, presence=AInFieldPresenceKind.REQUIRED)\n'
                         + constraints + '    @abstractmethod\n'
@@ -1274,6 +1289,7 @@ class AIcDefsCodegenCanonicalSourceEmitter:
                      f'    __xml_choice_component_names__ = '
                      f'{tuple(field[0] for field in fields)!r}\n',
                      f'    __data_object_type_imports__ = {self._python_type_imports(node, fields, types)!r}\n']
+            lines.append(self._variant_field_constants(node, (field[1] for field in fields)))
             # Read-only enum types are imported under TYPE_CHECKING by the
             # generated contract. Give the XML runtime an exact lazy symbol
             # rather than degrading the wire value to an untyped string.

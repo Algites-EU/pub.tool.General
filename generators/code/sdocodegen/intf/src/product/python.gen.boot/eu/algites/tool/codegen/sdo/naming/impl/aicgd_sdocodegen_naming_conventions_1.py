@@ -25,8 +25,8 @@ from eu.algites.tool.codegen.sdo.naming.aiig_sdocodegen_naming_conventions_1 imp
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigSdocodegenNamingConventions_1,))
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.jsondef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.yamldef.schema.json', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/jsondefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.jsondef.schema.json', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.sdo.naming.sdocodegen-naming-conventions', schema_version=1, schema_url='https://defs.dev.algites.eu/api/yamldefs/eu/algites/tool/codegen/sdo/naming/sdocodegen-naming-conventions_1.yamldef.schema.json', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
 class AIcgdSdocodegenNamingConventions_1(AIcTypedSmartDataObject, AIigdSdocodegenNamingConventions_1['AIigdVariableConventions_1', 'AIigdNameCompositions_1', 'AIigdNameFragments_1', 'AIigdSdocodegenNamingConventionsPropertySdoCodegenNameConventions_1']):
     """Generated implementation of all effective contract fields."""
 

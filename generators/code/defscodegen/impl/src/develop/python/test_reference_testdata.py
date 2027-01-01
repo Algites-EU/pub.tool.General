@@ -6,6 +6,7 @@ from importlib.resources import files
 import yaml
 from jsonschema import Draft202012Validator
 from lxml import etree
+from naming_catalog_fixture import naming_catalog
 
 
 def test_reference_schema_documents():
@@ -64,7 +65,6 @@ def test_reference_generated_typed_roundtrips(tmp_path, monkeypatch):
     """Compile the shared schema batches, generate SDOs and compare semantic data."""
     import importlib
     from test_canonical_native_cli import _manifest, _run_private_batches, LIB, TOOL
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
     from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     from eu.algites.lib.data.smartdataobject.impl.common.aic_standard_variant_smart_data_object_factory import AIcStandardVariantSmartDataObjectFactory
@@ -97,11 +97,9 @@ def test_reference_generated_typed_roundtrips(tmp_path, monkeypatch):
     for locFile in locOutput.rglob('*.py'):
         compile(locFile.read_text(), str(locFile), 'exec')
     monkeypatch.syspath_prepend(str(locOutput))
-    locLibrary = LIB / 'naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-    locTool = TOOL / 'generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-    locCatalog = AIcNameConventionCatalog.load(locLibrary / 'algites-python-name-conventions.yml')
-    locCommon = AIcNameConventionCatalog.load(locTool / 'algites-python-common-codegen-conventions.yml')
-    locSdo = AIcNameConventionCatalog.load(locTool / 'algites-python-sdo-codegen-conventions.yml')
+    locCatalog = naming_catalog('python')
+    locCommon = naming_catalog('python:commoncodegen')
+    locSdo = naming_catalog('python:sdocodegen')
     locNaming = ('algites-python-gen-intf-versioned-file-name_1',
                  'algites-python-gen-data-intf-versioned-file-name_1',
                  'algites-python-gen-data-class-versioned-file-name_1', locCatalog, locCommon, 'algites-python-codegen-common_1', locSdo, 'algites-python-sdocodegen-standard_1')

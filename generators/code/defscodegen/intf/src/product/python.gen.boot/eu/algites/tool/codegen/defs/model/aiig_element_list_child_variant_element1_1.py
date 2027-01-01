@@ -24,6 +24,9 @@ from .aiig_element_list_child_1 import AIigElementListChild_1
 @AIcdDataObject()
 class AIigElementListChildVariantElement1_1(AIigElementListChild_1, abstract=True):
     """Exclusive canonical object variant"""
+    class CONST:
+        SEMANTIC_FIELD_NAME___ELEMENT = 'Element'
+
     __xml_choice_component_names__ = ('Element',)
     __data_object_type_imports__ = {'AIigElement_1': 'eu.algites.tool.codegen.defs.model.aiig_element_1:AIigElement_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}Element',)

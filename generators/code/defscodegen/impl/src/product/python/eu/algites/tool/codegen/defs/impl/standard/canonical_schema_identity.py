@@ -6,7 +6,12 @@ from xml.etree import ElementTree as ET
 
 from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameComponentValue
 from eu.algites.lib.naming.convention.aicd_multiple_name_component_value import AIcdMultipleNameComponentValue
-from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
+from eu.algites.lib.factory.cpdiscovery.ais_category_provider_discovery import AIsCategoryProviderDiscovery
+from eu.algites.lib.factory.cpdiscovery.aix_category_provider_unavailable_exception import AIxCategoryProviderUnavailableException
+from eu.algites.lib.factory.cpdiscovery.impl.standard.aic_category_provider_registry import AIcCategoryProviderRegistry
+from eu.algites.lib.naming.convention.aii_name_convention_catalog_provider_factory import AIiNameConventionCatalogProviderFactory
+from eu.algites.lib.naming.convention.aicd_name_convention_provider_resolution_context import AIcdNameConventionProviderResolutionContext
+from eu.algites.tool.codegen.common.naming_catalog_resolver import _resource_urls
 from eu.algites.tool.codegen.common.catalog_diagnostics import catalog_text
 from .ais_defs_codegen_diagnostic_ids import AIsDefsCodegenDiagnosticIds as D
 from .canonical_generated_model import AIngSourceInputKind_1 as Kind
@@ -64,7 +69,20 @@ def declared_schema_id(a_kind, a_content):
 
 @lru_cache(maxsize=1)
 def _standard_catalog():
-    return AIcNameConventionCatalog.load_resource('standard-schema-identity-conventions.yml')
+    try:
+        AIsCategoryProviderDiscovery.get_available_factory_metadata(AIiNameConventionCatalogProviderFactory)
+    except AIxCategoryProviderUnavailableException:
+        registry = AIcCategoryProviderRegistry()
+        registry.register_entry_point_factories()
+        AIsCategoryProviderDiscovery.set_registry(registry)
+    factory = AIsCategoryProviderDiscovery.find_factory(
+        AIiNameConventionCatalogProviderFactory, 'source-structure', ['standard'])
+    if factory is None:
+        raise AIxCategoryProviderUnavailableException('No standard source-structure naming provider')
+    urls = _resource_urls('standard-schema-identity-conventions.yml')
+    if len(urls) != 1:
+        raise ValueError(f'Ambiguous standard schema identity catalog: {urls}')
+    return factory.create_instance('source-structure', AIcdNameConventionProviderResolutionContext(urls[0]))
 
 
 def extract_schema_identity(a_kind, a_content, a_resource, a_catalog=None, a_profile=None, *,

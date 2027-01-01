@@ -1,5 +1,10 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
+import eu.algites.lib.naming.convention.AIcdNameConventionProviderResolutionContext;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalogProviderFactory;
+import eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery;
+
 import java.util.List;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -138,7 +143,7 @@ public final class AItcDefsCodegenCanonicalCliTest {
                     locArgs.toArray(String[]::new)), 0);
 
             var locNaming = new AIcDefsCodegenExternalContractIndex.NativeNaming(
-                    java.util.Map.of("java", eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.load(locCustomCatalog)),
+                    java.util.Map.of("java", namingCatalog("source-structure", "standard", new AIcdNameConventionProviderResolutionContext(locCustomCatalog.toUri().toURL(), null, null))),
                     java.util.Map.of("java", java.util.Map.of(
                             "common_interface", "algites-java-gen-intf-versioned-file-name_1",
                             "nested_interface", locCustom,
@@ -402,5 +407,13 @@ public final class AItcDefsCodegenCanonicalCliTest {
             Assert.assertTrue(aError.getCause().getMessage().contains("ALG-CDG-DEFS-ERR-" + aCode),
                     aError.getCause().getMessage());
         }
+    }
+
+    /** Resolves the explicitly selected test provider, including a custom source if supplied. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static AIiNameConventionCatalog<?> namingCatalog(String aCategory, String aProvider,
+            AIcdNameConventionProviderResolutionContext aContext) {
+        return (AIiNameConventionCatalog<?>) AIsCategoryProviderDiscovery.getRegistry().getInstance(
+                (Class) AIiNameConventionCatalogProviderFactory.class, aCategory, aProvider, aContext);
     }
 }

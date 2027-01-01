@@ -4,15 +4,15 @@ from unittest.mock import patch
 
 import pytest
 
-from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
 from eu.algites.tool.codegen.defs.impl.cli import canonical_defs_codegen_cli as cli
+from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import _standard_catalog
+from naming_catalog_fixture import naming_catalog
 
 
 @pytest.fixture
 def native_contract_resolver(tmp_path):
-    catalogs = {language: AIcNameConventionCatalog.load_resource(
-        f'algites-{language}-name-conventions.yml') for language in ('java', 'python')}
-    schema_catalog = AIcNameConventionCatalog.load_resource('standard-schema-identity-conventions.yml')
+    catalogs = {language: naming_catalog(language) for language in ('java', 'python')}
+    schema_catalog = _standard_catalog()
     manifest = {
         'profiles': {language: {} for language in catalogs},
         'output_compositions': {language: {

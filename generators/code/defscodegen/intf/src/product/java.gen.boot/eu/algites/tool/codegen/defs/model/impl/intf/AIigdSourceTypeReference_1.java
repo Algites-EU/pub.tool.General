@@ -2,8 +2,8 @@ package eu.algites.tool.codegen.defs.model.impl.intf;
 
 /** Generated mutable contract derived from AIigSourceTypeReference_1. */
 @eu.algites.lib.data.dataobject.AIaDataObject(title = "", description = "Unresolved source-format reference, scoped to the document and location where it occurs.", setterInheritancePolicy = eu.algites.lib.data.dataobject.AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceTypeReference", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
-@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceTypeReference", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlField = "", dataSourceSchemaIdentifierField = "", dataSourceSchemaVersionField = "")
+@eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceTypeReference", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
+@eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema(schemaId = "eu.algites.tool.codegen.defs.model.canonical-model#/$defs/SourceTypeReference", schemaVersion = 1, schemaUrl = "", dataSourceSchemaUrlFieldName = "", dataSourceSchemaIdentifierFieldName = "")
 @eu.algites.lib.data.dataobject.binding.xml.AIaDataObjectXmlSchema(definitionKind = eu.algites.lib.data.dataobject.binding.xml.AInXmlObjectDefinitionKind.TYPE, namespace = "https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd", namespaceLocalName = "SourceTypeReference")
 public interface AIigdSourceTypeReference_1 extends eu.algites.tool.codegen.defs.model.AIigSourceTypeReference_1, eu.algites.lib.data.smartdataobject.AIiTypedSmartDataObject {
     @eu.algites.lib.data.dataobject.binding.json.AIaDataObjectFieldJsonSchema(dataFieldName = "source_kind")

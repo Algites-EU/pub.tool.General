@@ -8,6 +8,7 @@ import pytest
 from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import (
     _coalesce_equivalent_enum_sources, _existing_contracts)
 from eu.algites.tool.codegen.defs.impl.cli._standard_cli import _effective
+from naming_catalog_fixture import naming_catalog
 
 
 def test_unknown_native_cli_argument_is_rejected():
@@ -475,7 +476,6 @@ def test_selected_dependency_documents_follow_actual_references():
 
 def test_identity_profiles_use_publication_location_only_as_fallback(tmp_path, monkeypatch):
     import json
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
     from eu.algites.tool.codegen.defs.impl.cli import canonical_defs_codegen_cli as cli
 
     local = tmp_path / 'model_7.jsondef.schema.json'
@@ -484,7 +484,7 @@ def test_identity_profiles_use_publication_location_only_as_fallback(tmp_path, m
     locations = tmp_path / 'locations.properties'
     locations.write_text(f'{declared}={public}\n')
     profile = 'algites-jsondef-schema-versioned-identity_1'
-    catalog = AIcNameConventionCatalog.load_resource('algites-jsondef-name-conventions.yml')
+    catalog = naming_catalog('jsondefs')
     monkeypatch.setattr(cli, 'resolve_naming_catalog', lambda *args: catalog)
     setting = {'profile': 'algites-jsondef-schema-versioned-file-name_1',
                'identity_from_source_location_profile': 'algites-jsondef-schema-versioned-source-location-identity_1',

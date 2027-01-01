@@ -1,8 +1,12 @@
 package eu.algites.tool.codegen.defs.impl.standard;
 
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
+import eu.algites.lib.naming.convention.AIcdNameConventionProviderResolutionContext;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalogProviderFactory;
+import eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery;
+
 import static eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.declarationKeys;
 import eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenCanonicalIdentityIndex.TypeKey;
-import eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog;
 import eu.algites.tool.codegen.common.AIcCodegenNamingProfileResolver;
 import eu.algites.tool.codegen.defs.model.AIngSourceInputKind_1;
 import java.util.List;
@@ -46,7 +50,7 @@ public final class AItcDefsCodegenSchemaIdentityTest {
                         ? "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='" + locId
                         + "'><xs:complexType name='Example'><xs:sequence><xs:element name='Value' type='xs:string'/></xs:sequence></xs:complexType></xs:schema>"
                         : Map.of("$id", locId, "type", "object", "properties", Map.of("Value", Map.of("type", "string")));
-                var locCatalog = AIcNameConventionCatalog.loadResource("algites-" + locStem + "-name-conventions.yml");
+                var locCatalog = namingCatalog(locStem + "s", "algites", null);
                 Assert.assertEquals(AIcDefsCodegenSchemaIdentity.extract(locKind, locContent, "example", locCatalog,
                         "algites-" + locStem + "-schema-versioned-identity_1"),
                         new SchemaKey(locDomain, List.of("eu", "algites"), "example", "2"));
@@ -71,7 +75,7 @@ public final class AItcDefsCodegenSchemaIdentityTest {
             String locLocal = "artifact/src/product/" + locFamily + "/eu/example/model_2" + locSuffix;
             String locPublished = "https://defs.dev.algites.eu/api/" + locFamily + "/eu/example/model_2" + locSuffix;
             Object locContent = locXml ? "<schema/>" : Map.of();
-            var locCatalog = AIcNameConventionCatalog.loadResource("algites-" + locStem + "-name-conventions.yml");
+            var locCatalog = namingCatalog(locStem + "s", "algites", null);
             String locProfile = "algites-" + locStem + "-schema-versioned-source-location-identity_1";
             Assert.expectThrows(IllegalArgumentException.class, () -> AIcDefsCodegenSchemaIdentity.extract(
                     locKind, locContent, locLocal, locCatalog, null, locLocal, locProfile));
@@ -276,5 +280,13 @@ public final class AItcDefsCodegenSchemaIdentityTest {
         var locKey = locDocument.effectiveSchemaIdentity();
         Assert.assertEquals(locKey.schemaVersion(), "2");
         Assert.assertEquals(locKey.schemaName(), "model");
+    }
+
+    /** Resolves the explicitly selected test provider, including a custom source if supplied. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static AIiNameConventionCatalog<?> namingCatalog(String aCategory, String aProvider,
+            AIcdNameConventionProviderResolutionContext aContext) {
+        return (AIiNameConventionCatalog<?>) AIsCategoryProviderDiscovery.getRegistry().getInstance(
+                (Class) AIiNameConventionCatalogProviderFactory.class, aCategory, aProvider, aContext);
     }
 }

@@ -13,6 +13,7 @@ from eu.algites.tool.codegen.defs.impl.standard.canonical_generated_model import
 from eu.algites.tool.codegen.defs.impl.standard.canonical_pipeline import AIcdDefsCodegenSourceDocument
 from eu.algites.tool.codegen.defs.impl.standard.canonical_source_emitter import (
     AIcDefsCodegenCanonicalSourceEmitter as Emitter, AIcdDefsCodegenEmissionName as Name)
+from naming_catalog_fixture import naming_catalog
 
 BOUNDS = [(0, 0), (0, 1), (1, 1), (2, 2), (2, 5), (0, -1), (3, -1)]
 
@@ -117,14 +118,10 @@ def test_nullable_and_repeated_choice_data_tree(tmp_path, monkeypatch):
     # Verify the independent SDO generator retains the auxiliary immutable
     # variant interface and never fabricates a mutable variant implementation.
     from test_canonical_source_emitter import LIB, TOOL
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
     from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
-    profile_path = 'src/product/config/eu/algites/lib/naming/convention/sourcecode'
-    library = LIB / 'naming/convention/profile/algites' / profile_path
-    tool = TOOL / 'generators/code/profile/algites' / profile_path
-    catalog = AIcNameConventionCatalog.load(library / 'algites-python-name-conventions.yml')
-    locCommon = AIcNameConventionCatalog.load(tool / 'algites-python-common-codegen-conventions.yml')
-    locSdo = AIcNameConventionCatalog.load(tool / 'algites-python-sdo-codegen-conventions.yml')
+    catalog = naming_catalog('python')
+    locCommon = naming_catalog('python:commoncodegen')
+    locSdo = naming_catalog('python:sdocodegen')
     generated = AIcSdoCodegenService().generate(read, naming=(
         'algites-python-gen-intf-versioned-file-name_1',
         'algites-python-gen-data-intf-versioned-file-name_1',

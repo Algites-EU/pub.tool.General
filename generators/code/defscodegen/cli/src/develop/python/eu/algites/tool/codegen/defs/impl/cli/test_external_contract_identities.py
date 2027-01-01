@@ -2,6 +2,8 @@
 import pytest
 from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _existing_contracts
 from eu.algites.tool.codegen.defs.impl.standard.canonical_identity_index import SchemaIdentityKey, TypeIdentityKey
+from eu.algites.tool.codegen.defs.impl.standard.canonical_schema_identity import _standard_catalog
+from naming_catalog_fixture import naming_catalog
 
 JSON = 'https://example.org/jsondefs/sample_2.jsondef.schema.json'
 YAML = 'https://example.org/yamldefs/sample_18.yamldef.schema.json'
@@ -202,10 +204,9 @@ def test_enum_index_uses_structured_metadata_not_documentation(tmp_path, native_
 
 def test_configured_native_contract_identity(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
     from eu.algites.tool.codegen.defs.impl.cli import canonical_defs_codegen_cli as cli
 
-    catalogs = {language: AIcNameConventionCatalog.load_resource(f'algites-{language}-name-conventions.yml')
+    catalogs = {language: naming_catalog(language)
                 for language in ('java', 'python')}
     monkeypatch.setattr(cli, '_profile', lambda path, language, setting: SimpleNamespace(catalog=catalogs[language]))
     manifest = {
@@ -282,8 +283,7 @@ def test_python_only_external_contract(tmp_path, native_contract_resolver, monke
     manifest = {'repository_root': str(tmp_path), 'reference_roots': [str(resources), str(source.parent)],
                 'profiles': {'python': {}}, 'schema_cache': str(tmp_path / 'cache'),
                 'input_naming': {kind: {'identity_from_identifier_profile': 'standard-schema-identity_1'}}}
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
-    monkeypatch.setattr(cli, 'resolve_naming_catalog', lambda *args: AIcNameConventionCatalog.load_resource('standard-schema-identity-conventions.yml'))
+    monkeypatch.setattr(cli, 'resolve_naming_catalog', lambda *args: _standard_catalog())
     document = Doc(getattr(Kind, kind.upper()), 'child.xsd' if kind == 'xmldefs' else 'child.json', child)
     parents = cli._external_parents(manifest, tmp_path / 'manifest.json', (document,))
     assert parents.contracts[alias]['python_type'] == 'AIigBase_2'

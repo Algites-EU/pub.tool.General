@@ -24,6 +24,9 @@ from .aiig_structure_1 import AIigStructure_1
 @AIcdDataObject()
 class AIigStructureVariantType1_1(AIigStructure_1, abstract=True):
     """Exclusive canonical object variant"""
+    class CONST:
+        SEMANTIC_FIELD_NAME___TYPE = 'Type'
+
     __xml_choice_component_names__ = ('Type',)
     __data_object_type_imports__ = {'AIigType_1': 'eu.algites.tool.codegen.defs.model.aiig_type_1:AIigType_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}Type',)

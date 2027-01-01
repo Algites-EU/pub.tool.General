@@ -24,6 +24,9 @@ from .aiig_structure_1 import AIigStructure_1
 @AIcdDataObject()
 class AIigStructureVariantResolutionTerminalTypeNode6_1(AIigStructure_1, abstract=True):
     """Exclusive canonical object variant"""
+    class CONST:
+        SEMANTIC_FIELD_NAME___RESOLUTION_TERMINAL_TYPE_NODE = 'ResolutionTerminalTypeNode'
+
     __xml_choice_component_names__ = ('ResolutionTerminalTypeNode',)
     __data_object_type_imports__ = {'AIigResolutionTerminalTypeNode_1': 'eu.algites.tool.codegen.defs.model.aiig_resolution_terminal_type_node_1:AIigResolutionTerminalTypeNode_1'}
     __xml_choice_first_qnames__ = ('{https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/defs/model/canonical-model_1.xsd}ResolutionTerminalTypeNode',)

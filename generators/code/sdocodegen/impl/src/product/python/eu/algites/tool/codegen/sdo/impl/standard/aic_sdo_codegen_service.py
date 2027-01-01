@@ -680,8 +680,8 @@ class AIcSdoCodegenService(AIiSdoCodegenService):
             mutable_lines.insert(4, import_line)
             concrete_lines.insert(2, import_line)
             values = ', '.join(f'{key}={getattr(metadata, key)!r}' for key in (
-                'schema_id', 'schema_version', 'schema_url', 'data_source_schema_url_field',
-                'data_source_schema_identifier_field', 'data_source_schema_version_field'))
+                'schema_id', 'schema_version', 'schema_url', 'data_source_schema_url_field_name',
+                'data_source_schema_identifier_field_name'))
             descriptor = f'    __{format_kind}_schema__ = AIaDataObject{format_name}Schema({values})'
             mutable_lines.append(descriptor)
             concrete_format_annotations.append(descriptor)

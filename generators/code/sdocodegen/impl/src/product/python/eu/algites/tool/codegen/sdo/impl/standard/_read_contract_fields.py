@@ -132,9 +132,8 @@ def _data_object_fields(cls: type, identity_provider: Callable | None = None) ->
         schema = (AIsAnnotationRegistry.getDeclaredAnnotation(owner, AIaDataObjectJsonSchema) or
                   AIsAnnotationRegistry.getDeclaredAnnotation(owner, AIaDataObjectYamlSchema))
         reserved = {n for n in (
-            getattr(schema, 'data_source_schema_url_field', ''),
-            getattr(schema, 'data_source_schema_identifier_field', ''),
-            getattr(schema, 'data_source_schema_version_field', ''),
+            getattr(schema, 'data_source_schema_url_field_name', ''),
+            getattr(schema, 'data_source_schema_identifier_field_name', ''),
         ) if n}
         for declared in _declared_fields(owner, identity_provider):
             name = declared.semantic_id

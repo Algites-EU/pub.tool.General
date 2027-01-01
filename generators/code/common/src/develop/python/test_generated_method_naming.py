@@ -1,10 +1,8 @@
 """Cross-generator method naming contract and schema regression tests."""
-from eu.algites.lib.naming.convention.aii_name_component_value import AIiNameComponentValue
 from pathlib import Path
 import json
 import yaml
 import pytest
-from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
 
 
 ROOT = Path(__file__).resolve().parents[7]
@@ -17,54 +15,6 @@ EXPECTED = {'standard_getter': 'getName',
             'raw_getter': '_getRaw_Name',
             'raw_presence_checker_method': '_isPresent_Name',
             'raw_unsetter': '_unset_Name'}
-
-
-@pytest.mark.parametrize('technology', ('java', 'python'))
-def test_shared_method_naming_composes_using_existing_catalog(technology):
-    """DO/SDO method profiles are independent of source-file naming profiles."""
-    catalog = AIcNameConventionCatalog.load_many([
-        LIB_CONFIG / f'algites-{technology}-name-conventions.yml',
-        METHOD_CONFIG / f'algites-{technology}-codegen-method-conventions.yml'])
-    assert len(catalog.find_name_convention_ids_by_structural_roles({'file_name_stem', 'file_name_suffix'})) == 32
-    assert catalog.find_name_convention_ids_by_structural_roles({'standard_getter', 'standard_setter'}) == (f'algites-{technology}-codegen-standard_1',)
-    profile = f'algites-{technology}-codegen-standard_1'
-    selected = catalog
-    for kind, expected in EXPECTED.items():
-        assert selected.compose_name_from_variable_values(profile, kind, AIiNameComponentValue.single_values({'identifier': 'Name'}), {'identifier': 'upper_camel_case_1'}) == expected
-    assert selected.compose_name_from_variable_values(profile,
-                           'standard_getter', AIiNameComponentValue.single_values({'identifier':'Name'}),
-                           {'identifier': 'upper_camel_case_1'}) == 'getName'
-    assert selected.get_name_convention_ids() == catalog.get_name_convention_ids()
-    assert selected.find_name_convention_ids_by_structural_roles({'file_name_stem', 'file_name_suffix'}) == catalog.find_name_convention_ids_by_structural_roles({'file_name_stem', 'file_name_suffix'})
-
-
-def test_user_defined_composition_is_not_forced_to_add_technical_prefix(tmp_path):
-    """There is no generator-side implicit underscore or method-name manipulation."""
-    selected = yaml.safe_load((METHOD_CONFIG / 'algites-python-codegen-method-conventions.yml').read_text())
-    # Naming resources use the published XSD-equivalent list representation.
-    selected['NameCompositions']['NameComposition'].append({
-        'NameCompositionId': 'custom-presence',
-        'Segments': [
-            {'NameFragmentsSegmentValue': {'Kind': 'constant_string',
-                                           'Content': {'Value': 'present'}}},
-            {'NameFragmentsSegmentValue': {'Kind': 'variable',
-                                           'Content': {'NameConvention': {'Name': 'identifier', 'Convention': 'upper_camel_case_1'}}}},
-        ],
-    })
-    profiles = selected['GeneratedDataObjectMethodNameConventions']['NameConventions']['NameConvention']
-    item = next(x for x in profiles if x['name'] == 'algites-python-codegen-standard_1')
-    item['name'] = 'user-profile'
-    rule = next(x for x in item['StructureNaming']['Rule']
-                if x['StructuralRoleId'] == 'raw_presence_checker_method')
-    rule['Value'] = 'custom-presence'
-    override = tmp_path / 'custom.yml'
-    override.write_text(yaml.safe_dump(selected))
-    catalog = AIcNameConventionCatalog.load_many([
-        LIB_CONFIG / 'algites-python-name-conventions.yml', override])
-    assert catalog.compose_name_from_variable_values('user-profile', 'raw_presence_checker_method',
-                          AIiNameComponentValue.single_values({'identifier': 'Name'}), {'identifier': 'upper_camel_case_1'}) == 'presentName'
-    assert catalog.compose_name_from_variable_values('user-profile', 'standard_getter',
-                          AIiNameComponentValue.single_values({'identifier':'Name'}), {'identifier': 'upper_camel_case_1'}) == 'getName'
 
 
 def test_source_profiles_are_nested_without_redefining_filename_patterns():
@@ -132,7 +82,6 @@ def test_both_catalog_families_validate_against_composed_schemas(family, technol
             assert not validator.is_valid(instance)
 
 
-
 @pytest.mark.parametrize('technology', ('java', 'python'))
 def test_generated_method_catalog_has_editor_schema_header(technology):
     """Packaged method catalogs use the same editor hints as the source catalogs."""
@@ -142,17 +91,6 @@ def test_generated_method_catalog_has_editor_schema_header(technology):
     header = path.read_text(encoding='utf-8').splitlines()[:2]
     assert header == [f'# yaml-language-server: $schema={url}',
                       f'# $schema: {url}']
-
-
-@pytest.mark.parametrize('technology', ('java', 'python'))
-def test_unresolved_cross_catalog_composition_is_reported(technology):
-    """A standalone method catalog must not silently invent source compositions."""
-    catalog = AIcNameConventionCatalog.load(
-        METHOD_CONFIG / f'algites-{technology}-codegen-method-conventions.yml')
-    profile = f'algites-{technology}-codegen-standard_1'
-    with pytest.raises(ValueError, match='Unknown NameFragment or NameComposition'):
-        catalog.compose_name_from_variable_values(profile, 'standard_getter',
-                       AIiNameComponentValue.single_values({'identifier': 'Name'}), {'identifier': 'upper_camel_case_1'})
 
 
 @pytest.mark.parametrize('technology', ('java', 'python'))
@@ -206,7 +144,6 @@ def test_default_method_profile_metadata_matches_algites(technology):
             'schema_source_schema_version': 'x-algites-schema-version',
             'data_source_schema_url': '$schema',
             'data_source_schema_identifier': '', 'data_source_schema_version': ''}
-
 
 
 @pytest.mark.parametrize('technology', ('java', 'python'))

@@ -1,5 +1,10 @@
 package eu.algites.tool.codegen.defs.impl.cli;
 
+import eu.algites.lib.naming.convention.AIiNameConventionCatalog;
+import eu.algites.lib.naming.convention.AIcdNameConventionProviderResolutionContext;
+import eu.algites.lib.naming.convention.AIiNameConventionCatalogProviderFactory;
+import eu.algites.lib.factory.cpdiscovery.AIsCategoryProviderDiscovery;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,9 +27,9 @@ import org.testng.annotations.Test;
  */
 public final class AItcDefsCodegenExternalContractIndexTest {
     static AIcDefsCodegenExternalContractIndex.NativeNaming naming() throws IOException {
-        var locJava = eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.loadResource("algites-java-name-conventions.yml");
-        var locPython = eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.loadResource("algites-python-name-conventions.yml");
-        var locSchema = eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.loadResource("standard-schema-identity-conventions.yml");
+        var locJava = namingCatalog("java", "algites", null);
+        var locPython = namingCatalog("python", "algites", null);
+        var locSchema = eu.algites.tool.codegen.defs.impl.standard.AIcDefsCodegenSchemaIdentity.standardCatalog();
         return new AIcDefsCodegenExternalContractIndex.NativeNaming(
                 Map.of("java", locJava, "python", locPython),
                 Map.of("java", Map.of("common_interface", "algites-java-gen-intf-versioned-type-name_1",
@@ -189,8 +194,8 @@ public final class AItcDefsCodegenExternalContractIndexTest {
 
     @Test
     public void testConfiguredNativeContractIdentity() throws Exception {
-        var locJava = eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.loadResource("algites-java-name-conventions.yml");
-        var locPython = eu.algites.lib.naming.convention.impl.standard.AIcNameConventionCatalog.loadResource("algites-python-name-conventions.yml");
+        var locJava = namingCatalog("java", "algites", null);
+        var locPython = namingCatalog("python", "algites", null);
         var locNaming = new AIcDefsCodegenExternalContractIndex.NativeNaming(
                 Map.of("java", locJava, "python", locPython),
                 Map.of("java", Map.of("common_interface", "algites-java-gen-intf-versioned-file-name_1",
@@ -746,5 +751,13 @@ public final class AItcDefsCodegenExternalContractIndexTest {
         var locResult = AIcDefsCodegenExternalContractIndex.resolve(List.of(locRoot), null, naming());
         Assert.assertEquals(locResult.get("{urn:example}Sample").javaType(), "demo.SampleTYPE");
         Assert.assertEquals(locResult.get("xml:element:{urn:example}Sample").javaType(), "demo.SampleELEMENT");
+    }
+
+    /** Resolves the explicitly selected test provider, including a custom source if supplied. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static AIiNameConventionCatalog<?> namingCatalog(String aCategory, String aProvider,
+            AIcdNameConventionProviderResolutionContext aContext) {
+        return (AIiNameConventionCatalog<?>) AIsCategoryProviderDiscovery.getRegistry().getInstance(
+                (Class) AIiNameConventionCatalogProviderFactory.class, aCategory, aProvider, aContext);
     }
 }

@@ -1068,24 +1068,21 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         var result = new StringBuilder();
         if (json != null) result.append(schemaAnnotation("binding.json.AIaDataObjectJsonSchema",
                 json.schemaId(), json.schemaVersion(), json.schemaUrl(),
-                json.dataSourceSchemaUrlField(), json.dataSourceSchemaIdentifierField(),
-                json.dataSourceSchemaVersionField()));
+                json.dataSourceSchemaUrlFieldName(), json.dataSourceSchemaIdentifierFieldName()));
         if (yaml != null) result.append(schemaAnnotation("binding.yaml.AIaDataObjectYamlSchema",
                 yaml.schemaId(), yaml.schemaVersion(), yaml.schemaUrl(),
-                yaml.dataSourceSchemaUrlField(), yaml.dataSourceSchemaIdentifierField(),
-                yaml.dataSourceSchemaVersionField()));
+                yaml.dataSourceSchemaUrlFieldName(), yaml.dataSourceSchemaIdentifierFieldName()));
         return result.toString();
     }
 
     /** Serialize one format-local schema descriptor without merging JSON and YAML. */
     private static String schemaAnnotation(String qualified, String id, int version, String url,
-            String urlField, String idField, String versionField) {
+            String urlField, String idField) {
         return "@eu.algites.lib.data.dataobject." + qualified
                 + "(schemaId = \"" + escape(id) + "\", schemaVersion = " + version
                 + ", schemaUrl = \"" + escape(url)
-                + "\", dataSourceSchemaUrlField = \"" + escape(urlField)
-                + "\", dataSourceSchemaIdentifierField = \"" + escape(idField)
-                + "\", dataSourceSchemaVersionField = \"" + escape(versionField) + "\")\n";
+                + "\", dataSourceSchemaUrlFieldName = \"" + escape(urlField)
+                + "\", dataSourceSchemaIdentifierFieldName = \"" + escape(idField) + "\")\n";
     }
 
     /** Preserve the schema path prefix without copying DefsCodegen type identity metadata. */
@@ -1348,18 +1345,15 @@ public final class AIcSdoCodegenService implements AIiSdoCodegenService {
         if (aFieldName == null || aFieldName.isBlank()) return false;
         var json = getDeclaredAnnotation(aContract, eu.algites.lib.data.dataobject.binding.json.AIaDataObjectJsonSchema.class);
         var yaml = getDeclaredAnnotation(aContract, eu.algites.lib.data.dataobject.binding.yaml.AIaDataObjectYamlSchema.class);
-        return isReservedSchemaMetadata(json == null ? "" : json.dataSourceSchemaUrlField(),
-                json == null ? "" : json.dataSourceSchemaIdentifierField(),
-                json == null ? "" : json.dataSourceSchemaVersionField(), aFieldName)
-                || isReservedSchemaMetadata(yaml == null ? "" : yaml.dataSourceSchemaUrlField(),
-                yaml == null ? "" : yaml.dataSourceSchemaIdentifierField(),
-                yaml == null ? "" : yaml.dataSourceSchemaVersionField(), aFieldName);
+        return isReservedSchemaMetadata(json == null ? "" : json.dataSourceSchemaUrlFieldName(),
+                json == null ? "" : json.dataSourceSchemaIdentifierFieldName(), aFieldName)
+                || isReservedSchemaMetadata(yaml == null ? "" : yaml.dataSourceSchemaUrlFieldName(),
+                yaml == null ? "" : yaml.dataSourceSchemaIdentifierFieldName(), aFieldName);
     }
 
     /** Identify enabled metadata fields for one independent source schema. */
-    private static boolean isReservedSchemaMetadata(String url, String id, String version, String name) {
-        return !url.isBlank() && name.equals(url) || !id.isBlank() && name.equals(id)
-                || !version.isBlank() && name.equals(version);
+    private static boolean isReservedSchemaMetadata(String url, String id, String name) {
+        return !url.isBlank() && name.equals(url) || !id.isBlank() && name.equals(id);
     }
 
     /**

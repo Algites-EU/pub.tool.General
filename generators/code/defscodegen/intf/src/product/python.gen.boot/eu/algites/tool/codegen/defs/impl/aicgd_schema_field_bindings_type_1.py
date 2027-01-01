@@ -21,8 +21,8 @@ from eu.algites.tool.codegen.defs.aiig_schema_field_bindings_type_1 import AIigS
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigSchemaFieldBindingsType_1,))
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/SchemaFieldBindingsType', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/SchemaFieldBindingsType', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/SchemaFieldBindingsType', schema_version=1, schema_url='', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.defs.schema-field-bindings#/$defs/SchemaFieldBindingsType', schema_version=1, schema_url='', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
 class AIcgdSchemaFieldBindingsType_1(AIcTypedSmartDataObject, AIigdSchemaFieldBindingsType_1['AIigdFieldBindingType_1']):
     """Generated implementation; inherited fields use parent behavior."""
 

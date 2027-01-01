@@ -481,6 +481,9 @@ public final class AItcDefsCodegenCanonicalSourceEmitterTest {
                     Assert.assertTrue(locVariant.isInterface());
                     Assert.assertFalse(locVariant.isSealed());
                     Assert.assertTrue(locChoice.isAssignableFrom(locVariant));
+                    var locConstants = java.util.Arrays.stream(locVariant.getDeclaredClasses())
+                            .filter(aClass -> aClass.getSimpleName().equals("CONST")).findFirst().orElseThrow();
+                    Assert.assertEquals(locConstants.getField("SEMANTIC_FIELD_NAME___VALUE").get(null), "Value");
                 }
             }
         } finally {

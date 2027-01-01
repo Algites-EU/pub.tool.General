@@ -19,6 +19,7 @@ for location in ('generators/code/common/src/product/python',
     sys.path.insert(0, str(TOOL / location))
 
 from eu.algites.tool.codegen.defs.impl.cli.canonical_defs_codegen_cli import _execute_manifests, _prepare_outputs, prepare, publish, _coalesce_equivalent_enum_sources
+from naming_catalog_fixture import naming_catalog
 
 
 def _run_private_batches(arguments: list[str]) -> int:
@@ -181,13 +182,12 @@ def test_existing_common_naming_schemas_have_one_catalog_derived_root():
                     'eu/algites/lib/naming/convention/sourcecode')
     # The source-document root name is strictly an input-catalog product,
     # independent of a schema title or of any output language prefix.
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
     for kind in ('jsondefs', 'yamldefs'):
         stem = kind.removesuffix('s')
         extension = 'jsondef.schema.json' if kind == 'jsondefs' else 'yamldef.schema.json'
         filepath = source / kind / 'eu/algites/lib/naming/convention' / f'common-naming-conventions_1.{extension}'
         assert filepath.is_file()
-        catalog = AIcNameConventionCatalog.load(naming / f'algites-{stem}-name-conventions.yml')
+        catalog = naming_catalog(kind)
         chosen = f'algites-{stem}-schema-versioned-file-name_1'
         parsed = catalog.parse_name_by_matching_conventions(filepath.name, ('file_name_stem', 'file_name_suffix'), {chosen})[0]
         assert parsed and parsed.extracted_variable_values == AIiNameComponentValue.single_values({'identifier': 'common-naming-conventions', 'version': '1'})

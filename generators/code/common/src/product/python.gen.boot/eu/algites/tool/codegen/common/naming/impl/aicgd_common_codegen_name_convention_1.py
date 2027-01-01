@@ -22,8 +22,8 @@ from eu.algites.tool.codegen.common.naming.aiig_common_codegen_name_convention_1
 
 @AIaSmartDataObjectImplementationBinding(readContracts=(AIigCommonCodegenNameConvention_1,))
 @AIcdDataObject(setter_inheritance_policy=AInFieldSetterInheritancePolicy.INHERIT_AS_GENERIC_PARAMETER)
-@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
-@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field='', data_source_schema_identifier_field='', data_source_schema_version_field='')
+@AIaDataObjectJsonSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
+@AIaDataObjectYamlSchema(schema_id='eu.algites.tool.codegen.common.naming.codegen-common-naming-conventions#/$defs/CommonCodegenNameConvention', schema_version=1, schema_url='', data_source_schema_url_field_name='', data_source_schema_identifier_field_name='')
 @AIaDataObjectXmlSchema(definition_kind=AInXmlObjectDefinitionKind.TYPE, namespace='https://defs.dev.algites.eu/api/xmldefs/eu/algites/tool/codegen/common/naming/codegen-common-naming-conventions_1.xsd', namespace_local_name='CommonCodegenNameConvention', schema_location='')
 class AIcgdCommonCodegenNameConvention_1(AIcTypedSmartDataObject, AIigdCommonCodegenNameConvention_1['AIigdCommonCodegenNameConventionPropertyStructureNaming_1', 'AIigdCommonCodegenNameConventionPropertySchemaMetadataNaming_1']):
     """Generated implementation of all effective contract fields."""

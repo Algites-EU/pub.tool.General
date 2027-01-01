@@ -3,6 +3,7 @@ import json
 from importlib.resources import files
 import pytest
 import yaml
+from naming_catalog_fixture import naming_catalog
 
 @pytest.mark.parametrize('aCase,aKind', [
     (case, kind) for case in ['scalar', 'integer', 'number', 'boolean', 'enumkey', 'namedenum', 'inlineenum', 'namedobject', 'inlineobject', 'variant', 'variantscalar', 'list', 'set', 'nested'] for kind in ('jsondefs', 'yamldefs')
@@ -11,7 +12,6 @@ def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, 
     """Compile the shared schema batches, generate SDOs and compare semantic data."""
     import importlib
     from test_canonical_native_cli import _manifest, _run_private_batches, LIB, TOOL
-    from eu.algites.lib.naming.convention.impl.standard.aic_name_convention_catalog import AIcNameConventionCatalog
     from eu.algites.tool.codegen.sdo.impl.standard.aic_sdo_codegen_service import AIcSdoCodegenService
     from eu.algites.lib.data.smartdataobject.impl.common.aic_smart_data_object_binding_registry import AIcSmartDataObjectBindingRegistry
     from eu.algites.lib.data.smartdataobject.impl.common.aic_standard_variant_smart_data_object_factory import AIcStandardVariantSmartDataObjectFactory
@@ -38,11 +38,9 @@ def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, 
     for locFile in locOutput.rglob('*.py'):
         compile(locFile.read_text(), str(locFile), 'exec')
     monkeypatch.syspath_prepend(str(locOutput))
-    locLibrary = LIB / 'naming/convention/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-    locTool = TOOL / 'generators/code/profile/algites/src/product/config/eu/algites/lib/naming/convention/sourcecode'
-    locCatalog = AIcNameConventionCatalog.load(locLibrary / 'algites-python-name-conventions.yml')
-    locCommon = AIcNameConventionCatalog.load(locTool / 'algites-python-common-codegen-conventions.yml')
-    locSdo = AIcNameConventionCatalog.load(locTool / 'algites-python-sdo-codegen-conventions.yml')
+    locCatalog = naming_catalog('python')
+    locCommon = naming_catalog('python:commoncodegen')
+    locSdo = naming_catalog('python:sdocodegen')
     locNaming = ('algites-python-gen-intf-versioned-file-name_1',
                  'algites-python-gen-data-intf-versioned-file-name_1',
                  'algites-python-gen-data-class-versioned-file-name_1', locCatalog, locCommon, 'algites-python-codegen-common_1', locSdo, 'algites-python-sdocodegen-standard_1')
@@ -115,4 +113,3 @@ def test_generated_indexed_map_roundtrip(tmp_path, monkeypatch, request, aCase, 
         for locModuleName in list(sys.modules):
             if locModuleName == 'example.indexedmapphase10' or locModuleName.startswith('example.indexedmapphase10.'):
                 del sys.modules[locModuleName]
-

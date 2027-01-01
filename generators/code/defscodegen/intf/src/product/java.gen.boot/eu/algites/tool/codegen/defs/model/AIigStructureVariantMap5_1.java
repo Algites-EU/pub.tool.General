@@ -7,6 +7,10 @@ package eu.algites.tool.codegen.defs.model;
  */
 @eu.algites.lib.data.dataobject.AIaDataObject()
 public non-sealed interface AIigStructureVariantMap5_1 extends AIigStructure_1 {
+    interface CONST {
+        String SEMANTIC_FIELD_NAME___MAP = "Map";
+    }
+
     /**
      * Return the possible first XML QNames of this variant.
      * @return immutable set of expanded names without synthetic wrappers
